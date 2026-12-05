@@ -1,0 +1,479 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+ * Interaction treatments: styling recipes, not components.
+ *
+ * Opt in with a class or data attribute on your own markup. Your component
+ * library keeps its structure and behavior. MICRO-INTERACTIONS.md explains the
+ * reasoning behind each value; read it before changing a number.
+ *
+ * Three rules hold everywhere below:
+ *   1. Hover paint only fires on a real pointer: @media (hover: hover) and (pointer: fine).
+ *   2. Anything revealed on hover is ALSO revealed on keyboard focus, while its
+ *      menu is open, and permanently on coarse pointers (touch).
+ *   3. Keyboard focus is :focus-visible only. Pointer focus paints nothing extra.
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+/* ── Action surfaces (buttons) ─────────────────────────────────────────────── */
+.ui-action {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--action-button-radius);
+  background-clip: padding-box;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  user-select: none;
+  outline: none;
+  color: var(--foreground);
+  background-color: transparent;
+  transition-property: background-color, border-color, box-shadow, color, opacity, transform;
+  transition-duration: var(--duration-hover);
+  transition-timing-function: ease;
+}
+.ui-action svg { width: var(--icon-action); height: var(--icon-action); flex-shrink: 0; pointer-events: none; }
+
+/* Press: a 2% dip on real activation. Not on menu triggers (aria-haspopup):
+   the menu opening IS their feedback, and a shrink would fight it. */
+.ui-action:active:not([aria-haspopup]) { transform: scale(0.98); }
+
+/* Keyboard focus: the border takes the ring colour, plus a soft 3px halo. */
+.ui-action:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 30%, transparent);
+}
+.ui-action:disabled,
+.ui-action[aria-disabled="true"] { pointer-events: none; opacity: 0.5; }
+
+/* Sizes: 24 / 32 / 36 (default) / 40 / 44. 44 is also the touch target. */
+.ui-action[data-size="xs"] { height: 24px; gap: 4px; padding: 0 12px; font-size: 12px; }
+.ui-action[data-size="xs"] svg { width: var(--icon-marker); height: var(--icon-marker); }
+.ui-action[data-size="sm"] { height: 32px; gap: 4px; }
+.ui-action[data-size="lg"] { height: 40px; padding: 0 16px; }
+.ui-action[data-size="xl"] { height: 44px; gap: 8px; padding: 0 20px; }
+.ui-action[data-size^="icon"] { padding: 0; width: 36px; }
+.ui-action[data-size="icon-xs"] { width: 24px; height: 24px; }
+.ui-action[data-size="icon-sm"] { width: 32px; height: 32px; }
+.ui-action[data-size="icon-lg"] { width: 40px; height: 40px; }
+
+/* Variants. Rest and hover both come from the ladder. No local opacity tweaks. */
+.ui-action[data-variant="primary"] { background-color: var(--primary); color: var(--primary-foreground); }
+.ui-action[data-variant="secondary"] { background-color: var(--secondary); color: var(--secondary-foreground); }
+.ui-action[data-variant="outline"] { border-color: var(--border); background-color: var(--background); }
+.ui-action[data-variant="quiet"] { color: var(--muted-foreground); }
+.ui-action[data-variant="destructive"] { background-color: color-mix(in srgb, var(--destructive) 10%, transparent); color: var(--destructive); }
+.ui-action[data-variant="destructive-ghost"] { color: var(--destructive); }
+.ui-action[data-variant="toolbar"] { border-radius: var(--radius-pill); }
+.ui-action[data-variant="link"] { color: var(--primary); text-underline-offset: 4px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .ui-action[data-variant="primary"]:hover { background-color: color-mix(in srgb, var(--primary) 80%, transparent); }
+  .ui-action[data-variant="secondary"]:hover { background-color: var(--secondary-hover); }
+  .ui-action:is([data-variant="ghost"], [data-variant="outline"], [data-variant="quiet"], :not([data-variant])):hover { background-color: var(--muted); color: var(--foreground); }
+  .ui-action[data-variant="inset-ghost"]:hover { background-color: var(--secondary-hover); }
+  .ui-action[data-variant="toolbar"]:hover { background-color: var(--secondary-hover); }
+  .ui-action[data-variant="destructive"]:hover { background-color: color-mix(in srgb, var(--destructive) 20%, transparent); }
+  .ui-action[data-variant="destructive-ghost"]:hover { background-color: color-mix(in srgb, var(--destructive) 10%, transparent); }
+  .ui-action[data-variant="link"]:hover { text-decoration: underline; }
+}
+/* An open menu holds the hover paint, so the trigger reads as "this one". */
+.ui-action:is([aria-expanded="true"], [data-state="open"]):is([data-variant="ghost"], [data-variant="outline"], [data-variant="quiet"], :not([data-variant])) { background-color: var(--muted); }
+.ui-action:is([aria-expanded="true"], [data-state="open"])[data-variant="toolbar"] { background-color: var(--secondary-hover); }
+
+/* On chrome (the brand-coloured frame), washes come from the chrome's own ink. */
+.ui-action[data-variant="chrome"] { color: var(--chrome-foreground); }
+@media (hover: hover) and (pointer: fine) {
+  .ui-action[data-variant="chrome"]:hover { background-color: var(--chrome-hover); }
+}
+.ui-action[data-variant="chrome"]:is([aria-expanded="true"], [aria-pressed="true"]) { background-color: var(--chrome-hover); }
+.ui-action[data-variant="chrome"]:focus-visible { border-color: var(--chrome-ring); box-shadow: 0 0 0 2px var(--chrome-ring); }
+
+/* ── Icon-only action ink ─────────────────────────────────────────────────────
+   An icon-only action wears FULL primary ink at rest and through every state.
+   A muted icon reads as disabled. Pick the tone by the surface it sits on. */
+[data-icon-button="primary"] { --icon-button-ink: var(--foreground); }
+[data-icon-button="chrome"] { --icon-button-ink: var(--chrome-foreground); }
+[data-icon-button="inverse"] { --icon-button-ink: var(--primary-foreground); }
+[data-icon-button="destructive"] { --icon-button-ink: var(--destructive); }
+[data-icon-button="media"] { --icon-button-ink: var(--on-hue); }
+[data-icon-button][data-icon-button],
+[data-icon-button][data-icon-button] svg { color: var(--icon-button-ink); }
+
+/* ── Fields ────────────────────────────────────────────────────────────────────
+   Filled, borderless at rest; the border appears only to say "focused" or
+   "invalid". 16px text on phones prevents iOS zoom-on-focus. */
+.ui-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-3xl);
+  background-color: color-mix(in srgb, var(--input) 50%, transparent);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+  transition: color, box-shadow, border-color, background-color;
+  transition-duration: var(--duration-hover);
+}
+@media (min-width: 768px) { .ui-field { font-size: 14px; } }
+.ui-field::placeholder { color: var(--muted-foreground); }
+.ui-field:focus-visible { border-color: var(--ring); }
+.ui-field[aria-invalid="true"] {
+  border-color: var(--destructive);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--destructive) 20%, transparent);
+}
+/* Focused AND invalid says both: focus colour on the border, error halo stays. */
+.ui-field[aria-invalid="true"]:focus-visible { border-color: var(--ring); }
+.ui-field:disabled { cursor: not-allowed; opacity: 0.5; }
+
+/* ── List rows ────────────────────────────────────────────────────────────────
+   <div data-row>
+     <span class="glyph-plate">…icon…</span>
+     <span data-row-content>Title that may be long</span>
+     <span data-row-meta>2h</span>
+     <span data-row-actions>…icon buttons…</span>
+   </div>
+   Set --row-actions-width to the cluster's width (e.g. 1 button = 1.75rem,
+   2 = 3.25rem, 3 = 5rem). The title fades out under the cluster instead of
+   being cut off or reflowing. Actions keep their space while hidden, so
+   revealing them never moves anything. */
+[data-row] {
+  --row-wash: var(--row-hover);
+  --row-actions-width: 1.75rem;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--row-height);
+  padding: 0 12px;
+  border-radius: var(--row-radius);
+  transition: background-color var(--duration-hover) ease;
+}
+[data-row] > [data-row-content] { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+[data-row] > [data-row-meta] { color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; transition: opacity var(--duration-hover) ease; }
+[data-row] > [data-row-actions] {
+  position: absolute;
+  right: 8px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-hover) ease;
+}
+[data-row][aria-selected="true"],
+[data-row][aria-current="page"] { background-color: var(--row-wash); }
+[data-row][data-unseen] { --row-wash: var(--unseen-hover); background-color: var(--unseen); --glyph-plate-fill: var(--unseen-plate); }
+
+/* The reveal. One selector list, four triggers. */
+@media (hover: hover) and (pointer: fine) {
+  [data-row]:hover { background-color: var(--row-wash); }
+  [data-row]:hover > [data-row-actions] { opacity: 1; pointer-events: auto; }
+  [data-row]:hover > [data-row-meta] { opacity: 0; }
+}
+[data-row]:is(:has(> [data-row-actions] :focus-visible), :has(> [data-row-actions] [data-state="open"]), :has(> [data-row-actions] [aria-expanded="true"]), [data-dragging]) > [data-row-actions] { opacity: 1; pointer-events: auto; }
+[data-row]:is(:has(> [data-row-actions] :focus-visible), :has(> [data-row-actions] [data-state="open"]), :has(> [data-row-actions] [aria-expanded="true"]), [data-dragging]) > [data-row-meta] { opacity: 0; }
+@media (pointer: coarse) {
+  [data-row] > [data-row-actions] { opacity: 1; pointer-events: auto; }
+  [data-row] > [data-row-meta] { opacity: 0; }
+  [data-row] { min-height: var(--touch-target); }
+}
+/* A cluster that reports STATE (a pin, a lock) stays lit: hiding it hides the state. */
+[data-row] > [data-row-actions][data-persistent] { opacity: 1; pointer-events: auto; }
+
+/* The fade mask under the cluster, applied whenever the cluster is visible. */
+@media (hover: hover) and (pointer: fine) {
+  [data-row]:hover > [data-row-content] {
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--row-actions-width) - 0.75rem), transparent calc(100% - var(--row-actions-width)));
+  }
+}
+[data-row]:is(:has(> [data-row-actions] :focus-visible), :has(> [data-row-actions] [data-state="open"]), :has(> [data-row-actions][data-persistent])) > [data-row-content] {
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--row-actions-width) - 0.75rem), transparent calc(100% - var(--row-actions-width)));
+}
+@media (pointer: coarse) {
+  [data-row] > [data-row-content] {
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--row-actions-width) - 0.75rem), transparent calc(100% - var(--row-actions-width)));
+  }
+}
+
+/* Rows on chrome: same contract, chrome washes. */
+[data-on-chrome] [data-row] { --row-wash: var(--chrome-hover); color: var(--chrome-foreground); }
+[data-on-chrome] [data-row][aria-current="page"] { background-color: var(--chrome-selected); }
+
+/* ── Glyph plate ──────────────────────────────────────────────────────────────
+   The square behind a row's leading icon. Its own rung (never --muted: that
+   is 3/255 from the row hover and would dissolve under the cursor). Radius
+   follows the box: 36px → 8px (see glyphPlateRadius in tokens.ts). No border. */
+.glyph-plate {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--glyph-plate-fill, var(--glyph-plate));
+  color: var(--foreground);
+}
+.glyph-plate svg { width: var(--icon-action); height: var(--icon-action); }
+
+/* ── Floating surfaces: menus, popovers, tooltips ───────────────────────────── */
+.menu-surface {
+  min-width: 12rem;
+  padding: 6px;
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  border-radius: var(--radius-3xl);                      /* 16 */
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--elev-overlay);
+  overflow-y: auto;
+}
+.dark .menu-surface { border-color: var(--border); box-shadow: var(--elev-2); }
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);                       /* concentric: 16 − 6 = 10 */
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+  outline: none;
+}
+.menu-item svg { width: var(--icon-action); height: var(--icon-action); flex-shrink: 0; }
+.menu-item:is(:focus, :focus-visible, [data-highlighted], [data-state="open"]) { background: var(--accent); color: var(--accent-foreground); }
+.menu-item[data-variant="destructive"] { color: var(--destructive); }
+.menu-item[data-variant="destructive"]:is(:focus, [data-highlighted]) { background: color-mix(in srgb, var(--destructive) 10%, transparent); }
+.menu-item[data-disabled] { pointer-events: none; opacity: 0.5; }
+.menu-shortcut { margin-left: auto; font-size: 12px; letter-spacing: 0.1em; color: var(--muted-foreground); }
+.menu-label { padding: 12px; font-size: 12px; color: var(--muted-foreground); }
+.menu-separator { height: 1px; margin: 6px -6px; background: color-mix(in srgb, var(--border) 50%, transparent); }
+
+/* Menus open in their FINAL geometry, instantly: no scale, no fade, no slide.
+   They are frequent, and a person who opened one wants to read it now.
+   Dismissal is bounded and quiet: 150ms fade to 0.99 scale. */
+.menu-surface[data-state="open"] { animation: none; }
+.menu-surface[data-state="closed"] { animation: surface-exit var(--duration-exit) var(--ease-reveal) both; }
+
+.tooltip-surface {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 20rem;
+  padding: 6px 12px;
+  border-radius: var(--radius-xl);
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 12px;
+  line-height: 16px;
+  box-shadow: var(--elev-tooltip);
+  animation: none;                                        /* tooltips open instantly */
+}
+.tooltip-surface kbd { border-radius: var(--radius-sm); padding: 0 4px; background: color-mix(in srgb, var(--background) 16%, transparent); font: inherit; }
+
+@keyframes surface-exit {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.99); }
+}
+
+/* ── Modal / dialog ────────────────────────────────────────────────────────────
+   Scales in place from 0.96 (never slides, never blurs), dismisses to 0.98.
+   The scrim is a static veil: it does not animate blur. */
+.modal-scrim { position: fixed; inset: 0; background: var(--overlay-scrim); }
+.modal-surface {
+  border-radius: var(--modal-radius);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--elev-modal);
+  transform-origin: center;
+}
+.modal-surface[data-state="open"] {
+  animation:
+    modal-scale-in var(--duration-reveal) var(--ease-reveal) both,
+    fade-in 180ms linear both;
+}
+.modal-surface[data-state="closed"] { animation: modal-scale-out var(--duration-exit) var(--ease-exit) both; }
+@keyframes modal-scale-in { from { transform: scale(0.96); } to { transform: scale(1); } }
+@keyframes modal-scale-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.98); } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* ── Tabs and segmented controls ───────────────────────────────────────────────
+   Selection is a fill. A selected segment has no hairline and no shadow:
+   a shadow claims elevation, and in light mode this chip is DARKER than its
+   track. The segment radius is concentric with the track's padding. */
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--radius-xl);                        /* 12 */
+  background: var(--segmented-track);
+}
+.segmented > * {
+  border: 0;
+  padding: 4px 12px;
+  border-radius: var(--radius-sm);                        /* 12 − 4 = 8 */
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color var(--duration-hover) ease, color var(--duration-hover) ease;
+}
+.segmented > [aria-selected="true"],
+.segmented > [aria-pressed="true"],
+.segmented > [data-state="active"] { background: var(--segmented-selected); color: var(--foreground); }
+.tab-pill[aria-selected="true"],
+.tab-pill[data-state="active"] { background: var(--tab-pill-selected); }
+
+/* ── Cards ─────────────────────────────────────────────────────────────────── */
+.card-surface {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-3xl);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--card-shadow);
+}
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid var(--hairline);
+}
+@media (hover: hover) and (pointer: fine) {
+  .glass[data-interactive]:hover { background: var(--glass-hover); }
+}
+.elev-1 { box-shadow: var(--elev-1); }
+.elev-2 { box-shadow: var(--elev-2); }
+.elev-3 { box-shadow: var(--elev-3); }
+.elev-4 { box-shadow: var(--elev-4); }
+.elev-ring-2 { box-shadow: var(--elev-ring), var(--elev-2); }
+.elev-ring-3 { box-shadow: var(--elev-ring), var(--elev-3); }
+
+/* ── Identity rim ──────────────────────────────────────────────────────────────
+   One hairline drawn OVER every avatar photo, initials tile and logo, so they
+   read as one family. A pseudo-element, not a border: costs no layout and
+   never crops the image. */
+[data-identity-rim] { position: relative; overflow: hidden; }
+[data-identity-rim]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 var(--identity-rim-width) var(--identity-rim);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(a, button):hover > [data-identity-rim]::after { box-shadow: inset 0 0 0 var(--identity-rim-width) var(--identity-rim-hover); }
+}
+
+/* ── Loading ───────────────────────────────────────────────────────────────────
+   A skeleton is the loaded layout with its content missing: same sections,
+   same alignment, same card widths. Only genuinely pending DATA gets one;
+   known controls and chrome render for real on the first frame. */
+.skeleton {
+  display: block;
+  background: var(--muted);
+  border-radius: var(--radius-md);
+}
+.skeleton[data-shape="surface"] { border-radius: var(--radius-xl); }
+.skeleton[data-shape="button"] { border-radius: var(--action-button-radius); }
+.skeleton[data-shape="circle"] { border-radius: 999px; }
+/* A deliberately faint, compositor-only sweep, clipped to the placeholder
+   itself so it never washes the gaps between shapes. */
+.skeleton-shimmer { position: relative; overflow: hidden; contain: paint; }
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translate3d(-100%, 0, 0);
+  background-image: linear-gradient(90deg, transparent 0%, color-mix(in oklch, var(--foreground) 4%, transparent) 50%, transparent 100%);
+  animation: skeleton-shimmer 2.6s linear infinite;
+  pointer-events: none;
+}
+@keyframes skeleton-shimmer { from { transform: translate3d(-100%, 0, 0); } to { transform: translate3d(100%, 0, 0); } }
+
+/* "Working…" label: the real text stays underneath; an aria-hidden copy
+   carries the moving highlight, so nothing can erase the words.
+   <span class="working-label">Thinking<span data-shimmer-ink aria-hidden="true">Thinking</span></span> */
+.working-label { position: relative; display: inline-block; color: var(--working-ink, currentColor); }
+.working-label > [data-shimmer-ink] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(100deg, transparent 42%, color-mix(in oklch, var(--working-ink, currentColor) 30%, var(--background)) 50%, transparent 58%);
+  background-size: 260% 100%;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: working-shimmer 2.2s linear infinite;
+}
+@keyframes working-shimmer { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+
+/* ── Dashed empty frame ────────────────────────────────────────────────────────
+   An empty slot waiting for content. Drawn as an SVG stroke so dash length and
+   gap are controllable (a CSS dashed border is not). The host sets the radius.
+   <div style="position:relative;border-radius:…"><svg class="dashed-frame"><rect width="100%" height="100%" rx="16"/></svg></div> */
+.dashed-frame {
+  position: absolute;
+  top: calc(var(--dash-width) / 2);
+  left: calc(var(--dash-width) / 2);
+  width: calc(100% - var(--dash-width));
+  height: calc(100% - var(--dash-width));
+  overflow: visible;
+  pointer-events: none;
+}
+.dashed-frame :is(rect, line) {
+  fill: none;
+  stroke: var(--dash-color);
+  stroke-width: var(--dash-width);
+  stroke-dasharray: var(--dash-length) var(--dash-gap);
+  transition: stroke var(--duration-hover) var(--ease-strong-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  :hover > .dashed-frame :is(rect, line) { stroke: color-mix(in oklch, var(--foreground) 28%, transparent); }
+}
+
+/* ── Ambient motion ─────────────────────────────────────────────────────────── */
+/* "Live" halo: slow, low-opacity. Reduced motion keeps a soft static glow so it never looks broken. */
+.live-halo { transform-origin: center; animation: live-ping 2s var(--ease-strong-out) infinite; }
+@keyframes live-ping { 0% { transform: scale(1); opacity: 0.45; } 70%, 100% { transform: scale(2.4); opacity: 0; } }
+/* Weightless drift for decorative clusters. Animates `translate`, not
+   `transform`, so it composes with the element's own positioning transform. */
+.float-drift { animation: float-drift 6s ease-in-out infinite; }
+@keyframes float-drift { 50% { translate: 0 -6px; } }
+
+/* ── True circles and pills stay geometric ──────────────────────────────────
+   The global squircle turns a 999px radius into a rounded square. */
+@supports (corner-shape: squircle) {
+  .ui-action[data-variant="toolbar"],
+  .skeleton[data-shape="circle"],
+  .live-halo,
+  [data-identity-rim][data-shape="circle"],
+  [data-identity-rim][data-shape="circle"]::after,
+  ::-webkit-scrollbar-thumb {
+    corner-shape: round;
+  }
+}
+
+/* ── Reduced motion: keep content and feedback, drop travel ─────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .menu-surface[data-state], .tooltip-surface { animation: none; }
+  .modal-surface[data-state="open"] { animation: fade-in 120ms linear both; }
+  .skeleton-shimmer::after { display: none; animation: none; }
+  .live-halo { animation: none; opacity: 0.35; }
+  .float-drift { animation: none; }
+  .ui-action:active:not([aria-haspopup]) { transform: none; }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .working-label > [data-shimmer-ink] { display: none; }
+}

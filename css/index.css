@@ -1,0 +1,6 @@
+/* One import for the whole kit (plain CSS or any bundler).
+   Tailwind v4 users: also import tailwind-theme.css after tailwindcss. */
+@import "./palette.css";
+@import "./tokens.css";
+@import "./base.css";
+@import "./interactions.css";

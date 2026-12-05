@@ -1,0 +1,202 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+ * Global treatments. Framework-agnostic; works with or without Tailwind.
+ * Load after palette.css and tokens.css.
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    border-color: var(--border);
+    outline-color: color-mix(in srgb, var(--ring) 50%, transparent);
+  }
+
+  html {
+    font-family: var(--font-sans);
+    font-size: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-size: var(--type-body-sm-size);
+    line-height: var(--type-body-sm-leading);
+    letter-spacing: var(--type-body-sm-tracking);
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  /* Every corner is 100% smoothed (a squircle) where the engine supports it.
+     A squircle at a 999px radius is a rounded SQUARE, not a circle, so every
+     true circle and pill must opt out with .corner-round (or
+     data-corner-shape="round"). The kit's own circles and pills do so in
+     interactions.css; your avatars, status dots and pill tags must too. */
+  @supports (corner-shape: squircle) {
+    *,
+    *::before,
+    *::after {
+      corner-shape: var(--corner-smoothing-shape);
+    }
+    .corner-round,
+    .corner-round *,
+    [data-corner-shape="round"],
+    [data-corner-shape="round"] *,
+    .corner-round::before,
+    .corner-round::after {
+      corner-shape: round;
+    }
+  }
+
+  /* Pointer focus never adds an outline next to a control's own hover/selected
+     paint. Keyboard focus keeps :focus-visible. */
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  ::selection {
+    background-color: var(--doc-selection);
+  }
+}
+
+/* Page gutter: one responsive value, applied once by the content container. */
+@media (min-width: 768px) { :root { --page-gutter: 32px; } }
+@media (min-width: 1024px) { :root { --page-gutter: 40px; } }
+
+/* ── Typography utilities (for non-Tailwind apps) ───────────────────────────── */
+.type-display { font-size: var(--type-display-size); line-height: var(--type-display-leading); font-weight: var(--type-display-weight); letter-spacing: var(--type-display-tracking); text-wrap: balance; }
+.type-h1 { font-size: var(--type-h1-size); line-height: var(--type-h1-leading); font-weight: var(--type-h1-weight); letter-spacing: var(--type-h1-tracking); text-wrap: balance; }
+.type-h2 { font-size: var(--type-h2-size); line-height: var(--type-h2-leading); font-weight: var(--type-h2-weight); letter-spacing: var(--type-h2-tracking); text-wrap: balance; }
+.type-h3 { font-size: var(--type-h3-size); line-height: var(--type-h3-leading); font-weight: var(--type-h3-weight); letter-spacing: var(--type-h3-tracking); text-wrap: balance; }
+.type-h4 { font-size: var(--type-h4-size); line-height: var(--type-h4-leading); font-weight: var(--type-h4-weight); letter-spacing: var(--type-h4-tracking); text-wrap: balance; }
+.type-body { font-size: var(--type-body-size); line-height: var(--type-body-leading); font-weight: var(--type-body-weight); letter-spacing: var(--type-body-tracking); }
+.type-body-strong { font-size: var(--type-body-size); line-height: var(--type-body-leading); font-weight: var(--type-body-strong-weight); letter-spacing: var(--type-body-tracking); }
+.type-body-sm { font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-leading); font-weight: var(--type-body-sm-weight); letter-spacing: var(--type-body-sm-tracking); }
+.type-body-sm-strong { font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-leading); font-weight: var(--type-body-sm-strong-weight); letter-spacing: var(--type-body-sm-tracking); }
+.type-caption { font-size: var(--type-caption-size); line-height: var(--type-caption-leading); font-weight: var(--type-caption-weight); letter-spacing: var(--type-caption-tracking); }
+.type-caption-strong { font-size: var(--type-caption-size); line-height: var(--type-caption-leading); font-weight: var(--type-caption-strong-weight); letter-spacing: var(--type-caption-tracking); }
+.type-badge { font-size: var(--type-badge-size); line-height: var(--type-badge-leading); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* The eyebrow: caption semibold + caps tracking. Casing is a treatment, not a
+   type size, so it lives here and not on a rung. */
+.eyebrow {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  font-weight: var(--type-caption-strong-weight);
+  letter-spacing: var(--eyebrow-tracking);
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+/* Every changing number aligns in columns. */
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* ── Reading surface ──────────────────────────────────────────────────────── */
+.doc-body {
+  font-optical-sizing: auto;
+  font-feature-settings: "kern", "liga", "calt";
+  text-wrap: pretty;
+  hanging-punctuation: first last;
+}
+.doc-body :is(h1, h2, h3, h4) { text-wrap: balance; }
+.doc-body sup,
+.doc-body sub { line-height: 0; }
+.doc-body a { color: var(--doc-link); text-underline-offset: 0.18em; }
+.doc-body mark { background: var(--doc-highlight); color: inherit; border-radius: 0.2em; }
+.doc-body code { background: var(--doc-code-bg); border-radius: 0.3em; padding: 0.1em 0.3em; font-family: var(--font-mono); font-size: 0.9em; }
+.doc-body hr { border: 0; border-top: 1px solid var(--doc-rule); }
+.doc-body li::marker { color: var(--doc-marker); }
+
+/* Vertical rhythm: blocks own their top gap; a heading opens big air above and
+   binds tightly to what follows, so each section reads as one unit. */
+.doc-block { margin-top: var(--doc-space-block); margin-bottom: 0; }
+.doc-heading { margin-top: var(--doc-space-h4); }
+h3.doc-heading { margin-top: var(--doc-space-h3); }
+h2.doc-heading { margin-top: var(--doc-space-h2); }
+p.doc-heading { margin-top: var(--doc-space-kicker); }
+figure.doc-block,
+pre.doc-block,
+.doc-media.doc-block { margin-top: var(--doc-space-media); }
+hr.doc-block { margin-top: var(--doc-space-rule); margin-bottom: var(--doc-space-rule); }
+.doc-heading + .doc-block { margin-top: var(--doc-space-bind); }
+p.doc-heading + .doc-block { margin-top: var(--doc-space-bind-kicker); }
+.doc-body > .doc-block:first-child { margin-top: 0; }
+
+/* ── Auto-hiding scrollbars ───────────────────────────────────────────────────
+   The track is always reserved (no reflow), the thumb is invisible at rest and
+   inks in only while the element scrolls (js/scroll-autohide.js toggles
+   data-scrolling) or while the pointer is on the bar. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+[data-scrolling] {
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+::-webkit-scrollbar { width: var(--scrollbar-size); height: var(--scrollbar-size); }
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border: 3px solid transparent; /* inset the thumb into a floating pill */
+  background-clip: padding-box;
+  border-radius: 999px;
+  transition: background-color 0.18s ease;
+}
+[data-scrolling]::-webkit-scrollbar-thumb { background-color: var(--scrollbar-thumb); }
+::-webkit-scrollbar-thumb:hover { background-color: var(--scrollbar-thumb-hover); }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* ── Keyboard bypass ──────────────────────────────────────────────────────── */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--background);
+  color: var(--foreground);
+  transform: translateY(calc(-100% - 16px));
+}
+.skip-link:focus-visible {
+  transform: none;
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ── Glass needs a solid fallback ─────────────────────────────────────────── */
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  [data-glass] {
+    background: var(--popover) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+/* ── Reduced-motion backstop ──────────────────────────────────────────────────
+   Zero duration AND zero delay. A tiny nonzero duration creates implicit
+   `transition-property: all` transitions, which defers layout a frame and
+   breaks JS measurement of before/after rectangles. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

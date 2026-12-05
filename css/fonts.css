@@ -1,0 +1,11 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/geist-mono";
+
+:root {
+  --font-inter: "Inter Variable";
+  --font-geist-mono: "Geist Mono Variable", ui-monospace, monospace;
+}
+
+:root[data-interface-font="inter"] {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}

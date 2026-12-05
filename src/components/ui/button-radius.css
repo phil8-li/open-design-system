@@ -1,0 +1,4 @@
+/* Shared action-button corner. The product surface ladder stays unchanged. */
+:root {
+  --action-button-radius: var(--radius-2xl);
+}

@@ -1,0 +1,19 @@
+/* Icon-only actions use primary ink at rest and throughout interaction.
+ * These aliases select contrast against existing surfaces; they add no palette
+ * rungs. Keep this unlayered so utility/module styles cannot mute one caller. */
+[data-icon-button="primary"] { --icon-button-ink: var(--foreground); }
+[data-icon-button="chrome"] { --icon-button-ink: var(--sidebar-foreground); }
+[data-icon-button="trailing"] { --icon-button-ink: var(--trailing-action-foreground, var(--foreground)); }
+[data-icon-button="inverse"] { --icon-button-ink: var(--primary-foreground); }
+[data-icon-button="destructive"] { --icon-button-ink: var(--destructive); }
+[data-icon-button="media"] { --icon-button-ink: var(--sem-text-icon-on-decorative); }
+
+[data-icon-button][data-icon-button],
+[data-icon-button]:is(:hover, :focus-visible, :active, [aria-expanded="true"], [data-state="open"]) {
+  color: var(--icon-button-ink);
+}
+
+/* A glyph cannot carry a second, muted ink inside the action that owns it. */
+[data-icon-button][data-icon-button] svg {
+  color: var(--icon-button-ink);
+}

@@ -1,0 +1,21 @@
+/* Known menu content opens in its final geometry; placement belongs to Radix. */
+.menu[data-state="open"] {
+  animation: none;
+}
+.menu[data-state="closed"] {
+  animation: surface-exit var(--surface-exit-duration) var(--surface-reveal-ease) both;
+}
+/* A departing hover peer must not linger over its replacement. */
+.menu[data-warm-hover][data-state="closed"] { animation: none; }
+.tooltip[data-state="delayed-open"],
+.tooltip[data-state="instant-open"],
+.tooltip[data-state="open"] {
+  animation: none;
+}
+@keyframes surface-exit {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.99); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu[data-state], .tooltip[data-state] { animation: none; }
+}

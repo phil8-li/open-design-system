@@ -1,0 +1,77 @@
+/* One material owner for flat UI surfaces. Background images paint below
+   content, need no overlay DOM, and cannot intercept input or change geometry.
+   Base-layer specificity lets artwork and gradients retain their authored
+   images. Chrome is explicitly excluded: the background shorthand does NOT
+   reset background-blend-mode, so overlay would also blend its finished
+   raster and contrast washes, erasing the theme. Exact fill classes cover pending
+   and loaded mounts, cards, menus/submenus, modals and portalled surfaces.
+
+   THE FACT IS THE IMAGE, NOT THIS SELECTOR LIST.
+   `--workspace-theme-surface-texture-image` is the single answer to "what is
+   this workspace's material"; everything below only decides who paints it. Two
+   ways to be a member, and a surface must use exactly one:
+
+     1. A Tailwind flat fill (`bg-card`, `bg-popover`, `bg-background`, the
+        canvas classes). The rule below reaches it. This only works for the
+        EXACT class token — `bg-popover/95` is a different class and does not
+        match, which is how the workspace search field ended up as a flat white
+        band over a textured list. An alpha variant of a neutral fill is either
+        a translucent tint (it already shows the material through it — leave it)
+        or a same-plane repaint (delete it; the plane has one owner).
+
+     2. A surface that paints its own fill in a CSS module. The `background`
+        shorthand resets `background-image`, and module class hashes are not
+        addressable from here, so those rules carry the material with the color:
+
+            background: var(--workspace-theme-surface-texture-image, none)
+                        repeat, var(--popover);
+            background-blend-mode: var(--workspace-theme-surface-texture-blend);
+
+        The blend is part of the material: source-over adds a gray veil.
+        The `var()` is read on the element, so a local opt-out (`.composer`,
+        `.glassShell`) still switches these off for their subtree.
+
+   Deliberately NOT members: liquid glass and the `--workspace-card-surface`
+   blur family, authored gradients and artwork, control fills (hover/armed
+   pills, BlockNote drag handles), and small chips/badges that are ink on a
+   plane rather than a plane. `tests/unit/workspace-surface-texture.test.mjs`
+   sweeps the source for neutral-plane fills and fails on a new one that is
+   neither reached by this file nor listed there as an exclusion. */
+@layer base {
+  :where(
+    .workspace-canvas-surface,
+    .workspace-canvas-material,
+    .workspace-canvas-header,
+    [data-browser-tab][data-active="true"],
+    .bg-background,
+    .bg-card,
+    .bg-popover,
+    [class~="bg-[var(--content-canvas-bg,var(--background))]"],
+    [class~="bg-[var(--content-canvas-bg)]"],
+    [data-note-presentation="document"].project-note-editor
+      > .bn-root.project-editor-theme > .bn-editor
+  ):not(:where([data-chat-background], [data-workspace-frame], .workspace-theme-panel-overlay)) {
+    background-image: var(--workspace-theme-surface-texture-image, none);
+    background-repeat: repeat;
+    background-blend-mode: var(--workspace-theme-surface-texture-blend);
+  }
+
+  /* BlockNote paints `.bn-editor` itself from `--bn-colors-editor-background`,
+     which note-editor.css points at the panel's `--content-canvas-bg`. Only the
+     DOCUMENT presentation paints a fill and so needs the material; the section
+     presentation is transparent and would otherwise double the grain over the
+     canvas already carrying it.
+
+     These are regions of the same reading plane, not elevated/glass cards.
+     Keep the color decision here alongside its texture so selected tabs,
+     fixture canvases and the existing project-navigation fill cannot drift. */
+  :where(
+    .workspace-canvas-material,
+    .workspace-canvas-header,
+    [data-browser-tab][data-active="true"],
+    [class~="bg-[var(--content-canvas-bg,var(--background))]"],
+    [class~="bg-[var(--content-canvas-bg)]"]
+  ) {
+    background-color: var(--content-canvas-bg, var(--sem-background-canvas));
+  }
+}

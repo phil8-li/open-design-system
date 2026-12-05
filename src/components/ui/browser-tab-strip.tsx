@@ -1,0 +1,333 @@
+"use client"
+
+import * as React from "react"
+import { createPortal } from "react-dom"
+import { Reorder, frame as motionFrame, cancelFrame, animate, useMotionValue} from "motion/react"
+import { usePressDragControls } from "../../lib/use-press-drag-controls"
+import { useAppReducedMotion } from "../motion-preferences"
+import { radiusTokens } from "../../lib/radius-tokens"
+import { HEADER_ICON_CLASS } from "../../lib/icon-tokens"
+import { motionTokens } from "../../lib/motion-tokens"
+import { FileTextIcon, PinIcon, XIcon } from "@phil8-li/open-icon-library/react"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "./dropdown-menu"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip"
+import type { TabStripItem } from "./tab-strip"
+import { cn } from "../../lib/utils"
+import styles from "./browser-tab-strip.module.css"
+
+/** Selection is based on the displayed order, across every kind of tab. */
+export function tabAfterClose(items: readonly { id: string }[], active: string, closing: readonly string[]) {
+  if (!closing.includes(active)) return active
+  const index = items.findIndex(item => item.id === active)
+  return items.slice(index + 1).find(item => !closing.includes(item.id))?.id
+    ?? items.slice(0, index).reverse().find(item => !closing.includes(item.id))?.id
+}
+
+/** The two touching curves must fit into the same measured gap. */
+export function tabCornerRadius(distance: number, radius: number) {
+  return Math.max(0, Math.min(radius, distance / 2))
+}
+
+/** Measure the displayed (projected + dragged) box, including the settling tail.
+ * A single sample drives both sides of the join; an independent CSS transition
+ * would lag behind a spring or a pointer reversal. No React render per frame. */
+function useTabCorners(list: React.RefObject<HTMLDivElement | null>, activeId: string) {
+  const frame = React.useRef(0)
+  const until = React.useRef(0)
+  const sample = React.useCallback(() => {
+    const strip = list.current
+    const header = strip?.closest("header")
+    if (!strip || !header) return
+    const active = Array.from(strip.querySelectorAll<HTMLElement>("[data-browser-tab]"))
+      .find(node => node.dataset.browserTab === activeId)
+    const bounds = header.getBoundingClientRect()
+    const box = active?.getBoundingClientRect()
+    const radius = active ? radiusTokens.xl.px : 0
+    const left = box ? tabCornerRadius(box.left - bounds.left, radius) : 0
+    const right = box ? tabCornerRadius(bounds.right - box.right, radius) : 0
+    const write = (node: HTMLElement, name: string, value: number) => {
+      const text = `${value}px`
+      if (node.style.getPropertyValue(name) !== text) node.style.setProperty(name, text)
+    }
+    write(header, "--tab-canvas-left", left)
+    write(header, "--tab-canvas-right", right)
+    if (active) { write(active, "--tab-shoulder-left", left); write(active, "--tab-shoulder-right", right) }
+  }, [activeId, list])
+  const track = React.useCallback(() => {
+    until.current = performance.now() + motionTokens.calm.visualDuration * 5000
+    if (frame.current) return
+    const tick = () => {
+      motionFrame.postRender(sample)
+      frame.current = performance.now() < until.current ? requestAnimationFrame(tick) : 0
+    }
+    frame.current = requestAnimationFrame(tick)
+  }, [sample])
+  React.useLayoutEffect(() => {
+    sample()
+    track()
+    const strip = list.current
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(track)
+    if (strip) { observer?.observe(strip); strip.addEventListener("scroll", track) }
+    return () => {
+      cancelAnimationFrame(frame.current); cancelFrame(sample); frame.current = 0
+      observer?.disconnect(); strip?.removeEventListener("scroll", track)
+    }
+  }, [list, sample, track])
+  return track
+}
+
+function DraggableTab({ id, active, pinned, disabled, list, children, onStart, onFinish, onTrack, ...events }: {
+  id: string; active: boolean; pinned: boolean; disabled: boolean
+  list: React.RefObject<HTMLDivElement | null>; children: React.ReactNode
+  onStart: () => void; onFinish: (cancel: boolean) => void; onTrack: () => void
+  onContextMenu: React.MouseEventHandler<HTMLDivElement>; onAuxClick: React.MouseEventHandler<HTMLDivElement>
+}) {
+  const element = React.useRef<HTMLDivElement>(null)
+  const controls = usePressDragControls()
+  const reduced = useAppReducedMotion()
+  const x = useMotionValue(0)
+  const dragging = React.useRef(false)
+  const pointerId = React.useRef<number | null>(null)
+  const [moving, setMoving] = React.useState(false)
+  const finishOwner = React.useRef(onFinish)
+  React.useLayoutEffect(() => { finishOwner.current = onFinish })
+  React.useEffect(() => () => {
+    controls.stop(); x.stop()
+    if (dragging.current) { dragging.current = false; finishOwner.current(true) }
+  }, [controls, x])
+  React.useLayoutEffect(() => {
+    // Motion rescales drag offsets when constraints resize, even after a drag
+    // has ended. In a right-aligned strip that can strand an idle tab at its
+    // old viewport position. Only a held pointer owns a nonzero drag offset.
+    const resetIdleOffset = () => { if (!dragging.current) x.set(0) }
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resetIdleOffset)
+    const strip = list.current
+    if (strip) { observer?.observe(strip); strip.addEventListener("scroll", resetIdleOffset) }
+    if (element.current) observer?.observe(element.current)
+    return () => { observer?.disconnect(); strip?.removeEventListener("scroll", resetIdleOffset) }
+  }, [list, x])
+  const finish = React.useCallback((cancel: boolean) => {
+    if (!dragging.current) return
+    dragging.current = false
+    controls.stop()
+    // Capture release before Motion's inertia handler can reset x. The same
+    // token owns a drop, Escape, capture cancellation, and interruption.
+    x.stop()
+    if (reduced) x.set(0)
+    else animate(x, 0, motionTokens.calm)
+    setMoving(false); onFinish(cancel); onTrack()
+  }, [controls, onFinish, onTrack, reduced, x])
+  React.useEffect(() => {
+    if (!moving) return
+    const key = (event: KeyboardEvent) => { if (event.key === "Escape" && dragging.current) { event.preventDefault(); finish(true) } }
+    const cancel = (event: Event) => { if (!("pointerId" in event) || event.pointerId === pointerId.current) finish(true) }
+    const release = (event: PointerEvent) => { if (event.pointerId === pointerId.current) finish(false) }
+    window.addEventListener("pointerup", release, true); window.addEventListener("keydown", key); window.addEventListener("pointercancel", cancel, true); window.addEventListener("blur", cancel)
+    return () => { window.removeEventListener("pointerup", release, true); window.removeEventListener("keydown", key); window.removeEventListener("pointercancel", cancel, true); window.removeEventListener("blur", cancel) }
+  }, [finish, moving])
+  return <Reorder.Item ref={element} as="div" value={id} data-browser-tab={id} data-active={active} data-pinned={pinned}
+    data-dragging={moving} className={styles.item} style={{ x }} layout="position" initial={false}
+    dragListener={false} dragControls={controls} dragConstraints={list} dragElastic={0} dragMomentum={false}
+    transition={reduced ? { duration: 0 } : motionTokens.calm}
+    onPointerDown={event => {
+      if (!disabled && event.button === 0 && (event.target as HTMLElement).closest('[role="tab"]'))
+        controls.start(event, { distanceThreshold: 4 })
+    }}
+    onDragStart={event => { pointerId.current = (event as PointerEvent).pointerId; dragging.current = true; setMoving(true); onStart(); onTrack() }}
+    onDrag={onTrack} onDragEnd={() => finish(false)} onLayoutAnimationStart={onTrack} onLayoutAnimationComplete={onTrack}
+    {...events}>{children}</Reorder.Item>
+}
+
+export function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, focusActiveTab = false, sizing = "fill" }: {
+  items: TabStripItem[]; activeIndex: number; onSelect: (index: number) => void
+  ariaLabel?: string; className?: string; focusActiveTab?: boolean; sizing?: "fill" | "end"
+}) {
+  const [draggingId, setDraggingId] = React.useState<string | null>(null)
+  const [order, setOrder] = React.useState<string[]>([])
+  const [pinned, setPinned] = React.useState<string[]>([])
+  const [history, setHistory] = React.useState<TabStripItem[]>([])
+  const [menuOpen, setMenuOpen] = React.useState(false)
+  const [menuPoint, setMenuPoint] = React.useState<{ x: number; y: number } | null>(null)
+  const [contextId, setContextId] = React.useState<string | null>(null)
+  const [renaming, setRenaming] = React.useState<{ id: string; draft: string } | null>(null)
+  const dragOrigin = React.useRef<string[] | null>(null)
+  const suppressClick = React.useRef(false)
+  const recovery = React.useRef<HTMLDivElement>(null)
+  const list = React.useRef<HTMLDivElement>(null)
+  const trackCorners = useTabCorners(list, items[activeIndex]?.id ?? items[activeIndex]?.label ?? "")
+  const menuReturnFocus = React.useRef<string | null>(null)
+  const lastFocusedSelection = React.useRef<string | null>(null)
+  const focusPending = React.useRef<string | null>(null)
+  const identity = (item: TabStripItem) => item.id ?? item.label
+  const activeId = items[activeIndex] ? identity(items[activeIndex]) : ""
+  const liveIds = items.map(identity)
+  // Keep surviving seats; every new or reopened identity appends on the right,
+  // even when its caller lists fixed views before documents.
+  if (pinned.some(id => !liveIds.includes(id))) setPinned(pinned.filter(id => liveIds.includes(id)))
+  const nextOrder = [...order.filter(id => liveIds.includes(id)), ...liveIds.filter(id => !order.includes(id))]
+  if (nextOrder.join("\0") !== order.join("\0")) setOrder(nextOrder)
+  const ranked = items.map((item, index) => ({ ...item, id: identity(item), originalIndex: index }))
+    .sort((a, b) => Number(pinned.includes(b.id)) - Number(pinned.includes(a.id)) ||
+      nextOrder.indexOf(a.id) - nextOrder.indexOf(b.id))
+  const context = ranked.find(item => item.id === contextId)
+  const restore = history.findLast(item => !items.some(open => identity(open) === identity(item)))
+  const select = (id: string, focus = false) => {
+    const item = ranked.find(tab => tab.id === id)
+    if (!item) return
+    if (focus) { focusPending.current = id; if (menuOpen) menuReturnFocus.current = id }
+    onSelect(item.originalIndex)
+  }
+  const focusTab = (id: string) => {
+    const node = Array.from(list.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])
+      .find(node => node.dataset.tabIdentity === id)
+    node?.focus({ preventScroll: true })
+    return Boolean(node)
+  }
+  React.useLayoutEffect(() => {
+    const active = Array.from(list.current?.querySelectorAll<HTMLElement>('[data-browser-tab]') ?? [])
+      .find(node => node.dataset.browserTab === activeId)
+    const strip = list.current
+    if (active && strip && !dragOrigin.current) {
+      const leadingInset = Number.parseFloat(getComputedStyle(strip).paddingLeft) || 0
+      if (active.offsetLeft - leadingInset < strip.scrollLeft) strip.scrollLeft = Math.max(0, active.offsetLeft - leadingInset)
+      else if (active.offsetLeft + active.offsetWidth > strip.scrollLeft + strip.clientWidth)
+        strip.scrollLeft = active.offsetLeft + active.offsetWidth - strip.clientWidth
+    }
+    if (focusPending.current === "__empty__") { recovery.current?.focus({ preventScroll: true }); focusPending.current = null }
+    if (!renaming && (focusPending.current || (focusActiveTab && lastFocusedSelection.current !== activeId))) {
+      focusTab(focusPending.current ?? activeId)
+      focusPending.current = null
+      lastFocusedSelection.current = activeId
+    }
+  })
+  const close = (ids: string[]) => {
+    const targets = ranked.filter(item => ids.includes(item.id) && item.onClose)
+    if (!targets.length) return
+    const next = tabAfterClose(ranked, activeId, targets.map(item => item.id))
+    setHistory(current => [...current.filter(item => !ids.includes(identity(item))), ...targets.filter(item => item.onReopen)].slice(-20))
+    targets.forEach(item => item.onClose?.())
+    if (next && next !== activeId) select(next, true)
+    else if (next) focusPending.current = next
+    else { focusPending.current = "__empty__"; menuReturnFocus.current = null }
+    setRenaming(null)
+  }
+  const reopen = () => {
+    if (!restore) return
+    focusPending.current = identity(restore)
+    if (menuOpen) menuReturnFocus.current = identity(restore)
+    restore.onReopen?.()
+    setHistory(current => current.filter(item => identity(item) !== identity(restore)))
+  }
+  const move = (id: string, destination: string) => {
+    if (id === destination || pinned.includes(id) !== pinned.includes(destination)) return
+    const next = ranked.map(item => item.id).filter(item => item !== id)
+    next.splice(ranked.findIndex(item => item.id === destination), 0, id)
+    setOrder(next)
+    focusPending.current = id
+  }
+  const actions = (id: string | null, point?: { x: number; y: number }) => {
+    const node = Array.from(list.current?.querySelectorAll<HTMLElement>('[data-browser-tab]') ?? []).find(node => node.dataset.browserTab === id)
+    const box = (node ?? list.current)?.getBoundingClientRect()
+    menuReturnFocus.current = id ?? activeId
+    setContextId(id)
+    setMenuPoint(point ?? { x: box?.left ?? 0, y: box?.bottom ?? 0 })
+    setMenuOpen(true)
+  }
+  const finishRename = (commit: boolean) => {
+    if (!renaming) return
+    if (commit && renaming.draft.trim()) ranked.find(item => item.id === renaming.id)?.onRename?.(renaming.draft.trim())
+    focusPending.current = renaming.id
+    setRenaming(null)
+  }
+  const otherTabs = ranked.filter(item => item.id !== context?.id && item.onClose && !pinned.includes(item.id))
+  const rightTabs = ranked.slice(ranked.findIndex(item => item.id === context?.id) + 1).filter(item => item.onClose && !pinned.includes(item.id))
+  // With every tab closed there is nothing left to focus, so the strip itself
+  // becomes the seat: it holds the menu and Alt+Shift+T without painting a
+  // control into an empty header.
+  return <TooltipProvider delayDuration={450}><div ref={recovery} data-sizing={sizing} className={cn(styles.root, className)}
+    tabIndex={items.length ? undefined : 0}
+    aria-label={items.length ? undefined : "No open tabs"}
+    aria-keyshortcuts={items.length ? undefined : "Alt+Shift+T Shift+F10"}
+    onContextMenu={event => { if (!event.currentTarget.contains(event.target as Node)) return; event.preventDefault(); actions(null, { x: event.clientX, y: event.clientY }) }} onKeyDown={event => { if (!items.length && ((event.key === "F10" && event.shiftKey) || event.key === "ContextMenu")) { event.preventDefault(); actions(null) }; if (!items.length && event.altKey && event.shiftKey && event.key.toLowerCase() === "t") { event.preventDefault(); reopen() } }}>
+    <Reorder.Group as="div" axis="x" ref={list} role="tablist" aria-label={ariaLabel} className={styles.list}
+      // How many seats the strip is dividing, and how many of them are the
+      // fixed-width pinned kind. The stylesheet turns these into ONE seat width
+      // every tab reads, so a seat can never be sized by what it is called.
+      style={{ "--tab-seats": ranked.length, "--tab-pins": ranked.filter(item => pinned.includes(item.id)).length } as React.CSSProperties}
+      layoutScroll values={ranked.map(item => item.id)} onReorder={next => {
+        // Pin membership remains authoritative while Motion proposes an order.
+        setOrder([...next.filter(id => pinned.includes(id)), ...next.filter(id => !pinned.includes(id))])
+        trackCorners()
+      }}>
+      {ranked.map((item, index) => {
+        const active = item.id === activeId
+        const isPinned = pinned.includes(item.id)
+        const Icon = item.icon ?? (isPinned ? PinIcon : item.onClose ? FileTextIcon : null)
+        return <DraggableTab key={item.id} id={item.id} active={active} pinned={isPinned} disabled={!!renaming} list={list}
+          onStart={() => { setDraggingId(item.id); dragOrigin.current = ranked.map(tab => tab.id); suppressClick.current = true }}
+          onFinish={cancel => {
+            setDraggingId(null)
+            if (cancel && dragOrigin.current) setOrder(dragOrigin.current)
+            dragOrigin.current = null
+            // A drag must never activate/rename a background tab on release.
+            requestAnimationFrame(() => { suppressClick.current = false })
+          }} onTrack={trackCorners}
+          onContextMenu={event => { event.preventDefault(); event.stopPropagation(); actions(item.id, { x: event.clientX, y: event.clientY }) }}
+          onAuxClick={event => { if (event.button === 1) { event.preventDefault(); close([item.id]) } }}>
+          {renaming?.id === item.id ? <input className={styles.rename} aria-label="Title" autoFocus value={renaming.draft}
+            onFocus={event => event.currentTarget.select()} onChange={event => setRenaming({ ...renaming, draft: event.target.value })}
+            onBlur={() => finishRename(true)} onKeyDown={event => { if (event.key === "Escape" || event.key === "Enter") { event.preventDefault(); event.stopPropagation(); finishRename(event.key === "Enter") } }} /> :
+            <Tooltip open={draggingId ? false : undefined}><TooltipTrigger asChild><button type="button" role="tab" aria-selected={active} tabIndex={active ? 0 : -1}
+              data-tab-identity={item.id} aria-label={item.label} className={styles.tab}
+              aria-keyshortcuts="ArrowLeft ArrowRight Home End Delete Shift+F10"
+              onClick={() => { if (!suppressClick.current) select(item.id) }} onDoubleClick={() => { if (!suppressClick.current && item.onRename) setRenaming({ id: item.id, draft: item.label }) }}
+              onKeyDown={event => {
+                if (event.key === "Delete" && item.onClose) { event.preventDefault(); close([item.id]); return }
+                if ((event.key === "F10" && event.shiftKey) || event.key === "ContextMenu") { event.preventDefault(); actions(item.id); return }
+                if (event.key === "F2" && item.onRename) { event.preventDefault(); setRenaming({ id: item.id, draft: item.label }); return }
+                if (event.altKey && event.shiftKey && event.key.toLowerCase() === "t") { event.preventDefault(); reopen(); return }
+                const offset = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0
+                if (offset && event.altKey && event.shiftKey) { event.preventDefault(); const target = ranked[index + offset]; if (target) move(item.id, target.id); return }
+                const next = event.key === "Home" ? 0 : event.key === "End" ? ranked.length - 1 : offset ? (index + offset + ranked.length) % ranked.length : -1
+                if (next >= 0) { event.preventDefault(); select(ranked[next].id, true); focusTab(ranked[next].id) }
+              }}>
+              {/* The header tier (`--header-icon-size`, 20px), not the 14px inline one:
+                  the strip sits in a canvas header band, so a tab's glyph is a
+                  header glyph and reads at the same size as the back arrow and
+                  panel switch sharing the row. Same owner as every other glyph
+                  in the band — `HEADER_ICON_CLASS` — so the design-control "icon size"
+                  control moves them together instead of leaving the tabs behind. */}
+              {Icon ? <Icon className={cn(HEADER_ICON_CLASS, "shrink-0")} aria-hidden="true" /> : null}<span className={styles.label}>{item.label}</span>
+            </button></TooltipTrigger><TooltipContent side="bottom" align="start"><span>{item.label}{isPinned ? " · Pinned" : ""}</span></TooltipContent></Tooltip>}
+          {item.onClose && !isPinned ? <Tooltip open={draggingId ? false : undefined}><TooltipTrigger asChild><button type="button" data-icon-button="primary" aria-label={item.closeLabel ?? `Close ${item.label}`} tabIndex={active ? 0 : -1} className={styles.close} onClick={() => close([item.id])}><XIcon className="size-3" aria-hidden="true" /></button></TooltipTrigger><TooltipContent>Close tab · Delete when tab is focused</TooltipContent></Tooltip> : null}
+        </DraggableTab>
+      })}
+    </Reorder.Group>
+    {menuPoint ? createPortal(<DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+      {/* Shared menu paint/focus/collision handling; the zero-size pointer seat
+          is portaled so transformed panel ancestors cannot offset clientX/Y. */}
+      <DropdownMenuTrigger asChild><span aria-hidden tabIndex={-1} className="pointer-events-none fixed" style={{ left: menuPoint.x, top: menuPoint.y, width: 0, height: 0 }} /></DropdownMenuTrigger>
+      <DropdownMenuContent aria-label="Tab actions" align="start" sideOffset={0} onCloseAutoFocus={event => {
+        event.preventDefault()
+        if (!renaming && !focusTab(menuReturnFocus.current ?? activeId)) recovery.current?.focus({ preventScroll: true })
+        menuReturnFocus.current = null
+      }}>
+        {context ? <>
+          <DropdownMenuLabel><span className="block max-w-56 truncate">{context.label}</span></DropdownMenuLabel>
+          <DropdownMenuItem onSelect={() => setPinned(current => current.includes(context.id) ? current.filter(id => id !== context.id) : [...current, context.id])}>{pinned.includes(context.id) ? "Unpin tab" : "Pin tab"}</DropdownMenuItem>
+          {context.onRename ? <DropdownMenuItem onSelect={() => setRenaming({ id: context.id, draft: context.label })}>Rename tab</DropdownMenuItem> : null}
+          <DropdownMenuItem disabled={!context.onClose} onSelect={() => close([context.id])}>Close tab<span className="ml-auto text-muted-foreground">Delete</span></DropdownMenuItem>
+          <DropdownMenuItem disabled={!otherTabs.length} onSelect={() => close(otherTabs.map(item => item.id))}>Close other tabs</DropdownMenuItem>
+          <DropdownMenuItem disabled={!rightTabs.length} onSelect={() => close(rightTabs.map(item => item.id))}>Close tabs to the right</DropdownMenuItem>
+          <DropdownMenuItem disabled={!ranked[ranked.indexOf(context) - 1] || pinned.includes(ranked[ranked.indexOf(context) - 1].id) !== pinned.includes(context.id)} onSelect={() => { const index = ranked.findIndex(item => item.id === context.id); if (ranked[index - 1]) move(context.id, ranked[index - 1].id) }}>Move tab left</DropdownMenuItem>
+          <DropdownMenuItem disabled={!ranked[ranked.indexOf(context) + 1] || pinned.includes(ranked[ranked.indexOf(context) + 1].id) !== pinned.includes(context.id)} onSelect={() => { const next = ranked.map(item => item.id); const index = next.indexOf(context.id); if (index < next.length - 1 && pinned.includes(context.id) === pinned.includes(next[index + 1])) { [next[index], next[index + 1]] = [next[index + 1], next[index]]; setOrder(next) } }}>Move tab right</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        </> : null}
+        <DropdownMenuItem disabled={!restore} onSelect={reopen}>Reopen closed tab<span className="ml-auto text-muted-foreground">Alt+Shift+T</span></DropdownMenuItem>
+        {ranked.length ? <><DropdownMenuSeparator /><DropdownMenuSub><DropdownMenuSubTrigger>Go to tab</DropdownMenuSubTrigger><DropdownMenuSubContent>
+          {ranked.map(item => <DropdownMenuItem key={item.id} onSelect={() => select(item.id, true)}><span className="max-w-56 truncate">{item.label}</span>{item.id === activeId ? <span className="ml-auto text-muted-foreground">Selected</span> : null}{pinned.includes(item.id) ? <PinIcon className="size-3" /> : null}</DropdownMenuItem>)}
+        </DropdownMenuSubContent></DropdownMenuSub></> : null}
+      </DropdownMenuContent>
+    </DropdownMenu>, document.body) : null}
+  </div></TooltipProvider>
+}

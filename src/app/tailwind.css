@@ -1,0 +1,2936 @@
+@import "../components/ui/icon-button-ink.css";
+@import "tailwindcss";
+@import "../components/ui/workspace-surface-texture.css";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@source "../components";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Typography utilities share the ramp owned by src/lib/typography.ts.
+ * The fixed chrome sizes are 10, 12, 14 and 16px; the three larger rungs share
+ * size, leading, tracking and resting weight with their reading counterparts.
+ * Badge is reserved for compact counts and has no reading counterpart.
+ *
+ * The reading register can scale through the typography control while these
+ * chrome utilities remain fixed under tuning. Both emissions also multiply the
+ * native accessibility scale, which leaves the underlying rungs unchanged.
+ * tests/unit/type-scale-floor.test.ts verifies
+ * their default agreement. Use the named utilities rather than raw size literals;
+ * verify:type-literals enforces that boundary.
+ *
+ * Each rung declares its default leading and tracking. A caller may choose
+ * leading-*, tracking-* or font-semibold for a particular layout. @theme emits
+ * Tailwind's override variables so those choices win deterministically.
+ */
+@theme inline {
+  --text-badge: calc(0.625rem * var(--native-text-scale, 1)); /* 10px — badge / micro-meta only */
+  --text-badge--line-height: calc(0.625rem * var(--native-text-scale, 1)); /* 10px */
+  --text-badge--letter-spacing: 0;
+
+  /* Shared with the reading register — see --type-caption-* below. */
+  --text-caption: calc(0.75rem * var(--native-text-scale, 1)); /* 12px */
+  --text-caption--line-height: calc(1rem * var(--native-text-scale, 1)); /* 16px */
+  --text-caption--letter-spacing: 0;
+  --text-caption--font-weight: 500;
+
+  /* Shared with the reading register — see --type-bodySm-* below. */
+  --text-body-sm: calc(0.875rem * var(--native-text-scale, 1)); /* 14px — the UI workhorse */
+  --text-body-sm--line-height: calc(1.375rem * var(--native-text-scale, 1)); /* 22px */
+  --text-body-sm--letter-spacing: -0.01em;
+  --text-body-sm--font-weight: 400;
+
+  /* Shared with the reading register — see --type-body-* below. */
+  --text-body: calc(1rem * var(--native-text-scale, 1)); /* 16px */
+  --text-body--line-height: calc(1.625rem * var(--native-text-scale, 1)); /* 26px */
+  --text-body--letter-spacing: -0.02em;
+  --text-body--font-weight: 400;
+}
+
+/* Preserve Tailwind's existing sizes and relative leading while projecting
+   native accessibility through the legacy utility spellings too. Do not scale
+   the root font size: spacing, radii and breakpoints also use rem. */
+@utility text-xs {
+  font-size: calc(var(--text-xs) * var(--native-text-scale, 1));
+}
+@utility text-sm {
+  font-size: calc(var(--text-sm) * var(--native-text-scale, 1));
+}
+@utility text-base {
+  font-size: calc(var(--text-base) * var(--native-text-scale, 1));
+}
+@utility text-lg {
+  font-size: calc(var(--text-lg) * var(--native-text-scale, 1));
+}
+@utility text-xl {
+  font-size: calc(var(--text-xl) * var(--native-text-scale, 1));
+}
+@utility text-2xl {
+  font-size: calc(var(--text-2xl) * var(--native-text-scale, 1));
+}
+@utility text-3xl {
+  font-size: calc(var(--text-3xl) * var(--native-text-scale, 1));
+}
+@utility text-4xl {
+  font-size: calc(var(--text-4xl) * var(--native-text-scale, 1));
+}
+@utility text-5xl {
+  font-size: calc(var(--text-5xl) * var(--native-text-scale, 1));
+}
+@utility text-6xl {
+  font-size: calc(var(--text-6xl) * var(--native-text-scale, 1));
+}
+@utility text-7xl {
+  font-size: calc(var(--text-7xl) * var(--native-text-scale, 1));
+}
+@utility text-8xl {
+  font-size: calc(var(--text-8xl) * var(--native-text-scale, 1));
+}
+@utility text-9xl {
+  font-size: calc(var(--text-9xl) * var(--native-text-scale, 1));
+}
+
+/* The following tooltip replaces the native hand cursor on external links. */
+@media (hover: hover) and (pointer: fine) {
+  a[data-external-link-hover],
+  a[data-external-link-hover] * {
+    cursor: none !important;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  /* Pass-through: the face is declared on `html` further down, not here. Do
+     not move that declaration into a `:root` block — Tailwind hoists any
+     `:root` custom property whose name collides with a theme key into this
+     block, where this line overrides it and the result is a self-reference
+     that computes to guaranteed-invalid, dropping the whole site to the
+     browser's serif. An `html` selector is left alone, and being unlayered it
+     still outranks this `@layer theme` default. */
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-hover-foreground: var(--sidebar-hover-foreground);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-shelf: var(--sidebar-shelf);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-folder: var(--folder);
+  /* Compact radius ladder. The 2026-09-09 follow-up advances the current
+     product rungs by 2px: sm 6→8, md 8→10, lg/xl 10→12, 2xl 12→14,
+     3xl/4xl 14→16. xs remains the protected 4px micro-geometry floor.
+     Larger rungs name the existing tuned/marketing sizes after the same step.
+     Nested shells derive their inner radius by subtracting actual padding.
+     Navigation highlights keep their pre-step values through --nav-radius-*.
+     See docs/design-system/compact-radius.md. */
+  --radius-xs: .25rem;
+  --radius-sm: .5rem;
+  --radius-md: .625rem;
+  --radius-lg: .75rem;
+  --radius-xl: .75rem;
+  --radius-2xl: .875rem;
+  --radius-3xl: 1rem;
+  --radius-4xl: 1rem;
+  --radius-5xl: 1.125rem;
+  --radius-6xl: 1.375rem;
+  --radius-7xl: 1.625rem;
+  --radius-8xl: 1.875rem;
+  --radius-9xl: 2.125rem;
+}
+
+/*
+ * Declare the system font at html so first paint and routes outside the
+ * project shell use the same default. The typography control may override
+ * --font-sans inline; clearing that override restores this stack. The next/font
+ * Inter variable remains available as a selectable alternative. Keep this html
+ * selector aligned with the @theme inline font mapping.
+ */
+html {
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "SF Pro", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  /* Runtime host preference, not a typography rung or saved design setting. */
+  --native-text-scale: 1;
+  /* Floating dialogs and chat overlay windows share the shell rung, 2px
+     above the card rung. */
+  --modal-radius: var(--radius-5xl);
+
+  /* iOS-style emphasized easing for lateral panel slides (sidebar width, chat
+     dock). Mirrors motionEase.emphasized in src/lib/motion-tokens.ts — one home
+     for the curve so the CSS copies can't drift. */
+  --ease-emphasized: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-strong-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --background: var(--sem-background-primary);
+  --foreground: var(--sem-text-icon-primary);
+  --card: var(--sem-background-elevated);
+  --card-foreground: var(--sem-text-icon-primary);
+  /* Body copy inside a card preview, a step softer than the card's own ink.
+     Was a literal `#383535` passed as a prop from two call sites; see
+     --sem-text-icon-primary-weak. */
+  --card-body-foreground: var(--sem-text-icon-primary-weak);
+  --popover: var(--sem-background-elevated);
+  --popover-foreground: var(--sem-text-icon-primary);
+  --primary: var(--sem-background-inverse);
+  --primary-foreground: var(--sem-text-icon-inverse-strong);
+  /*
+   * Secondary is the resting fill for secondary buttons and selected tab pills.
+   * Muted and accent provide the quieter hover and background wash. The leading
+   * glyph plate has its separate weak rung; keep these roles distinct.
+   */
+  --secondary: var(--sem-background-secondary);
+  --secondary-hover: var(--sem-background-secondary-stronger);
+  --secondary-foreground: var(--sem-text-icon-primary);
+  --muted: var(--sem-background-secondary-weakest);
+  --muted-foreground: var(--sem-text-icon-secondary);
+  --accent: var(--sem-background-secondary-weakest);
+  --accent-foreground: var(--sem-text-icon-primary);
+  --destructive: var(--sem-status-alert);
+  --border: var(--sem-border-primary);
+  --input: var(--sem-border-secondary);
+  --ring: var(--sem-border-focus);
+  /* --chart-1..5 are declared once, below, on the Data Vis roles. An earlier
+     achromatic set sat here and was dead code — the indigo ramp redeclared the
+     same five names later in this block and silently won (census finding C.1).
+     Removed with the promotion to --sem-data-vis-sequential-*. */
+  --radius: var(--radius-lg); /* default rung */
+  --corner-smoothing-shape: squircle;
+  /* Dashed line treatment — ONE tweakable dashed border shared by every
+     empty-state surface (stage-card shells, empty action cells + their type-icon
+     boxes, unconnected memory source slots). Rendered as an SVG stroke (see
+     dashed-frame.tsx) so dash length, gap, width, and color are all controllable;
+     the Overview › Project details › Dashed lines design controls override these live.
+     These fallbacks reproduce the deployed look, so first paint never shifts. */
+  --dash-color: color-mix(in oklch, var(--foreground) 16%, transparent);
+  --dash-width: 1px;
+  --dash-length: 4px;
+  --dash-gap: 4px;
+  /* Vertical space the floating chat box occupies at the bottom of the content
+     canvas (its rendered height + bottom offset + a breathing gap). FloatingChat
+     measures the live dock and republishes this every resize; this resting value
+     keeps the first paint correct before JS runs. Content scroll views reserve it
+     as bottom padding so the last item clears the chat box instead of hiding
+     behind it. */
+  --chat-dock-clearance: 164px;
+  /* The chat glass family's one specular budget: how much light the top edge of
+     a floating chat surface catches. Three surfaces draw it — the composer's
+     masked rim, the opaque focus layer's inset top line, and the expanded
+     shell's — and all three used to hardcode their own white, tuned against a
+     white page. On a near-black one that ramp is not a rim, it is an outline:
+     the bottom stop alone composites to #7e7e7e against the #0a0a0a canvas. A
+     call site cites these two and declares no white of its own.
+
+     `-ring` is the whole 180deg ramp rather than four stops because the ramp IS
+     the specular: bright where the key light is (top), gone across the
+     shoulders, lifted again at the bottom by bounce. Splitting it into stops
+     invites a call site to re-time it. `-edge` is the same light on a surface
+     that only shows its top edge, so it defers to `--rim-light`, the elevation
+     system's existing answer for exactly that
+     (`--sem-fixed-always-light-weakest`). The
+     two inset lines it replaces were 60% and 55%, and landing both on the house
+     70% moves those bytes without moving a pixel in Light: an inset line paints
+     over its own element's background, both elements are `--popover`, and in
+     Light `--popover` is `--sem-background-elevated` -> `--base-gray-white`,
+     #ffffff. White over white at any alpha is white. Dark is where the two
+     stopped agreeing with the page, and it is the whole change. */
+  --chat-specular-ring: linear-gradient(
+    180deg,
+    color-mix(in oklch, white 85%, transparent) 0%,
+    color-mix(in oklch, white 26%, transparent) 32%,
+    color-mix(in oklch, white 12%, transparent) 64%,
+    color-mix(in oklch, white 45%, transparent) 100%
+  );
+  --chat-specular-edge: var(--rim-light);
+  /* Chrome, the blurred ground behind it and the tool surfaces below all fall
+     back to ONE role now (--sem-background-chrome); a theme overrides these
+     --workspace-theme-* names individually, which is where the three stay
+     separable. */
+  --workspace-theme-color: var(--sem-background-chrome);
+  --workspace-theme-chrome: var(--sem-background-chrome);
+  --workspace-theme-background: var(--sem-background-chrome);
+  --workspace-theme-on-chrome: var(--sem-fixed-always-light);
+  --workspace-theme-muted-on-chrome: var(--sem-fixed-always-light-weaker);
+  /*
+   * Default opacity for muted chrome ink. Themes may raise it beside their
+   * color declarations to preserve contrast. Inheritance must not lower a theme's
+   * required contrast. verify:chrome-ink-contrast checks the theme combinations.
+   */
+  --workspace-theme-muted-alpha: 75%;
+  --workspace-theme-focus: var(--sem-fixed-always-light);
+  --workspace-theme-rail: var(--sem-decorative-on-chrome);
+  --workspace-theme-accent: var(--workspace-theme-rail);
+  --workspace-theme-selected-item: var(--workspace-theme-rail);
+  --workspace-theme-selected-item-foreground: var(
+    --workspace-theme-drop-foreground
+  );
+  --workspace-theme-status-unread: var(--workspace-theme-accent);
+  --workspace-theme-status-working: var(--sem-status-neutral);
+  --workspace-theme-presence: var(--sem-text-icon-positive);
+  --workspace-theme-notification: var(--sem-status-alert);
+  --workspace-theme-navigation: var(--workspace-theme-chrome);
+  --workspace-theme-navigation-foreground: var(--workspace-theme-on-chrome);
+  --workspace-theme-panel-muted-foreground: var(--workspace-theme-muted-on-chrome);
+  --workspace-theme-navigation-muted-foreground: var(
+    --workspace-theme-muted-on-chrome
+  );
+  --workspace-theme-panel: var(--workspace-theme-background);
+  /*
+   * Filled status chips share one foreground role. A theme that requires a
+   * status-specific foreground supplies it through the corresponding
+   * --workspace-theme-* contract.
+   */
+  --workspace-theme-status-success: var(--sem-fixed-always-light);
+  --workspace-theme-status-warning: var(--sem-fixed-always-light);
+  --workspace-theme-status-error: var(--sem-fixed-always-light);
+  --workspace-theme-drop-status-unread: var(--workspace-theme-status-unread);
+  --workspace-theme-drop-status-working: var(--workspace-theme-status-working);
+  --workspace-theme-drop-status-error: var(--workspace-theme-status-error);
+  --workspace-theme-drop-outline: var(--workspace-theme-focus);
+  --workspace-theme-drop-surface: var(--workspace-theme-accent);
+  --workspace-theme-drop-foreground: var(--sem-fixed-always-dark);
+  --workspace-theme-tool-foreground: var(--workspace-theme-on-chrome);
+  --workspace-theme-tool-hover-foreground: var(--workspace-theme-on-chrome);
+  --workspace-theme-tool-pressed-foreground: var(--workspace-theme-on-chrome);
+  --workspace-theme-tool-surface: var(--sem-background-chrome);
+  --workspace-theme-tool-hover-surface: var(--sem-background-chrome);
+  --workspace-theme-tool-pressed-surface: var(--sem-background-chrome);
+  --workspace-chrome-bg: var(--workspace-theme-chrome);
+  --workspace-chrome-background: var(--workspace-theme-background);
+  --content-canvas-bg: var(--sem-background-canvas);
+  /* Reads -primary, not -fixed-dark. The two are the same #0c1014 in light, so
+     this is byte-identical there; they part company in dark, and the ink on the
+     canvas has to part with them. -fixed-dark means "dark ink, whatever the
+     mode", which is right for --workspace-theme-drop-foreground above (that
+     paints on the theme's accent chip, a light ground in every appearance) and
+     wrong here the moment the canvas itself goes dark.
+     This is load-bearing twice over: .workspace-themed-sidebar binds
+     --sidebar-accent-foreground to it, so the selected nav row's label came
+     through the same pipe and would have gone near-black on a dark row. */
+  --content-canvas-foreground: var(--sem-text-icon-primary);
+  --sidebar: var(--workspace-chrome-bg);
+  --sidebar-foreground: var(--workspace-theme-on-chrome);
+  --sidebar-muted-foreground: var(--workspace-theme-muted-on-chrome);
+  /* Reads Background/Inverse. This alias used to read a separate
+     `--sem-background-primary-action` role, which was byte-identical to
+     -inverse in light and, in dark, an unreviewed shadcn indigo nobody chose.
+     The role had no paint site — this alias is its only consumer and
+     `bg-sidebar-primary` has none — so it was retired on 2026-08-25 rather than
+     given a dark value. A solid deep fill on the chrome IS the inverse surface. */
+  --sidebar-primary: var(--sem-background-inverse);
+  --sidebar-primary-foreground: var(--sem-text-icon-inverse);
+  --sidebar-tool-surface: var(--workspace-theme-tool-surface);
+  --sidebar-tool-surface-hover: var(--workspace-theme-tool-hover-surface);
+  --sidebar-tool-surface-pressed: var(--workspace-theme-tool-pressed-surface);
+  --sidebar-tool-outline: var(--workspace-theme-focus);
+  --sidebar-tool-foreground: var(--workspace-theme-tool-foreground);
+  --sidebar-tool-hover-foreground: var(--workspace-theme-tool-hover-foreground);
+  --sidebar-tool-pressed-foreground: var(
+    --workspace-theme-tool-pressed-foreground
+  );
+  --sidebar-hover: var(--workspace-theme-tool-surface);
+  --sidebar-hover-foreground: var(--workspace-theme-tool-foreground);
+  /* Quiet grouping surface for a disclosure's children (Explore's open Product
+     Group shelf). Deliberately fainter than --sidebar-hover so a hovered row
+     inside the shelf still reads as the lighter of the two. */
+  --sidebar-shelf: color-mix(
+    in srgb,
+    var(--workspace-theme-on-chrome) 6%,
+    transparent
+  );
+  /* Left-panel highlight (hover + selected). Deepened from 0.97 → 0.922 (the
+     same neutral as --border/--input) so the chip reads clearly against the
+     near-white sidebar while staying quiet and elegant. Retinted to the
+     whisper-quiet summary-table hover (--muted at 60% over white ≈ #fbfbfb) so
+     every content-canvas list-row hover shares one subtle highlight. */
+  --sidebar-accent: var(--sem-background-primary-hover);
+  --sidebar-accent-foreground: var(--sem-text-icon-primary);
+  --sidebar-border: color-mix(
+    in srgb,
+    var(--workspace-theme-on-chrome) 32%,
+    transparent
+  );
+  /* --sidebar is the chrome (line 192), so this ring paints on chrome and takes
+     the chrome-grounded token, not the tool-grounded --workspace-theme-focus.
+     Measured, focus fell under 3:1 here on forest-floor, jade, ochin and
+     kind-of-blue. Full derivation at the .workspace-themed-sidebar rule. */
+  --sidebar-ring: var(--workspace-theme-accent);
+  --workspace-page: var(--workspace-chrome-bg);
+  --workspace-card-surface: var(--sem-background-blur-strong);
+  --workspace-reader-surface: var(--sem-background-blur-strongest);
+  --workspace-card-shadow:
+    0 1px 1px oklch(0 0 0 / 2%), 0 12px 36px -22px oklch(0 0 0 / 18%);
+  /* Hairline outline shared by every floating card-family surface. Matches the
+     card "Hairline" border so cards and chrome read as one material. */
+  --workspace-card-hairline: var(--sem-border-hairline);
+  /* ─── The identity rim ────────────────────────────────────────────────
+     Every profile photo, every initials fallback and every workspace logo
+     wears ONE hairline, so a face in a facepile, the rail's portrait and the
+     switcher's org mark read as one family instead of three authors' edges.
+
+     It is a rim and not a `border`: a border is inside the box, so adding one
+     to an avatar would crop the photo it frames and shift every call site's
+     size by a pixel. `[data-identity-rim]::after` draws it OVER the image,
+     which also leaves the facepile's own surface ring (an outer `box-shadow`
+     that cuts a face out of its neighbour) free to keep using that property.
+
+     The ink follows the PAGE's mode and nothing else — notably not the chrome
+     subtree the avatar happens to sit in. It is drawn inside the portrait, so
+     what it has to separate itself from is the avatar's own material, and that
+     material is `bg-secondary`: a light tile in light mode even when the rail
+     behind it is near-black. Deriving this from the rail's contrast ink (the
+     rule the rail's BORDERS correctly follow) paints white on #f0f2f5 and the
+     rim disappears exactly where it was asked for. A workspace mark is the one
+     member whose material really is the chrome's, and it derives its own rim
+     from its own ink below. */
+  --identity-rim: var(--sem-border-hairline);
+  /* The SAME edge while the identity control is hovered, focused or holding its
+     menu open — one rim at two strengths, never a second ring.
+     It is declared HERE, beside the resting rim, because the two have to answer
+     to the same thing: this edge is drawn INSIDE the portrait, over the
+     avatar's own `bg-secondary` material, and that material follows the PAGE's
+     mode. The first version of this hover read the rail's chrome ink instead,
+     which is a different question — on a white workspace chrome under a dark
+     appearance it flipped the edge from light to dark on hover, on a plate that
+     had not changed colour. A raised rim cannot pick an ink its resting rim
+     would not have picked. */
+  --identity-rim-hover: var(--sem-border-hairline-strong);
+  /* The requested image edge, overlaid without changing the image crop.
+     Portraits and contour-aware workspace marks consume this same width. */
+  --identity-rim-width: 1px;
+  --workspace-reader-shadow: 0 18px 70px -28px oklch(0 0 0 / 22%);
+  /* Selected fill behind a TabStrip pill (the right panel's header). It has now
+     borrowed three different things: --muted (a hover wash, far too quiet as a
+     RESTING selected state), then the primary ink at 8% — right strength, but a
+     value of its own, so the pill was the one selected surface in the app not
+     made of the same grey as the secondary button beside it. It is the
+     secondary SURFACE rung, and says so. Opaque, unlike the ink wash it
+     replaces: the header's backdrop-blur now reads only around the pill, which
+     is the correct figure/ground for a chip you have actually selected. Dark
+     needs no second declaration — the role carries its own dark value. */
+  --tab-pill-selected: var(--sem-background-secondary);
+  /* A segmented control is a quiet trough with ONE filled segment in it —
+     the same figure/ground as `--tab-pill-selected` above, one rung deeper
+     because the trough is not the white page.
+
+     The trough wears the ladder's WEAKEST rung, the same rung the theme
+     picker's colour plane wears (`.planeShell` in
+     `workspace-theme-picker.module.css`, which names this role too rather than
+     the `--muted` alias, so the control and the plane it sits above cannot
+     drift apart). The selected segment then carries the fill, and it has to be
+     `-stronger`, not `-secondary`: against a `-weakest` trough the secondary
+     rung is 2.7 ΔL* in light and INVERTS in dark, while `-stronger` holds ~9
+     ΔL* in both and flips direction correctly — darker than the trough in
+     light, lighter in dark.
+
+     A filled segment needs no hairline and no shadow, and must not have one: a
+     drop shadow claims elevation, and in light appearance this chip is DARKER
+     than what surrounds it. Selection is the fill. */
+  --modal-segmented-track: var(--sem-background-secondary-weakest);
+  --modal-segmented-selected: var(--sem-background-secondary-stronger);
+  /* Prototype bay: a calm, faintly-cool recessed stage the live device sits in.
+     Deeper than the page (0.985) so the white-glass controls have something to
+     read against and the real device (with its own drop-shadow) is the hero. */
+  --workspace-simulator-bay: var(--sem-background-recessed);
+  --workspace-simulator-bay-border: var(--workspace-card-hairline);
+  --workspace-simulator-bay-shadow: inset 0 1px 3px oklch(0 0 0 / 5%);
+  --workspace-simulator-control: var(--sem-background-blur);
+  --workspace-simulator-control-hover: var(--sem-background-blur-hover);
+  /* Controls share the workspace card hairline so the glass reads native. */
+  --workspace-simulator-control-border: var(--workspace-card-hairline);
+  --workspace-simulator-control-foreground: var(--sem-text-icon-primary-weak);
+  /* Live/online accent = the workspace green (one palette source of truth). */
+  --workspace-simulator-live: var(--workspace-green);
+  /* Degraded/connecting accent for the live badge when the stream or input
+     socket isn't ready — never claim "Live" while a state is unproven. */
+  --workspace-simulator-warn: var(--workspace-amber);
+  /* Recording accent (true red, distinct from the coral palette hue) + tap
+     marker accent, so the recorder stops hardcoding Tailwind palette values. */
+  --workspace-simulator-record: var(--sem-status-record);
+  --workspace-simulator-tap: var(--workspace-blue);
+  /*
+   * Modal, sheet and command-palette scrims share this alias. Their common
+   * semantic role supplies a static veil in both modes, without blur. Keep the
+   * scrim color decision here rather than adding per-surface copies.
+   */
+  --workspace-overlay-scrim: var(--sem-overlay-primary);
+  --workspace-teal: var(--sem-decorative-teal);
+  --workspace-coral: var(--sem-decorative-coral);
+  --workspace-green: var(--sem-decorative-green);
+  --workspace-violet: var(--sem-decorative-violet);
+  --workspace-amber: var(--sem-decorative-amber);
+  --workspace-blue: var(--sem-decorative-blue);
+  --workspace-indigo: var(--sem-decorative-indigo);
+  --workspace-lime: var(--sem-decorative-lime);
+  --folder: var(--sem-decorative-ochre);
+
+  /* Status colours split in two. The --workspace-* hues above are DECORATIVE —
+     they carry a status dot or glyph, which SC 1.4.11 clears at 3:1. The three
+     below are the same three statuses spoken as TEXT, which SC 1.4.3 holds to
+     4.5:1, and the decorative hues do not reach it on a light row (green 4.00,
+     coral 3.67, amber 2.37 over --base-gray-100). A label and the mark beside
+     it therefore differ in lightness by design; hue and chroma are held so they
+     still read as one family. */
+  --workspace-green-text: var(--sem-text-icon-positive);
+  --workspace-amber-text: var(--sem-text-icon-warning);
+  --workspace-coral-text: var(--sem-text-icon-alert);
+
+  /* Analytics chart ramp — one hue (indigo, ~274) stepping from a deep, saturated
+     lead (--chart-1, the peak/first mark) down to a faint tint (--chart-5). A
+     single-hue sequential ramp so a bar/slice series reads as "different shades
+     of one color", not a rainbow. Tunable live via the design controls (Artifacts › Analytics).
+     The ramp is a Data Vis ROLE, the sibling of --chart-negative below; these
+     five names are its compat aliases and keep the shadcn/Tailwind `chart-N`
+     spelling working. */
+  --chart-1: var(--sem-data-vis-sequential-1);
+  --chart-2: var(--sem-data-vis-sequential-2);
+  --chart-3: var(--sem-data-vis-sequential-3);
+  --chart-4: var(--sem-data-vis-sequential-4);
+  --chart-5: var(--sem-data-vis-sequential-5);
+
+  /* Chart sentiment — analytics charts read in only two hues: positive reuses the
+     indigo accent (--workspace-indigo); negative is this pleasant red — a refined,
+     slightly rosy true red (hue ~24), softer than the orange-leaning --workspace-coral
+     used for status, so it sits harmoniously beside indigo instead of clashing. */
+  --chart-negative: var(--sem-data-vis-negative);
+
+  /* Document artifact — restrained reading palette. Text is only ever ink /
+     muted; the single accent is the link. Highlight is a soft wash, the marker
+     a quiet gray for list bullets/numbers, and one hairline rule is shared by
+     figures, tables, and dividers. */
+  --doc-highlight: var(--sem-reading-highlight);
+  --doc-code-bg: var(--sem-reading-code-surface);
+  --doc-rule: var(--sem-reading-rule);
+  --doc-link: var(--sem-text-icon-link);
+  --doc-marker: var(--sem-reading-marker);
+  --doc-selection: var(
+    --sem-reading-selection
+  ); /* calm link-hue selection wash */
+  --doc-task-hover: var(
+    --sem-reading-row-hover
+  ); /* row-hover wash for interactive to-do rows (reader only) */
+
+  /* Document vertical rhythm — the reader's own rem scale (SIZE of the gap
+     between reading blocks), independent of the 4px spacing grid because
+     reading measure wants ratio-based air. One home for the "big-above /
+     tight-below" intent; the rules below only reference these. */
+  --doc-space-block: 1.5rem; /* default gap between body blocks (24px) — clears
+                                the body line box (~27.5px) so a paragraph break
+                                reads louder than intra-paragraph leading */
+  --doc-space-h4: 2rem; /* subheader — tightest structural break (32px) */
+  --doc-space-h3: 2.75rem; /* headline — medium break (44px) */
+  --doc-space-h2: 3.75rem; /* display — widest break (60px) */
+  --doc-space-kicker: 2.9rem; /* uppercase section-label kicker (46.4px) */
+  --doc-space-media: 2rem; /* media breathes more than copy (32px) — keeps a
+                              visible ~1.33× step over the 24px block gap */
+  --doc-space-rule: 2.5rem; /* divider, symmetric air both sides (40px) */
+  --doc-space-bind: 0.55rem; /* bind a heading to the block below it (8.8px) */
+  --doc-space-bind-kicker: 0.4rem; /* the tiny uppercase label hugs closer (6.4px) */
+
+  /* The CAPS register. Not a type token — casing left the token system with
+     `eyebrow` on 21 Aug 2026, because a token carrying `text-transform` makes
+     caps a property of the size, and the same 12px semibold label is title-case
+     in a table header and caps in a kicker. What remains here is the one thing
+     caps genuinely need that the rung does not supply: extra tracking, because
+     capitals set at a caption's tracking crowd. Size and weight come from
+     Caption Semi bold, so this cannot drift from the rung any more — it used to
+     declare its own 0.7rem (11.2px), a size on no rung at all, and a 1.2 RATIO
+     leading, which is 14.4px: off the whole-pixel ramp, and 1.6px away from what
+     the class form of the same treatment was painting.
+     Read by `.hero-eyebrow` below and by `EYEBROW` in src/lib/utils.ts. */
+  --eyebrow-tracking: 0.08em;
+
+  /*
+ * Reading typography defaults are available during server rendering and
+ * before hydration. The typography control scales them at runtime; the fixed
+ * chrome utilities are declared near the top of this file. src/lib/typography.ts
+ * owns both registers.
+ */
+  --type-display-size: calc(40px * var(--native-text-scale, 1));
+  --type-display-leading: calc(44px * var(--native-text-scale, 1));
+  --type-display-weight: 650;
+  --type-display-tracking: -0.035em;
+  --type-h1-size: calc(36px * var(--native-text-scale, 1));
+  --type-h1-leading: calc(40px * var(--native-text-scale, 1));
+  --type-h1-weight: 650;
+  --type-h1-tracking: -0.035em;
+  --type-h2-size: calc(32px * var(--native-text-scale, 1));
+  --type-h2-leading: calc(36px * var(--native-text-scale, 1));
+  --type-h2-weight: 650;
+  --type-h2-tracking: -0.03em;
+  --type-h3-size: calc(24px * var(--native-text-scale, 1));
+  --type-h3-leading: calc(26px * var(--native-text-scale, 1));
+  --type-h3-weight: 650;
+  --type-h3-tracking: -0.025em;
+  --type-h4-size: calc(20px * var(--native-text-scale, 1));
+  --type-h4-leading: calc(22px * var(--native-text-scale, 1));
+  --type-h4-weight: 650;
+  --type-h4-tracking: -0.02em;
+  /* Only the tuning routes mount the hook that publishes the full set, so this
+     block is the floor the product actually renders on. A token declared in
+     typography.ts and MISSING here does not fail — it degrades to inheritance,
+     which always looks like a design decision. That is how `h5` shipped as a
+     paragraph for a while; `tests/unit/type-scale-floor.test.ts` now fails on
+     absence (TS-02) and on drift (TS-03). H5 and Body/Large are gone from the
+     ramp entirely as of 21 Aug 2026 — their call sites read H4 and Body. */
+  --type-body-size: calc(16px * var(--native-text-scale, 1));
+  --type-body-leading: calc(26px * var(--native-text-scale, 1));
+  --type-body-weight: 400;
+  --type-body-tracking: -0.02em;
+  --type-bodySemibold-size: calc(16px * var(--native-text-scale, 1));
+  --type-bodySemibold-leading: calc(26px * var(--native-text-scale, 1));
+  --type-bodySemibold-weight: 600;
+  --type-bodySemibold-tracking: -0.02em;
+  --type-bodySm-size: calc(14px * var(--native-text-scale, 1));
+  --type-bodySm-leading: calc(22px * var(--native-text-scale, 1));
+  --type-bodySm-weight: 400;
+  --type-bodySm-tracking: -0.01em;
+  --type-bodySmSemibold-size: calc(14px * var(--native-text-scale, 1));
+  --type-bodySmSemibold-leading: calc(22px * var(--native-text-scale, 1));
+  --type-bodySmSemibold-weight: 600;
+  --type-bodySmSemibold-tracking: -0.01em;
+  /* Caption, Body Small and Body each have a second spelling in the @theme
+     block above — `text-caption`, `text-body-sm`, `text-body` — for call sites
+     that write a class rather than `typeStyle()`. Two emissions, one number:
+     TS-05 asserts they agree rather than trusting them to. */
+  --type-caption-size: calc(12px * var(--native-text-scale, 1));
+  --type-caption-leading: calc(16px * var(--native-text-scale, 1));
+  --type-caption-weight: 500;
+  --type-caption-tracking: 0em;
+  --type-captionSemibold-size: calc(12px * var(--native-text-scale, 1));
+  --type-captionSemibold-leading: calc(16px * var(--native-text-scale, 1));
+  --type-captionSemibold-weight: 600;
+  --type-captionSemibold-tracking: 0em;
+
+  /* Artifact-hero material system — a single top-front key light drives a
+     5-tier elevation scale (contact + ambient per tier). Light mode reads
+     elevation from cast shadow; dark mode from the top rim highlight. Shadow
+     ink is cool-neutral, never sooty. Shared by analytics + prototype heroes. */
+  --sh: var(--sem-elevation-ink);
+  --rim-light: var(--sem-fixed-always-light-weakest);
+  --rim-dark: var(--sem-fixed-always-dark-weakest);
+  --elev-0: 0 0 #0000;
+  --elev-1:
+    0 1px 1px oklch(var(--sh) / 0.05), 0 2px 6px -1px oklch(var(--sh) / 0.07);
+  --elev-2:
+    0 1px 1px oklch(var(--sh) / 0.06), 0 6px 16px -3px oklch(var(--sh) / 0.1);
+  --elev-3:
+    0 2px 2px oklch(var(--sh) / 0.07), 0 14px 30px -6px oklch(var(--sh) / 0.13);
+  --elev-4:
+    0 2px 3px oklch(var(--sh) / 0.08), 0 30px 60px -12px oklch(var(--sh) / 0.18);
+  /* Definition ring for an elevated surface on a same-color background. Always
+     paired with an --elev-* shadow, never used alone. */
+  --hero-ring: inset 0 0 0 1px oklch(var(--sh) / 0.06);
+
+  /* Overlay elevation. Same family as --elev-*, but these three are the
+     recipes floating chrome wears rather than rungs on the hero scale: a
+     popover/menu/card that floats over the page, a modal that dims it, and a
+     tooltip. Each was retyped as an arbitrary Tailwind value at 13 call sites
+     before it had an owner, and had already drifted at 6 more. Values here are
+     byte-identical to what those call sites carried. */
+  --elev-overlay: 0 14px 44px rgb(0 0 0 / 0.12);
+  --elev-modal: 0 18px 56px rgb(0 0 0 / 0.13);
+  --elev-tooltip: 0 10px 30px rgb(0 0 0 / 0.16);
+
+  /* Auto-hiding scrollbars. Track width is always reserved (no layout shift,
+     mirrors the scrollbar-gutter:stable rule) but the thumb is transparent at
+     rest and only inks in while scrolling or on scrollbar hover. */
+  --scrollbar-size: 12px;
+  --scrollbar-thumb: var(--sem-scrollbar-thumb);
+  --scrollbar-thumb-hover: var(--sem-scrollbar-thumb-hover);
+}
+
+/*
+ * @token-tier: base
+ * Tier 1 of docs/design-system/token-tier-spec.md. Base palette rungs hold raw
+ * values and remain mode-independent; theme and subtree choices belong on
+ * semantic roles. Keep the existing token names and values stable.
+ *
+ * Some rung names encode lightness/chroma or alpha; others are established
+ * palette-step names. The declaration is authoritative. Do not infer a value
+ * from a numeric suffix or create another namespace to restate the same rung.
+ * Enforced by check:token-tiers.
+ */
+:root {
+  /*
+   * Established palette steps.
+   */
+  --base-gray-white: #ffffff;
+  --base-gray-100: #f8f9f9;
+  /*
+   * Gray/300 and Gray/500 supply secondary rest and stronger interaction fills.
+   * Gray/200 sits between Gray/100 and Gray/300 for the leading glyph plate. The
+   * plate needs visible separation from the row hover without a border; keep its
+   * weak rung distinct from the quieter muted wash.
+   */
+  --base-gray-200: #f3f5f7;
+  --base-gray-300: #f0f2f5;
+  --base-gray-500: #dce0e5;
+  --base-gray-1200: #363c44;
+  /*
+   * Dark-mode steps for the secondary surface and its interaction state.
+   */
+  --base-gray-1400: #25292e;
+  --base-gray-1600: #0c1014;
+  /*
+   * The primary overlay uses the established near-black rung at 70% alpha.
+   * It is static across light and dark appearances.
+   */
+  --base-gray-1600-a70: #0c1014b2;
+  --base-grayscale-gray-02: #e9edf0;
+  --base-indigos-indigo-01: #a1bbff;
+  --base-indigo-1000: #4a5df9;
+  --base-indigo-1200: #3143e3;
+
+  /* Ramp 1 — neutral, achromatic opaque (13) */
+  --base-neutral-145: oklch(0.145 0 0);
+  --base-neutral-191: #141414;
+  --base-neutral-205: oklch(0.205 0 0);
+  --base-neutral-320: oklch(0.32 0 0);
+  --base-neutral-340: oklch(0.34 0 0);
+  --base-neutral-371: oklch(0.371 0 0);
+  --base-neutral-439: oklch(0.439 0 0);
+  --base-neutral-708: oklch(0.708 0 0);
+  --base-neutral-860: oklch(0.86 0 0);
+  --base-neutral-870: oklch(0.87 0 0);
+  --base-neutral-922: oklch(0.922 0 0);
+  --base-neutral-980: #fbfbfb;
+  --base-neutral-985: oklch(0.985 0 0);
+
+  /* Ramp 2 — ink alpha (black over content) (8) */
+  --base-ink-a04: oklch(0 0 0 / 4%);
+  --base-ink-a06: oklch(0 0 0 / 0.06);
+  --base-ink-a07: oklch(0 0 0 / 7%);
+  --base-ink-a08: oklch(0 0 0 / 8%);
+  --base-ink-a26: oklch(0 0 0 / 0.26);
+  --base-ink-a32: oklch(0 0 0 / 32%);
+  --base-ink-a35: oklch(0 0 0 / 0.35);
+  --base-ink-a45: oklch(0 0 0 / 0.45);
+
+  /* Ramp 3 — paper alpha (white over content) (11) */
+  --base-paper-a05: oklch(1 0 0 / 5%);
+  --base-paper-a06: oklch(1 0 0 / 6%);
+  --base-paper-a08: oklch(1 0 0 / 8%);
+  --base-paper-a10: oklch(1 0 0 / 10%);
+  --base-paper-a15: oklch(1 0 0 / 15%);
+  --base-paper-a28: oklch(1 0 0 / 0.28);
+  --base-paper-a34: oklch(1 0 0 / 34%);
+  --base-paper-a50: oklch(1 0 0 / 0.5);
+  --base-paper-a70: oklch(1 0 0 / 0.7);
+  /*
+   * Weak fixed-light ink has its own alpha rung. It serves foreground content;
+   * the nearby overlay alpha serves a scrim. Similar values do not make those
+   * roles interchangeable.
+   */
+  --base-paper-a75: oklch(1 0 0 / 75%);
+  --base-paper-a82: oklch(1 0 0 / 82%);
+
+  /* Ramp 4 — chromatic hues and surface tints (62) */
+  --base-amber-5213: oklch(0.52 0.13 82);
+  --base-amber-7213: oklch(0.72 0.13 82);
+  --base-amber-7813: oklch(0.78 0.13 82);
+  --base-blue-4414: #0252a1;
+  --base-blue-5217: oklch(0.52 0.17 250);
+  --base-blue-5217-a16: oklch(0.52 0.17 250 / 0.16);
+  --base-blue-5916: oklch(0.59 0.16 248);
+  --base-blue-7216: oklch(0.72 0.16 248);
+  --base-blue-7813: oklch(0.78 0.13 240);
+  --base-blue-7813-a28: oklch(0.78 0.13 240 / 0.28);
+  --base-citron-8212-a40: oklch(0.82 0.12 100 / 40%);
+  --base-citron-9408: oklch(0.94 0.08 100);
+  --base-coral-6215: oklch(0.62 0.15 39);
+  --base-coral-7315: oklch(0.73 0.15 39);
+  --base-crimson-5825: oklch(0.577 0.245 27.325);
+  --base-crimson-7019: oklch(0.704 0.191 22.216);
+  --base-green-4712: #0e6c34;
+  --base-green-5712: oklch(0.57 0.12 145);
+  --base-green-7212: oklch(0.72 0.12 145);
+  /*
+   * Unseen-notification wash values for light and dark mode. Both use the same
+   * indigo hue with different lightness. Keep the stored hex values to avoid an
+   * unnecessary color-space round trip during a documentation-only change.
+   */
+  --base-indigo-2701: #24272e;
+  /* The dark half of the GLYPH PLATE standing on that tint. The plate is an
+     absolute rung (--sem-background-secondary-weak, src/lib/glyph-plate.ts),
+     and against every surface in the app it clears it — dark's plate is
+     rgb(37,40,44) on a rgb(10,10,10) canvas. Against the unseen tint it does
+     not: rgb(37,40,44) on rgb(36,39,46) is a 1/255 difference, so the trailing
+     type glyph lost its square and stopped matching the preview thumbnail
+     beside it in the same column.
+     The plate LIFTS out of the tint rather than sinking into it, in both
+     modes, because down is already spoken for — that is the direction the
+     hover takes (--base-indigo-4301 here, --base-indigo-9302 in light), and a
+     plate deriving downward would land on the hover and vanish under the
+     cursor instead of at rest. Same lift on both halves: light goes 0.958 ->
+     1.000, which is why its half is plain white and not a chosen value, and
+     this goes 0.273 -> 0.313. Measured oklch(0.313 0.013 267) — the pair's hue
+     to a tenth of a degree. Moves with --base-indigo-2701. */
+  --base-indigo-3101: #2e3138;
+  /* The dark half of the unseen wash WITH the cursor on it. Not picked: derived
+     as (the dark row hover #333333) + (the unseen tint minus the dark canvas),
+     which is the same step the theme's own hover takes, carrying the tint's
+     cast. Measured oklch(0.431 0.012 267) — the pair's hue to a tenth of a
+     degree. See --base-indigo-9302 for the light half. */
+  --base-indigo-4301: #4d5057;
+  --base-indigo-4420: oklch(0.44 0.2 274);
+  --base-indigo-4922: #3849da;
+  --base-indigo-5219: oklch(0.52 0.19 274);
+  --base-indigo-6017: oklch(0.6 0.17 274);
+  --base-indigo-6219: oklch(0.62 0.19 274);
+  --base-indigo-6817: oklch(0.68 0.17 274);
+  --base-indigo-7013: oklch(0.7 0.13 274);
+  --base-indigo-7414: oklch(0.74 0.14 274);
+  --base-indigo-8009: oklch(0.8 0.09 274);
+  --base-indigo-8011: oklch(0.8 0.11 274);
+  --base-indigo-8608: oklch(0.86 0.08 274);
+  /* The light half of the hovered pair — see --base-indigo-4301. Same
+     derivation: (the light row hover #f5f5f5) + (#ebf1ff minus white).
+     Measured oklch(0.928 0.020 267), one lightness step under the rest tint on
+     the same hue and the same chroma. */
+  --base-indigo-9302: #e1e7f5;
+  /* The light half of that same pair — see --base-indigo-2701. */
+  --base-indigo-9602: #ebf1ff;
+  --base-lavender-4520: #8f0085;
+  --base-lime-7417: oklch(0.74 0.17 128);
+  --base-lime-8216: oklch(0.82 0.16 128);
+  --base-ochre-6608: oklch(0.66 0.084 64);
+  --base-ochre-7709: oklch(0.77 0.086 68);
+  --base-orange-5516: #b74a00;
+  --base-pink-4618: #9b0860;
+  --base-purple-4223: #4f15c1;
+  --base-red-5719: oklch(0.57 0.185 24);
+  --base-red-7017: oklch(0.7 0.17 24);
+  --base-slate-10000-a94: oklch(0.998 0.001 255 / 94%);
+  --base-slate-10000-a98: oklch(0.998 0.001 255 / 98%);
+  --base-slate-1600: oklch(0.155 0.003 255);
+  --base-slate-1700: oklch(0.17 0.003 255);
+  --base-slate-1900-a98: oklch(0.19 0.002 255 / 98%);
+  --base-slate-2400-a78: oklch(0.24 0.004 255 / 78%);
+  --base-slate-2400-a90: oklch(0.235 0.002 255 / 90%);
+  /* The two lower rungs of the DARK secondary-surface ladder — the glyph plate
+     and the quiet wash under it. They lived in the neutral ramp as
+     --base-neutral-274 / --base-neutral-269 until 2026-08-25 and were literally
+     achromatic there, which broke the family: light runs #f0f2f5 / #f3f5f7 /
+     #f8f9f9, all faintly cool, while dark ran #25292e (hue 254, C 0.0109) and
+     then two greys. Worse, at #272727 and #262626 they were 1/255 apart, so the
+     three-rung ladder AGENTS.md requires did not exist in dark, and the red
+     channel actually went backwards (0x25 -> 0x27 -> 0x26).
+     Each rung keeps its L to the digit; the only thing added is the family's
+     own hue, taken from the ladder's own top rung. Now #24282C and #24262A,
+     monotonic against #25292E on every channel, and -weak still clears the 0.32
+     dark row hover by 0.046 L, which is the property the plate has to have.
+
+     NAMED WITH THREE DIGITS ON PURPOSE. The four-digit L/C form COLLIDES for
+     this pair — 0.274 and 0.269 both round to L 27, and 0.009 and 0.008 both
+     round to C 01, so both would be `--base-slate-2701`. The other documented
+     rung form in this block is the plain L·1000 one (`985 is L 0.985`), which
+     is what these two already wore in the neutral ramp; reusing it keeps the
+     rung number equal to the value, keeps the two apart, and makes the diff
+     read as a family move rather than a value change. The chroma is not in the
+     name, which is true of every slate rung here — the C digits of
+     --base-slate-5100 (C 0.018) and --base-slate-1600 (C 0.003) are "00" too;
+     in this family the hue is carried by the word `slate`, not by the digits. */
+  --base-slate-269: oklch(0.269 0.008 254);
+  --base-slate-274: oklch(0.274 0.009 254);
+  --base-slate-3200-a72: oklch(0.32 0.004 255 / 72%);
+  --base-slate-5100: #5f6670;
+  --base-slate-9400-a78: oklch(0.94 0.003 255 / 78%);
+  --base-slate-9600: oklch(0.96 0.003 255);
+  --base-slate-9700: oklch(0.966 0.004 255);
+  --base-teal-5611: oklch(0.56 0.11 190);
+  --base-teal-7211: oklch(0.72 0.11 190);
+  --base-vermilion-5820: oklch(0.58 0.2 25);
+  --base-vermilion-6421: oklch(0.64 0.21 25);
+  --base-violet-5512: oklch(0.55 0.12 305);
+  --base-violet-7512: oklch(0.75 0.12 305);
+
+  /* Elevation ink (2). These are OKLCH COMPONENT TRIPLETS, not whole colours:
+     they are consumed as oklch(var(--sem-elevation-ink) / <alpha>) so one rung
+     can serve a whole shadow ladder at eight different alphas. That shape is
+     also why they were invisible to the tier gate until 2026-08-07 — B1 only
+     fires on a value that is a WHOLE colour literal, and a bare `L C H` triplet
+     is not one, so `--sh` sat off the ladder in both modes and no gate said so.
+     Named for the ink, not on the L/C rung ladder, precisely because a triplet
+     is not interchangeable with a colour rung. */
+  --base-elevation-ink-cool: 0.22 0.02 260;
+  --base-elevation-ink-black: 0 0 0;
+
+  /*
+   * Semantic tier: exactly one var(--base-...) reference per role (B5).
+   * Role names describe purpose, while component names stay on component aliases
+   * (B6). These declarations provide light-mode values; dark mode overrides the
+   * same names in place.
+   */
+  --sem-decorative-amber: var(--base-amber-7213);
+  --sem-decorative-blue: var(--base-blue-5916);
+  --sem-decorative-coral: var(--base-coral-6215);
+  --sem-decorative-ochre: var(--base-ochre-6608);
+  --sem-decorative-green: var(--base-green-5712);
+  --sem-decorative-indigo: var(--base-indigo-1000);
+  --sem-decorative-lime: var(--base-lime-7417);
+  --sem-decorative-teal: var(--base-teal-5611);
+  --sem-decorative-violet: var(--base-violet-5512);
+  --sem-identity-ink: var(--base-gray-1600);
+  --sem-identity-ink-ink: var(--base-gray-white);
+  --sem-identity-violet: var(--base-violet-5512);
+  --sem-identity-violet-ink: var(--base-gray-white);
+  --sem-identity-coral: var(--base-coral-6215);
+  --sem-identity-coral-ink: var(--base-gray-1600);
+  --sem-identity-teal: var(--base-teal-7211);
+  --sem-identity-teal-ink: var(--base-gray-1600);
+  --sem-identity-ochre: var(--base-ochre-6608);
+  --sem-identity-ochre-ink: var(--base-gray-1600);
+  --sem-identity-indigo: var(--base-indigo-1000);
+  --sem-identity-indigo-ink: var(--base-gray-white);
+  --sem-identity-green: var(--base-green-7212);
+  --sem-identity-green-ink: var(--base-gray-1600);
+  --sem-border-primary: var(--base-grayscale-gray-02);
+  --sem-border-hairline: var(--base-ink-a07);
+  /* The hairline at its INTERACTIVE strength — the same edge, raised until it
+     reads as an affordance. The two appearances are deliberately NOT the same
+     alpha: this one is ink on a near-white plate, where a 1px line carries far
+     more weight per unit alpha than the dark theme's light ink on a mid-grey
+     one. Matched by eye at the rendered 1px on the rail's 28px portrait, not
+     by copying the number across. */
+  --sem-border-hairline-strong: var(--base-ink-a26);
+  --sem-border-secondary: var(--base-grayscale-gray-02);
+  /*
+   * Translucent background material has three ordered opacity steps. These
+   * roles are paired with the surface's backdrop filter; they do not choose
+   * where a component mounts. Keep the opacity order consistent in both modes.
+   * The simulator foreground uses the shared primary-weak text role.
+   */
+  --sem-background-blur: var(--base-paper-a82);
+  --sem-background-blur-hover: var(--base-slate-9400-a78);
+  --sem-data-vis-negative: var(--base-red-5719);
+  --sem-data-vis-sequential-1: var(--base-indigo-4420);
+  --sem-data-vis-sequential-2: var(--base-indigo-5219);
+  --sem-data-vis-sequential-3: var(--base-indigo-6017);
+  --sem-data-vis-sequential-4: var(--base-indigo-7013);
+  --sem-data-vis-sequential-5: var(--base-indigo-8009);
+  /*
+   * The elevation rims consume the weakest fixed-light and fixed-dark roles.
+   * Their alpha values describe this app's ladder position. Keep foreground ink,
+   * rim and scrim roles separate even when their values are close.
+   */
+  --sem-fixed-always-dark-weakest: var(--base-ink-a06);
+  --sem-fixed-always-light-weakest: var(--base-paper-a70);
+  --sem-elevation-ink: var(--base-elevation-ink-cool);
+  --sem-background-inverse: var(--base-gray-1600);
+  --sem-border-focus: var(--base-indigo-4922);
+  --sem-reading-code-surface: var(--base-slate-9600);
+  --sem-reading-highlight: var(--base-citron-9408);
+  --sem-text-icon-link: var(--base-blue-5217);
+  --sem-reading-marker: var(--base-ink-a32);
+  --sem-reading-row-hover: var(--base-ink-a04);
+  --sem-reading-rule: var(--base-ink-a08);
+  --sem-reading-selection: var(--base-blue-5217-a16);
+  /*
+   * The primary overlay is static across appearances. There is deliberately
+   * no dark-mode override: modal content receives the same veil in either mode.
+   */
+  --sem-overlay-primary: var(--base-gray-1600-a70);
+  --sem-scrollbar-thumb: var(--base-ink-a26);
+  --sem-scrollbar-thumb-hover: var(--base-ink-a45);
+  --sem-status-alert: var(--base-crimson-5825);
+  --sem-status-record: var(--base-vermilion-5820);
+  /*
+   * Recessed is an opaque surface below the page. It is separate from the
+   * translucent background ladder used by controls that float above it.
+   */
+  --sem-background-recessed: var(--base-slate-9700);
+  --sem-background-blur-strong: var(--base-slate-10000-a94);
+  --sem-background-primary-hover: var(--base-neutral-980);
+  --sem-background-primary: var(--base-gray-white);
+  /*
+   * A surface role and an inverse foreground role can currently share values
+   * without sharing purpose. Keep their aliases independent so repainting a
+   * surface cannot also change the ink drawn on it.
+   */
+  --sem-background-elevated: var(--base-gray-white);
+  --sem-background-blur-strongest: var(--base-slate-10000-a98);
+  /*
+   * Secondary supplies button and selected-tab fills; stronger is its
+   * interaction step. The leading glyph plate uses weak. Muted and accent use
+   * weakest for quiet washes. Preserve this ordering instead of collapsing
+   * nearby grays into one role.
+   */
+  --sem-background-secondary: var(--base-gray-300);
+  --sem-background-secondary-stronger: var(--base-gray-500);
+  /*
+   * The weak secondary rung belongs to the leading glyph plate. It separates
+   * the mark from the hovered row while reading lighter than a button or selected
+   * tab. Quiet background washes continue to use muted/weakest.
+   */
+  --sem-background-secondary-weak: var(--base-gray-200);
+  --sem-background-secondary-weakest: var(--base-gray-100);
+  /* The tint a notification row wears until the reader has seen it. It sits
+     next to the secondary ladder above and is deliberately NOT a fourth rung
+     on it, which is the whole decision: that ladder is neutral, and a neutral
+     can only say more-recessed or less-recessed. It has no way to say NEW. So
+     the unseen state is carried by hue instead of by another grey, and having
+     a hue is also what keeps it out of the fight at the near-white end of the
+     ladder, where the three rungs already span 8/255 end to end (#f0f2f5 to
+     #f8f9f9) and a fourth would have nowhere to stand.
+     Quiet on purpose. This is a wash BEHIND body text that stays the same ink,
+     so it has to read as a state without reading as a highlight — the pale end
+     of the ramp, not the saturated indigo --sem-border-focus wears. And it is
+     not a hover: a hover is a transient answer to the cursor, this is a
+     persistent property of the row, and a row can be both at once. Two roles,
+     never one. Do not collapse it into --sem-background-secondary-*, and do
+     not borrow it as a general-purpose accent wash; it means one thing. */
+  --sem-background-unseen: var(--base-indigo-9602);
+  /* "A row can be both at once" is the sentence above, and this is the value
+     that makes it true. A list row's hover is a single background declaration,
+     so the hover and the unseen state were competing for one slot and the
+     cursor won: an unread row under the pointer went to --sidebar-accent
+     (#f5f5f5) and became indistinguishable from a read one, in both modes.
+     The compound state gets its own value rather than a blend at the call
+     site. It is derived, not chosen — the step this theme's row hover already
+     takes from the canvas, applied to the unseen tint instead of to white — so
+     the hover feels the same on an unread row as on a read one while the tint
+     survives it. Both halves move with their partner: change
+     --sem-background-unseen and this must be re-derived, or the cursor starts
+     reporting a different colour of "new". */
+  --sem-background-unseen-hover: var(--base-indigo-9302);
+  /* Third and last member of the same pair: the glyph plate's face while it is
+     standing on that tint. Same argument as the hover above — the tint changes
+     the surface, and anything whose whole job is to separate ITSELF from the
+     surface has to be told about it. The plate is 8/255 clear of the row hover
+     it was tuned against and 1/255 clear of this, so on an unread row the
+     trailing type glyph stopped reading as a 36px square at all.
+     White, and derived rather than chosen: the plate lifts out of the tint by
+     the same optical step in both modes (see --base-indigo-3101), and in light
+     that step lands exactly on the page. Re-derive both halves if
+     --sem-background-unseen moves. */
+  --sem-background-unseen-plate: var(--base-gray-white);
+  --sem-text-icon-secondary: var(--base-slate-5100);
+  /*
+   * Primary-weak foreground is shared by card-preview body copy and simulator
+   * controls. Those are two presentations of one semantic ink step. Use this role
+   * rather than restating its color at either call site.
+   */
+  --sem-text-icon-primary-weak: var(--base-neutral-340);
+  --sem-text-icon-inverse: var(--base-gray-white);
+  --sem-text-icon-inverse-strong: var(--base-gray-white);
+  --sem-text-icon-primary: var(--base-gray-1600);
+
+  /* Ink ON a solid --sem-decorative-* fill (the avatar initial, a hue-filled
+     pill). Not --sem-text-icon-inverse: that role follows the PAGE, and the
+     nine decorative fills do not — they are lifted in dark so they can also
+     serve as ink on #0a0a0a, which turns every one of them into a bright plate.
+     Measured on the dark nine: white lands at 1.61–3.00:1 (lime worst), the
+     same near-black lands at 6.37–11.37:1. So the ink has to flip with the
+     fill, and it needs its own name to do that without dragging the primary
+     button's foreground along with it.
+     Light stays white on purpose — this is a byte-identical swap there. Amber
+     (2.50) and lime (2.21) already fail in LIGHT under a 1px text shadow; that
+     is a pre-existing light-mode problem, and this role is now the one place a
+     human can fix it.
+
+     This is also the answer to "why did the on-something inks look alike in
+     light and differ in dark?". They did not, really: four of the five
+     white-in-light roles — on chrome, on the focus ring, on the three status
+     chips — were the same white in BOTH modes and are now the one name
+     --sem-fixed-always-light. This role is the only genuine flip in the group,
+     and it flips because its ground does. */
+  --sem-text-icon-on-decorative: var(--base-gray-white);
+
+  /* Mode-fixed roles (10 names, six of them genuinely fixed) — the fixed six
+     are painted ON the themed chrome (which the appearance does not touch) or
+     ON a filled chip, and both grounds keep their colour in dark.
+     --sem-background-canvas left the group when dark became reachable: the
+     content canvas is the surface you READ on, so it has to follow the
+     appearance. The status-as-text trio left with it — they paint on the page,
+     not on a chip, and .dark lifts all three. Both are overridden below. */
+  --sem-decorative-on-chrome: var(--base-indigos-indigo-01);
+  /*
+   * The unthemed chrome ground is a single opaque fallback. Workspace theme
+   * roles can independently steer chrome, translucent materials and tool
+   * surfaces; those decisions stay on their --workspace-theme-* contracts.
+   */
+  --sem-background-chrome: var(--base-gray-1200);
+  /* Status spoken as text ON THE PAGE, where the surface is light and the ink
+     has to carry the 4.5:1 itself — the other case from the white ink on a
+     filled status chip, which is --sem-fixed-always-light below. Both orphan
+     rungs adopted here were already declared at exactly the L/C step this
+     needs. */
+  --sem-text-icon-positive: var(--base-green-4712);
+  --sem-text-icon-warning: var(--base-amber-5213);
+  --sem-text-icon-alert: var(--base-orange-5516);
+  /*
+   * A decorative accent and a status may currently share values. Their roles
+   * remain distinct so future status changes do not repaint decoration.
+   */
+  --sem-status-neutral: var(--base-indigos-indigo-01);
+  /* The canvas shares primary's white in light mode and owns a separate dark
+     surface rung. See the .dark declaration. */
+  --sem-background-canvas: var(--base-gray-white);
+  /*
+   * Fixed foregrounds stay light or dark independently of appearance because
+   * their grounds are independently themed or filled. The weaker light step uses
+   * alpha for muted foreground content; the weakest rim step is a separate role.
+   * Keep that ordering and each role's current consumers intact.
+   */
+  --sem-fixed-always-light: var(--base-gray-white);
+  --sem-fixed-always-light-weaker: var(--base-paper-a75);
+  --sem-fixed-always-dark: var(--base-gray-1600);
+}
+
+/*
+ * Workspace themes color surrounding chrome. The content canvas keeps the
+ * primary background role.
+ */
+html[data-workspace-theme="graphite"],
+[data-workspace-theme-preview="graphite"] {
+  --workspace-theme-chrome: var(--workspace-theme-graphite-chrome, #363c44);
+  --workspace-theme-background: var(
+    --workspace-theme-graphite-background,
+    #363c44
+  );
+  --workspace-theme-on-chrome: var(
+    --workspace-theme-graphite-foreground,
+    #ffffff
+  );
+  --workspace-theme-rail: var(--workspace-theme-graphite-rail, #a1bbff);
+}
+
+html[data-workspace-theme="custom"],
+[data-workspace-theme-preview="custom"] {
+  --workspace-theme-chrome: var(--workspace-theme-custom-chrome, #363c44);
+  --workspace-theme-background: var(
+    --workspace-theme-custom-background,
+    #363c44
+  );
+  --workspace-theme-on-chrome: var(
+    --workspace-theme-custom-foreground,
+    #ffffff
+  );
+  --workspace-theme-rail: var(--workspace-theme-custom-rail, #a1bbff);
+}
+
+/* The same 13 palettes re-lit for a dark canvas. Each block outranks its light
+   twin above (an extra class), so a theme resolves to exactly one palette per
+   appearance; the derivation and the measured band live above
+   `workspaceThemeDarkCustomizations` in src/lib/workspace-theme-presets.ts,
+   which is the source these literals mirror. They exist here for the same
+   reason the light literals do: a fresh load paints from this file before the
+   theme script runs, and the frame the user sees first has to be the right one.
+   `custom` has no dark block — it is the user's own colour in both
+   appearances. */
+
+html.dark[data-workspace-theme="graphite"],
+.dark [data-workspace-theme-preview="graphite"] {
+  --workspace-theme-chrome: var(--workspace-theme-graphite-chrome, #2c3c50);
+  --workspace-theme-background: var(
+    --workspace-theme-graphite-background,
+    #2c3c50
+  );
+  --workspace-theme-on-chrome: var(
+    --workspace-theme-graphite-foreground,
+    #ffffff
+  );
+  --workspace-theme-rail: var(--workspace-theme-graphite-rail, #a1bbff);
+}
+
+html[data-workspace-theme],
+[data-workspace-theme-preview] {
+  /* Was a flat re-pin to --workspace-theme-on-chrome, which silently deleted the
+     muted tier on all 14 themes: every consumer — sidebar group labels, archived
+     rows, the "show more" affordances, the peek-card meta line — drew at full
+     ink strength. Derive it instead, for the same reason --sidebar-shelf below
+     is re-derived: a custom property bakes its var() lookups where it is
+     declared, so the :root copy would keep the unthemed white.
+     Consume --workspace-theme-muted-alpha here, never declare it. This selector
+     and the named per-theme blocks above have equal specificity, and this block
+     is written last, so a declaration here would win the tie and silently
+     overwrite every clamp. */
+  --workspace-theme-muted-on-chrome: color-mix(
+    in srgb,
+    var(--workspace-theme-on-chrome) var(--workspace-theme-muted-alpha),
+    transparent
+  );
+  --workspace-chrome-bg: var(--workspace-theme-chrome);
+  --workspace-chrome-background: var(--workspace-theme-background);
+  /* Re-resolve against this scope's --workspace-theme-on-chrome; custom
+     properties bake their var() lookups at the element that declares them, so
+     the :root copy would keep the unthemed ink. */
+  --sidebar-shelf: color-mix(
+    in srgb,
+    var(--workspace-theme-on-chrome) 6%,
+    transparent
+  );
+}
+
+/* Chrome owns the color. Selection and hover are translucent layers of the
+   same local ink, so neither introduces a competing brand color. Re-resolve
+   these aliases on the panel too: custom properties inherit computed values.
+
+   THE INTERACTION WASH LADDER. Every themed scope below paints hover and
+   selection from these two inputs and nowhere else:
+
+     --sidebar-wash-ink         which ink the layer mixes in
+     --sidebar-wash-hover       how deep the hover rung goes
+
+   Both are published per region by `interactionWash()` in
+   `src/lib/workspace-theme-colors.ts`, which is the one owner of the direction
+   and the depth: it chooses the direction that actually renders on the theme
+   at hand and proves the region's deepest rung still clears 4.5:1 against the
+   ink. A scope names the region it is painted on by pointing these two at that
+   region's published pair; it does not pick an alpha of its own. Hover used to
+   be a flat 6% of the local ink in all four scopes, which rendered a measured
+   0.00 ΔL* on a white chrome and 0.27 on black — the highlight did not exist on
+   twelve of the 45 picker choices. Selection stays at 12%: the panel-depth
+   contrast loops in the same owner are solved against that number, and
+   deepening it re-derives the panel surface on 35 themes. */
+.workspace-themed-sidebar,
+.workspace-themed-sidebar [data-context-panel] {
+  --sidebar-hover: color-mix(
+    in srgb,
+    var(--sidebar-wash-ink, var(--sidebar-foreground))
+      var(--sidebar-wash-hover, 10%),
+    transparent
+  );
+  --sidebar-hover-foreground: var(--sidebar-foreground);
+  --sidebar-accent: color-mix(
+    in srgb,
+    var(--sidebar-foreground) 12%,
+    transparent
+  );
+  --sidebar-accent-foreground: var(--sidebar-foreground);
+}
+
+/* The bare panel is transparent over the chrome, so it takes the navigation
+   region's pair; [data-context-panel] paints --workspace-theme-panel-background
+   below, so it takes the panel region's. Declared on the same elements that
+   declare --sidebar-hover above, because a custom property bakes its var()
+   lookups where it is declared. */
+.workspace-themed-sidebar {
+  --sidebar-wash-ink: var(
+    --workspace-theme-navigation-interaction-ink,
+    var(--sidebar-foreground)
+  );
+  --sidebar-wash-hover: var(
+    --workspace-theme-navigation-interaction-hover-alpha,
+    10%
+  );
+}
+
+.workspace-themed-sidebar [data-context-panel] {
+  --sidebar-wash-ink: var(
+    --workspace-theme-panel-interaction-ink,
+    var(--sidebar-foreground)
+  );
+  --sidebar-wash-hover: var(
+    --workspace-theme-panel-interaction-hover-alpha,
+    10%
+  );
+}
+
+.workspace-themed-sidebar {
+  /* The focus ring still comes from the contrast-tested chrome role; selected
+     row ink now stays local to the translucent surface above. */
+  --sidebar-ring: var(--workspace-theme-accent);
+  background: transparent;
+}
+
+.workspace-themed-sidebar [data-sidebar="sidebar"] {
+  background: transparent;
+}
+
+/* The floating collapse control is a sibling of the context panel. Both must
+   inherit the panel's contrast role, including while panel content loads. */
+.workspace-themed-sidebar:not([data-top-sidebar]),
+.workspace-themed-sidebar [data-context-panel] {
+  --content-canvas-foreground: var(--workspace-theme-panel-foreground, var(--sem-text-icon-primary));
+  --sidebar-foreground: var(--content-canvas-foreground);
+  --sidebar-muted-foreground: var(--workspace-theme-panel-muted-foreground);
+  background: transparent;
+  color: var(--sidebar-foreground);
+}
+
+[data-workspace-frame].workspace-canvas-surface {
+  background: var(--workspace-theme-panel-background, var(--workspace-theme-panel));
+}
+
+/* The frame owns the outside curve. Rounding its flush child again exposes
+   the dark panel backing where the two clips are rasterized differently.
+   Zero the shape variables too: the first-paint inset clip reads them, and
+   SquircleField removes its inline path for a square child. A border-radius
+   override alone revives the rounded CSS clip after that removal. */
+[data-workspace-frame] > [data-workspace-canvas] {
+  --canvas-corner: 0px;
+  --canvas-corner-start: 0px;
+  border-radius: 0;
+}
+
+/* ─── The identity rim ───────────────────────────────────────────────────────
+   The one hairline worn by everything that shows WHO something is: a person's
+   photo, the initials that stand in for one, the signed-out silhouette. The
+   workspace mark is the same decision in the same family, but it is a squircle,
+   and a squircle cannot take this treatment — an inset shadow builds its inner
+   contour by shrinking the radius, so the rim would fatten through the corners
+   (see `squircle-rim.tsx`). The mark strokes `SquircleRim` at the same width
+   off the same ink instead.
+
+   Drawn on a pseudo-element ABOVE the photo, not as a border on the box, so it
+   costs no layout: every existing `size-6` / `size-9` avatar keeps its measured
+   box and its image keeps its full crop. The host already clips
+   (`overflow-hidden`), and `border-radius: inherit` picks up whatever the call
+   site rounded with, including a `rounded-full` face and a squircle tile. */
+[data-identity-rim] {
+  position: relative;
+}
+
+[data-identity-rim]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* Positioned, so it paints over the in-flow <img> beneath it. */
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 var(--identity-rim-width) var(--identity-rim);
+}
+
+/* Paint the material beneath the mark's edge, with no exposed backing strip
+   between the background and the outer contour. The mark carries the identity
+   family's rim as its own custom property for the reason the ACTIVE edge does:
+   the surface's `color` is the initial's ink, a stroke needs a colour of its
+   own, and the mark's material is a theme's, so the rim has to be derived from
+   the ink that theme proved readable rather than from the page's. */
+[data-workspace-mark] > [data-workspace-mark-surface] {
+  --workspace-mark-rim: color-mix(
+    in srgb,
+    var(--workspace-mark-foreground) 12%,
+    transparent
+  );
+  background: var(--workspace-mark-background);
+  background-origin: border-box;
+}
+
+/* A menu row's focus treatment recolors its descendants. A workspace mark is
+   a separate themed material: keep both its initial and nested glyphs on the
+   ink resolved for that material, including the remembered loading mark. */
+[data-workspace-mark] > [data-workspace-mark-surface],
+[data-workspace-mark] > [data-workspace-mark-surface] * {
+  color: var(--workspace-mark-foreground);
+}
+
+/* The active mark's edge ink, published here beside the fill it sits on rather
+   than spelled out at the call site. `SquircleRim` strokes it — a border or
+   ring would pile ink into the corners of the squircle (squircle-rim.tsx) —
+   and a stroke needs a colour of its own, because the surface's `color` is the
+   mark's initial. */
+[data-workspace-mark-surface][data-workspace-mark-active] {
+  --workspace-mark-edge: color-mix(
+    in srgb,
+    var(--workspace-mark-foreground) 60%,
+    transparent
+  );
+}
+
+/* The mark, before any module loads.
+
+   `src/lib/workspaces/workspace-mark-cache.ts` runs a blocking head script that
+   reads the tenant cookie and this browser's remembered mark, then publishes
+   `--workspace-mark-logo`, `--workspace-mark-initial` and the hint attribute on
+   <html>. The switcher server-renders both a placeholder mark and the
+   application icon, because a server render cannot read a browser cache; these
+   rules pick the one the script proved true. A browser that has never opened a
+   workspace sets no hint and keeps the application icon.
+
+   The placeholder is the same `WorkspaceMark` in the same geometry, so when the
+   directory answers and React swaps in the real mark, nothing on screen moves.
+   The paint lands on a child rather than on the surface: the surface's fill is
+   the workspace theme's material, which is itself a background image, so a logo
+   set there would replace the material instead of sitting on it. */
+[data-workspace-mark-placeholder] {
+  display: none;
+}
+
+:root[data-workspace-mark-hint] [data-workspace-mark-placeholder] {
+  display: grid;
+}
+
+:root[data-workspace-mark-hint] [data-workspace-app-logo] {
+  display: none;
+}
+
+[data-workspace-mark-hint-paint] {
+  background-image: var(--workspace-mark-logo, none);
+}
+
+[data-workspace-mark-hint-paint]::before {
+  content: var(--workspace-mark-initial, "");
+}
+
+.workspace-themed-sidebar[data-top-sidebar] {
+  /* The outer chrome owns one gradient behind rail and gutters. */
+  --sidebar-foreground: var(--workspace-theme-navigation-foreground);
+  --sidebar-muted-foreground: var(
+    --workspace-theme-navigation-muted-foreground
+  );
+  /* The rail is the navigation region: its ink, its hover depth, its ceiling. */
+  --sidebar-wash-ink: var(
+    --workspace-theme-navigation-interaction-ink,
+    var(--workspace-theme-navigation-foreground)
+  );
+  --sidebar-wash-hover: var(
+    --workspace-theme-navigation-interaction-hover-alpha,
+    10%
+  );
+  --sidebar-wash-max: var(
+    --workspace-theme-navigation-interaction-max-alpha,
+    26%
+  );
+  --sidebar-hover: color-mix(
+    in srgb,
+    var(--sidebar-wash-ink) var(--sidebar-wash-hover),
+    transparent
+  );
+  --sidebar-hover-foreground: var(--workspace-theme-navigation-foreground);
+  /* The tool ladder's three rungs, each clamped to the ceiling the owner
+     published for this direction. The nominal 12/18/26 is what the rungs are
+     worth; the ceiling is how deep this particular theme can be washed before
+     the tool's own label stops clearing 4.5:1 on it. Without the clamp the
+     ladder would need the direction decided at 26% — which is what used to send
+     hover into the invisible. */
+  --sidebar-tool-surface: color-mix(
+    in srgb,
+    var(--sidebar-wash-ink) min(12%, var(--sidebar-wash-max)),
+    transparent
+  );
+  --sidebar-tool-surface-hover: color-mix(
+    in srgb,
+    var(--sidebar-wash-ink) min(18%, var(--sidebar-wash-max)),
+    transparent
+  );
+  --sidebar-tool-surface-pressed: color-mix(
+    in srgb,
+    var(--sidebar-wash-ink) min(26%, var(--sidebar-wash-max)),
+    transparent
+  );
+  --sidebar-tool-foreground: var(--workspace-theme-navigation-foreground);
+  --sidebar-tool-hover-foreground: var(--workspace-theme-navigation-foreground);
+  --sidebar-tool-pressed-foreground: var(
+    --workspace-theme-navigation-foreground
+  );
+  background: transparent;
+  color: var(--workspace-theme-navigation-foreground);
+}
+
+/* Rail flyouts share the context-panel palette in both inline and portal mounts.
+   The class owns aliases and the single hairline; portals cannot inherit rail
+   scope. Derive the edge from the panel's contrast ink, not canvas appearance:
+   a light canvas can host dark chrome, and a dark canvas can host pale chrome.
+   Keep the edge outside the utility layer so generic menu paint cannot win. */
+.workspace-theme-panel-overlay {
+  --sidebar: var(--workspace-theme-panel);
+  --sidebar-foreground: var(--workspace-theme-panel-foreground);
+  --sidebar-muted-foreground: var(--workspace-theme-panel-muted-foreground);
+  --foreground: var(--sidebar-foreground);
+  --popover-foreground: var(--sidebar-foreground);
+  --muted-foreground: var(--sidebar-muted-foreground);
+  /* A flyout paints --workspace-theme-panel-background, so it is the panel
+     region: same ladder, that region's published pair. */
+  --sidebar-wash-ink: var(
+    --workspace-theme-panel-interaction-ink,
+    var(--sidebar-foreground)
+  );
+  --sidebar-wash-hover: var(
+    --workspace-theme-panel-interaction-hover-alpha,
+    10%
+  );
+  --sidebar-hover: color-mix(
+    in srgb,
+    var(--sidebar-wash-ink) var(--sidebar-wash-hover),
+    transparent
+  );
+  --sidebar-accent: color-mix(in srgb, var(--sidebar-foreground) 12%, transparent);
+  --sidebar-accent-foreground: var(--sidebar-foreground);
+  --accent: var(--sidebar-hover);
+  --accent-foreground: var(--sidebar-foreground);
+  --sidebar-ring: var(--workspace-theme-focus);
+  --border: color-mix(in srgb, var(--sidebar-foreground) 20%, transparent);
+  --sidebar-border: var(--border);
+  border: 1px solid var(--border);
+  /* The generic menu's tight contact shadow looks like an offset second edge
+     on textured chrome. Use the existing diffuse floating-surface shadow. */
+  box-shadow: var(--workspace-reader-shadow);
+  background: var(--workspace-theme-panel-background, var(--workspace-theme-panel));
+  /* The theme raster sits over an opaque backing layer. Size both to the
+     border box, or the default padding-box origin exposes a dark/light strip
+     beneath the translucent edge (most visible on the switcher's left side). */
+  background-origin: border-box;
+  color: var(--sidebar-foreground);
+}
+
+/* Radix submenus cannot shift across their anchor on the horizontal axis.
+   The full editor therefore uses the viewport's inset on narrow screens. */
+@media (max-width: 640px) {
+  [data-radix-popper-content-wrapper]:has(> [data-profile-theme-submenu]) {
+    inset: auto 12px 12px !important;
+    min-width: 0 !important;
+    transform: none !important;
+  }
+
+  [data-profile-theme-submenu] {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+}
+
+[data-assistant-accent="ink"] {
+  --assistant-accent: var(--sem-identity-ink);
+  --assistant-accent-ink: var(--sem-identity-ink-ink);
+}
+
+[data-assistant-accent="violet"] {
+  --assistant-accent: var(--sem-identity-violet);
+  --assistant-accent-ink: var(--sem-identity-violet-ink);
+}
+
+[data-assistant-accent="coral"] {
+  --assistant-accent: var(--sem-identity-coral);
+  --assistant-accent-ink: var(--sem-identity-coral-ink);
+}
+
+[data-assistant-accent="teal"] {
+  --assistant-accent: var(--sem-identity-teal);
+  --assistant-accent-ink: var(--sem-identity-teal-ink);
+}
+
+[data-assistant-accent="ochre"] {
+  --assistant-accent: var(--sem-identity-ochre);
+  --assistant-accent-ink: var(--sem-identity-ochre-ink);
+}
+
+[data-assistant-accent="indigo"] {
+  --assistant-accent: var(--sem-identity-indigo);
+  --assistant-accent-ink: var(--sem-identity-indigo-ink);
+}
+
+[data-assistant-accent="green"] {
+  --assistant-accent: var(--sem-identity-green);
+  --assistant-accent-ink: var(--sem-identity-green-ink);
+}
+
+.dark {
+  --sem-background-primary: var(--base-neutral-145);
+  /* The content canvas sits above the page on its own neutral rung; workspace
+     themes continue to colour the surrounding chrome. */
+  --sem-background-canvas: var(--base-neutral-191);
+  --sem-text-icon-primary: var(--base-neutral-985);
+  --sem-background-elevated: var(--base-neutral-205);
+  --sem-background-inverse: var(--base-neutral-922);
+  /*
+   * Dark-mode secondary surface steps. Keep the lower weak and weakest rungs
+   * in the same cool-neutral family and preserve the existing interaction order.
+   */
+  --sem-background-secondary: var(--base-gray-1400);
+  --sem-background-secondary-stronger: var(--base-gray-1200);
+  /* The glyph plate, which had NO dark value until the appearance switch made
+     dark reachable — it kept the light #f3f5f7 and drew a white square under
+     every list row's leading mark. Its one owner is src/lib/glyph-plate.ts;
+     this is the rung that owner resolves to in dark. */
+  --sem-background-secondary-weak: var(--base-slate-274);
+  --sem-background-secondary-weakest: var(--base-slate-269);
+  /* The dark half of the unseen tint, the same hue as light to a third of a
+     degree. What it does NOT get here is a lightness of its own: measured, it
+     is L 0.273, which lands between --base-slate-269 and --base-slate-274, so
+     in dark it separates from the secondary rungs beside it on hue and chroma
+     alone (267 at C 0.014, against their 254 at C 0.008-0.009). That is on
+     purpose and it is why the pair could not have been built out of the
+     neutral ladder: the thing the row has to say is "new", and lightness is
+     already spoken for by depth. It still lifts clear of the dark page, which
+     is L 0.145. */
+  --sem-background-unseen: var(--base-indigo-2701);
+  /* The hovered half of the same pair in dark — see the light block. Derived
+     the same way, from dark's own row hover (L 0.321) and dark's canvas
+     (L 0.145), so the cursor's lift is the theme's lift and not a second
+     opinion about it. */
+  --sem-background-unseen-hover: var(--base-indigo-4301);
+  /* The plate's face on the tint in dark — see the light block for the role and
+     --base-indigo-3101 for the derivation. This is the half that made the bug
+     visible: in light the plate is 1.3% of luminance off the tint and merely
+     faint, in dark it is 1/255 and simply gone. */
+  --sem-background-unseen-plate: var(--base-indigo-3101);
+  --sem-text-icon-secondary: var(--base-neutral-708);
+  --sem-status-alert: var(--base-crimson-7019);
+  --sem-border-primary: var(--base-paper-a10);
+  --sem-border-secondary: var(--base-paper-a15);
+  /* The focus ring keeps its hue across the mode flip. Light is #3849da; dark
+     held oklch(0.556 0 0) — a grey shadcn default nobody chose — until
+     2026-08-25, so the one role whose whole job is to say "this is focused"
+     stopped being indigo the moment the page went dark. This is the indigo rung
+     the data-vis ramp already holds, no new primitive; on the #0a0a0a dark page
+     it also lifts contrast 4.18:1 -> 5.17:1. Load-bearing: --ring reads this,
+     and 123 ring-ring / outline-ring sites read --ring. */
+  --sem-border-focus: var(--base-indigo-6219);
+  --sidebar: var(--base-neutral-205);
+  --sidebar-foreground: var(--base-neutral-985);
+  --sem-text-icon-inverse: var(--base-neutral-985);
+  /* Dark --primary is near-white, so its foreground is the deep surface ink.
+     Same value as --sem-background-elevated, deliberately NOT chained to it: they
+     are different roles that happen to coincide in both modes today. */
+  --sem-text-icon-inverse-strong: var(--base-neutral-205);
+  /* Quiet dark hover; the semantic hover role owns this value in both themes. */
+  --sem-background-primary-hover: var(--base-neutral-205);
+  --sidebar-border: var(--base-paper-a10);
+  /* No --sidebar-ring here. This block used to carry a second copy of the same
+     grey shadcn default the focus ring wore, and being a later rule at equal
+     specificity it silently overrode `:root`'s
+     `--sidebar-ring: var(--workspace-theme-accent)` (the comment above that
+     declaration derives why the ring must be the chrome-grounded token).
+     The panel ring was therefore the theme's accent in light and a flat grey in
+     dark, everywhere outside .workspace-themed-sidebar, which re-declares it on
+     the element itself and so was never affected. Removed 2026-08-25: one ring
+     token, one derivation, both modes. */
+  --workspace-page: var(--base-slate-1700);
+  --sem-background-blur-strong: var(--base-slate-2400-a90);
+  --sem-background-blur-strongest: var(--base-slate-1900-a98);
+  --workspace-card-shadow:
+    0 1px 1px oklch(0 0 0 / 16%), 0 14px 40px -24px oklch(0 0 0 / 55%);
+  /* Dark theme: a light hairline so the outline stays legible on dark surfaces. */
+  --sem-border-hairline: var(--base-paper-a08);
+  /* The interactive rung. Higher than the light theme's because it is light ink
+     over the dark plate an avatar wears here, which is mid-grey rather than
+     near-white: the same alpha that reads as a hard outline on paper barely
+     separates from that plate. See the light value for the pairing rule. */
+  --sem-border-hairline-strong: var(--base-paper-a50);
+  --workspace-reader-shadow: 0 24px 90px -30px oklch(0 0 0 / 70%);
+  --sem-background-recessed: var(--base-slate-1600);
+  --workspace-simulator-bay-border: var(--workspace-card-hairline);
+  --workspace-simulator-bay-shadow: inset 0 1px 3px oklch(0 0 0 / 35%);
+  --sem-background-blur: var(--base-slate-2400-a78);
+  --sem-background-blur-hover: var(--base-slate-3200-a72);
+  --workspace-simulator-control-border: var(--workspace-card-hairline);
+  /* Mirrors the light step: one rung softer than the primary ink (0.985). Dark
+     is deferred, so this is the least-invented value available rather than a
+     designed one. The card-preview body ink and the simulator control's ink
+     each declared this same rung under their own name until 2026-08-24; see
+     the role's :root declaration. */
+  --sem-text-icon-primary-weak: var(--base-neutral-860);
+  --workspace-simulator-live: var(--workspace-green);
+  --workspace-simulator-warn: var(--workspace-amber);
+  --sem-status-record: var(--base-vermilion-6421);
+  --workspace-simulator-tap: var(--workspace-blue);
+  --sem-decorative-teal: var(--base-teal-7211);
+  --sem-decorative-coral: var(--base-coral-7315);
+  --sem-decorative-green: var(--base-green-7212);
+  /* Dark needs no lightness split: measured against both dark surfaces the
+     decorative hues already carry 6.00–9.84:1, so status text and its mark stay
+     the same colour here. The light-mode split is a light-mode problem. */
+  --sem-text-icon-positive: var(--base-green-7212);
+  --sem-text-icon-warning: var(--base-amber-7813);
+  --sem-text-icon-alert: var(--base-coral-7315);
+  --sem-decorative-violet: var(--base-violet-7512);
+  --sem-decorative-amber: var(--base-amber-7813);
+  --sem-decorative-blue: var(--base-blue-7216);
+  --sem-decorative-indigo: var(--base-indigo-6817);
+  --sem-decorative-lime: var(--base-lime-8216);
+  --sem-decorative-ochre: var(--base-ochre-7709);
+  --sem-identity-ink: var(--base-neutral-922);
+  --sem-identity-ink-ink: var(--base-neutral-205);
+  --sem-identity-violet: var(--base-violet-7512);
+  --sem-identity-violet-ink: var(--base-gray-1600);
+  --sem-identity-coral: var(--base-coral-7315);
+  --sem-identity-coral-ink: var(--base-gray-1600);
+  --sem-identity-teal: var(--base-teal-7211);
+  --sem-identity-teal-ink: var(--base-gray-1600);
+  --sem-identity-ochre: var(--base-ochre-7709);
+  --sem-identity-ochre-ink: var(--base-gray-1600);
+  --sem-identity-indigo: var(--base-indigo-6817);
+  --sem-identity-indigo-ink: var(--base-gray-1600);
+  --sem-identity-green: var(--base-green-7212);
+  --sem-identity-green-ink: var(--base-gray-1600);
+  /* The nine above are bright plates here, so their ink flips. See the role's
+     declaration in :root for the measured pair. */
+  --sem-text-icon-on-decorative: var(--base-gray-1600);
+
+  /* Indigo chart ramp, lifted so the shades read on dark surfaces. The five
+     --chart-N aliases on :root read these roles and re-resolve here, because
+     .dark lands on the same element as :root. */
+  --sem-data-vis-sequential-1: var(--base-indigo-6219);
+  --sem-data-vis-sequential-2: var(--base-indigo-6817);
+  --sem-data-vis-sequential-3: var(--base-indigo-7414);
+  --sem-data-vis-sequential-4: var(--base-indigo-8011);
+  --sem-data-vis-sequential-5: var(--base-indigo-8608);
+
+  /* Pleasant red for negative chart sentiment, lifted for dark surfaces. */
+  --sem-data-vis-negative: var(--base-red-7017);
+
+  --sem-reading-highlight: var(--base-citron-8212-a40);
+  --sem-reading-code-surface: var(--base-paper-a05);
+  --sem-reading-rule: var(--base-paper-a10);
+  --sem-text-icon-link: var(--base-blue-7813);
+  --sem-reading-marker: var(--base-paper-a34);
+  --sem-reading-selection: var(
+    --base-blue-7813-a28
+  ); /* more alpha to read on dark ink */
+  --sem-reading-row-hover: var(
+    --base-paper-a06
+  ); /* row-hover wash for interactive to-do rows (reader only) */
+
+  /* On dark surfaces a cast shadow barely shows, so elevation is carried by a
+     top rim-light + a heavier ambient. Pure-black ink reads best here. */
+  --sem-elevation-ink: var(--base-elevation-ink-black);
+  /* Re-declared here, not inherited: custom properties substitute at
+     computed-value time, so the :root `--sh` would keep the cool ink even
+     inside .dark. This is the B10 rule in check-token-tiers.mjs. */
+  --sh: var(--sem-elevation-ink);
+  --sem-fixed-always-light-weakest: var(--base-paper-a10);
+  --sem-fixed-always-dark-weakest: var(--base-ink-a35);
+  --elev-1:
+    0 1px 1px oklch(0 0 0 / 0.3), 0 2px 6px -1px oklch(0 0 0 / 0.4),
+    inset 0 1px 0 var(--rim-light);
+  --elev-2:
+    0 1px 2px oklch(0 0 0 / 0.35), 0 8px 20px -4px oklch(0 0 0 / 0.55),
+    inset 0 1px 0 var(--rim-light);
+  --elev-3:
+    0 3px 6px oklch(0 0 0 / 0.4), 0 18px 40px -8px oklch(0 0 0 / 0.65),
+    inset 0 1px 0 var(--rim-light);
+  --elev-4:
+    0 4px 8px oklch(0 0 0 / 0.45), 0 36px 72px -16px oklch(0 0 0 / 0.72),
+    inset 0 1px 0 var(--rim-light);
+  --hero-ring: inset 0 0 0 1px oklch(1 0 0 / 0.06);
+  --elev-overlay: 0 18px 54px rgb(0 0 0 / 0.36);
+  --elev-modal: 0 24px 70px rgb(0 0 0 / 0.42);
+  --elev-tooltip: 0 14px 40px rgb(0 0 0 / 0.36);
+
+  /* The ring is the only one of the pair that needs new bytes here.
+     `--chat-specular-edge` does not, and the reason is the ONE case B10 exempts
+     (check-token-tiers.mjs:291-297): `.dark` is only ever set on <html>, the
+     same element `:root` matches, so `var(--rim-light)` inside the :root
+     declaration substitutes against the value winning ON THAT ELEMENT — which
+     is `.dark`'s white-10%, not the white-70% one rung up. `--elev-1..4` at
+     :530 ride the same seam. Measured on the running build, the composer's top
+     rim reads #515151 in Dark; a leaked :root 70% would read ~#b9b9b9. Put
+     `.dark` on anything BELOW <html> and both of those break together.
+
+     The ring gets new bytes because a dark specular is not the light one turned
+     down evenly.
+     Apple's dark glass COMPRESSES the ramp: the key light still lands on the
+     top edge, but the shoulders and sides have to stay legible or the capsule
+     loses its shape against the canvas, and the bottom bounce has to fall well
+     below the top or the edge reads as a drawn outline — which is exactly what
+     the 85→12→45 light ramp did here. Anchored on `--rim-light` (white 10% in
+     Dark) so the chat rim and the elevation scale's rim are lit by one budget:
+     top 10%, shoulders 4.5%, sides 3.5%, bounce 6%, which composite to
+     #2b2b2b / #1e1e1e / #1c1c1c / #222 over the #141414 popover fill. */
+  --chat-specular-ring: linear-gradient(
+    180deg,
+    var(--rim-light) 0%,
+    color-mix(in oklch, var(--rim-light) 45%, transparent) 30%,
+    color-mix(in oklch, var(--rim-light) 35%, transparent) 62%,
+    color-mix(in oklch, var(--rim-light) 60%, transparent) 100%
+  );
+
+  --sem-scrollbar-thumb: var(--base-paper-a28);
+  --sem-scrollbar-thumb-hover: var(--base-paper-a50);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  @supports (corner-shape: squircle) {
+    *:not([data-device-frame], [data-device-frame] *),
+    *:not([data-device-frame], [data-device-frame] *)::before,
+    *:not([data-device-frame], [data-device-frame] *)::after {
+      corner-shape: var(--corner-smoothing-shape);
+    }
+    .corner-round,
+    .corner-round *,
+    .corner-round::before,
+    .corner-round::after,
+    [data-corner-shape="round"],
+    [data-corner-shape="round"] *,
+    [data-corner-shape="round"]::before,
+    [data-corner-shape="round"]::after,
+    [data-slot^="avatar"][data-corner-shape="round"],
+    [data-slot^="avatar"][data-corner-shape="round"] *,
+    [data-slot^="avatar"][data-corner-shape="round"]::before,
+    [data-slot^="avatar"][data-corner-shape="round"]::after {
+      corner-shape: round;
+    }
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* ─── Sidebar title fade-tail ────────────────────────────────────────────────
+   One state contract serves every cluster that overlays row content. Owners
+   choose the visual treatment: sidebar chrome uses an alpha mask, while solid
+   list/card rows render a surface-matched scrim behind their controls. */
+[data-trailing-row] {
+  /* The CANVAS is the default surface. This used to point at
+     `--sidebar-foreground` for every row in the app, which is a chrome token:
+     under a dark sidebar theme it resolves to near-white, so a trailing cluster
+     on a white canvas row (stage-section headers, folder chips, card previews)
+     painted its grip and chevron white on white — present in the layout,
+     invisible on the page. The sidebar re-points it below, where the tint is
+     real. */
+  --trailing-action-foreground: var(--foreground);
+}
+[data-sidebar="sidebar"] [data-trailing-row] {
+  --trailing-action-foreground: var(--sidebar-foreground);
+}
+/* Last, so it outranks the equal-specificity sidebar scope above. */
+[data-trailing-row][data-trailing-selected="true"] {
+  --trailing-action-foreground: var(--sidebar-accent-foreground);
+}
+
+[data-trailing-row]:is(
+    [data-trailing-dragging="true"],
+    :has([data-trailing-actions] :focus-visible),
+    :has([data-trailing-actions] [data-state="open"])
+  )
+  [data-trailing-actions] {
+  pointer-events: auto;
+  opacity: 1;
+}
+[data-trailing-row]:is(
+    [data-trailing-dragging="true"],
+    :has([data-trailing-actions] :focus-visible),
+    :has([data-trailing-actions] [data-state="open"])
+  )
+  [data-trailing-meta] {
+  opacity: 0;
+}
+[data-trailing-row][data-trailing-reveal-on-row-focus]:has(:focus-visible)
+  [data-trailing-actions] {
+  pointer-events: auto;
+  opacity: 1;
+}
+[data-trailing-row][data-trailing-reveal-on-row-focus]:has(:focus-visible)
+  [data-trailing-meta] {
+  opacity: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-trailing-row]:hover [data-trailing-actions] {
+    pointer-events: auto;
+    opacity: 1;
+  }
+  [data-trailing-row]:hover [data-trailing-meta] {
+    opacity: 0;
+  }
+}
+@media (pointer: coarse) {
+  [data-trailing-row] [data-trailing-actions] {
+    pointer-events: auto;
+    opacity: 1;
+  }
+  [data-trailing-row] [data-trailing-meta] {
+    opacity: 0;
+  }
+}
+
+/* A cluster that reports STATE rather than offering an affordance opts out of
+   the reveal and stays lit at rest — hiding it would hide the state. It keeps
+   its geometry, so a row can pair one persistent cluster with a hover-only one
+   parked inboard of it (a pinned folder chip: pin always, grip and menu on
+   hover). */
+[data-trailing-row] [data-trailing-actions][data-trailing-persistent="true"] {
+  pointer-events: auto;
+  opacity: 1;
+}
+
+[data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="two"]:is(
+    [data-trailing-dragging="true"],
+    :has([data-trailing-actions] :focus-visible),
+    :has([data-trailing-actions] [data-state="open"])
+  )
+  [data-trailing-content] {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - 4rem),
+    transparent calc(100% - 3.25rem),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - 4rem),
+    transparent calc(100% - 3.25rem),
+    transparent 100%
+  );
+}
+[data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="one"]:is(
+    [data-trailing-dragging="true"],
+    :has([data-trailing-actions] :focus-visible),
+    :has([data-trailing-actions] [data-state="open"])
+  )
+  [data-trailing-content] {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - 2.5rem),
+    transparent calc(100% - 1.75rem),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - 2.5rem),
+    transparent calc(100% - 1.75rem),
+    transparent 100%
+  );
+}
+
+/* The nav rail's THIRD control. A pinned PROJECT row adds the "…" menu to the
+   grip and pin every pin has, and at `two` the menu landed on top of live text.
+   Geometry, not a guessed number: three 24px discs on a `gap-1` cluster parked
+   at `right-2` put the cluster's left edge 5.75rem in, so the ramp ends there
+   and finishes by 5rem — the SAME quarter-rem of clearance and half-rem of
+   overlap `two` gives its pair. Deliberately NOT the `three` below: that one is
+   sized for the 32px chip/stage buttons AND paints a row-wide accent, a
+   stage-card treatment a nav row does not want.
+   The state list matches `three` below, INCLUDING row-level focus: a row that
+   opted into `data-trailing-reveal-on-row-focus` puts the cluster up when the
+   row itself is tabbed to, and this layout was the only one whose mask did not
+   follow, so a keyboard user got three discs on unfaded text. */
+[data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="nav-three"]:is(
+    [data-trailing-dragging="true"],
+    :has([data-trailing-actions] :focus-visible),
+    :has([data-trailing-actions] [data-state="open"]),
+    [data-trailing-reveal-on-row-focus]:has(:focus-visible)
+  )
+  [data-trailing-content] {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - 5.75rem),
+    transparent calc(100% - 5rem),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - 5.75rem),
+    transparent calc(100% - 5rem),
+    transparent 100%
+  );
+}
+
+/* A row holding a persistent cluster is never fully at rest: one button's worth
+   of label is occluded in EVERY state, so it fades for one action even when
+   nothing is hovered. Deliberately equal-specificity with the coarse-pointer
+   rules below and placed before them, so a wider cluster still wins there. */
+[data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-pinned="true"]
+  [data-trailing-content] {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - 2.5rem),
+    transparent calc(100% - 1.75rem),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - 2.5rem),
+    transparent calc(100% - 1.75rem),
+    transparent 100%
+  );
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="two"]:hover
+    [data-trailing-content] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 4rem),
+      transparent calc(100% - 3.25rem),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 4rem),
+      transparent calc(100% - 3.25rem),
+      transparent 100%
+    );
+  }
+  [data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="one"]:hover
+    [data-trailing-content] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 2.5rem),
+      transparent calc(100% - 1.75rem),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 2.5rem),
+      transparent calc(100% - 1.75rem),
+      transparent 100%
+    );
+  }
+  [data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="nav-three"]:hover
+    [data-trailing-content] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 5.75rem),
+      transparent calc(100% - 5rem),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 5.75rem),
+      transparent calc(100% - 5rem),
+      transparent 100%
+    );
+  }
+}
+@media (pointer: coarse) {
+  [data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="two"]
+    [data-trailing-content] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 4rem),
+      transparent calc(100% - 3.25rem),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 4rem),
+      transparent calc(100% - 3.25rem),
+      transparent 100%
+    );
+  }
+  [data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="one"]
+    [data-trailing-content] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 2.5rem),
+      transparent calc(100% - 1.75rem),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 2.5rem),
+      transparent calc(100% - 1.75rem),
+      transparent 100%
+    );
+  }
+  [data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="nav-three"]
+    [data-trailing-content] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 5.75rem),
+      transparent calc(100% - 5rem),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 5.75rem),
+      transparent calc(100% - 5rem),
+      transparent 100%
+    );
+  }
+}
+
+/* --list-row-wash — WHAT COLOUR A LIST ROW LIGHTS UP IN, declared by the row.
+   Unset almost everywhere, and the fallback is the answer everywhere it is:
+   --sidebar-accent, the neutral the app has always used. A row wears its own
+   value only when it is already saying something with its background that the
+   wash would erase — today that is exactly one caller, the unread notification
+   (`src/lib/notifications/unseen-tint.ts`), which points it at
+   --sem-background-unseen-hover so the cursor lifts the tint instead of
+   replacing it with the read row's grey.
+   It exists because the wash has FOUR writers — the `hover:`/`focus-within:`
+   utilities in `layout/list-row.tsx`, `ROW_CLASS` in
+   `right-panel/people-list.tsx`, and the two rules here that hold the wash
+   while a row's menu is open or it is being dragged — and the two here beat any
+   utility class on the element, so an override written at the call site fixes
+   the pointer and leaves the open menu wrong. One variable, read by all of
+   them, is the only shape where that cannot happen.
+
+   Stage-card rows expose three trailing controls (reorder, menu, pin). Fade the
+   content itself, then hold a transparent plateau across the entire action rail;
+   the row hover surface remains continuous underneath. The surface hold is
+   deliberately NOT implied by the layout name: folder chips also use `three`,
+   and painting their square wrapper while a menu is open leaks sharp corners
+   around the rounded chip. Rows that need the hold opt in below. */
+
+/* HOLDING the row wash, opted into rather than implied by a layout. A row that
+   only lights on hover goes dark the moment the pointer leaves it for the menu
+   that row just opened, or for the empty canvas a dragged row is passing over —
+   so the thing being acted on stops looking acted-on. `three` gets this for
+   free above; `nav-three` must not, because the left panel's rows own their
+   selected/hover fill and a second wash on top reads as a selection that is not
+   there (`src/app/ds/guidance/left-panel.ts`). The project-details stage rows
+   want it and say so, which is what this attribute is for.
+
+   WHICH wash, though, is the row's to say — see --list-row-wash above. A row
+   that is already wearing a state colour (an unread notification) must not be
+   repainted in the neutral one the moment its menu opens, and this rule beats
+   any utility class on the element, so the override has to arrive as the
+   variable rather than as another declaration. */
+[data-trailing-row][data-trailing-hold-wash]:is(
+    [data-trailing-dragging="true"],
+    :has([data-trailing-actions] :focus-visible),
+    :has([data-trailing-actions] [data-state="open"]),
+    [data-trailing-reveal-on-row-focus]:has(:focus-visible)
+  ) {
+  background-color: var(--list-row-wash, var(--sidebar-accent));
+}
+
+[data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="three"]:is(
+    :has([data-trailing-actions] :focus-visible),
+    :has([data-trailing-actions] [data-state="open"]),
+    [data-trailing-reveal-on-row-focus]:has(:focus-visible)
+  )
+  [data-trailing-content] {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - 7rem),
+    transparent calc(100% - 6.25rem),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - 7rem),
+    transparent calc(100% - 6.25rem),
+    transparent 100%
+  );
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="three"]:hover
+    [data-trailing-content] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 7rem),
+      transparent calc(100% - 6.25rem),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 7rem),
+      transparent calc(100% - 6.25rem),
+      transparent 100%
+    );
+  }
+}
+@media (pointer: coarse) {
+  [data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="three"]
+    [data-trailing-content] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 10rem),
+      transparent calc(100% - 9.25rem),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 10rem),
+      transparent calc(100% - 9.25rem),
+      transparent 100%
+    );
+  }
+}
+
+[data-trailing-row][data-trailing-occlusion="surface"] {
+  --trailing-action-surface: var(--trailing-action-surface-rest);
+}
+[data-trailing-row][data-trailing-occlusion="surface"]:is(
+    [data-trailing-reveal-on-row-focus]:has(:focus-visible),
+    :has([data-trailing-actions] :focus-visible),
+    :has([data-trailing-actions] [data-state="open"])
+  ) {
+  --trailing-action-surface: var(--trailing-action-surface-active);
+  background-color: var(--trailing-action-surface-active);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-trailing-row][data-trailing-occlusion="surface"]:hover {
+    --trailing-action-surface: var(--trailing-action-surface-active);
+  }
+}
+
+/* ─── Auto-hiding scrollbars ─────────────────────────────────────────────────
+   Every scroll container hides its scrollbar at rest and only surfaces it when
+   it's relevant: while the container is actively scrolling (ScrollbarAutohide
+   toggles `data-scrolling` on the scrolled element) or when the pointer is over
+   the scrollbar thumb. WebKit/Blink reserves the track width always so the thumb
+   fading in/out never shifts content (same intent as scrollbar-gutter:stable);
+   the thumb just goes from transparent → inked. Firefox keeps a thin bar and
+   only toggles its colour, which likewise avoids reflow.
+
+   Elements that opt out of a scrollbar entirely (e.g. the palette lists in
+   floating-chat.module.css) keep their own class-scoped `display:none` /
+   `scrollbar-width:none` rules, which win on specificity. */
+
+/* Firefox: reserve the bar but keep it invisible until the container scrolls. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+[data-scrolling] {
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+/* WebKit / Blink */
+::-webkit-scrollbar {
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  /* Transparent border + padding-box clip insets the visible thumb from the
+     track edges so it reads as a slim floating pill, not a full-width bar. */
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+  transition: background-color 0.18s ease;
+}
+/* Reveal while this element is actively scrolling… */
+[data-scrolling]::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+}
+/* …or when the pointer is over the scrollbar area itself. */
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::-webkit-scrollbar-thumb {
+    transition: none;
+  }
+}
+
+/* Opt out of the reserved scrollbar track entirely. The global rules above give
+   every scroll container a 12px WebKit track (transparent thumb at rest) so the
+   auto-hiding thumb never shifts content. But the sidebar's scroll container
+   wants NO reserved gutter — otherwise that 12px inset keeps the full-bleed pod
+   header / project-folder row highlights from reaching the panel's right edge.
+   Class-scoped so it wins on specificity over the universal pseudo-element. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Canvas/header color and texture share workspace-surface-texture.css. */
+
+/* The workspace canvas is the shell's one elevated surface. The same class is
+   used by the in-flow canvas and fixed reader so overview/details keep identical
+   geometry without moving either shared-layout tree. */
+.workspace-canvas-surface {
+  /* The card's corner, named once. Anything that has to draw a piece of this
+     card's own edge (the /ds pane band is the only one) reads these two vars
+     rather than restating the radius, so a corner cannot be rounded twice or
+     rounded against a square. */
+  --canvas-corner: var(--content-canvas-radius, var(--radius-xl));
+  --canvas-corner-start: var(--canvas-corner);
+  border-radius: var(--canvas-corner);
+  /* Longhands after the shorthand: the seam rule below moves the start side
+     alone, and the shorthand would otherwise put the corner back. */
+  border-start-start-radius: var(--canvas-corner-start);
+  border-end-start-radius: var(--canvas-corner-start);
+  /* The panel and canvas meet as two regions of one shell. A full hero ring
+     drew a vertical divider between them and another outline around every
+     canvas gutter. Depth remains in the surrounding material rather than a
+     hairline around the reading surface. */
+  box-shadow: none;
+}
+
+/* THE SEAM. One owner for "the canvas's start edge is a join with the left
+   panel, not an outer edge of the card, so it carries no corner there."
+   Rounding it there cuts a notch out of the reading surface and fills it with
+   panel — the two regions stop reading as one shell, which is the whole point
+   of docking them flush (`CANVAS_INSET.left` is 0, `SidebarInset` zeroes its
+   own `ml`).
+   Two ways in, one shape:
+   - IN-FLOW canvases are the panel's immediate next sibling, and every shell
+     that docks one is matched here — the workspace canvas, /ds, /dashboard,
+     /dashboard-codex. `:not([data-state="collapsed"])` rather than
+     `[data-state="expanded"]`, because a `collapsible="none"` panel (both
+     dashboards) publishes no state at all and is permanently docked. A
+     COLLAPSED panel leaves the canvas sitting on the outer card's own left
+     edge, where the corner is correct again.
+   - The card reader is `position: fixed` over the same region and therefore no
+     sibling of anything; the shell measures the seam and tells it. See
+     `src/lib/canvas-insets.ts`. */
+[data-slot="sidebar"]:not([data-state="collapsed"]) + .workspace-canvas-surface,
+.workspace-canvas-surface[data-canvas-seam-left="1"] {
+  --canvas-corner-start: 0px;
+}
+
+/* Backdrop-filtered headers can paint outside an overflow-only rounded clip, so
+   the canvas frame, the flush canvas and the standalone reader need an explicit
+   clipping SHAPE rather than just a corner. That shape is not declared here.
+   `clip-path: border-box` used to be, and it is the one thing that cannot draw
+   it: Chrome 152 mis-evaluates the border-box reference against a superellipse
+   corner, and the error grows with the box's aspect ratio — at 700x92 / radius
+   18 the bottom edge dips and the bottom-right corner scoops away, and at the
+   frame's own 1394x823 that corner squares off and shows the dark panel backing
+   through it. That artifact is what the corner had to be un-smoothed to avoid.
+
+   `SquircleField` now clips all three to `path()` built from the SAME
+   superellipse the Safari/Firefox polyfill draws, in every engine. It clips the
+   blurred header correctly AND keeps a true 100%-smoothed corner, so nothing
+   here opts out of `--corner-smoothing-shape`. The selector lives with the path
+   generator in `src/lib/squircle.ts`; see SQUIRCLE_CLIP_SELECTOR.
+
+   The rule below is the FIRST-PAINT clip, not a second shape owner. A `path()`
+   needs the element's live pixel size, so it cannot exist until the client has
+   measured; server-rendered markup would otherwise paint an unclipped blurred
+   header at the corners for the whole pre-hydration window, which is exactly
+   the bleed this surface asks for a clip to prevent. `inset()` is the only
+   clip that is correct at first paint without measuring — it does NOT honour
+   `corner-shape`, so it lands a circular corner, which at this radius is a
+   sub-pixel difference from the superellipse that replaces it before the next
+   paint. It reads the same `--canvas-corner*` variables the border-radius does,
+   so the clip cannot drift from the corner it is clipping. `inset()`'s radii
+   are physical where the radius above is logical; the two disagree only in RTL,
+   and only until the path lands. */
+.workspace-canvas-surface[data-workspace-frame],
+.workspace-canvas-surface[data-workspace-canvas],
+.workspace-canvas-surface[data-card-reader] {
+  clip-path: inset(
+    0 round var(--canvas-corner-start) var(--canvas-corner) var(--canvas-corner)
+      var(--canvas-corner-start)
+  );
+}
+
+/* The Add stage action. It used to interrupt a closing hairline drawn through
+   its own middle; the details column no longer separates sections with rules,
+   so the rule is gone and with it everything that existed only to punch a hole
+   in it — the ::before, the actions' opaque background, its inline padding and
+   its z-index. The section beat is owned by the caller (SECTION_STACK_TOP on
+   the ContentContainer in project-workspace.tsx), so there is no margin here
+   either: keeping the old 24px on top of it set this boundary 24px wider than
+   every other section boundary on the page. */
+.add-stage-placement {
+  display: flex;
+  min-width: 0;
+  justify-content: center;
+}
+.add-stage-placement__actions {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* macOS shell titlebar seam. The Electron window hides the native titlebar and
+   keeps the traffic lights, which land on the sidebar's top-left. data-shell is
+   set pre-paint from the desktop bridge (src/lib/desktop-runtime.ts), so this is
+   inert in a browser: the var is 0px and .shell-titlebar-band never renders.
+   The band is also the window's drag region — the reserved strip is the one
+   place with no controls, and drag regions swallow pointer events. */
+:root {
+  --titlebar-inset: 0px;
+}
+html[data-shell="macos"] {
+  /* The compact native row owns y=0..40. Keeping this one stable dimension
+     prevents page-level header experiments from shifting the Mac controls. */
+  --titlebar-inset: 40px;
+}
+.shell-titlebar-band {
+  display: none;
+}
+/* The band is an overlay, not a flow spacer: it fills the panel strip above the
+   first header row so the drag region is exactly the empty area beside the
+   traffic lights, with no draggable sliver under the tabs. Both left-panel
+   layers (expanded header + collapsed rail) position it against their own
+   absolutely-positioned layer, whose top is the panel's content box. */
+html[data-shell="macos"] .shell-titlebar-band {
+  display: block;
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: var(--mac-shell-header-inset);
+}
+html[data-shell="macos"]:not([data-shell-fullscreen="true"])
+  .shell-titlebar-band {
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+
+html[data-shell="macos"] [data-workspace-frame] {
+  margin-top: var(--titlebar-inset) !important;
+}
+
+/* The left panel's first row (view tabs when expanded, first tool tile when
+   collapsed) sits 12px below the canvas top edge. The panel's own 8px top
+   padding is already spent before the header starts, so it comes out of the
+   inset. */
+html[data-shell="macos"] {
+  --mac-shell-header-inset: calc(
+    var(--titlebar-inset) + 12px - 8px
+  );
+}
+html[data-shell="macos"] .mac-shell-panel-header {
+  padding-top: var(--mac-shell-header-inset);
+}
+
+html[data-shell="macos"] .mac-shell-sidebar-identity {
+  display: none;
+}
+
+/* The panel owns its one desktop switch in both states. Keep its DOM target
+   mounted for native chrome; on web it rides the panel edge through collapse. */
+html[data-shell="macos"] .mac-shell-panel-switch {
+  display: none;
+}
+/* Native chrome owns the Mac window's panel switch, so the canvas must not
+   reserve the hidden web switch's 48px collapsed seat. The inline MotionValue
+   remains mounted for the native click target; !important wins only the
+   inherited clearance consumed by shared canvas headers. */
+html[data-shell="macos"] [data-workspace-frame] {
+  --left-panel-switch-clearance: 0px !important;
+}
+
+@media (min-width: 48rem) {
+  /* The canvas-header copy is the mobile Sheet fallback. AppSidebar owns the
+     desktop switch, including routes whose canvas has no header to host one. */
+  .left-panel-toggle {
+    display: none;
+  }
+}
+html[data-shell="macos"] .left-panel-toggle {
+  display: none;
+}
+
+/* Left-panel row-highlight shape — one shared contract so every list-row
+   highlight (chat threads, project folders, area headers, quick links) keeps the
+   same silhouette. These vars own the left and right corners, and a nested surface may re-scope them (Explore's shelf sets
+   its own radius). */
+:root {
+  /* Preserve the left bar's hover/selected item silhouettes at 4/6/8/12px.
+     These aliases are the sole exception to the ramp increase. Menus, inputs
+     and workspace marks use product tokens. The invariant test pins the
+     resolved pixels, including the micro-derived 6px corner. */
+  --nav-radius-micro: var(--radius-xs);
+  --nav-radius-chip: calc(var(--radius-xs) * 1.5);
+  --nav-radius-item: var(--radius-sm);
+  --nav-radius-row: var(--radius-xl);
+  --nav-hl-radius-left: var(--nav-radius-row);
+  --nav-hl-radius-right: var(--nav-radius-row);
+  --nav-hl-bleed: 0px;
+  /* Text indent for a nested left-panel row (chat threads, Explore area labels,
+     Explore project folders). One knob so every child row type inside a given
+     disclosure keeps a single text edge; Explore's PG shelf re-scopes it. */
+  --nav-child-indent: 2.25rem;
+  /* Extra left offset for the global-nav chat threads, on TOP of the row gutter
+     (`--nav-folder-pad-x`). Lets the thread list sit a step right of the Chats
+     header's icon column without taking the full `--nav-child-indent`. Live via
+     Sidebar › Chats indent; this value is the shipped default, so a
+     production build paints the identical list. */
+  --global-nav-chat-offset: 8px;
+}
+/* Document artifact reading surface. Apple's typographic base for the column:
+   let variable fonts (SF, Inter) pick their optical grade at
+   each size, turn on kerning + common ligatures + contextual alternates, and
+   ask the browser for prettier line ragging. `text-wrap` is inherited, so this
+   cascades to list items and cells; headings override it with `balance`. */
+.doc-body {
+  font-optical-sizing: auto;
+  font-feature-settings: "kern", "liga", "calt";
+  text-wrap: pretty;
+  /* Opening quotes / list punctuation hang into the margin so the text edge
+     stays optically flush — a quiet editorial refinement (progressive; ignored
+     where unsupported). */
+  hanging-punctuation: first last;
+}
+/* Superscript / subscript (footnote markers) must not stretch the line box. */
+.doc-body sup,
+.doc-body sub {
+  line-height: 0;
+}
+/* A calm, link-hued text selection on the reading surface — the browser default
+   blue is off-brand for a document. Background only, so ink stays --foreground
+   and contrast is preserved. */
+.doc-body ::selection,
+.doc-body::selection {
+  background-color: var(--doc-selection);
+}
+
+/* Document artifact vertical rhythm. Blocks own their top spacing so the reader
+   body reads as one measured column; the first block never adds a leading gap.
+   Hierarchy is carried by white space: a heading opens a big gap ABOVE and binds
+   TIGHTLY to the block right after it, so each section reads as one unit. */
+.doc-block {
+  margin-top: var(--doc-space-block);
+}
+/* Headings step their top air by rank so a major structural break reads louder
+   than a quiet section turn: display (h2) opens the widest gap, headline (h3) a
+   medium one, subheader (h4) the tightest, and the uppercase section label (p)
+   gets its own generous kicker gap. */
+.doc-heading {
+  margin-top: var(--doc-space-h4); /* subheader (h4) baseline */
+}
+h3.doc-heading {
+  margin-top: var(--doc-space-h3);
+}
+h2.doc-heading {
+  margin-top: var(--doc-space-h2);
+}
+p.doc-heading {
+  margin-top: var(--doc-space-kicker);
+}
+/* Media blocks (figure, image, table, code) breathe a little more than copy. */
+figure.doc-block,
+pre.doc-block,
+.doc-media.doc-block {
+  margin-top: var(--doc-space-media);
+}
+/* A divider is a deliberate hard stop with symmetric air on both sides. */
+hr.doc-block {
+  margin-top: var(--doc-space-rule);
+  margin-bottom: var(--doc-space-rule);
+}
+/* Bind a heading to the content immediately below it: air above, snug below.
+   Placed last so it wins over the media rule at equal specificity. */
+.doc-heading + .doc-block {
+  margin-top: var(--doc-space-bind);
+}
+/* The uppercase section label is an eyebrow: its big gap ABOVE announces the
+   section, so it should sit closer to the content it introduces than the larger
+   headings do. More specific than the rule above, so it wins for the kicker. */
+p.doc-heading + .doc-block {
+  margin-top: var(--doc-space-bind-kicker);
+}
+.doc-body > .doc-block:first-child {
+  margin-top: 0;
+}
+
+/* ── Artifact hero shared utilities ─────────────────────────────────────────
+   Used by the analytics + design-prototype heroes. One eyebrow treatment, one
+   set of elevation helpers, tabular figures, and the Float layout drift. */
+
+/* The canonical eyebrow (CSS form). Size and weight are Caption Semi bold — the
+   Typography rung the eyebrow merged into — and only the caps tracking is the
+   eyebrow's own. This and the EYEBROW Tailwind constant (src/lib/utils.ts) read
+   the same three sources, so they can't drift. */
+.hero-eyebrow {
+  /* Every axis from ONE token. The size used to read `--type-caption-size`
+     beside a captionSemibold weight and leading — the same 12px either way, so
+     nothing showed, which is exactly how a rule ends up naming two tokens. */
+  font-size: var(--type-captionSemibold-size);
+  font-weight: var(--type-captionSemibold-weight);
+  letter-spacing: var(--eyebrow-tracking);
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+  line-height: var(--type-captionSemibold-leading);
+}
+/* THE ONE OWNER FOR SKIPPING OFFSCREEN RENDER WORK.
+   Measured, not assumed: app load costs ~519 ms + 0.31 ms per rendered element
+   (scripts/perf/cost-model.mjs), and a Long-Animation-Frame breakdown of the
+   single frame that owns the load put 212 of its 505 ms in style and layout.
+   `content-visibility: auto` is the only lever that removes that per-element
+   style and layout cost WITHOUT removing the element — the DOM, find-in-page,
+   focus order and anchor scrolling all still reach it, and each row's own
+   semantics (role, aria-label) stay in the a11y tree. That is why this and not
+   virtualisation, which would have had to delete rows to pay off and is a
+   design change.
+
+   ONE HONEST LIMIT, measured rather than assumed. A skipped subtree's CONTENTS
+   are absent from the accessibility tree until it has rendered once:
+   `Accessibility.getFullAXTree` on a cold `/explore` returns 1842 nodes and 21
+   headings, against 2565 and 33 with this rule off, and scrolling the page
+   restores both exactly. Focus and find-in-page were checked separately and do
+   NOT differ — `.focus()` on the last row lands on it and scrolls to the same
+   offset either way, and `window.find` succeeds either way — because both
+   scroll the target into view, and that is what materialises it. A screen
+   reader whose virtual cursor scrolls should therefore be unaffected, but that
+   was NOT confirmed against a real AT; a rotor or heading walk of a page the
+   user has not scrolled is the open risk. Do not restate this comment as "the
+   a11y tree still sees it": that claim was here, and it was wrong.
+
+   It lives here, once, rather than as a Tailwind class repeated per list. A
+   `content-visibility` without a matching `contain-intrinsic-size` is the
+   scrollbar-jump bug, so the two are not separable and must not be writable
+   apart. Call sites set only the height ESTIMATE, via --defer-h.
+
+   `auto` in `contain-intrinsic-size: auto <len>` is load-bearing: it means "use
+   the last size actually rendered, and fall back to <len> only before the first
+   render". So a wrong estimate costs one scrollbar correction on the very first
+   scroll past a block and never again — and the block is offscreen when it is
+   corrected. Set --defer-h to the block's typical rendered height anyway.
+
+   --defer-h IS A CONTENT-BOX HEIGHT. contain-intrinsic-size sizes the content
+   box, so a block's own vertical padding and borders sit OUTSIDE it and must
+   be subtracted. This is the easiest thing here to get wrong, because the
+   number you have in hand is usually the rendered height: handing the space
+   execution table its 89px rendered row height, instead of the 48px content
+   height left after `py-5` and a 1px border, made /product-groups/home 1136px
+   too long until the reader scrolled to the bottom. /chats never tripped it
+   only because its groups have no padding.
+
+   Apply to the REPEATED CHILDREN of a long list, never to the scroll container
+   itself: on the container it would skip the onscreen content too.
+
+   TWO THINGS THAT MAKE A CALL SITE WRONG, both learned before shipping:
+
+   1. The child must be BLOCK-LEVEL and take its inline size from its parent.
+      A skipped element gets size containment, and --defer-h is offered to BOTH
+      axes; a block box still stretches to its container so only the height is
+      taken, but a shrink-to-fit box (a flex/grid item sized by content) would
+      take --defer-h as its WIDTH too and jump. `/explore`'s priority groups are
+      excluded for the neighbouring reason: they wrap ResizableTableShell, whose
+      dragged column widths are measured, and a skipped box measures as its
+      placeholder.
+   2. Nothing on the element may be MEASURED while it is offscreen — a Motion
+      `layout`/`layoutId` animation, a resize observer feeding a saved width, a
+      scroll-into-view that reads a rect. Skipped boxes report the placeholder,
+      not the content. Where a component has both states, gate the class off in
+      the measured one rather than dropping the whole call site; PortfolioRow
+      does exactly that for `editing` and `animateLayout`. */
+/* WHY overflow-clip-margin IS PART OF THIS RULE AND NOT OPTIONAL.
+   `content-visibility: auto` applies paint containment UNCONDITIONALLY — only
+   the size containment and the work-skipping are gated on being offscreen. So
+   the clip is live on the blocks the user IS looking at, from first paint, and
+   it clips at the padding box. Our list rows deliberately paint OUTSIDE their
+   own box: list-row.tsx carries `-mx-2` so the hover wash is wider than the
+   text it covers, plus a 2px focus ring outside that. Without this line the
+   wash silently loses 8px a side and the rounded corners get sliced flat.
+   Measured on /chats, same row, same hover, only the property changing:
+   painted wash 880px with `content-visibility: auto`, 896px without it, and
+   896px again with `overflow-clip-margin: 12px` — an exact restoration. 12px
+   covers the 8px bleed plus the 2px ring with headroom. It widens the clip
+   only; the blocks still skip, so the win is unaffected. Chromium honours this
+   for paint containment, which covers the Mac app (Electron); a browser that
+   ignores it renders the clipped wash, not a broken layout. */
+/* GATED TO `lg` AND WIDER, BECAUSE THAT IS WHERE EVERY --defer-h WAS FITTED.
+   Below 1024px both project tables drop the grid and restack as cards with a
+   FieldLabel above each value, so a row that is 121px at 1512 renders ~505px.
+   Every estimate is then ~4x too small and the page opens far too SHORT, which
+   is the one direction a reader cannot recover from: the bottom of the scroll
+   container is unreachable, and the rows that would correct it only render if
+   you can scroll to them. Measured on the shipped build against the same build
+   with this rule off — cold height vs true height:
+
+     /product-groups/home @1000   3741 vs 10890  -66%
+     /explore              @960  10279 vs 14998  -31%
+     /                    @1000   6078 vs  6333   -4%
+
+   and exact (0px) at 1024, 1100 and 1512 on all three. The break is precisely
+   the `lg` line, so this gate is the layout's own breakpoint and not a tuned
+   number. The Electron window's minimum width is 960 (desktop/window.ts),
+   inside the broken band, so it was reachable in the shipped Mac app. Skipping
+   offscreen work is a nice-to-have; a reachable bottom is not — the narrow
+   layout renders everything. */
+@media (min-width: 1024px) {
+  .defer-offscreen {
+    content-visibility: auto;
+    contain-intrinsic-size: auto var(--defer-h, 320px);
+    overflow-clip-margin: 12px;
+  }
+}
+/* Every changing number aligns in columns. */
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+/* Composition-card legend rows: a subtle hover so a row reads as pickable and the
+   eye can lock a metric to its activity ring. Gated to real pointers (Emil: never
+   fire hover on touch); intensity comes from the design-control `row hover` control via
+   --comp-row-hover. */
+.comp-legend-row {
+  border-radius: var(--radius-sm);
+  transition: background-color 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .comp-legend-row:hover {
+    background: color-mix(
+      in oklab,
+      var(--foreground) calc(var(--comp-row-hover, 0.05) * 100%),
+      transparent
+    );
+  }
+  .comp-legend-row[data-ondark]:hover {
+    background: rgba(255, 255, 255, var(--comp-row-hover, 0.05));
+  }
+}
+
+/* Elevation helpers map the 5-tier scale onto surfaces; the ring pairs a
+   definition outline with the shadow so same-color surfaces still separate. */
+.elev-1 {
+  box-shadow: var(--elev-1);
+}
+.elev-2 {
+  box-shadow: var(--elev-2);
+}
+.elev-3 {
+  box-shadow: var(--elev-3);
+}
+.elev-4 {
+  box-shadow: var(--elev-4);
+}
+.elev-ring-2 {
+  box-shadow: var(--hero-ring), var(--elev-2);
+}
+.elev-ring-3 {
+  box-shadow: var(--hero-ring), var(--elev-3);
+}
+
+/* Float layout: a slow, weightless drift. Staggered per child; silenced for
+   users who prefer reduced motion. */
+/* Animate the independent `translate` property (not `transform`) so the drift
+   composes with each screen's inline positioning transform instead of replacing
+   it — otherwise the Float cluster collapses to a centered pile mid-animation. */
+@keyframes hero-float {
+  50% {
+    translate: 0 -6px;
+  }
+}
+.hero-drift {
+  animation: hero-float 6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-drift {
+    animation: none;
+  }
+}
+
+/* Live simulator transmit ping — a slow, low-opacity halo that reads as "live
+   device" without being garish. Hoisted here (from an inline \3c style> injected
+   per LiveSimulatorView mount) so the global keyframes exist once. Reduced
+   motion drops the loop but keeps a soft static glow so it never looks broken. */
+@keyframes workspace-live-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  70%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.workspace-live-halo {
+  transform-origin: center;
+  animation: workspace-live-ping 2s var(--ease-strong-out) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-live-halo {
+    animation: none;
+    opacity: 0.35;
+  }
+}
+
+/* Skeleton shimmer — a deliberately faint, compositor-only sweep.
+
+   Each placeholder owns one clipped pseudo-element, so the highlight only
+   crosses the shape that will become content; it never washes the gaps or the
+   page behind it. Only `transform` changes, keeping the sweep eligible for
+   compositor handling without promising browser promotion that has not been
+   traced on every target. No `will-change`: these waits are short, and
+   promoting every row ahead of time would spend memory speculatively.
+   `contain: paint` keeps each sweep inside its own small box. Reduced motion
+   removes the pseudo-element outright rather than letting the global backstop
+   park a bright stripe in the middle of a placeholder. */
+@keyframes skeleton-shimmer {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  contain: paint;
+}
+.skeleton-shimmer::after {
+  position: absolute;
+  inset: 0;
+  transform: translate3d(-100%, 0, 0);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklch, var(--foreground) 4%, transparent) 50%,
+    transparent 100%
+  );
+  animation: skeleton-shimmer 2.6s linear infinite;
+  content: "";
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer::after {
+    display: none;
+    animation: none;
+  }
+}
+
+/* Working-label shimmer signals an active wait without adding row geometry.
+   ShimmerText keeps ordinary text as the permanent base and positions a
+   decorative, aria-hidden copy above it. Only that copy clips its gradient to
+   the text. Transparent ends expose the base; the crest lightens the working
+   ink toward the page. No unavailable or parked gradient can erase the words.
+   The component omits decoration for reduced motion; CSS below also hides it
+   for reduced motion and forced colors. */
+/* Keep the highlight inside the 100% → 0% sweep. Historically a 180% → -80%
+   sweep on the sole transparent text layer clipped entire words on /ds/all.
+   ShimmerText now keeps ordinary text beneath the decorative overlay, so even
+   an unavailable gradient cannot erase content. The bounded sweep still lets
+   the highlight clear both edges of the word. */
+@keyframes turn-working-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+.turn-working-label {
+  position: relative;
+  display: inline-block;
+  color: var(--turn-ink, currentColor);
+}
+.turn-working-label > [data-shimmer-ink] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(
+    100deg,
+    transparent 42%,
+    color-mix(in oklch, var(--turn-ink, currentColor) 30%, var(--background)) 50%,
+    transparent 58%
+  );
+  background-size: 260% 100%;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: turn-working-shimmer 2.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .turn-working-label > [data-shimmer-ink] { display: none; }
+}
+
+/* ── Reduced-motion backstop ─────────────────────────────────────────────────
+   Component motion owners retain restrained feedback and remove spatial travel.
+   This backstop disables unguarded CSS transitions and ends named keyframes once.
+   Keep keyframe animationend callbacks, but CSS transitions must be truly zero.
+   A nonzero universal duration creates transitions on the default property
+   `all`, even where none were authored. That defers layout by a frame and makes
+   Motion measure the old rectangle twice, breaking overlay projection. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── Dashed line overlay ─────────────────────────────────────────────────────
+   The SVG stroke rendered by <DashedFrame> (dashed-frame.tsx). The svg VIEWPORT
+   is inset by half the stroke and sized to leave room for it, so the centered
+   stroke lands fully inside the host on every side (no half-clipped edge, no
+   bleed) — all via plain CSS width/height/top/left, which Safari applies (unlike
+   CSS SVG-geometry props). The stroke's look comes entirely from the --dash-*
+   tokens, so the design controls retune every dashed empty-state surface at once. */
+.dashed-frame {
+  position: absolute;
+  top: calc(var(--dash-width) / 2);
+  left: calc(var(--dash-width) / 2);
+  width: calc(100% - var(--dash-width));
+  height: calc(100% - var(--dash-width));
+  overflow: visible;
+  pointer-events: none;
+}
+.dashed-frame rect,
+.dashed-frame line {
+  fill: none;
+  stroke: var(--dash-color);
+  stroke-width: var(--dash-width);
+  stroke-dasharray: var(--dash-length) var(--dash-gap);
+  /* Match the old border-color hover fade: cells brighten --dash-color on hover
+     (stroke reads that var, so the change eases). */
+  transition: stroke 150ms var(--ease-strong-out, ease-out);
+}
+
+/* Keyboard bypass stays out of layout and precedes the shell's controls. */
+.workspace-skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 302;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--background);
+  color: var(--foreground);
+  transform: translateY(calc(-100% - 16px));
+}
+.workspace-skip-link:focus-visible {
+  transform: none;
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}

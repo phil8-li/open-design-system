@@ -1,0 +1,15 @@
+/* Native pointer focus must not add an outline alongside the controls' owned
+   hover/selected states. Keyboard and text-editing focus keep :focus-visible. */
+@layer base {
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+}
+
+/* Marquee selection prevents the native pointer default before focusing its
+   background. Browsers can inherit :focus-visible from the previous target in
+   that path. The selection owner clears this marker on keyboard input/blur. */
+[data-pointer-selection-focus]:focus {
+  outline: none;
+  --tw-ring-color: transparent;
+}

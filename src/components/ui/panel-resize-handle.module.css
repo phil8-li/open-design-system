@@ -1,0 +1,40 @@
+/* Shared seam feedback; the hit target is wider than the painted boundary.
+   No width/height animation: content follows the pointer without a trailing spring. */
+.handle {
+  touch-action: auto;
+}
+
+.handle::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 2px;
+  background: color-mix(in oklab, var(--muted-foreground) 40%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .handle:hover::after {
+    opacity: 1;
+  }
+}
+
+.handle[data-resizing]::after {
+  opacity: 1;
+}
+
+.handle:focus-visible:not([data-resizing])::after {
+  background: var(--ring);
+  opacity: 1;
+}
+
+.handle[data-panel-edge="right"]::after {
+  left: auto;
+  right: 0;
+}
+
+.handle[data-panel-edge="right"]:focus-visible:not([data-resizing])::after {
+  background: var(--sidebar-ring);
+}

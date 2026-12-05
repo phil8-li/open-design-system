@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Design System</title>
+<script>
+  // First-paint appearance: before CSS, so the first frame is already right.
+  try {
+    const saved = localStorage.getItem("foundations-appearance")
+    const dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches
+    document.documentElement.classList.toggle("dark", dark)
+  } catch {}
+</script>
+<link rel="stylesheet" href="../css/index.css">
+<style>
+  /* Specimen-page layout only. Everything visual comes from the kit. */
+  html, body { height: 100%; }
+  body { display: grid; grid-template-columns: 240px 1fr; background: var(--chrome); }
+  .rail { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 16px 8px; color: var(--chrome-foreground); box-sizing: border-box; }
+  .rail h1 { margin: 4px 12px 20px; }
+  .rail nav { display: grid; gap: 2px; }
+  .rail a { text-decoration: none; color: inherit; }
+  .rail .eyebrow { color: var(--chrome-muted-foreground); margin: 20px 12px 6px; display: block; }
+  .rail [data-row] { --row-actions-width: 0px; }
+  .canvas { margin: 8px 8px 8px 0; border-radius: var(--radius-xl); background: var(--canvas); color: var(--canvas-foreground); overflow-y: auto; height: calc(100vh - 16px); }
+  .column { max-width: var(--content-max); margin: 0 auto; padding: 24px var(--page-gutter) 80px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-bottom: 24px; border-bottom: 1px solid var(--border); }
+  section { padding-top: var(--section-beat); scroll-margin-top: 16px; }
+  section > h2 { margin: 0 0 4px; }
+  section > p.lede { margin: 0 0 24px; color: var(--muted-foreground); max-width: 62ch; }
+  h3.sub { margin: 28px 0 12px; }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+  .swatch { border-radius: var(--radius-3xl); border: 1px solid var(--hairline); overflow: hidden; background: var(--card); }
+  .swatch .chip { height: 64px; }
+  .swatch .meta { padding: 8px 12px 12px; }
+  .swatch .meta code { font-family: var(--font-mono); font-size: 11px; color: var(--muted-foreground); display: block; word-break: break-all; }
+  .row-demo { display: grid; gap: 2px; max-width: 480px; padding: 6px; border-radius: var(--radius-3xl); border: 1px solid var(--hairline); background: var(--card); }
+  .stack { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .spec { display: grid; grid-template-columns: 160px 1fr; gap: 8px 16px; align-items: baseline; }
+  .spec + .spec { margin-top: 16px; }
+  .spacer { height: 16px; background: color-mix(in srgb, var(--hue-indigo) 30%, transparent); border-radius: 2px; }
+  .radius-box { width: 96px; height: 72px; background: var(--muted); border: 1px solid var(--hairline); display: grid; place-items: center; }
+  .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 4px; }
+  .icon-cell { display: grid; justify-items: center; gap: 8px; padding: 14px 4px 10px; border-radius: var(--radius-lg); color: var(--foreground); text-align: center; }
+  @media (hover: hover) and (pointer: fine) { .icon-cell:hover { background: var(--row-hover); } }
+  .icon-cell svg { width: 20px; height: 20px; }
+  .icon-cell span { font-size: 11px; line-height: 14px; color: var(--muted-foreground); word-break: break-word; }
+  .motion-track { position: relative; height: 44px; border-radius: var(--radius-xl); background: var(--muted); overflow: hidden; }
+  .motion-dot { position: absolute; top: 8px; left: 8px; width: 28px; height: 28px; border-radius: 999px; background: var(--primary); }
+  .optical { height: 280px; container-type: size; overflow: auto; border-radius: var(--radius-3xl); border: 1px dashed var(--border); position: relative; }
+  .optical .col { min-height: 100cqh; box-sizing: border-box; padding: 32px 16px calc(10cqh + 32px); display: flex; flex-direction: column; }
+  .optical .group { margin-block: auto; text-align: center; display: grid; justify-items: center; gap: 8px; }
+  .optical::after { content: "45%"; position: absolute; left: 0; right: 0; top: 45%; border-top: 1px solid color-mix(in srgb, var(--hue-coral) 60%, transparent); font-size: 10px; color: var(--hue-coral); padding-left: 6px; pointer-events: none; }
+  .illus { width: 160px; aspect-ratio: 4 / 3; color: var(--foreground); }
+  .illus svg { width: 100%; height: 100%; }
+  .dodont { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .dodont > div { padding: 12px 16px; border-radius: var(--radius-3xl); background: var(--card); border: 1px solid var(--hairline); }
+  .dodont .tag { display: inline-block; margin-bottom: 4px; }
+  .menu-anchor { position: relative; display: inline-block; }
+  .menu-anchor .menu-surface { position: absolute; top: calc(100% + 6px); left: 0; z-index: 10; }
+  .tooltip-surface { position: fixed; z-index: 50; pointer-events: none; }
+  .modal-layer { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; }
+  .modal-surface { width: min(440px, 100%); padding: 24px; box-sizing: border-box; position: relative; }
+  .modal-scrim { position: absolute; }
+  .toast { position: fixed; left: 24px; bottom: 16px; z-index: 60; display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px; border-radius: var(--radius-2xl); background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--hairline); box-shadow: var(--elev-overlay); }
+  .toast[hidden] { display: none; }
+  @media (max-width: 767px) {
+    body { grid-template-columns: 1fr; }
+    .rail { position: static; height: auto; }
+    .rail nav { display: flex; overflow-x: auto; }
+    .canvas { margin: 0; border-radius: 0; height: auto; }
+    .dodont, .spec { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<aside class="rail" data-on-chrome>
+  <h1 class="type-body-strong">Open Design System</h1>
+  <nav aria-label="Sections">
+    <span class="eyebrow">Foundations</span>
+    <a data-row href="#color" aria-current="page"><span data-row-content>Color</span></a>
+    <a data-row href="#theme"><span data-row-content>Theme</span></a>
+    <a data-row href="#spacing"><span data-row-content>Spacing</span></a>
+    <a data-row href="#radius"><span data-row-content>Radius</span></a>
+    <a data-row href="#typography"><span data-row-content>Typography</span></a>
+    <a data-row href="#icons"><span data-row-content>Icons</span></a>
+    <a data-row href="#illustrations"><span data-row-content>Illustrations</span></a>
+    <a data-row href="#motion"><span data-row-content>Motion</span></a>
+    <a data-row href="#layout"><span data-row-content>Layout &amp; responsive</span></a>
+    <a data-row href="#content"><span data-row-content>Content design</span></a>
+    <span class="eyebrow">Treatment</span>
+    <a data-row href="#interactions"><span data-row-content>Micro-interactions</span></a>
+  </nav>
+</aside>
+
+<div class="canvas" id="scroller">
+<main class="column" id="main">
+  <header class="top">
+    <div>
+      <p class="eyebrow" style="margin:0 0 4px">Specimen</p>
+      <h1 class="type-h2" style="margin:0">Foundations and treatment</h1>
+    </div>
+    <div class="stack">
+      <div class="segmented" role="group" aria-label="Appearance">
+        <button type="button" data-appearance="light">Light</button>
+        <button type="button" data-appearance="dark">Dark</button>
+      </div>
+      <label class="stack type-caption" style="gap:6px;color:var(--muted-foreground)">Chrome
+        <input id="chrome-picker" type="color" value="#363c44" aria-label="Chrome color" style="width:32px;height:32px;border:0;background:none;padding:0;cursor:pointer">
+      </label>
+    </div>
+  </header>
+
+  <!-- 1 COLOR -->
+  <section id="color">
+    <h2 class="type-h3">Color</h2>
+    <p class="lede">Three tiers: raw rungs, semantic roles, and the aliases components read. The near-white ladder is four decisions that must never collapse into one.</p>
+    <h3 class="sub type-caption-strong eyebrow">The near-white ladder</h3>
+    <div class="grid" data-swatches="--secondary-hover:Secondary hover · selected segment|--secondary:Secondary · selected pill|--glyph-plate:Glyph plate only|--muted:Muted · chips, ghost hover|--row-hover:Row hover|--background:Page"></div>
+    <h3 class="sub type-caption-strong eyebrow">Ink, edges and focus</h3>
+    <div class="grid" data-swatches="--foreground:Foreground|--muted-foreground:Muted foreground|--primary:Primary|--border:Border|--hairline:Hairline|--ring:Focus ring|--destructive:Destructive|--link:Link|--unseen:Unseen (hue, not grey)"></div>
+    <h3 class="sub type-caption-strong eyebrow">Decorative hues vs status text</h3>
+    <div class="grid" data-swatches="--hue-green:Green (dot)|--positive-text:Positive (text)|--hue-amber:Amber (dot)|--warning-text:Warning (text)|--hue-coral:Coral (dot)|--alert-text:Alert (text)|--hue-teal:Teal|--hue-violet:Violet|--hue-blue:Blue|--hue-indigo:Indigo|--hue-lime:Lime|--hue-ochre:Ochre"></div>
+    <h3 class="sub type-caption-strong eyebrow">Data vis: one hue, deep to faint</h3>
+    <div class="grid" data-swatches="--chart-1:Chart 1|--chart-2:Chart 2|--chart-3:Chart 3|--chart-4:Chart 4|--chart-5:Chart 5|--chart-negative:Negative"></div>
+  </section>
+
+  <!-- 2 THEME -->
+  <section id="theme">
+    <h2 class="type-h3">Theme</h2>
+    <p class="lede">Light and dark come from one class on &lt;html&gt;. Light reads elevation from cast shadow; dark from a top rim highlight. The chrome is your brand frame and does not change with appearance. Try the picker above.</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px">
+      <div class="card-surface elev-1" style="height:88px;display:grid;place-items:center;box-shadow:var(--elev-1)"><span class="type-caption">elev-1</span></div>
+      <div class="card-surface" style="height:88px;display:grid;place-items:center;box-shadow:var(--elev-2)"><span class="type-caption">elev-2</span></div>
+      <div class="card-surface" style="height:88px;display:grid;place-items:center;box-shadow:var(--elev-3)"><span class="type-caption">elev-3</span></div>
+      <div class="card-surface" style="height:88px;display:grid;place-items:center;box-shadow:var(--elev-4)"><span class="type-caption">elev-4</span></div>
+      <div class="glass" style="height:88px;border-radius:var(--radius-3xl);display:grid;place-items:center;box-shadow:var(--elev-overlay)"><span class="type-caption">glass</span></div>
+      <div style="height:88px;border-radius:var(--radius-3xl);background:var(--recessed);box-shadow:var(--recessed-shadow);display:grid;place-items:center"><span class="type-caption">recessed</span></div>
+    </div>
+  </section>
+
+  <!-- 3 SPACING -->
+  <section id="spacing">
+    <h2 class="type-h3">Spacing</h2>
+    <p class="lede">A 4px grid. The 2px step is micro-only, and 10px is retired. Components ask for a role, not a number.</p>
+    <div id="spacing-scale" style="display:grid;gap:8px;max-width:520px"></div>
+  </section>
+
+  <!-- 4 RADIUS -->
+  <section id="radius">
+    <h2 class="type-h3">Radius</h2>
+    <p class="lede">A squircle ladder with 100% corner smoothing. Nested corners are concentric: inner = outer − inset.</p>
+    <div class="stack" id="radius-ladder" style="gap:16px"></div>
+    <h3 class="sub type-caption-strong eyebrow">Concentric: 16 outer − 6 inset = 10 inner</h3>
+    <div style="display:inline-block;padding:6px;border-radius:var(--radius-3xl);background:var(--muted);border:1px solid var(--hairline)">
+      <div style="width:220px;height:36px;border-radius:var(--radius-md);background:var(--secondary-hover)"></div>
+    </div>
+  </section>
+
+  <!-- 5 TYPOGRAPHY -->
+  <section id="typography">
+    <h2 class="type-h3">Typography</h2>
+    <p class="lede">The system UI face, tight 650-weight headings with size-scaled negative tracking, relaxed 1.625 reading leading. 14px is the UI workhorse.</p>
+    <div id="type-ramp"></div>
+    <h3 class="sub type-caption-strong eyebrow">Reading surface</h3>
+    <article class="doc-body" style="max-width:62ch">
+      <h2 class="type-h3 doc-block doc-heading">A heading binds to what follows</h2>
+      <p class="type-body doc-block">Blocks own their top gap. A heading opens generous air above itself and sits tight against the paragraph it introduces, so each section reads as one unit. <a href="#typography">Links</a> are the single accent, <mark>highlights</mark> are a soft wash, and <code>inline code</code> tracks the text size.</p>
+      <p class="type-body doc-block">Changing figures use tabular numbers: <span class="tnum">1,204 · 98.6% · 12.3K</span>.</p>
+    </article>
+  </section>
+
+  <!-- 6 ICONS -->
+  <section id="icons">
+    <h2 class="type-h3">Icons</h2>
+    <p class="lede">154 glyphs on a 24 grid, painted with currentColor. Six sizes, 16px by default. Icon-only actions wear full ink in every state.</p>
+    <div class="stack" style="gap:20px;margin-bottom:20px" id="icon-sizes"></div>
+    <input class="ui-field" id="icon-filter" type="search" placeholder="Filter icons" aria-label="Filter icons" style="max-width:320px;margin-bottom:12px">
+    <div class="icon-grid" id="icon-grid"></div>
+  </section>
+
+  <!-- 7 ILLUSTRATIONS -->
+  <section id="illustrations">
+    <h2 class="type-h3">Illustrations</h2>
+    <p class="lede">Playful brush-pen ink: one clear action, familiar objects doing useful work, generous space. Transparent vector paths inheriting the text color, in 4:3 frames. This micro-spot comes from <a href="https://github.com/phil8-li/open-illustration">Open Illustration</a>.</p>
+    <div class="stack" style="gap:32px;align-items:flex-end">
+      <div class="illus" id="illus-160"></div>
+      <div class="illus" id="illus-64" style="width:64px"></div>
+    </div>
+  </section>
+
+  <!-- 8 MOTION -->
+  <section id="motion">
+    <h2 class="type-h3">Motion</h2>
+    <p class="lede">Bounded tweens (150 exit · 250 reveal · 320 resize) and three spring tiers: flat, settle, lively. Dismissal is faster than entrance.</p>
+    <div style="display:grid;gap:12px;max-width:560px" id="motion-demos"></div>
+    <div class="stack" style="margin-top:12px">
+      <button class="ui-action" data-variant="secondary" id="play-motion" type="button">Play curves</button>
+    </div>
+  </section>
+
+  <!-- 9 LAYOUT -->
+  <section id="layout">
+    <h2 class="type-h3">Layout &amp; responsive</h2>
+    <p class="lede">Four viewport steps (768 · 1024 · 1280 · 1536). The reading column is protected first. Empty states center their whole group at 45% of the host, not 50%.</p>
+    <div class="optical">
+      <div class="col">
+        <div class="group">
+          <div class="illus" id="illus-optical" style="width:112px"></div>
+          <p class="type-body-strong" style="margin:0">No saved items</p>
+          <p class="type-body-sm" style="margin:0;color:var(--muted-foreground)">Save an item and it will appear here</p>
+          <button class="ui-action" data-variant="primary" type="button" style="margin-top:8px">Browse items</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 CONTENT -->
+  <section id="content">
+    <h2 class="type-h3">Content design</h2>
+    <p class="lede">Quiet and informative by default. Sentence case, object-then-verb actions, errors that say what happened and what to do.</p>
+    <div style="display:grid;gap:12px" id="dodont"></div>
+  </section>
+
+  <!-- INTERACTIONS -->
+  <section id="interactions">
+    <h2 class="type-h3">Micro-interactions</h2>
+    <p class="lede">Hover on a real pointer, press, keyboard focus, reveal-on-hover actions, instant menus and tooltips, a modal that scales in place, a toast with Undo. Tab through to see focus rings.</p>
+
+    <h3 class="sub type-caption-strong eyebrow">Actions</h3>
+    <div class="stack">
+      <button class="ui-action" data-variant="primary" type="button">Create item</button>
+      <button class="ui-action" data-variant="secondary" type="button">Duplicate</button>
+      <button class="ui-action" data-variant="outline" type="button">Export</button>
+      <button class="ui-action" data-variant="ghost" type="button">Ghost</button>
+      <button class="ui-action" data-variant="quiet" type="button">Quiet</button>
+      <button class="ui-action" data-variant="destructive" type="button">Delete item</button>
+      <button class="ui-action" data-variant="toolbar" type="button">Toolbar</button>
+      <button class="ui-action" data-variant="primary" disabled type="button">Disabled</button>
+    </div>
+    <div class="stack" style="margin-top:12px" id="icon-actions"></div>
+
+    <h3 class="sub type-caption-strong eyebrow">Fields</h3>
+    <div class="stack" style="max-width:640px;flex-wrap:nowrap">
+      <input class="ui-field" placeholder="Name" aria-label="Name">
+      <input class="ui-field" aria-invalid="true" value="bad@" aria-label="Email">
+    </div>
+
+    <h3 class="sub type-caption-strong eyebrow">Rows with reveal-on-hover actions</h3>
+    <div class="row-demo" id="rows"></div>
+
+    <h3 class="sub type-caption-strong eyebrow">Menu, modal, toast</h3>
+    <div class="stack">
+      <div class="menu-anchor">
+        <button class="ui-action" data-variant="outline" type="button" aria-haspopup="menu" aria-expanded="false" id="menu-trigger">Options</button>
+      </div>
+      <button class="ui-action" data-variant="secondary" type="button" id="open-modal">Rename…</button>
+      <button class="ui-action" data-variant="ghost" type="button" id="archive">Archive item</button>
+    </div>
+
+    <h3 class="sub type-caption-strong eyebrow">Segmented, loading, empty slot</h3>
+    <div class="stack" style="gap:24px;align-items:flex-start">
+      <div class="segmented" role="tablist" aria-label="View">
+        <button role="tab" aria-selected="true" type="button">List</button>
+        <button role="tab" aria-selected="false" type="button">Cards</button>
+        <button role="tab" aria-selected="false" type="button">Board</button>
+      </div>
+      <div style="display:grid;gap:8px;width:220px">
+        <span class="skeleton skeleton-shimmer" style="height:14px;width:70%"></span>
+        <span class="skeleton skeleton-shimmer" style="height:14px;width:90%"></span>
+        <span class="skeleton skeleton-shimmer" data-shape="button" style="height:32px;width:96px"></span>
+      </div>
+      <span class="type-body-sm working-label">Working on it<span data-shimmer-ink aria-hidden="true">Working on it</span></span>
+      <div style="position:relative;width:160px;height:96px;border-radius:var(--radius-3xl);display:grid;place-items:center;color:var(--muted-foreground)">
+        <svg class="dashed-frame" aria-hidden="true"><rect width="100%" height="100%" rx="16"/></svg>
+        <span class="type-caption">Drop a file</span>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
+
+<div class="toast" id="toast" role="status" hidden>
+  <span class="type-body-sm">Item archived</span>
+  <button class="ui-action" data-variant="ghost" data-size="sm" type="button" id="undo">Undo</button>
+</div>
+
+<script src="./assets/icons-data.js"></script>
+<script type="module">
+  // Module imports need http(s); opened from disk the page still works without these two helpers.
+  let mountWarmHover = () => () => {}
+  import("../js/scroll-autohide.js").then((m) => m.installScrollAutohide()).catch(() => {})
+  import("../js/warm-hover.js").then((m) => (mountWarmHover = m.mountWarmHover)).catch(() => {})
+
+  const icons = Object.fromEntries((window.FOUNDATION_ICONS || []).map((i) => [i.name, i.svg]))
+  const icon = (name, size = 16) => (icons[name] || "").replace('width="24" height="24"', `width="${size}" height="${size}" aria-hidden="true"`)
+  const $ = (s) => document.querySelector(s)
+
+  // Appearance
+  const setAppearance = (mode) => {
+    document.documentElement.classList.toggle("dark", mode === "dark")
+    try { localStorage.setItem("foundations-appearance", mode) } catch {}
+    document.querySelectorAll("[data-appearance]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.appearance === mode)))
+    requestAnimationFrame(paintSwatchValues)
+  }
+  document.querySelectorAll("[data-appearance]").forEach((b) => b.addEventListener("click", () => setAppearance(b.dataset.appearance)))
+  setAppearance(document.documentElement.classList.contains("dark") ? "dark" : "light")
+
+  // Brand knob: pick a chrome color, derive a readable foreground.
+  $("#chrome-picker").addEventListener("input", (e) => {
+    const hex = e.target.value
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    const L = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    const light = (1.05) / (L + 0.05) >= (L + 0.05) / 0.05
+    const root = document.documentElement.style
+    root.setProperty("--chrome", hex)
+    root.setProperty("--chrome-foreground", light ? "#ffffff" : "#0c1014")
+    root.setProperty("--chrome-accent", light ? "#a1bbff" : "#3849da")
+  })
+
+  // Swatches
+  function paintSwatchValues() {
+    document.querySelectorAll(".swatch").forEach((s) => {
+      const v = getComputedStyle(s.querySelector(".chip")).backgroundColor
+      s.querySelector("[data-value]").textContent = v
+    })
+  }
+  document.querySelectorAll("[data-swatches]").forEach((grid) => {
+    grid.innerHTML = grid.dataset.swatches.split("|").map((pair) => {
+      const [token, label] = pair.split(":")
+      return `<div class="swatch"><div class="chip" style="background:var(${token})"></div><div class="meta"><div class="type-caption-strong">${label}</div><code>${token}</code><code data-value></code></div></div>`
+    }).join("")
+  })
+  paintSwatchValues()
+
+  // Spacing
+  $("#spacing-scale").innerHTML = [["3xs", 2], ["2xs", 4], ["xs", 6], ["sm", 8], ["md", 12], ["lg", 16], ["xl", 20], ["2xl", 24], ["3xl", 28], ["4xl", 32], ["5xl", 40]]
+    .map(([k, px]) => `<div class="spec" style="grid-template-columns:80px 40px 1fr;align-items:center;gap:12px"><code class="type-caption">${k}</code><span class="type-caption tnum" style="color:var(--muted-foreground)">${px}</span><div class="spacer" style="width:${px * 4}px"></div></div>`).join("")
+
+  // Radius
+  $("#radius-ladder").innerHTML = [["xs", 4], ["sm", 8], ["md", 10], ["lg", 12], ["2xl", 14], ["3xl", 16], ["5xl", 18], ["6xl", 22], ["7xl", 26], ["9xl", 34]]
+    .map(([k, px]) => `<div style="display:grid;gap:6px;justify-items:center"><div class="radius-box" style="border-radius:var(--radius-${k})"></div><span class="type-caption">${k} · ${px}</span></div>`).join("")
+
+  // Type ramp
+  $("#type-ramp").innerHTML = [
+    ["display", "Display 40/44"], ["h1", "Heading 1 36/40"], ["h2", "Heading 2 32/36"], ["h3", "Heading 3 24/26"], ["h4", "Heading 4 20/22"],
+    ["body", "Body 16/26 reads comfortably at length"], ["body-strong", "Body strong 16/26"], ["body-sm", "Body small 14/22 is the UI workhorse"], ["body-sm-strong", "Body small strong 14/22"],
+    ["caption", "Caption 12/16 for metadata and timestamps"], ["caption-strong", "Caption strong 12/16"], ["badge", "BADGE 10"],
+  ].map(([k, t]) => `<div class="spec"><code class="type-caption" style="color:var(--muted-foreground)">type-${k}</code><div class="type-${k}">${t}</div></div>`).join("")
+  $("#type-ramp").insertAdjacentHTML("beforeend", `<div class="spec"><code class="type-caption" style="color:var(--muted-foreground)">eyebrow</code><div class="eyebrow">Section label</div></div>`)
+
+  // Icons
+  $("#icon-sizes").innerHTML = [["marker", 12], ["inline", 14], ["action", 16], ["chrome", 18], ["header", 20], ["feature", 24]]
+    .map(([k, px]) => `<div style="display:grid;justify-items:center;gap:6px">${icon("search", px)}<span class="type-caption">${k} ${px}</span></div>`).join("")
+  const renderIcons = (q = "") => {
+    $("#icon-grid").innerHTML = (window.FOUNDATION_ICONS || []).filter((i) => i.name.includes(q.trim().toLowerCase()))
+      .map((i) => `<div class="icon-cell" title="${i.name}">${icon(i.name, 20)}<span>${i.name}</span></div>`).join("") || `<p class="type-body-sm" style="color:var(--muted-foreground)">No icons match “${q}”</p>`
+  }
+  renderIcons()
+  $("#icon-filter").addEventListener("input", (e) => renderIcons(e.target.value))
+
+  // Illustration (inline so it inherits currentColor; fetch fails on file://, so fall back to <img>)
+  fetch("./assets/add-note-micro-v1.svg").then((r) => r.text()).then((svg) => {
+    ["#illus-160", "#illus-64", "#illus-optical"].forEach((s) => ($(s).innerHTML = svg.replace(/width="\d+" height="\d+"/, 'aria-hidden="true"')))
+  }).catch(() => {
+    ["#illus-160", "#illus-64", "#illus-optical"].forEach((s) => ($(s).innerHTML = `<img src="./assets/add-note-micro-v1.svg" alt="" style="width:100%;height:100%">`))
+  })
+
+  // Motion
+  const curves = [
+    ["reveal 250ms", "var(--duration-reveal)", "var(--ease-reveal)"],
+    ["exit 150ms", "var(--duration-exit)", "var(--ease-exit)"],
+    ["resize 320ms", "var(--duration-resize)", "var(--ease-reveal)"],
+    ["emphasized 320ms", "var(--duration-resize)", "var(--ease-emphasized)"],
+    ["settle spring (≈ bounce 0.08)", "360ms", "linear(0, 0.35 12%, 0.72 25%, 0.93 40%, 1.02 55%, 1.01 70%, 1)"],
+    ["lively spring (bounce 0.2)", "300ms", "linear(0, 0.42 12%, 0.86 25%, 1.1 40%, 1.06 55%, 0.99 72%, 1)"],
+  ]
+  $("#motion-demos").innerHTML = curves.map(([label, d, e]) => `<div><div class="type-caption" style="margin-bottom:4px;color:var(--muted-foreground)">${label}</div><div class="motion-track"><div class="motion-dot corner-round" data-d="${d}" data-e="${e}"></div></div></div>`).join("")
+  let far = false
+  $("#play-motion").addEventListener("click", () => {
+    far = !far
+    document.querySelectorAll(".motion-dot").forEach((dot) => {
+      dot.style.transition = `left ${dot.dataset.d} ${dot.dataset.e}`
+      dot.style.left = far ? "calc(100% - 36px)" : "8px"
+    })
+  })
+
+  // Content design
+  const dd = [["Archive document", "OK"], ["That link couldn't be imported. Check that it's shared with you", "Error: fetch failed"], ["No saved items. Save an item and it will appear here", "Nothing here."], ["Toggle sidebar", "Toggle Sidebar"], ["Move…", "Move..."], ["Agree", "I agree"], ["4m ago · Jan 1 at 2:43 pm · 12.3K", "4 min. ago · January 1st, 14:43 · 12,345"]]
+  $("#dodont").innerHTML = dd.map(([d, n]) => `<div class="dodont"><div><span class="tag type-caption-strong" style="color:var(--positive-text)">Do</span><div class="type-body-sm">${d}</div></div><div><span class="tag type-caption-strong" style="color:var(--alert-text)">Don’t</span><div class="type-body-sm">${n}</div></div></div>`).join("")
+
+  // Icon-only actions with tooltips (warm hover across neighbours)
+  const tipDefs = [["search", "Search items"], ["share-2", "Share item"], ["pin", "Pin item"], ["copy", "Copy link"], ["trash-2", "Delete item"]]
+  $("#icon-actions").innerHTML = tipDefs.map(([n, l], i) => `<button class="ui-action" data-size="icon" data-icon-button="${n === "trash-2" ? "destructive" : "primary"}" data-tip="${l}" aria-label="${l}" type="button">${icon(n)}</button>`).join("")
+  let tip, releaseTip
+  const showTip = (el) => {
+    hideTip()
+    tip = document.createElement("div")
+    tip.className = "tooltip-surface"
+    tip.setAttribute("role", "tooltip")
+    tip.textContent = el.dataset.tip
+    document.body.append(tip)
+    const r = el.getBoundingClientRect(), t = tip.getBoundingClientRect()
+    tip.style.left = `${Math.round(r.left + r.width / 2 - t.width / 2)}px`
+    tip.style.top = `${Math.round(r.top - t.height - 6)}px`
+    releaseTip = mountWarmHover(tip, document, "tooltip")
+  }
+  const hideTip = () => { releaseTip?.(); releaseTip = undefined; tip?.remove(); tip = undefined }
+  document.querySelectorAll("[data-tip]").forEach((el) => {
+    el.addEventListener("pointerenter", () => showTip(el))
+    el.addEventListener("pointerleave", hideTip)
+    el.addEventListener("focus", () => el.matches(":focus-visible") && showTip(el))
+    el.addEventListener("blur", hideTip)
+  })
+
+  // Rows
+  const rows = [["file-text", "Quarterly planning notes that run long enough to fade", "2h", false], ["folder", "Research", "Jan 4", false], ["message-square", "Review thread", "now", true], ["image", "Launch visuals", "3d", false]]
+  $("#rows").innerHTML = rows.map(([g, t, m, unseen]) => `
+    <div data-row ${unseen ? "data-unseen" : ""} style="--row-actions-width:4.25rem" tabindex="-1">
+      <span class="glyph-plate">${icon(g)}</span>
+      <span data-row-content class="type-body-sm">${t}</span>
+      <span data-row-meta class="tnum">${m}</span>
+      <span data-row-actions>
+        <button class="ui-action" data-size="icon-sm" data-icon-button="primary" aria-label="Pin ${t}" type="button">${icon("pin")}</button>
+        <button class="ui-action" data-size="icon-sm" data-icon-button="primary" aria-label="More actions for ${t}" type="button">${icon("more-horizontal")}</button>
+      </span>
+    </div>`).join("")
+
+  // Menu: opens instantly, closes with the bounded exit
+  const trigger = $("#menu-trigger")
+  let menu
+  const closeMenu = () => {
+    if (!menu) return
+    const m = menu; menu = undefined
+    trigger.setAttribute("aria-expanded", "false")
+    m.dataset.state = "closed"
+    m.addEventListener("animationend", () => m.remove(), { once: true })
+    setTimeout(() => m.remove(), 400)
+  }
+  trigger.addEventListener("click", () => {
+    if (menu) return closeMenu()
+    menu = document.createElement("div")
+    menu.className = "menu-surface"
+    menu.setAttribute("role", "menu")
+    menu.dataset.state = "open"
+    menu.innerHTML = `<div class="menu-label">Item</div>
+      <div class="menu-item" role="menuitem" tabindex="-1">${icon("pencil")}Rename…<span class="menu-shortcut">⏎</span></div>
+      <div class="menu-item" role="menuitem" tabindex="-1">${icon("copy")}Duplicate</div>
+      <div class="menu-item" role="menuitem" tabindex="-1">${icon("share-2")}Share…</div>
+      <div class="menu-separator" role="separator"></div>
+      <div class="menu-item" role="menuitem" tabindex="-1" data-variant="destructive">${icon("trash-2")}Delete item</div>`
+    trigger.parentElement.append(menu)
+    trigger.setAttribute("aria-expanded", "true")
+    menu.querySelectorAll(".menu-item").forEach((it) => {
+      it.addEventListener("pointerenter", () => it.focus())
+      it.addEventListener("click", closeMenu)
+    })
+    menu.querySelector(".menu-item").focus()
+  })
+  document.addEventListener("pointerdown", (e) => { if (menu && !e.target.closest(".menu-anchor")) closeMenu() })
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeMenu(); closeModal() } })
+
+  // Modal
+  let layer
+  const closeModal = () => {
+    if (!layer) return
+    const l = layer; layer = undefined
+    l.querySelector(".modal-surface").dataset.state = "closed"
+    l.querySelector(".modal-scrim").style.opacity = "0"
+    setTimeout(() => l.remove(), 160)
+    $("#open-modal").focus()
+  }
+  $("#open-modal").addEventListener("click", () => {
+    layer = document.createElement("div")
+    layer.className = "modal-layer"
+    layer.innerHTML = `<div class="modal-scrim" style="transition:opacity 150ms linear"></div>
+      <div class="modal-surface" role="dialog" aria-modal="true" aria-labelledby="dlg-title" data-state="open">
+        <h2 id="dlg-title" class="type-body-strong" style="margin:0 0 4px">Rename item</h2>
+        <p class="type-body-sm" style="margin:0 0 16px;color:var(--muted-foreground)">The new name shows everywhere this item appears.</p>
+        <input class="ui-field" value="Quarterly planning notes" aria-label="Item name">
+        <div class="stack" style="justify-content:flex-end;margin-top:20px">
+          <button class="ui-action" data-variant="ghost" type="button" data-close>Cancel</button>
+          <button class="ui-action" data-variant="primary" type="button" data-close>Rename item</button>
+        </div>
+      </div>`
+    document.body.append(layer)
+    layer.querySelector(".modal-scrim").addEventListener("click", closeModal)
+    layer.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", closeModal))
+    layer.querySelector("input").select()
+  })
+
+  // Toast with Undo
+  let toastTimer
+  $("#archive").addEventListener("click", () => {
+    $("#toast").hidden = false
+    $("#toast span").textContent = "Item archived"
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => ($("#toast").hidden = true), 6000)
+  })
+  $("#undo").addEventListener("click", () => { $("#toast span").textContent = "Item restored"; clearTimeout(toastTimer); toastTimer = setTimeout(() => ($("#toast").hidden = true), 2000) })
+
+  // Segmented tabs
+  document.querySelectorAll('.segmented[role="tablist"] [role="tab"]').forEach((t) => t.addEventListener("click", () => {
+    t.parentElement.querySelectorAll('[role="tab"]').forEach((x) => x.setAttribute("aria-selected", String(x === t)))
+  }))
+
+  // Rail: the current section is the last one whose top has passed the upper third.
+  const links = [...document.querySelectorAll(".rail a[data-row]")]
+  const sections = [...document.querySelectorAll("main section")]
+  const scroller = $("#scroller")
+  const syncRail = () => {
+    const line = scroller.getBoundingClientRect().top + scroller.clientHeight / 3
+    const current = sections.filter((s) => s.getBoundingClientRect().top <= line).pop() ?? sections[0]
+    links.forEach((a) => (a.hash === `#${current.id}` ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")))
+  }
+  scroller.addEventListener("scroll", syncRail, { passive: true })
+  syncRail()
+</script>
+</body>
+</html>

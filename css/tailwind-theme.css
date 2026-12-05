@@ -1,0 +1,146 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+ * Tailwind CSS v4 bridge. Import AFTER `@import "tailwindcss";`:
+ *
+ *   @import "tailwindcss";
+ *   @import "<kit>/css/index.css";
+ *   @import "<kit>/css/tailwind-theme.css";
+ *
+ * Gives you bg-background, text-muted-foreground, border-hairline, rounded-3xl,
+ * text-caption, shadow-elev-2, ease-reveal, duration-reveal, etc., all backed
+ * by the kit's variables so light/dark and your chrome colour flow through.
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-canvas: var(--canvas);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-glyph-plate: var(--glyph-plate);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-row-hover: var(--row-hover);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
+  --color-unseen: var(--unseen);
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-recessed: var(--recessed);
+  --color-scrim: var(--overlay-scrim);
+  --color-link: var(--link);
+  --color-positive: var(--positive-text);
+  --color-warning: var(--warning-text);
+  --color-alert: var(--alert-text);
+  --color-on-hue: var(--on-hue);
+  --color-hue-teal: var(--hue-teal);
+  --color-hue-coral: var(--hue-coral);
+  --color-hue-green: var(--hue-green);
+  --color-hue-violet: var(--hue-violet);
+  --color-hue-amber: var(--hue-amber);
+  --color-hue-blue: var(--hue-blue);
+  --color-hue-indigo: var(--hue-indigo);
+  --color-hue-lime: var(--hue-lime);
+  --color-hue-ochre: var(--hue-ochre);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-negative: var(--chart-negative);
+  --color-chrome: var(--chrome);
+  --color-chrome-foreground: var(--chrome-foreground);
+  --color-chrome-muted-foreground: var(--chrome-muted-foreground);
+  --color-chrome-hover: var(--chrome-hover);
+  --color-chrome-selected: var(--chrome-selected);
+  --color-chrome-border: var(--chrome-border);
+  --color-chrome-accent: var(--chrome-accent);
+
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
+  --radius-3xl: var(--radius-3xl);
+  --radius-4xl: var(--radius-4xl);
+  --radius-5xl: var(--radius-5xl);
+  --radius-6xl: var(--radius-6xl);
+  --radius-7xl: var(--radius-7xl);
+  --radius-8xl: var(--radius-8xl);
+  --radius-9xl: var(--radius-9xl);
+  --radius-action: var(--action-button-radius);
+  --radius-modal: var(--modal-radius);
+
+  --shadow-elev-1: var(--elev-1);
+  --shadow-elev-2: var(--elev-2);
+  --shadow-elev-3: var(--elev-3);
+  --shadow-elev-4: var(--elev-4);
+  --shadow-overlay: var(--elev-overlay);
+  --shadow-modal: var(--elev-modal);
+  --shadow-tooltip: var(--elev-tooltip);
+  --shadow-card: var(--card-shadow);
+  --shadow-floating: var(--floating-shadow);
+
+  --ease-reveal: var(--ease-reveal);
+  --ease-exit: var(--ease-exit);
+  --ease-strong-out: var(--ease-strong-out);
+  --ease-in-out: var(--ease-in-out);
+  --ease-emphasized: var(--ease-emphasized);
+}
+
+/* Fixed type utilities. Each carries its own leading/tracking/weight defaults,
+   which leading-*, tracking-* and font-* still override deterministically. */
+@theme {
+  --text-badge: 0.625rem;
+  --text-badge--line-height: 0.625rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-caption--letter-spacing: 0;
+  --text-caption--font-weight: 500;
+  --text-body-sm: 0.875rem;
+  --text-body-sm--line-height: 1.375rem;
+  --text-body-sm--letter-spacing: -0.01em;
+  --text-body-sm--font-weight: 400;
+  --text-body: 1rem;
+  --text-body--line-height: 1.625rem;
+  --text-body--letter-spacing: -0.02em;
+  --text-body--font-weight: 400;
+  --text-h4: 1.25rem;
+  --text-h4--line-height: 1.375rem;
+  --text-h4--letter-spacing: -0.02em;
+  --text-h4--font-weight: 650;
+  --text-h3: 1.5rem;
+  --text-h3--line-height: 1.625rem;
+  --text-h3--letter-spacing: -0.025em;
+  --text-h3--font-weight: 650;
+  --text-h2: 2rem;
+  --text-h2--line-height: 2.25rem;
+  --text-h2--letter-spacing: -0.03em;
+  --text-h2--font-weight: 650;
+  --text-h1: 2.25rem;
+  --text-h1--line-height: 2.5rem;
+  --text-h1--letter-spacing: -0.035em;
+  --text-h1--font-weight: 650;
+  --text-display: 2.5rem;
+  --text-display--line-height: 2.75rem;
+  --text-display--letter-spacing: -0.035em;
+  --text-display--font-weight: 650;
+}

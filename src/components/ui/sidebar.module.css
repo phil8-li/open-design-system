@@ -1,0 +1,84 @@
+.glassShell {
+  /* Glass and its contents are outside the neutral texture material. */
+  --workspace-theme-surface-texture-image: none;
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  box-shadow:
+    0 2px 8px color-mix(in oklch, black 8%, transparent),
+    0 14px 34px color-mix(in oklch, black 14%, transparent);
+}
+
+/* Match the chat composer's complete specular rim. The library's own border is
+   intentionally faint because it only lights two corners on wide surfaces. */
+.glassShell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklch, white 85%, transparent) 0%,
+    color-mix(in oklch, white 26%, transparent) 32%,
+    color-mix(in oklch, white 12%, transparent) 64%,
+    color-mix(in oklch, white 45%, transparent) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.glassClip {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.glassSurface {
+  position: absolute !important;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit !important;
+  pointer-events: none;
+}
+
+.glassContent {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.mobileGlassShell {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glassShell {
+    background: var(--sidebar);
+  }
+
+  .glassSurface {
+    display: none;
+  }
+}
+.menuItem:has(> [data-sidebar="menu-action"]) > [data-sidebar="menu-button"] {
+  padding-right: calc(var(--spacing) * 8);
+}
