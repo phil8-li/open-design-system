@@ -16,7 +16,7 @@
 // if a surface needs a different lens or blur, that is a change to the house
 // glass, made here, for both.
 
-import { useResolvedAppearance } from "./use-appearance"
+import { useResolvedAppearance } from "./use-appearance.js"
 
 /**
  * The fill and the rim, per appearance.

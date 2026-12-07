@@ -26,7 +26,7 @@
     "./figma/*": "./figma/*",
     "./js/*": "./js/*",
     "./react": {
-      "types": "./src/react.ts",
+      "types": "./dist/types/react.d.ts",
       "default": "./dist/react.js"
     },
     "./react.css": "./dist/react.css",
@@ -64,7 +64,7 @@
     "typescript": "5.9.3"
   },
   "scripts": {
-    "build:react": "node scripts/build-react.mjs",
+    "build:react": "node scripts/build-react.mjs && tsc -p tsconfig.types.json",
     "typecheck": "tsc --noEmit",
     "test": "node --test",
     "preview:prepare": "node scripts/prepare-preview.mjs",

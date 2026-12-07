@@ -3,9 +3,9 @@
 import * as React from "react"
 import { Dialog as SheetPrimitive } from "radix-ui"
 
-import { cn } from "../../lib/utils"
-import { usePortalContainer } from "../../lib/portal-container"
-import { Button } from "./button"
+import { cn } from "../../lib/utils.js"
+import { usePortalContainer } from "../../lib/portal-container.js"
+import { Button } from "./button.js"
 import { XIcon } from "@phil8-li/open-icon-library/react"
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {

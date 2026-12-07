@@ -1,7 +1,7 @@
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 
-import { cn } from "../../lib/utils"
+import { cn } from "../../lib/utils.js"
 
 // Field skins live here so editors share focus, error and disabled behavior.
 // Keep the 16px rung on narrow or coarse-pointer screens, including landscape,

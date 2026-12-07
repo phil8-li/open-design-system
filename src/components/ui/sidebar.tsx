@@ -1,47 +1,47 @@
 "use client";
 
 import * as React from "react"
-import { useDragActivation } from "../../lib/use-drag-activation";
+import { useDragActivation } from "../../lib/use-drag-activation.js";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
 import { LiquidGlass } from "simple-liquid-glass";
+import type { MotionValue } from "motion";
 
-import { useLiquidGlassMaterial } from "../../lib/liquid-glass-material";
+import { useLiquidGlassMaterial } from "../../lib/liquid-glass-material.js";
 import {
   motion,
-  type MotionValue,
   useMotionTemplate,
   useMotionValue,
   useSpring,
   useTransform,
 } from "motion/react";
 
-import { useIsMobile } from "../../hooks/use-mobile";
-import { cn } from "../../lib/utils";
-import { Button } from "./button";
-import { Input } from "./input";
-import { Separator } from "./separator";
+import { useIsMobile } from "../../hooks/use-mobile.js";
+import { cn } from "../../lib/utils.js";
+import { Button } from "./button.js";
+import { Input } from "./input.js";
+import { Separator } from "./separator.js";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "./sheet";
-import { Skeleton } from "./skeleton";
+} from "./sheet.js";
+import { Skeleton } from "./skeleton.js";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "./tooltip";
-import { shouldIgnoreShortcut } from "../../lib/keyboard-shortcuts"
-import { matchesRightPanelShortcut, runRightPanelToggle } from "../../lib/right-panel-shortcut";
-import { registerAppCommand, runAppCommand } from "../../lib/app-commands";
-import { PanelLeftGlyph } from "../icons/panel-glyph";
+} from "./tooltip.js";
+import { shouldIgnoreShortcut } from "../../lib/keyboard-shortcuts.js"
+import { matchesRightPanelShortcut, runRightPanelToggle } from "../../lib/right-panel-shortcut.js";
+import { registerAppCommand, runAppCommand } from "../../lib/app-commands.js";
+import { PanelLeftGlyph } from "../icons/panel-glyph.js";
 
 import styles from "./sidebar.module.css";
 import resizeStyles from "./panel-resize-handle.module.css";
-import { beginPanelResize } from "./panel-resize-gesture";
+import { beginPanelResize } from "./panel-resize-gesture.js";
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;

@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react"
-import { beginDragActivation } from "./drag-activation"
+import { beginDragActivation } from "./drag-activation.js"
 
 /** Adapter for custom gestures; snapshot currentTarget before React releases it. */
 export function useDragActivation() {

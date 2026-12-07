@@ -6,7 +6,7 @@ import {
   chromeTokens,
   typeTokenOrder,
   typeTokens,
-} from "./typography"
+} from "./typography.js"
 
 // tailwind-merge only knows Tailwind's built-in class groups. The Typography
 // system's utility rungs (globals.css) are unknown to it, so it misclassifies

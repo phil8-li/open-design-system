@@ -1,4 +1,4 @@
-import { radiusTokens } from "./radius-tokens.ts"
+import { radiusTokens } from "./radius-tokens.js"
 
 /** Interpret saved prototype tuning relative to the compact token ladder.
  * 12px is the previous card anchor, not a second live radius. Keeping only the

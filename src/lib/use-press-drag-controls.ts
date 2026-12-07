@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { DragControls } from "motion/react"
-import { beginDragActivation } from "./drag-activation"
+import { beginDragActivation } from "./drag-activation.js"
 
 /** Every Motion drag uses explicit activation. Keep the actual DragControls
  * instance (including subscribe/cancel/stop), so Motion owns movement and drop. */
