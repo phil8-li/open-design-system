@@ -1,4 +1,4 @@
-import { cn } from "../../lib/utils"
+import { cn } from "../../lib/utils.js"
 
 export const SKELETON_SHAPE_CLASS = {
   content: "rounded-md",

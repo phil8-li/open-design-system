@@ -2,6 +2,8 @@
 
 The asset repositories release independently. When this repository adopts an asset release, update its immutable commit URL in `package.json` and refresh `package-lock.json` with `npm install`. The preview reads these assets from installed packages and creates only ignored local files.
 
+The React entry ships generated declarations in `dist/types`. Run `npm run build:react` to update the bundle and declarations together. Keep explicit relative `.js` specifiers in TypeScript so the emitted declarations resolve in NodeNext projects.
+
 The UI source exports Button, Cell, Collapsible, DropdownMenu, Input, Separator, Sheet, Sidebar, Skeleton, TabStrip, Textarea and Tooltip. The sidebar's appearance follows the host's root class. Product routes, tenant data and app-specific composites live in the consuming application.
 
 The React CSS entry uses the extracted Command Space stylesheet and CSS modules. The portable CSS kit supports framework-independent adoption. Keep the CSS roles, numeric tokens and Figma export aligned when editing foundations. Preview light and dark appearances and reduced motion when editing interactions.

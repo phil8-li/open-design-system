@@ -2,8 +2,8 @@
 
 import * as React from "react"
 import { animate } from "motion/react"
-import { useAppReducedMotion } from "../motion-preferences"
-import { motionTokens, motionDuration, motionEase } from "../../lib/motion-tokens"
+import { useAppReducedMotion } from "../motion-preferences.js"
+import { motionTokens, motionDuration, motionEase } from "../../lib/motion-tokens.js"
 
 /** Correct the full-width track's clipped reveal offset without changing size. */
 export function tabOpeningDestination(box: { left: number; top: number; width: number; height: number }, trackRight: number, clipRight: number) {

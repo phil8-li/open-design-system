@@ -3,12 +3,12 @@
 import * as React from "react"
 import { Tooltip as TooltipPrimitive } from "radix-ui"
 
-import { surfaceMotionStyle } from "../../lib/motion-tokens"
+import { surfaceMotionStyle } from "../../lib/motion-tokens.js"
 import surfaceMotion from "./surface-motion.module.css"
-import { useWarmHover } from "./use-warm-hover"
+import { useWarmHover } from "./use-warm-hover.js"
 
-import { cn } from "../../lib/utils"
-import { usePortalContainer } from "../../lib/portal-container"
+import { cn } from "../../lib/utils.js"
+import { usePortalContainer } from "../../lib/portal-container.js"
 
 function TooltipProvider({
   disableHoverableContent = true,

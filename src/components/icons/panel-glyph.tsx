@@ -1,6 +1,6 @@
 "use client"
 
-import { useAppReducedMotion as useReducedMotionConfig } from "../motion-preferences"
+import { useAppReducedMotion as useReducedMotionConfig } from "../motion-preferences.js"
 
 import * as React from "react"
 import {
@@ -10,7 +10,7 @@ import {
   useTransform} from "motion/react"
 import { PanelLeftIcon, PanelRight } from "@phil8-li/open-icon-library/react"
 
-import { motionTokens } from "../../lib/motion-tokens"
+import { motionTokens } from "../../lib/motion-tokens.js"
 
 /**
  * The two panel switches' glyphs: ONE drawing per switch for both of its

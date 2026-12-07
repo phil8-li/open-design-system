@@ -1,7 +1,7 @@
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 
-import { cn } from "../../lib/utils"
+import { cn } from "../../lib/utils.js"
 
 // Inline to-dos deliberately use the compact 14px desktop editing treatment.
 // Compact text is reserved for wide, fine-pointer screens. Coarse pointers keep

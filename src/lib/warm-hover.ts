@@ -1,4 +1,4 @@
-import { motionDuration, motionEase } from "./motion-tokens"
+import { motionDuration, motionEase } from "./motion-tokens.js"
 
 /** Geometry only: no retained DOM, copied controls, timers or idle frame loop. */
 type Seat = { rect: DOMRect; leftAt: number }

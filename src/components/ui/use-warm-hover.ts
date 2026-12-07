@@ -1,9 +1,9 @@
 "use client"
 
 import * as React from "react"
-import { useAppReducedMotion } from "../motion-preferences"
-import { usePortalContainer } from "../../lib/portal-container"
-import { mountWarmHover } from "../../lib/warm-hover"
+import { useAppReducedMotion } from "../motion-preferences.js"
+import { usePortalContainer } from "../../lib/portal-container.js"
+import { mountWarmHover } from "../../lib/warm-hover.js"
 
 /** Positioning remains owned by Radix, or the rail's CSS anchor. */
 export function useWarmHover(family: string, { placed = false, reduced = false, enabled = true } = {}) {

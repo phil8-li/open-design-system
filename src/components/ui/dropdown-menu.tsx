@@ -3,15 +3,15 @@
 import * as React from "react"
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
 
-import { CONTEXT_SURFACE_RADIUS_CLASS, CONTEXT_SURFACE_RADIUS, CONTEXT_SURFACE_INNER_RADIUS } from "../../lib/surface-radius"
+import { CONTEXT_SURFACE_RADIUS_CLASS, CONTEXT_SURFACE_RADIUS, CONTEXT_SURFACE_INNER_RADIUS } from "../../lib/surface-radius.js"
 
-import { surfaceMotionStyle } from "../../lib/motion-tokens"
+import { surfaceMotionStyle } from "../../lib/motion-tokens.js"
 import surfaceMotion from "./surface-motion.module.css"
 
-import { cn } from "../../lib/utils"
-import { SUBMENU_SIDE_OFFSET } from "../../lib/overlay-gap"
-import { usePortalContainer } from "../../lib/portal-container"
-import { iconSize } from "../../lib/icon-tokens"
+import { cn } from "../../lib/utils.js"
+import { SUBMENU_SIDE_OFFSET } from "../../lib/overlay-gap.js"
+import { usePortalContainer } from "../../lib/portal-container.js"
+import { iconSize } from "../../lib/icon-tokens.js"
 import { CheckIcon, ChevronRightIcon } from "@phil8-li/open-icon-library/react"
 
 // Menus share the canvas fill. Dark uses only the soft contact/ambient shadow;

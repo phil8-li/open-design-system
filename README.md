@@ -39,6 +39,6 @@ Apply `dark` to the root document element to switch appearance. The system font 
 
 Use Node.js 24 and run `npm ci`, then `npm run preview`. Open `http://localhost:8093/preview/` for the light and dark specimen. Its icon index and illustration sample come from the installed asset packages.
 
-Run `npm run typecheck`, `npm run build:react`, `npm run build:css`, and `npm test` before tagging a release. Commit the built React and Tailwind outputs with source changes. Update the two asset commit pins and lockfile to adopt a new asset release. See the [maintenance guide](docs/MAINTENANCE.md).
+Run `npm run typecheck`, `npm run build:react`, `npm run build:css`, and `npm test` before tagging a release. Commit the built React bundle, React declarations, and Tailwind output with source changes. Update the two asset commit pins and lockfile to adopt a new asset release. See the [maintenance guide](docs/MAINTENANCE.md).
 
 [MIT license](LICENSE) for original work. The [shadcn](licenses/shadcn.txt) MIT notice and the [Inter](licenses/inter.txt) and [Geist Mono](licenses/geist-mono.txt) font licenses accompany their respective sources. Icon attribution follows Open Icon Library's license notices.

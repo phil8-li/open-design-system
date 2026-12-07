@@ -1,16 +1,16 @@
 "use client"
 
-import { useAppReducedMotion as useReducedMotion } from "../motion-preferences"
+import { useAppReducedMotion as useReducedMotion } from "../motion-preferences.js"
 
 import * as React from "react"
-import { BrowserTabStrip } from "./browser-tab-strip"
+import { BrowserTabStrip } from "./browser-tab-strip.js"
 import { motion } from "motion/react"
 import { XIcon, type LucideIcon } from "@phil8-li/open-icon-library/react"
 
-import { useNavSwapStatic } from "../workspace/layout/nav-swap-static"
-import { iconSize } from "../../lib/icon-tokens"
-import { motionTokens } from "../../lib/motion-tokens"
-import { cn } from "../../lib/utils"
+import { useNavSwapStatic } from "../workspace/layout/nav-swap-static.js"
+import { iconSize } from "../../lib/icon-tokens.js"
+import { motionTokens } from "../../lib/motion-tokens.js"
+import { cn } from "../../lib/utils.js"
 
 // Shared tab owner. Underline and pill preserve existing navigation/palette
 // contracts; the browser variant adds responsive document-style tab management
