@@ -16,7 +16,15 @@ npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/6aef2
 
 For plain HTML or your own components, use the [portable CSS](css/index.css). The [adoption guide](docs/ADOPTION-GUIDE.md) shows the token roles and styling recipes.
 
-For the React components, load the compiled foundations and component styles once. The source Tailwind v4 entry is also available as `@phil8-li/open-design-system/tailwind.css` for apps that compile their own utilities.
+For the React components, load the compiled foundations and component styles once.
+
+Apps that compile their own utilities can import `@phil8-li/open-design-system/tailwind.css` instead of the compiled foundations. Add Tailwind CSS v4 and the matching shadcn CSS source to that app's development dependencies first.
+
+```sh
+npm install -D tailwindcss@4.3.2 shadcn@4.22.1
+```
+
+The compiled styles and individual React subpaths use neither development package.
 
 ```tsx
 import "@phil8-li/open-design-system/compiled-tailwind.css"
