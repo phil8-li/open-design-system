@@ -72,7 +72,13 @@
   },
   "peerDependencies": {
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "tailwindcss": "^4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "tailwindcss": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@phil8-li/open-illustration": "https://codeload.github.com/phil8-li/open-illustration/tar.gz/7fad64894a6420362482ae0ee87385eb7a32f125",

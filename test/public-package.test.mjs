@@ -45,3 +45,11 @@ test("the raw Tailwind entry ships the licensed stylesheet without the shadcn CL
   assert.equal(dependencies.shadcn, undefined)
   assert.equal(peerDependencies.shadcn, undefined)
 })
+
+test("source CSS can resolve the host's Tailwind v4 as an optional peer", async () => {
+  const manifest = new URL(import.meta.resolve("@phil8-li/open-design-system/package.json"))
+  const { dependencies, peerDependencies, peerDependenciesMeta } = JSON.parse(await readFile(manifest, "utf8"))
+  assert.equal(dependencies.tailwindcss, undefined)
+  assert.equal(peerDependencies.tailwindcss, "^4.0.0")
+  assert.equal(peerDependenciesMeta.tailwindcss.optional, true)
+})
