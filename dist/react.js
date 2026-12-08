@@ -1,289 +1,44 @@
 "use client";
 "use client";
-
-// src/components/ui/button.tsx
-import { cva } from "class-variance-authority";
-import { Slot } from "radix-ui";
-
-// src/lib/utils.ts
-import { clsx } from "clsx";
-import { extendTailwindMerge } from "tailwind-merge";
-
-// src/lib/typography.ts
-var SEMIBOLD_WEIGHT = 600;
-var typeTokenOrder = [
-  "display",
-  "h1",
-  "h2",
-  "h3",
-  "h4",
-  "body",
-  "bodySemibold",
-  "bodySm",
-  "bodySmSemibold",
-  "caption",
-  "captionSemibold"
-];
-var typeTokens = {
-  display: {
-    label: "Display",
-    size: 40,
-    line: 44,
-    kind: "heading",
-    weight: 650,
-    tracking: -0.035,
-    usage: "Marketing-scale hero titles. One per view, never in a lane."
-  },
-  h1: {
-    label: "Heading 1",
-    size: 36,
-    line: 40,
-    kind: "heading",
-    weight: 650,
-    tracking: -0.035,
-    usage: "Primary page or expanded-artifact title."
-  },
-  h2: {
-    label: "Heading 2",
-    size: 32,
-    line: 36,
-    kind: "heading",
-    weight: 650,
-    tracking: -0.03,
-    usage: "Section titles and the default minimized card title."
-  },
-  h3: {
-    label: "Heading 3",
-    size: 24,
-    line: 26,
-    kind: "heading",
-    weight: 650,
-    tracking: -0.025,
-    usage: "Sub-sections and dense card titles."
-  },
-  h4: {
-    label: "Heading 4",
-    size: 20,
-    line: 22,
-    kind: "heading",
-    weight: 650,
-    tracking: -0.02,
-    usage: "Small titling above grouped content."
-  },
-  body: {
-    label: "Body",
-    size: 16,
-    line: 26,
-    kind: "body",
-    weight: 400,
-    tracking: -0.02,
-    utility: "text-body",
-    usage: "Default reading copy inside the reader, the lead paragraph, and the 16px chrome rung: dialog titles and prominent row text."
-  },
-  bodySemibold: {
-    label: "Body Semi bold",
-    size: 16,
-    line: 26,
-    kind: "body",
-    weight: SEMIBOLD_WEIGHT,
-    tracking: -0.02,
-    semibold: true,
-    usage: "A run of reading copy given weight \u2014 a lede, a defined term."
-  },
-  bodySm: {
-    label: "Body Small",
-    size: 14,
-    line: 22,
-    kind: "body",
-    weight: 400,
-    tracking: -0.01,
-    utility: "text-body-sm",
-    usage: "Minimized card preview, secondary copy, and the UI workhorse: sidebar rows, buttons, tabs, menu items."
-  },
-  bodySmSemibold: {
-    label: "Body Small Semi bold",
-    size: 14,
-    line: 22,
-    kind: "body",
-    weight: SEMIBOLD_WEIGHT,
-    tracking: -0.01,
-    semibold: true,
-    usage: "The emphasised line in secondary copy."
-  },
-  caption: {
-    label: "Caption",
-    size: 12,
-    line: 16,
-    kind: "label",
-    weight: 500,
-    tracking: 0,
-    utility: "text-caption",
-    usage: "Metadata, timestamps, footnotes, and every 12px chrome label."
-  },
-  captionSemibold: {
-    label: "Caption Semi bold",
-    size: 12,
-    line: 16,
-    kind: "label",
-    weight: SEMIBOLD_WEIGHT,
-    semibold: true,
-    tracking: 0,
-    usage: "The micro-label register: table headers, kickers, badge text. A caps kicker is this token plus the component's own casing (EYEBROW)."
-  }
-};
-var chromeTokenOrder = ["badge"];
-var chromeTokens = {
-  badge: {
-    label: "Badge",
-    utility: "text-badge",
-    size: 10,
-    line: 10,
-    tracking: 0,
-    usage: "Badges and compact metadata only; the dedicated sub-12px role."
-  }
-};
-
-// src/lib/utils.ts
-var CHROME_RUNGS = [
-  ...chromeTokenOrder.map((token) => chromeTokens[token].utility),
-  ...typeTokenOrder.map((token) => typeTokens[token].utility).filter((utility) => Boolean(utility))
-].map((utility) => utility.slice("text-".length));
-var twMerge = extendTailwindMerge({
-  extend: {
-    classGroups: {
-      "font-size": [{ text: CHROME_RUNGS }]
-    }
-  }
-});
-function cn(...inputs) {
-  return twMerge(clsx(inputs));
-}
-
-// src/components/ui/button.tsx
-import { jsx } from "react/jsx-runtime";
-var buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-[var(--action-button-radius)] border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[background-color,border-color,box-shadow,color,opacity,transform] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:not-aria-[haspopup]:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-  {
-    variants: {
-      variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/80",
-        outline: "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:bg-transparent dark:hover:bg-input/30",
-        // Secondary rest and hover use existing background rungs. Keep both on the
-        // shared ladder rather than deriving another color mix at the call site.
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary-hover aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
-        ghost: "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
-        // Visible neutral hover when the enclosing surface already uses muted.
-        "inset-ghost": "hover:bg-secondary-hover hover:text-foreground",
-        quiet: "text-muted-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
-        "destructive-ghost": "text-destructive hover:bg-destructive/10 hover:text-destructive aria-expanded:bg-destructive/10 aria-expanded:text-destructive focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
-        sidebar: "hover:bg-sidebar-hover hover:text-sidebar-foreground aria-expanded:bg-sidebar-hover aria-expanded:text-sidebar-foreground aria-pressed:bg-sidebar-hover focus-visible:border-[var(--sidebar-tool-outline)] focus-visible:ring-2 focus-visible:ring-[var(--sidebar-tool-outline)]",
-        toolbar: "rounded-full hover:bg-secondary-hover hover:text-foreground aria-expanded:bg-secondary-hover aria-expanded:text-foreground",
-        // An active inline trigger can keep its focus affordance without a fill.
-        unpainted: "text-foreground",
-        destructive: "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
-        link: "text-primary underline-offset-4 hover:underline"
-      },
-      size: {
-        default: "h-9 gap-1.5 px-3 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
-        xs: "h-6 gap-1 px-3 text-xs has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-8 gap-1 px-3 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        lg: "h-10 gap-1.5 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
-        // The top rung, 44px: the same box the coarse-pointer enlargement
-        // already reaches for across the app, so a deliberately large action
-        // and a touch target are one size rather than two spellings of one.
-        xl: "h-11 gap-2 px-5 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4",
-        "2xl": "h-12 gap-2.5 px-4 text-base has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
-        icon: "size-9",
-        "icon-xs": "size-6 [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm": "size-8",
-        "icon-lg": "size-10",
-        "icon-xl": "size-11"
-      },
-      // Opt-in for form actions whose labels must reflow with accessibility text.
-      // Ordinary buttons keep their existing fixed-size contract.
-      multiline: {
-        true: "h-auto min-h-11 whitespace-normal break-words py-2 leading-normal",
-        false: ""
-      }
-    },
-    compoundVariants: [
-      { multiline: true, size: "2xl", className: "min-h-12" }
-    ],
-    defaultVariants: {
-      variant: "default",
-      size: "default"
-    }
-  }
-);
-function Button({
-  className,
-  variant = "default",
-  size = "default",
-  asChild = false,
-  multiline = false,
-  iconTone,
-  ...props
-}) {
-  const Comp = asChild ? Slot.Root : "button";
-  return /* @__PURE__ */ jsx(
-    Comp,
-    {
-      "data-slot": "button",
-      "data-variant": variant,
-      "data-size": size,
-      "data-icon-button": iconTone ?? (size?.startsWith("icon") ? variant === "default" ? "inverse" : variant?.startsWith("destructive") ? "destructive" : "primary" : void 0),
-      className: cn(buttonVariants({ variant, size, multiline, className })),
-      ...props
-    }
-  );
-}
-
-// src/components/ui/cell.tsx
-import { jsx as jsx2 } from "react/jsx-runtime";
-function Cell({
-  as,
-  cellType = "List cell",
-  cellSize,
-  selected,
-  ...rest
-}) {
-  const Root = as ?? "div";
-  return /* @__PURE__ */ jsx2(
-    Root,
-    {
-      "data-slot": "cell",
-      "data-cell-type": cellType,
-      "data-cell-size": cellSize,
-      "data-cell-state": selected ? "selected" : void 0,
-      ...rest
-    }
-  );
-}
-function region(name) {
-  return function Region({
-    as,
-    ...rest
-  }) {
-    const Tag = as ?? "span";
-    return /* @__PURE__ */ jsx2(Tag, { "data-cell-region": name, ...rest });
-  };
-}
-var CellLeading = region("leading");
-var CellText = region("text");
-var CellTrailing = region("trailing");
+import {
+  Button,
+  buttonVariants
+} from "./react/chunks/chunk-DQEFPI57.js";
+import {
+  Cell,
+  CellLeading,
+  CellText,
+  CellTrailing
+} from "./react/chunks/chunk-KT27RASN.js";
+import {
+  Input
+} from "./react/chunks/chunk-7IN2SA4M.js";
+import {
+  Separator
+} from "./react/chunks/chunk-M6IMQUB5.js";
+import {
+  SKELETON_SHAPE_CLASS,
+  Skeleton
+} from "./react/chunks/chunk-IDVQNC72.js";
+import {
+  Textarea
+} from "./react/chunks/chunk-JDEQBXEK.js";
+import {
+  cn
+} from "./react/chunks/chunk-NO3NYB7E.js";
 
 // src/components/ui/collapsible.tsx
 import { Collapsible as CollapsiblePrimitive } from "radix-ui";
-import { jsx as jsx3 } from "react/jsx-runtime";
+import { jsx } from "react/jsx-runtime";
 function Collapsible({
   ...props
 }) {
-  return /* @__PURE__ */ jsx3(CollapsiblePrimitive.Root, { "data-slot": "collapsible", ...props });
+  return /* @__PURE__ */ jsx(CollapsiblePrimitive.Root, { "data-slot": "collapsible", ...props });
 }
 function CollapsibleTrigger({
   ...props
 }) {
-  return /* @__PURE__ */ jsx3(
+  return /* @__PURE__ */ jsx(
     CollapsiblePrimitive.CollapsibleTrigger,
     {
       "data-slot": "collapsible-trigger",
@@ -294,7 +49,7 @@ function CollapsibleTrigger({
 function CollapsibleContent({
   ...props
 }) {
-  return /* @__PURE__ */ jsx3(
+  return /* @__PURE__ */ jsx(
     CollapsiblePrimitive.CollapsibleContent,
     {
       "data-slot": "collapsible-content",
@@ -479,7 +234,7 @@ var SUBMENU_SIDE_OFFSET = MENU_SURFACE_INSET + OVERLAY_GAP;
 
 // src/lib/portal-container.tsx
 import * as React from "react";
-import { jsx as jsx4 } from "react/jsx-runtime";
+import { jsx as jsx2 } from "react/jsx-runtime";
 var PortalContainerContext = React.createContext(void 0);
 function usePortalContainer() {
   return React.useContext(PortalContainerContext);
@@ -528,19 +283,19 @@ var cardBandIconStyle = {
 
 // src/components/ui/dropdown-menu.tsx
 import { CheckIcon, ChevronRightIcon } from "@phil8-li/open-icon-library/react";
-import { jsx as jsx5, jsxs } from "react/jsx-runtime";
+import { jsx as jsx3, jsxs } from "react/jsx-runtime";
 var MENU_SURFACE_CLASS = "bg-[var(--content-canvas-bg,var(--background))] dark:border-border dark:shadow-[0_1px_2px_oklch(var(--sem-elevation-ink)/0.35),0_8px_20px_-4px_oklch(var(--sem-elevation-ink)/0.55)]";
 function DropdownMenu({
   ...props
 }) {
-  return /* @__PURE__ */ jsx5(DropdownMenuPrimitive.Root, { "data-slot": "dropdown-menu", ...props });
+  return /* @__PURE__ */ jsx3(DropdownMenuPrimitive.Root, { "data-slot": "dropdown-menu", ...props });
 }
 function DropdownMenuPortal({
   container,
   ...props
 }) {
   const scoped = usePortalContainer();
-  return /* @__PURE__ */ jsx5(
+  return /* @__PURE__ */ jsx3(
     DropdownMenuPrimitive.Portal,
     {
       "data-slot": "dropdown-menu-portal",
@@ -551,7 +306,7 @@ function DropdownMenuPortal({
 }
 function DropdownMenuTrigger(props) {
   const { "data-state": _tooltipState, ...rest } = props;
-  return /* @__PURE__ */ jsx5(DropdownMenuPrimitive.Trigger, { "data-slot": "dropdown-menu-trigger", ...rest });
+  return /* @__PURE__ */ jsx3(DropdownMenuPrimitive.Trigger, { "data-slot": "dropdown-menu-trigger", ...rest });
 }
 function DropdownMenuSurface({
   className,
@@ -562,7 +317,7 @@ function DropdownMenuSurface({
   ref: forwardedRef,
   ...props
 }) {
-  return /* @__PURE__ */ jsx5(
+  return /* @__PURE__ */ jsx3(
     DropdownMenuPrimitive.Content,
     {
       ref: forwardedRef,
@@ -583,12 +338,12 @@ function DropdownMenuSurface({
   );
 }
 function DropdownMenuContent(props) {
-  return /* @__PURE__ */ jsx5(DropdownMenuPortal, { children: /* @__PURE__ */ jsx5(DropdownMenuSurface, { ...props }) });
+  return /* @__PURE__ */ jsx3(DropdownMenuPortal, { children: /* @__PURE__ */ jsx3(DropdownMenuSurface, { ...props }) });
 }
 function DropdownMenuGroup({
   ...props
 }) {
-  return /* @__PURE__ */ jsx5(DropdownMenuPrimitive.Group, { "data-slot": "dropdown-menu-group", ...props });
+  return /* @__PURE__ */ jsx3(DropdownMenuPrimitive.Group, { "data-slot": "dropdown-menu-group", ...props });
 }
 function DropdownMenuItem({
   className,
@@ -596,7 +351,7 @@ function DropdownMenuItem({
   variant = "default",
   ...props
 }) {
-  return /* @__PURE__ */ jsx5(
+  return /* @__PURE__ */ jsx3(
     DropdownMenuPrimitive.Item,
     {
       "data-slot": "dropdown-menu-item",
@@ -629,12 +384,12 @@ function DropdownMenuCheckboxItem({
       checked,
       ...props,
       children: [
-        /* @__PURE__ */ jsx5(
+        /* @__PURE__ */ jsx3(
           "span",
           {
             className: "pointer-events-none absolute right-2 flex items-center justify-center",
             "data-slot": "dropdown-menu-checkbox-item-indicator",
-            children: /* @__PURE__ */ jsx5(DropdownMenuPrimitive.ItemIndicator, { children: /* @__PURE__ */ jsx5(
+            children: /* @__PURE__ */ jsx3(DropdownMenuPrimitive.ItemIndicator, { children: /* @__PURE__ */ jsx3(
               CheckIcon,
               {}
             ) })
@@ -648,7 +403,7 @@ function DropdownMenuCheckboxItem({
 function DropdownMenuRadioGroup({
   ...props
 }) {
-  return /* @__PURE__ */ jsx5(
+  return /* @__PURE__ */ jsx3(
     DropdownMenuPrimitive.RadioGroup,
     {
       "data-slot": "dropdown-menu-radio-group",
@@ -673,12 +428,12 @@ function DropdownMenuRadioItem({
       ),
       ...props,
       children: [
-        /* @__PURE__ */ jsx5(
+        /* @__PURE__ */ jsx3(
           "span",
           {
             className: "pointer-events-none absolute right-2 flex items-center justify-center",
             "data-slot": "dropdown-menu-radio-item-indicator",
-            children: /* @__PURE__ */ jsx5(DropdownMenuPrimitive.ItemIndicator, { children: /* @__PURE__ */ jsx5(
+            children: /* @__PURE__ */ jsx3(DropdownMenuPrimitive.ItemIndicator, { children: /* @__PURE__ */ jsx3(
               CheckIcon,
               {}
             ) })
@@ -694,7 +449,7 @@ function DropdownMenuLabel({
   inset,
   ...props
 }) {
-  return /* @__PURE__ */ jsx5(
+  return /* @__PURE__ */ jsx3(
     DropdownMenuPrimitive.Label,
     {
       "data-slot": "dropdown-menu-label",
@@ -711,7 +466,7 @@ function DropdownMenuSeparator({
   className,
   ...props
 }) {
-  return /* @__PURE__ */ jsx5(
+  return /* @__PURE__ */ jsx3(
     DropdownMenuPrimitive.Separator,
     {
       "data-slot": "dropdown-menu-separator",
@@ -724,7 +479,7 @@ function DropdownMenuShortcut({
   className,
   ...props
 }) {
-  return /* @__PURE__ */ jsx5(
+  return /* @__PURE__ */ jsx3(
     "span",
     {
       "data-slot": "dropdown-menu-shortcut",
@@ -739,7 +494,7 @@ function DropdownMenuShortcut({
 function DropdownMenuSub({
   ...props
 }) {
-  return /* @__PURE__ */ jsx5(DropdownMenuPrimitive.Sub, { "data-slot": "dropdown-menu-sub", ...props });
+  return /* @__PURE__ */ jsx3(DropdownMenuPrimitive.Sub, { "data-slot": "dropdown-menu-sub", ...props });
 }
 function DropdownMenuSubTrigger({
   className,
@@ -759,7 +514,7 @@ function DropdownMenuSubTrigger({
       ...props,
       children: [
         children,
-        /* @__PURE__ */ jsx5(ChevronRightIcon, { className: cn("ml-auto", iconSize.inline.class) })
+        /* @__PURE__ */ jsx3(ChevronRightIcon, { className: cn("ml-auto", iconSize.inline.class) })
       ]
     }
   );
@@ -770,7 +525,7 @@ function DropdownMenuSubContent({
   sideOffset = SUBMENU_SIDE_OFFSET,
   ...props
 }) {
-  return /* @__PURE__ */ jsx5(
+  return /* @__PURE__ */ jsx3(
     DropdownMenuPrimitive.SubContent,
     {
       "data-slot": "dropdown-menu-sub-content",
@@ -787,115 +542,35 @@ function DropdownMenuSubContent({
   );
 }
 
-// src/components/ui/input.tsx
-import { cva as cva2 } from "class-variance-authority";
-import { jsx as jsx6 } from "react/jsx-runtime";
-var INLINE_INPUT = "rounded-none border-0 bg-transparent p-0 text-body md:pointer-fine:text-sm text-foreground shadow-none";
-var inputVariants = cva2("", {
-  variants: {
-    variant: {
-      default: "",
-      outline: "border-border bg-background",
-      title: "border-transparent bg-transparent shadow-none",
-      inline: `${INLINE_INPUT} focus-visible:ring-0`,
-      "inline-edit": `${INLINE_INPUT} leading-6 md:leading-5 focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring`,
-      sidebar: "rounded-md border-sidebar-border text-sidebar-foreground shadow-none placeholder:text-sidebar-muted-foreground focus-visible:border-sidebar-ring focus-visible:ring-2 focus-visible:ring-sidebar-ring/20"
-    },
-    controlSize: {
-      default: "",
-      sm: "h-8 text-base md:pointer-fine:text-sm",
-      comfortable: "h-auto min-h-12 px-4 py-2 text-base leading-normal md:pointer-fine:text-base",
-      code: "h-auto min-h-14 rounded-md px-0 text-center text-2xl leading-normal tabular-nums md:pointer-fine:text-2xl"
-    },
-    adornment: {
-      none: "",
-      start: "pl-9",
-      end: "pr-9",
-      both: "pl-9 pr-9"
-    }
-  },
-  defaultVariants: { variant: "default", controlSize: "default", adornment: "none" }
-});
-function Input({ className, type, variant, controlSize, adornment, ...props }) {
-  return /* @__PURE__ */ jsx6(
-    "input",
-    {
-      type,
-      "data-slot": "input",
-      className: cn(
-        "h-9 w-full min-w-0 rounded-3xl border border-transparent bg-input/50 px-3 py-1 text-base transition-[color,box-shadow,border-color,background-color] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:focus-visible:border-ring md:pointer-fine:text-sm dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 dark:aria-invalid:focus-visible:border-ring",
-        inputVariants({ variant, controlSize, adornment }),
-        className
-      ),
-      ...props
-    }
-  );
-}
-
-// src/components/ui/separator.tsx
-import { Separator as SeparatorPrimitive } from "radix-ui";
-import { jsx as jsx7 } from "react/jsx-runtime";
-function Separator({
-  className,
-  orientation = "horizontal",
-  decorative = true,
-  weight = "hairline",
-  inset = false,
-  ...props
-}) {
-  const horizontal = orientation === "horizontal";
-  const thick = weight === "thick" && horizontal;
-  return /* @__PURE__ */ jsx7(
-    SeparatorPrimitive.Root,
-    {
-      "data-slot": "separator",
-      "data-weight": thick ? "thick" : "hairline",
-      "data-inset": !thick && inset ? "" : void 0,
-      decorative,
-      orientation,
-      className: cn(
-        "shrink-0",
-        thick && "mt-2 h-1.5 w-full bg-muted",
-        !thick && "bg-border",
-        !thick && horizontal && "h-px",
-        !thick && horizontal && (inset ? "mx-4 w-auto" : "w-full"),
-        !horizontal && "w-px self-stretch",
-        className
-      ),
-      ...props
-    }
-  );
-}
-
 // src/components/ui/sheet.tsx
 import { Dialog as SheetPrimitive } from "radix-ui";
 import { XIcon } from "@phil8-li/open-icon-library/react";
-import { jsx as jsx8, jsxs as jsxs2 } from "react/jsx-runtime";
+import { jsx as jsx4, jsxs as jsxs2 } from "react/jsx-runtime";
 function Sheet({ ...props }) {
-  return /* @__PURE__ */ jsx8(SheetPrimitive.Root, { "data-slot": "sheet", ...props });
+  return /* @__PURE__ */ jsx4(SheetPrimitive.Root, { "data-slot": "sheet", ...props });
 }
 function SheetTrigger({
   ...props
 }) {
-  return /* @__PURE__ */ jsx8(SheetPrimitive.Trigger, { "data-slot": "sheet-trigger", ...props });
+  return /* @__PURE__ */ jsx4(SheetPrimitive.Trigger, { "data-slot": "sheet-trigger", ...props });
 }
 function SheetClose({
   ...props
 }) {
-  return /* @__PURE__ */ jsx8(SheetPrimitive.Close, { "data-slot": "sheet-close", ...props });
+  return /* @__PURE__ */ jsx4(SheetPrimitive.Close, { "data-slot": "sheet-close", ...props });
 }
 function SheetPortal({
   container,
   ...props
 }) {
   const scoped = usePortalContainer();
-  return /* @__PURE__ */ jsx8(SheetPrimitive.Portal, { "data-slot": "sheet-portal", container: container ?? scoped, ...props });
+  return /* @__PURE__ */ jsx4(SheetPrimitive.Portal, { "data-slot": "sheet-portal", container: container ?? scoped, ...props });
 }
 function SheetOverlay({
   className,
   ...props
 }) {
-  return /* @__PURE__ */ jsx8(
+  return /* @__PURE__ */ jsx4(
     SheetPrimitive.Overlay,
     {
       "data-slot": "sheet-overlay",
@@ -918,7 +593,7 @@ function SheetContent({
   ...props
 }) {
   return /* @__PURE__ */ jsxs2(SheetPortal, { children: [
-    /* @__PURE__ */ jsx8(SheetOverlay, {}),
+    /* @__PURE__ */ jsx4(SheetOverlay, {}),
     /* @__PURE__ */ jsxs2(
       SheetPrimitive.Content,
       {
@@ -943,15 +618,15 @@ function SheetContent({
         ...props,
         children: [
           children,
-          showCloseButton && /* @__PURE__ */ jsx8(SheetPrimitive.Close, { "data-slot": "sheet-close", asChild: true, children: /* @__PURE__ */ jsxs2(
+          showCloseButton && /* @__PURE__ */ jsx4(SheetPrimitive.Close, { "data-slot": "sheet-close", asChild: true, children: /* @__PURE__ */ jsxs2(
             Button,
             {
               variant: "ghost",
               className: "absolute top-4 right-4",
               size: "icon-sm",
               children: [
-                /* @__PURE__ */ jsx8(XIcon, {}),
-                /* @__PURE__ */ jsx8("span", { className: "sr-only", children: "Close" })
+                /* @__PURE__ */ jsx4(XIcon, {}),
+                /* @__PURE__ */ jsx4("span", { className: "sr-only", children: "Close" })
               ]
             }
           ) })
@@ -961,7 +636,7 @@ function SheetContent({
   ] });
 }
 function SheetHeader({ className, ...props }) {
-  return /* @__PURE__ */ jsx8(
+  return /* @__PURE__ */ jsx4(
     "div",
     {
       "data-slot": "sheet-header",
@@ -971,7 +646,7 @@ function SheetHeader({ className, ...props }) {
   );
 }
 function SheetFooter({ className, ...props }) {
-  return /* @__PURE__ */ jsx8(
+  return /* @__PURE__ */ jsx4(
     "div",
     {
       "data-slot": "sheet-footer",
@@ -984,7 +659,7 @@ function SheetTitle({
   className,
   ...props
 }) {
-  return /* @__PURE__ */ jsx8(
+  return /* @__PURE__ */ jsx4(
     SheetPrimitive.Title,
     {
       "data-slot": "sheet-title",
@@ -1000,7 +675,7 @@ function SheetDescription({
   className,
   ...props
 }) {
-  return /* @__PURE__ */ jsx8(
+  return /* @__PURE__ */ jsx4(
     SheetPrimitive.Description,
     {
       "data-slot": "sheet-description",
@@ -1118,8 +793,8 @@ function useDragActivation() {
 }
 
 // src/components/ui/sidebar.tsx
-import { cva as cva3 } from "class-variance-authority";
-import { Slot as Slot2 } from "radix-ui";
+import { cva } from "class-variance-authority";
+import { Slot } from "radix-ui";
 import { LiquidGlass } from "simple-liquid-glass";
 
 // src/lib/use-appearance.ts
@@ -1190,39 +865,6 @@ function useIsMobile() {
   );
 }
 
-// src/components/ui/skeleton.tsx
-import { jsx as jsx9 } from "react/jsx-runtime";
-var SKELETON_SHAPE_CLASS = {
-  content: "rounded-md",
-  surface: "rounded-xl",
-  button: "rounded-[var(--action-button-radius)]",
-  circle: "rounded-full",
-  device: "rounded-[2.5rem]",
-  flush: "rounded-none"
-};
-function Skeleton({
-  className,
-  shimmer = false,
-  shape = "content",
-  as: Element = "div",
-  ...props
-}) {
-  return /* @__PURE__ */ jsx9(
-    Element,
-    {
-      "data-slot": "skeleton",
-      "data-shape": shape,
-      className: cn(
-        "bg-muted",
-        SKELETON_SHAPE_CLASS[shape],
-        shimmer && "skeleton-shimmer",
-        className
-      ),
-      ...props
-    }
-  );
-}
-
 // src/components/ui/tooltip.tsx
 import * as React4 from "react";
 import { Tooltip as TooltipPrimitive } from "radix-ui";
@@ -1233,7 +875,7 @@ import * as React3 from "react";
 // src/components/motion-preferences.tsx
 import { useContext as useContext2, useSyncExternalStore as useSyncExternalStore3 } from "react";
 import { MotionConfig, MotionConfigContext } from "motion/react";
-import { jsx as jsx10 } from "react/jsx-runtime";
+import { jsx as jsx5 } from "react/jsx-runtime";
 var REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 var media;
 function deviceQuery() {
@@ -1255,7 +897,7 @@ function useAppReducedMotion() {
   return reducedMotion === "always" ? true : reducedMotion === "never" ? false : device;
 }
 function AppMotionProvider({ children }) {
-  return /* @__PURE__ */ jsx10(MotionConfig, { reducedMotion: "user", children });
+  return /* @__PURE__ */ jsx5(MotionConfig, { reducedMotion: "user", children });
 }
 
 // src/lib/warm-hover.ts
@@ -1325,12 +967,12 @@ function useWarmHover(family, { placed = false, reduced = false, enabled = true 
 }
 
 // src/components/ui/tooltip.tsx
-import { jsx as jsx11, jsxs as jsxs3 } from "react/jsx-runtime";
+import { jsx as jsx6, jsxs as jsxs3 } from "react/jsx-runtime";
 function TooltipProvider({
   disableHoverableContent = true,
   ...props
 }) {
-  return /* @__PURE__ */ jsx11(
+  return /* @__PURE__ */ jsx6(
     TooltipPrimitive.Provider,
     {
       "data-slot": "tooltip-provider",
@@ -1343,12 +985,12 @@ function TooltipProvider({
 function Tooltip({
   ...props
 }) {
-  return /* @__PURE__ */ jsx11(TooltipPrimitive.Root, { "data-slot": "tooltip", ...props, delayDuration: 0 });
+  return /* @__PURE__ */ jsx6(TooltipPrimitive.Root, { "data-slot": "tooltip", ...props, delayDuration: 0 });
 }
 function TooltipTrigger({
   ...props
 }) {
-  return /* @__PURE__ */ jsx11(TooltipPrimitive.Trigger, { "data-slot": "tooltip-trigger", ...props });
+  return /* @__PURE__ */ jsx6(TooltipPrimitive.Trigger, { "data-slot": "tooltip-trigger", ...props });
 }
 function TooltipSurface({
   className,
@@ -1385,14 +1027,14 @@ function TooltipSurface({
       ...props,
       children: [
         children,
-        hideArrow ? null : /* @__PURE__ */ jsx11(TooltipPrimitive.Arrow, { className: "z-50 size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[2px] bg-foreground fill-foreground data-[side=left]:translate-x-[-1.5px] data-[side=right]:translate-x-[1.5px]" })
+        hideArrow ? null : /* @__PURE__ */ jsx6(TooltipPrimitive.Arrow, { className: "z-50 size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[2px] bg-foreground fill-foreground data-[side=left]:translate-x-[-1.5px] data-[side=right]:translate-x-[1.5px]" })
       ]
     }
   );
 }
 function TooltipContent(props) {
   const container = usePortalContainer();
-  return /* @__PURE__ */ jsx11(TooltipPrimitive.Portal, { container, children: /* @__PURE__ */ jsx11(TooltipSurface, { ...props }) });
+  return /* @__PURE__ */ jsx6(TooltipPrimitive.Portal, { container, children: /* @__PURE__ */ jsx6(TooltipSurface, { ...props }) });
 }
 
 // src/lib/keyboard-shortcuts.ts
@@ -1450,7 +1092,7 @@ import {
   useTransform
 } from "motion/react";
 import { PanelLeftIcon, PanelRight } from "@phil8-li/open-icon-library/react";
-import { jsx as jsx12, jsxs as jsxs4 } from "react/jsx-runtime";
+import { jsx as jsx7, jsxs as jsxs4 } from "react/jsx-runtime";
 var BOX_LEFT_X = 3;
 var BOX_RIGHT_X = 21;
 var LEFT_DIVIDER_X = 9;
@@ -1466,7 +1108,7 @@ function usePaneProgress(open) {
   return reducedMotion ? target : spring;
 }
 function PaneClip({ id }) {
-  return /* @__PURE__ */ jsx12("defs", { children: /* @__PURE__ */ jsx12("clipPath", { id, children: /* @__PURE__ */ jsx12("path", { d: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" }) }) });
+  return /* @__PURE__ */ jsx7("defs", { children: /* @__PURE__ */ jsx7("clipPath", { id, children: /* @__PURE__ */ jsx7("path", { d: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" }) }) });
 }
 function PanelLeftGlyph({
   open,
@@ -1479,8 +1121,8 @@ function PanelLeftGlyph({
     (p) => Math.max(0, (LEFT_DIVIDER_X - BOX_LEFT_X) * p)
   );
   return /* @__PURE__ */ jsxs4(PanelLeftIcon, { "aria-hidden": true, ...props, children: [
-    /* @__PURE__ */ jsx12(PaneClip, { id: clipId }),
-    /* @__PURE__ */ jsx12(
+    /* @__PURE__ */ jsx7(PaneClip, { id: clipId }),
+    /* @__PURE__ */ jsx7(
       motion.rect,
       {
         x: BOX_LEFT_X,
@@ -1553,7 +1195,7 @@ function beginPanelResize(event, onMove, onEnd) {
 }
 
 // src/components/ui/sidebar.tsx
-import { jsx as jsx13, jsxs as jsxs5 } from "react/jsx-runtime";
+import { jsx as jsx8, jsxs as jsxs5 } from "react/jsx-runtime";
 var SIDEBAR_COOKIE_NAME = "sidebar_state";
 var SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
 var SIDEBAR_WIDTH = "16rem";
@@ -1568,7 +1210,7 @@ function SidebarGlassSurface({
 }) {
   const glassMaterial = useLiquidGlassMaterial();
   return /* @__PURE__ */ jsxs5("div", { "data-squircle": "", className: cn(sidebar_default.glassShell, className), children: [
-    /* @__PURE__ */ jsx13("div", { className: sidebar_default.glassClip, "aria-hidden": true, children: /* @__PURE__ */ jsx13(
+    /* @__PURE__ */ jsx8("div", { className: sidebar_default.glassClip, "aria-hidden": true, children: /* @__PURE__ */ jsx8(
       LiquidGlass,
       {
         className: sidebar_default.glassSurface,
@@ -1576,7 +1218,7 @@ function SidebarGlassSurface({
         ...glassMaterial
       }
     ) }),
-    /* @__PURE__ */ jsx13("div", { className: sidebar_default.glassContent, children })
+    /* @__PURE__ */ jsx8("div", { className: sidebar_default.glassContent, children })
   ] });
 }
 var SIDEBAR_COLLAPSE_SPRING = {
@@ -1708,7 +1350,7 @@ function SidebarProvider({
       progress
     ]
   );
-  return /* @__PURE__ */ jsx13(SidebarContext.Provider, { value: contextValue, children: /* @__PURE__ */ jsx13(
+  return /* @__PURE__ */ jsx8(SidebarContext.Provider, { value: contextValue, children: /* @__PURE__ */ jsx8(
     "div",
     {
       "data-slot": "sidebar-wrapper",
@@ -1756,7 +1398,7 @@ function Sidebar({
   const gapWidth = useMotionTemplate`calc(var(--sidebar-width-rail) + (var(--sidebar-width) - var(--sidebar-width-rail)) * ${gapProgress})`;
   const containerWidth = useMotionTemplate`calc(var(--sidebar-width-rail) + (var(--sidebar-width) - var(--sidebar-width-rail)) * ${progress})`;
   if (collapsible === "none") {
-    return /* @__PURE__ */ jsx13(
+    return /* @__PURE__ */ jsx8(
       "div",
       {
         "data-slot": "sidebar",
@@ -1771,7 +1413,7 @@ function Sidebar({
     );
   }
   if (isMobile) {
-    return /* @__PURE__ */ jsx13(
+    return /* @__PURE__ */ jsx8(
       Sheet,
       {
         open: panelAvailable && openMobile,
@@ -1796,10 +1438,10 @@ function Sidebar({
             side,
             children: [
               /* @__PURE__ */ jsxs5(SheetHeader, { className: "sr-only", children: [
-                /* @__PURE__ */ jsx13(SheetTitle, { children: "Sidebar" }),
-                /* @__PURE__ */ jsx13(SheetDescription, { children: "Displays the mobile sidebar." })
+                /* @__PURE__ */ jsx8(SheetTitle, { children: "Sidebar" }),
+                /* @__PURE__ */ jsx8(SheetDescription, { children: "Displays the mobile sidebar." })
               ] }),
-              variant === "floating" ? /* @__PURE__ */ jsx13(SidebarGlassSurface, { className: sidebar_default.mobileGlassShell, children }) : /* @__PURE__ */ jsx13("div", { className: "flex h-full w-full flex-col", children })
+              variant === "floating" ? /* @__PURE__ */ jsx8(SidebarGlassSurface, { className: sidebar_default.mobileGlassShell, children }) : /* @__PURE__ */ jsx8("div", { className: "flex h-full w-full flex-col", children })
             ]
           }
         )
@@ -1817,7 +1459,7 @@ function Sidebar({
       "data-slot": "sidebar",
       style: variant === "panel" ? { "--sidebar-width-rail": "0px" } : void 0,
       children: [
-        /* @__PURE__ */ jsx13(
+        /* @__PURE__ */ jsx8(
           motion2.div,
           {
             "data-slot": "sidebar-gap",
@@ -1862,7 +1504,7 @@ function Sidebar({
             style: useMotionCollapse ? { ...style, width: containerWidth, left: 0 } : style,
             ...props,
             children: [
-              /* @__PURE__ */ jsx13(
+              /* @__PURE__ */ jsx8(
                 "div",
                 {
                   "data-slot": "sidebar-viewport",
@@ -1873,7 +1515,7 @@ function Sidebar({
                     // clip the very button that reopens it.
                     useMotionCollapse && "overflow-hidden"
                   ),
-                  children: /* @__PURE__ */ jsx13(
+                  children: /* @__PURE__ */ jsx8(
                     "div",
                     {
                       "data-sidebar": "sidebar",
@@ -1887,7 +1529,7 @@ function Sidebar({
                         useMotionCollapse ? "w-(--sidebar-width) shrink-0" : "w-full",
                         variant !== "floating" && "bg-sidebar"
                       ),
-                      children: variant === "floating" ? /* @__PURE__ */ jsx13(SidebarGlassSurface, { className: "size-full rounded-[var(--sidebar-radius,var(--radius-2xl))]", children }) : children
+                      children: variant === "floating" ? /* @__PURE__ */ jsx8(SidebarGlassSurface, { className: "size-full rounded-[var(--sidebar-radius,var(--radius-2xl))]", children }) : children
                     }
                   )
                 }
@@ -1937,15 +1579,15 @@ function SidebarTrigger({
       },
       ...props,
       children: [
-        /* @__PURE__ */ jsx13(PanelLeftGlyph, { open: panelOpen }),
-        /* @__PURE__ */ jsx13("span", { className: "sr-only", children: "Toggle sidebar" })
+        /* @__PURE__ */ jsx8(PanelLeftGlyph, { open: panelOpen }),
+        /* @__PURE__ */ jsx8("span", { className: "sr-only", children: "Toggle sidebar" })
       ]
     }
   );
 }
 function SidebarRail({ className, ...props }) {
   const { toggleSidebar } = useSidebar();
-  return /* @__PURE__ */ jsx13(
+  return /* @__PURE__ */ jsx8(
     "button",
     {
       "data-sidebar": "rail",
@@ -2058,7 +1700,7 @@ function SidebarResizeHandle({
     setReportedWidth(clamped);
     onCommit(clamped);
   };
-  return /* @__PURE__ */ jsx13(
+  return /* @__PURE__ */ jsx8(
     "button",
     {
       ref,
@@ -2095,7 +1737,7 @@ function SidebarResizeHandle({
   );
 }
 function SidebarInset({ className, ...props }) {
-  return /* @__PURE__ */ jsx13(
+  return /* @__PURE__ */ jsx8(
     "main",
     {
       "data-slot": "sidebar-inset",
@@ -2111,7 +1753,7 @@ function SidebarInput({
   className,
   ...props
 }) {
-  return /* @__PURE__ */ jsx13(
+  return /* @__PURE__ */ jsx8(
     Input,
     {
       "data-slot": "sidebar-input",
@@ -2122,7 +1764,7 @@ function SidebarInput({
   );
 }
 function SidebarHeader({ className, ...props }) {
-  return /* @__PURE__ */ jsx13(
+  return /* @__PURE__ */ jsx8(
     "div",
     {
       "data-slot": "sidebar-header",
@@ -2136,7 +1778,7 @@ function SidebarHeader({ className, ...props }) {
   );
 }
 function SidebarFooter({ className, ...props }) {
-  return /* @__PURE__ */ jsx13(
+  return /* @__PURE__ */ jsx8(
     "div",
     {
       "data-slot": "sidebar-footer",
@@ -2150,7 +1792,7 @@ function SidebarSeparator({
   className,
   ...props
 }) {
-  return /* @__PURE__ */ jsx13(
+  return /* @__PURE__ */ jsx8(
     Separator,
     {
       "data-slot": "sidebar-separator",
@@ -2161,7 +1803,7 @@ function SidebarSeparator({
   );
 }
 function SidebarContent({ className, ...props }) {
-  return /* @__PURE__ */ jsx13(
+  return /* @__PURE__ */ jsx8(
     "div",
     {
       "data-slot": "sidebar-content",
@@ -2175,7 +1817,7 @@ function SidebarContent({ className, ...props }) {
   );
 }
 function SidebarGroup({ className, ...props }) {
-  return /* @__PURE__ */ jsx13(
+  return /* @__PURE__ */ jsx8(
     "div",
     {
       "data-slot": "sidebar-group",
@@ -2190,8 +1832,8 @@ function SidebarGroupLabel({
   asChild = false,
   ...props
 }) {
-  const Comp = asChild ? Slot2.Root : "div";
-  return /* @__PURE__ */ jsx13(
+  const Comp = asChild ? Slot.Root : "div";
+  return /* @__PURE__ */ jsx8(
     Comp,
     {
       "data-slot": "sidebar-group-label",
@@ -2209,8 +1851,8 @@ function SidebarGroupAction({
   asChild = false,
   ...props
 }) {
-  const Comp = asChild ? Slot2.Root : "button";
-  return /* @__PURE__ */ jsx13(
+  const Comp = asChild ? Slot.Root : "button";
+  return /* @__PURE__ */ jsx8(
     Comp,
     {
       "data-slot": "sidebar-group-action",
@@ -2227,7 +1869,7 @@ function SidebarGroupContent({
   className,
   ...props
 }) {
-  return /* @__PURE__ */ jsx13(
+  return /* @__PURE__ */ jsx8(
     "div",
     {
       "data-slot": "sidebar-group-content",
@@ -2238,7 +1880,7 @@ function SidebarGroupContent({
   );
 }
 function SidebarMenu({ className, ...props }) {
-  return /* @__PURE__ */ jsx13(
+  return /* @__PURE__ */ jsx8(
     "ul",
     {
       "data-slot": "sidebar-menu",
@@ -2249,7 +1891,7 @@ function SidebarMenu({ className, ...props }) {
   );
 }
 function SidebarMenuItem({ className, ...props }) {
-  return /* @__PURE__ */ jsx13(
+  return /* @__PURE__ */ jsx8(
     "li",
     {
       "data-slot": "sidebar-menu-item",
@@ -2259,7 +1901,7 @@ function SidebarMenuItem({ className, ...props }) {
     }
   );
 }
-var sidebarMenuButtonVariants = cva3(
+var sidebarMenuButtonVariants = cva(
   "peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-[var(--nav-radius-item)] px-3 py-2 text-left text-sm ring-sidebar-ring outline-hidden transition-[width,height,padding] group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! hover:bg-sidebar-hover hover:text-sidebar-hover-foreground focus-visible:ring-2 active:bg-sidebar-hover active:text-sidebar-hover-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:hover:bg-sidebar-hover data-open:hover:text-sidebar-hover-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground data-active:hover:bg-sidebar-accent data-active:hover:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-current [&>span:last-child]:truncate",
   {
     variants: {
@@ -2288,9 +1930,9 @@ function SidebarMenuButton({
   className,
   ...props
 }) {
-  const Comp = asChild ? Slot2.Root : "button";
+  const Comp = asChild ? Slot.Root : "button";
   const { isMobile, state } = useSidebar();
-  const button = /* @__PURE__ */ jsx13(
+  const button = /* @__PURE__ */ jsx8(
     Comp,
     {
       "data-slot": "sidebar-menu-button",
@@ -2310,8 +1952,8 @@ function SidebarMenuButton({
     };
   }
   return /* @__PURE__ */ jsxs5(Tooltip, { children: [
-    /* @__PURE__ */ jsx13(TooltipTrigger, { asChild: true, children: button }),
-    /* @__PURE__ */ jsx13(
+    /* @__PURE__ */ jsx8(TooltipTrigger, { asChild: true, children: button }),
+    /* @__PURE__ */ jsx8(
       TooltipContent,
       {
         side: "right",
@@ -2328,8 +1970,8 @@ function SidebarMenuAction({
   showOnHover = false,
   ...props
 }) {
-  const Comp = asChild ? Slot2.Root : "button";
-  return /* @__PURE__ */ jsx13(
+  const Comp = asChild ? Slot.Root : "button";
+  return /* @__PURE__ */ jsx8(
     Comp,
     {
       "data-slot": "sidebar-menu-action",
@@ -2347,7 +1989,7 @@ function SidebarMenuBadge({
   className,
   ...props
 }) {
-  return /* @__PURE__ */ jsx13(
+  return /* @__PURE__ */ jsx8(
     "div",
     {
       "data-slot": "sidebar-menu-badge",
@@ -2376,7 +2018,7 @@ function SidebarMenuSkeleton({
       className: cn("flex h-8 items-center gap-2 rounded-[var(--nav-radius-item)] px-2", className),
       ...props,
       children: [
-        showIcon && /* @__PURE__ */ jsx13(
+        showIcon && /* @__PURE__ */ jsx8(
           Skeleton,
           {
             shape: "surface",
@@ -2384,7 +2026,7 @@ function SidebarMenuSkeleton({
             "data-sidebar": "menu-skeleton-icon"
           }
         ),
-        /* @__PURE__ */ jsx13(
+        /* @__PURE__ */ jsx8(
           Skeleton,
           {
             className: "h-4 max-w-(--skeleton-width) flex-1",
@@ -2399,7 +2041,7 @@ function SidebarMenuSkeleton({
   );
 }
 function SidebarMenuSub({ className, ...props }) {
-  return /* @__PURE__ */ jsx13(
+  return /* @__PURE__ */ jsx8(
     "ul",
     {
       "data-slot": "sidebar-menu-sub",
@@ -2416,7 +2058,7 @@ function SidebarMenuSubItem({
   className,
   ...props
 }) {
-  return /* @__PURE__ */ jsx13(
+  return /* @__PURE__ */ jsx8(
     "li",
     {
       "data-slot": "sidebar-menu-sub-item",
@@ -2433,8 +2075,8 @@ function SidebarMenuSubButton({
   className,
   ...props
 }) {
-  const Comp = asChild ? Slot2.Root : "a";
-  return /* @__PURE__ */ jsx13(
+  const Comp = asChild ? Slot.Root : "a";
+  return /* @__PURE__ */ jsx8(
     Comp,
     {
       "data-slot": "sidebar-menu-sub-button",
@@ -2502,7 +2144,7 @@ var browser_tab_strip_default = {
 };
 
 // src/components/ui/browser-tab-strip.tsx
-import { Fragment, jsx as jsx14, jsxs as jsxs6 } from "react/jsx-runtime";
+import { Fragment, jsx as jsx9, jsxs as jsxs6 } from "react/jsx-runtime";
 function tabAfterClose(items, active, closing) {
   if (!closing.includes(active)) return active;
   const index = items.findIndex((item) => item.id === active);
@@ -2635,7 +2277,7 @@ function DraggableTab({ id, active, pinned, disabled, list, children, onStart, o
       window.removeEventListener("blur", cancel);
     };
   }, [finish, moving]);
-  return /* @__PURE__ */ jsx14(
+  return /* @__PURE__ */ jsx9(
     Reorder.Item,
     {
       ref: element,
@@ -2778,7 +2420,7 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
   };
   const otherTabs = ranked.filter((item) => item.id !== context?.id && item.onClose && !pinned.includes(item.id));
   const rightTabs = ranked.slice(ranked.findIndex((item) => item.id === context?.id) + 1).filter((item) => item.onClose && !pinned.includes(item.id));
-  return /* @__PURE__ */ jsx14(TooltipProvider, { delayDuration: 450, children: /* @__PURE__ */ jsxs6(
+  return /* @__PURE__ */ jsx9(TooltipProvider, { delayDuration: 450, children: /* @__PURE__ */ jsxs6(
     "div",
     {
       ref: recovery,
@@ -2804,7 +2446,7 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
         }
       },
       children: [
-        /* @__PURE__ */ jsx14(
+        /* @__PURE__ */ jsx9(
           Reorder.Group,
           {
             as: "div",
@@ -2858,7 +2500,7 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
                     }
                   },
                   children: [
-                    renaming?.id === item.id ? /* @__PURE__ */ jsx14(
+                    renaming?.id === item.id ? /* @__PURE__ */ jsx9(
                       "input",
                       {
                         className: browser_tab_strip_default.rename,
@@ -2877,7 +2519,7 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
                         }
                       }
                     ) : /* @__PURE__ */ jsxs6(Tooltip, { open: draggingId ? false : void 0, children: [
-                      /* @__PURE__ */ jsx14(TooltipTrigger, { asChild: true, children: /* @__PURE__ */ jsxs6(
+                      /* @__PURE__ */ jsx9(TooltipTrigger, { asChild: true, children: /* @__PURE__ */ jsxs6(
                         "button",
                         {
                           type: "button",
@@ -2930,19 +2572,19 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
                             }
                           },
                           children: [
-                            Icon ? /* @__PURE__ */ jsx14(Icon, { className: cn(HEADER_ICON_CLASS, "shrink-0"), "aria-hidden": "true" }) : null,
-                            /* @__PURE__ */ jsx14("span", { className: browser_tab_strip_default.label, children: item.label })
+                            Icon ? /* @__PURE__ */ jsx9(Icon, { className: cn(HEADER_ICON_CLASS, "shrink-0"), "aria-hidden": "true" }) : null,
+                            /* @__PURE__ */ jsx9("span", { className: browser_tab_strip_default.label, children: item.label })
                           ]
                         }
                       ) }),
-                      /* @__PURE__ */ jsx14(TooltipContent, { side: "bottom", align: "start", children: /* @__PURE__ */ jsxs6("span", { children: [
+                      /* @__PURE__ */ jsx9(TooltipContent, { side: "bottom", align: "start", children: /* @__PURE__ */ jsxs6("span", { children: [
                         item.label,
                         isPinned ? " \xB7 Pinned" : ""
                       ] }) })
                     ] }),
                     item.onClose && !isPinned ? /* @__PURE__ */ jsxs6(Tooltip, { open: draggingId ? false : void 0, children: [
-                      /* @__PURE__ */ jsx14(TooltipTrigger, { asChild: true, children: /* @__PURE__ */ jsx14("button", { type: "button", "data-icon-button": "primary", "aria-label": item.closeLabel ?? `Close ${item.label}`, tabIndex: active ? 0 : -1, className: browser_tab_strip_default.close, onClick: () => close([item.id]), children: /* @__PURE__ */ jsx14(XIcon2, { className: "size-3", "aria-hidden": "true" }) }) }),
-                      /* @__PURE__ */ jsx14(TooltipContent, { children: "Close tab \xB7 Delete when tab is focused" })
+                      /* @__PURE__ */ jsx9(TooltipTrigger, { asChild: true, children: /* @__PURE__ */ jsx9("button", { type: "button", "data-icon-button": "primary", "aria-label": item.closeLabel ?? `Close ${item.label}`, tabIndex: active ? 0 : -1, className: browser_tab_strip_default.close, onClick: () => close([item.id]), children: /* @__PURE__ */ jsx9(XIcon2, { className: "size-3", "aria-hidden": "true" }) }) }),
+                      /* @__PURE__ */ jsx9(TooltipContent, { children: "Close tab \xB7 Delete when tab is focused" })
                     ] }) : null
                   ]
                 },
@@ -2952,27 +2594,27 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
           }
         ),
         menuPoint ? createPortal(/* @__PURE__ */ jsxs6(DropdownMenu, { open: menuOpen, onOpenChange: setMenuOpen, children: [
-          /* @__PURE__ */ jsx14(DropdownMenuTrigger, { asChild: true, children: /* @__PURE__ */ jsx14("span", { "aria-hidden": true, tabIndex: -1, className: "pointer-events-none fixed", style: { left: menuPoint.x, top: menuPoint.y, width: 0, height: 0 } }) }),
+          /* @__PURE__ */ jsx9(DropdownMenuTrigger, { asChild: true, children: /* @__PURE__ */ jsx9("span", { "aria-hidden": true, tabIndex: -1, className: "pointer-events-none fixed", style: { left: menuPoint.x, top: menuPoint.y, width: 0, height: 0 } }) }),
           /* @__PURE__ */ jsxs6(DropdownMenuContent, { "aria-label": "Tab actions", align: "start", sideOffset: 0, onCloseAutoFocus: (event) => {
             event.preventDefault();
             if (!renaming && !focusTab(menuReturnFocus.current ?? activeId)) recovery.current?.focus({ preventScroll: true });
             menuReturnFocus.current = null;
           }, children: [
             context ? /* @__PURE__ */ jsxs6(Fragment, { children: [
-              /* @__PURE__ */ jsx14(DropdownMenuLabel, { children: /* @__PURE__ */ jsx14("span", { className: "block max-w-56 truncate", children: context.label }) }),
-              /* @__PURE__ */ jsx14(DropdownMenuItem, { onSelect: () => setPinned((current) => current.includes(context.id) ? current.filter((id) => id !== context.id) : [...current, context.id]), children: pinned.includes(context.id) ? "Unpin tab" : "Pin tab" }),
-              context.onRename ? /* @__PURE__ */ jsx14(DropdownMenuItem, { onSelect: () => setRenaming({ id: context.id, draft: context.label }), children: "Rename tab" }) : null,
+              /* @__PURE__ */ jsx9(DropdownMenuLabel, { children: /* @__PURE__ */ jsx9("span", { className: "block max-w-56 truncate", children: context.label }) }),
+              /* @__PURE__ */ jsx9(DropdownMenuItem, { onSelect: () => setPinned((current) => current.includes(context.id) ? current.filter((id) => id !== context.id) : [...current, context.id]), children: pinned.includes(context.id) ? "Unpin tab" : "Pin tab" }),
+              context.onRename ? /* @__PURE__ */ jsx9(DropdownMenuItem, { onSelect: () => setRenaming({ id: context.id, draft: context.label }), children: "Rename tab" }) : null,
               /* @__PURE__ */ jsxs6(DropdownMenuItem, { disabled: !context.onClose, onSelect: () => close([context.id]), children: [
                 "Close tab",
-                /* @__PURE__ */ jsx14("span", { className: "ml-auto text-muted-foreground", children: "Delete" })
+                /* @__PURE__ */ jsx9("span", { className: "ml-auto text-muted-foreground", children: "Delete" })
               ] }),
-              /* @__PURE__ */ jsx14(DropdownMenuItem, { disabled: !otherTabs.length, onSelect: () => close(otherTabs.map((item) => item.id)), children: "Close other tabs" }),
-              /* @__PURE__ */ jsx14(DropdownMenuItem, { disabled: !rightTabs.length, onSelect: () => close(rightTabs.map((item) => item.id)), children: "Close tabs to the right" }),
-              /* @__PURE__ */ jsx14(DropdownMenuItem, { disabled: !ranked[ranked.indexOf(context) - 1] || pinned.includes(ranked[ranked.indexOf(context) - 1].id) !== pinned.includes(context.id), onSelect: () => {
+              /* @__PURE__ */ jsx9(DropdownMenuItem, { disabled: !otherTabs.length, onSelect: () => close(otherTabs.map((item) => item.id)), children: "Close other tabs" }),
+              /* @__PURE__ */ jsx9(DropdownMenuItem, { disabled: !rightTabs.length, onSelect: () => close(rightTabs.map((item) => item.id)), children: "Close tabs to the right" }),
+              /* @__PURE__ */ jsx9(DropdownMenuItem, { disabled: !ranked[ranked.indexOf(context) - 1] || pinned.includes(ranked[ranked.indexOf(context) - 1].id) !== pinned.includes(context.id), onSelect: () => {
                 const index = ranked.findIndex((item) => item.id === context.id);
                 if (ranked[index - 1]) move(context.id, ranked[index - 1].id);
               }, children: "Move tab left" }),
-              /* @__PURE__ */ jsx14(DropdownMenuItem, { disabled: !ranked[ranked.indexOf(context) + 1] || pinned.includes(ranked[ranked.indexOf(context) + 1].id) !== pinned.includes(context.id), onSelect: () => {
+              /* @__PURE__ */ jsx9(DropdownMenuItem, { disabled: !ranked[ranked.indexOf(context) + 1] || pinned.includes(ranked[ranked.indexOf(context) + 1].id) !== pinned.includes(context.id), onSelect: () => {
                 const next = ranked.map((item) => item.id);
                 const index = next.indexOf(context.id);
                 if (index < next.length - 1 && pinned.includes(context.id) === pinned.includes(next[index + 1])) {
@@ -2980,20 +2622,20 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
                   setOrder(next);
                 }
               }, children: "Move tab right" }),
-              /* @__PURE__ */ jsx14(DropdownMenuSeparator, {})
+              /* @__PURE__ */ jsx9(DropdownMenuSeparator, {})
             ] }) : null,
             /* @__PURE__ */ jsxs6(DropdownMenuItem, { disabled: !restore, onSelect: reopen, children: [
               "Reopen closed tab",
-              /* @__PURE__ */ jsx14("span", { className: "ml-auto text-muted-foreground", children: "Alt+Shift+T" })
+              /* @__PURE__ */ jsx9("span", { className: "ml-auto text-muted-foreground", children: "Alt+Shift+T" })
             ] }),
             ranked.length ? /* @__PURE__ */ jsxs6(Fragment, { children: [
-              /* @__PURE__ */ jsx14(DropdownMenuSeparator, {}),
+              /* @__PURE__ */ jsx9(DropdownMenuSeparator, {}),
               /* @__PURE__ */ jsxs6(DropdownMenuSub, { children: [
-                /* @__PURE__ */ jsx14(DropdownMenuSubTrigger, { children: "Go to tab" }),
-                /* @__PURE__ */ jsx14(DropdownMenuSubContent, { children: ranked.map((item) => /* @__PURE__ */ jsxs6(DropdownMenuItem, { onSelect: () => select(item.id, true), children: [
-                  /* @__PURE__ */ jsx14("span", { className: "max-w-56 truncate", children: item.label }),
-                  item.id === activeId ? /* @__PURE__ */ jsx14("span", { className: "ml-auto text-muted-foreground", children: "Selected" }) : null,
-                  pinned.includes(item.id) ? /* @__PURE__ */ jsx14(PinIcon, { className: "size-3" }) : null
+                /* @__PURE__ */ jsx9(DropdownMenuSubTrigger, { children: "Go to tab" }),
+                /* @__PURE__ */ jsx9(DropdownMenuSubContent, { children: ranked.map((item) => /* @__PURE__ */ jsxs6(DropdownMenuItem, { onSelect: () => select(item.id, true), children: [
+                  /* @__PURE__ */ jsx9("span", { className: "max-w-56 truncate", children: item.label }),
+                  item.id === activeId ? /* @__PURE__ */ jsx9("span", { className: "ml-auto text-muted-foreground", children: "Selected" }) : null,
+                  pinned.includes(item.id) ? /* @__PURE__ */ jsx9(PinIcon, { className: "size-3" }) : null
                 ] }, item.id)) })
               ] })
             ] }) : null
@@ -3010,7 +2652,7 @@ import { XIcon as XIcon3 } from "@phil8-li/open-icon-library/react";
 
 // src/components/workspace/layout/nav-swap-static.tsx
 import * as React8 from "react";
-import { jsx as jsx15 } from "react/jsx-runtime";
+import { jsx as jsx10 } from "react/jsx-runtime";
 var NavSwapStaticContext = React8.createContext(false);
 function NavSwapStaticProvider({
   nonce,
@@ -3028,14 +2670,14 @@ function NavSwapStaticProvider({
       window.removeEventListener("keydown", close, opts);
     };
   }, [nonce, settled]);
-  return /* @__PURE__ */ jsx15(NavSwapStaticContext.Provider, { value: settled !== nonce, children });
+  return /* @__PURE__ */ jsx10(NavSwapStaticContext.Provider, { value: settled !== nonce, children });
 }
 function useNavSwapStatic() {
   return React8.useContext(NavSwapStaticContext);
 }
 
 // src/components/ui/tab-strip.tsx
-import { jsx as jsx16, jsxs as jsxs7 } from "react/jsx-runtime";
+import { jsx as jsx11, jsxs as jsxs7 } from "react/jsx-runtime";
 var defaultTabStripColors = {
   activeText: "var(--foreground)",
   inactiveText: "var(--muted-foreground)",
@@ -3126,8 +2768,8 @@ function TabStrip({
     "--tab-underline": colors.underline,
     "--tab-pill": colors.pill
   };
-  if (indicator === "browser") return /* @__PURE__ */ jsx16(BrowserTabStrip, { items, activeIndex, onSelect, ariaLabel, className, focusActiveTab, sizing: browserSizing });
-  return /* @__PURE__ */ jsx16(
+  if (indicator === "browser") return /* @__PURE__ */ jsx11(BrowserTabStrip, { items, activeIndex, onSelect, ariaLabel, className, focusActiveTab, sizing: browserSizing });
+  return /* @__PURE__ */ jsx11(
     "div",
     {
       ref: listRef,
@@ -3159,7 +2801,7 @@ function TabStrip({
           cancelRename.current = false;
           setRenaming({ id: identity, draft: tab.label, commit: tab.onRename });
         };
-        const button = renaming?.id === identity && active && tab.onRename ? /* @__PURE__ */ jsx16(
+        const button = renaming?.id === identity && active && tab.onRename ? /* @__PURE__ */ jsx11(
           "input",
           {
             autoFocus: true,
@@ -3216,8 +2858,8 @@ function TabStrip({
               active ? "text-[var(--tab-active-text)]" : "text-[var(--tab-inactive-text)] hover:text-[var(--tab-active-text)]"
             ),
             children: [
-              Icon ? /* @__PURE__ */ jsx16(Icon, { className: cn("relative", spec.icon), "aria-hidden": "true" }) : null,
-              active ? /* @__PURE__ */ jsx16(
+              Icon ? /* @__PURE__ */ jsx11(Icon, { className: cn("relative", spec.icon), "aria-hidden": "true" }) : null,
+              active ? /* @__PURE__ */ jsx11(
                 motion3.span,
                 {
                   layoutId: navSwapStatic ? void 0 : highlightId,
@@ -3231,7 +2873,7 @@ function TabStrip({
                   transition: reduceMotion ? { duration: 0 } : motionTokens.snappy
                 }
               ) : null,
-              /* @__PURE__ */ jsx16(
+              /* @__PURE__ */ jsx11(
                 "span",
                 {
                   className: cn("relative", capped && "block truncate"),
@@ -3254,7 +2896,7 @@ function TabStrip({
             className: "relative inline-flex items-center",
             children: [
               button,
-              /* @__PURE__ */ jsx16(
+              /* @__PURE__ */ jsx11(
                 "span",
                 {
                   "data-trailing-actions": closeVisibility === "reveal" ? "" : void 0,
@@ -3272,14 +2914,14 @@ function TabStrip({
                       onClick: tab.onClose,
                       className: "corner-round grid size-4 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                       children: [
-                        /* @__PURE__ */ jsx16(
+                        /* @__PURE__ */ jsx11(
                           XIcon3,
                           {
                             style: { width: closeGlyphSize, height: closeGlyphSize, ...closeVisibility === "always" ? { stroke: "currentColor", strokeWidth: 1, strokeLinejoin: "round" } : {} },
                             "aria-hidden": "true"
                           }
                         ),
-                        /* @__PURE__ */ jsx16("span", { className: "sr-only", children: tab.closeLabel ?? `Close ${tab.label}` })
+                        /* @__PURE__ */ jsx11("span", { className: "sr-only", children: tab.closeLabel ?? `Close ${tab.label}` })
                       ]
                     }
                   )
@@ -3290,41 +2932,6 @@ function TabStrip({
           index
         );
       })
-    }
-  );
-}
-
-// src/components/ui/textarea.tsx
-import { cva as cva4 } from "class-variance-authority";
-import { jsx as jsx17 } from "react/jsx-runtime";
-var textareaVariants = cva4("", {
-  variants: {
-    variant: {
-      default: "",
-      code: "font-mono font-normal",
-      table: "min-h-24 rounded-lg border-border/70 bg-background/80 px-3 py-2 text-base md:pointer-fine:text-body-sm leading-5 shadow-xs focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/15",
-      title: "rounded-none border-0 border-b border-transparent bg-transparent p-0 shadow-none transition-none placeholder:text-muted-foreground disabled:opacity-100"
-    },
-    size: {
-      default: "",
-      sm: "text-base md:pointer-fine:text-xs",
-      // Compact memory prose keeps its established, airy reading rhythm.
-      "sm-reading": "text-base md:pointer-fine:text-xs leading-[1.7]"
-    }
-  },
-  defaultVariants: { variant: "default", size: "default" }
-});
-function Textarea({ className, variant, size, ...props }) {
-  return /* @__PURE__ */ jsx17(
-    "textarea",
-    {
-      "data-slot": "textarea",
-      className: cn(
-        "min-h-20 w-full resize-none rounded-2xl border border-transparent bg-input/50 px-3.5 py-3 text-base md:pointer-fine:text-sm leading-relaxed transition-[color,box-shadow,border-color,background-color] outline-none placeholder:text-muted-foreground focus-visible:border-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:focus-visible:border-ring",
-        textareaVariants({ variant, size }),
-        className
-      ),
-      ...props
     }
   );
 }

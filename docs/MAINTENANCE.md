@@ -2,7 +2,7 @@
 
 The asset repositories release independently. When this repository adopts an asset release, update its immutable commit URL in `package.json` and refresh `package-lock.json` with `npm install`. The preview reads these assets from installed packages and creates only ignored local files.
 
-The React entry ships generated declarations in `dist/types`. Run `npm run build:react` to update the bundle and declarations together. Keep explicit relative `.js` specifiers in TypeScript so the emitted declarations resolve in NodeNext projects.
+The React entry and portable primitive subpaths ship generated declarations in `dist/types`. Run `npm run build:react` to update the entries, shared chunks and declarations together. Commit the generated files in `dist/react` with `dist/react.js`. Keep explicit relative `.js` specifiers in TypeScript so the emitted declarations resolve in NodeNext projects.
 
 The UI source exports Button, Cell, Collapsible, DropdownMenu, Input, Separator, Sheet, Sidebar, Skeleton, TabStrip, Textarea and Tooltip. The sidebar's appearance follows the host's root class. Product routes, tenant data and app-specific composites live in the consuming application.
 

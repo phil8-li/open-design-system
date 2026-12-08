@@ -11,7 +11,7 @@ The reusable foundations and UI primitives from Command Space. The system owns t
 ## Use it
 
 ```sh
-npm install git+https://github.com/phil8-li/open-design-system.git#v0.1.0
+npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/898dcdbd81e996f72b0120caf53d95e846f47510
 ```
 
 For plain HTML or your own components, use the [portable CSS](css/index.css). The [adoption guide](docs/ADOPTION-GUIDE.md) shows the token roles and styling recipes.
@@ -27,6 +27,14 @@ export function Example() {
   return <AppMotionProvider><Button>New project</Button></AppMotionProvider>
 }
 ```
+
+To use a portable primitive on its own, import it from its matching React subpath.
+
+```tsx
+import { Button } from "@phil8-li/open-design-system/react/button"
+```
+
+The portable subpaths are `button`, `cell`, `input`, `separator`, `skeleton` and `textarea` under `@phil8-li/open-design-system/react/`. They use the same components, types and CSS as the full React entry.
 
 Apply `dark` to the root document element to switch appearance. The system font stack uses SF Pro where available and falls back to platform fonts. For Inter and Geist Mono, import `@phil8-li/open-design-system/css/fonts.css` in your bundler. Set `data-interface-font="inter"` on the root element to select Inter.
 
