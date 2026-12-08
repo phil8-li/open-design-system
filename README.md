@@ -11,7 +11,7 @@ The reusable foundations and UI primitives from Command Space. The system owns t
 ## Use it
 
 ```sh
-npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/6aef22a7bf04fef2a932045458abb7bfc3310df9
+npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/36762a7c54f5110339369ff8755e227009a12ee2
 ```
 
 For plain HTML or your own components, use the [portable CSS](css/index.css). The [adoption guide](docs/ADOPTION-GUIDE.md) shows the token roles and styling recipes.
