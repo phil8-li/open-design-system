@@ -18,13 +18,7 @@ For plain HTML or your own components, use the [portable CSS](css/index.css). Th
 
 For the React components, load the compiled foundations and component styles once.
 
-Apps that compile their own utilities can import `@phil8-li/open-design-system/tailwind.css` instead of the compiled foundations. Add Tailwind CSS v4 and the matching shadcn CSS source to that app's development dependencies first.
-
-```sh
-npm install -D tailwindcss@4.3.2 shadcn@4.22.1
-```
-
-The compiled styles and individual React subpaths use neither development package.
+Apps that compile their own utilities can import `@phil8-li/open-design-system/tailwind.css` instead of the compiled foundations. This path uses the host's Tailwind CSS v4 build and the package's included shadcn stylesheet. The compiled styles and React subpaths can be used without a Tailwind build.
 
 ```tsx
 import "@phil8-li/open-design-system/compiled-tailwind.css"
