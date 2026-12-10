@@ -5,6 +5,16 @@ import { dirname, resolve } from "node:path"
 const primitives = ["button", "cell", "input", "separator", "skeleton", "textarea"]
 const chunkDirectory = resolve("dist/react/chunks")
 
+await build({
+  entryPoints: ["src/catalog/index.tsx"],
+  outfile: "dist/catalog.js",
+  bundle: true,
+  format: "esm",
+  packages: "external",
+  jsx: "automatic",
+  target: "es2022",
+})
+
 const { outputFiles } = await build({
   entryPoints: {
     react: "src/react.ts",

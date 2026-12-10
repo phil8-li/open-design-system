@@ -5,6 +5,7 @@ import { readFile, stat } from "node:fs/promises"
 import { join } from "node:path"
 import test from "node:test"
 import { promisify } from "node:util"
+import { catalogComponentPanes, catalogHome, catalogLayout, searchCatalog } from "@phil8-li/open-design-system/catalog"
 import { ROOT, loadCatalogSource } from "../scripts/ds-source-index.mjs"
 
 const output = join(ROOT, ".catalog-build")
@@ -35,6 +36,20 @@ test("the standalone catalog covers the entire source tree and serves every publ
   for (const component of published.components) assert.ok(component.source, component.route)
 
   const pages = new Map(await Promise.all(published.routes.map(async route => [route, await readOutput(route.slice(1) + "/index.html")])))
+  const home = pages.get("/ds")
+  assert.match(home, new RegExp("--catalog-nav-width:" + catalogLayout.navigationWidth + "px"))
+  const sections = Object.values(catalogHome).filter(section => typeof section === "object")
+  assert.deepEqual(sections.map(section => home.indexOf(`id="${section.id}"`)).filter(index=>index>=0).sort((a,b)=>a-b),
+    sections.map(section => home.indexOf(`id="${section.id}"`)))
+  assert.match(home, /aria-label="Search the design system"/)
+  const entries = JSON.parse(await readOutput("catalog/search.json"))
+  assert.equal(searchCatalog(entries, "input")[0].href, "/ds/components/ui/input")
+  assert.equal(searchCatalog(entries, "  ").length, 0)
+  const leaf = pages.get("/ds/components/ui/input")
+  for (const { pane } of catalogComponentPanes) {
+    assert.match(leaf, new RegExp(`aria-controls="catalog-pane-${pane}"`))
+    assert.match(leaf, new RegExp(`id="catalog-pane-${pane}"`))
+  }
   const assetPaths = new Set()
   for (const [route, html] of pages) {
     assert.match(html, /<h1\b/, route)

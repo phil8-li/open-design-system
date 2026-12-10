@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "decisions": [],
+  "changes": [
+    {
+      "id": "catalog-clarity-2026-09-13",
+      "date": "2026-09-13",
+      "title": "A simpler component catalog",
+      "summary": "Shorter descriptions, search, clear page titles, and light/dark previews. Do/Don’t sections removed.",
+      "components": ["ui/button", "ui/input", "ui/tab-strip"],
+      "status": "in-progress"
+    }
+  ]
+}

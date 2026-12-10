@@ -56,7 +56,11 @@
     "./react.css": "./dist/react.css",
     "./tailwind.css": "./src/app/tailwind.css",
     "./package.json": "./package.json",
-    "./compiled-tailwind.css": "./dist/tailwind.css"
+    "./compiled-tailwind.css": "./dist/tailwind.css",
+    "./catalog": {
+      "types": "./dist/types/catalog/index.d.ts",
+      "default": "./dist/catalog.js"
+    }
   },
   "dependencies": {
     "@fontsource-variable/geist-mono": "^5.3.0",

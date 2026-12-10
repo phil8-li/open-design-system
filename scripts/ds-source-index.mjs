@@ -76,6 +76,8 @@ async function readLiteralList(path, listName) {
 export async function loadCatalogSource() {
   // Bundle data-only declarations. The application and its specimen imports stay outside the portable runtime.
   const result = await build({ stdin: { resolveDir: SOURCE, contents: `
+    export { dsSectionLabelFor } from "./ds-section-label";
+    export { DS_REVIEW_RECORD, dsReviewNeedsAttention } from "./ds-review-record";
     export { DS_NAV } from "./ds-nav-registry";
     export { DS_GUIDANCE } from "./ds-guidance";
     export { DS_FOUNDATION_PAGES } from "./ds-foundations";
@@ -99,13 +101,14 @@ export async function loadCatalogSource() {
     .map(async file => extractSpecimens(file, await readFile(file, "utf8"))))).flat()
   const groups = data.DS_NAV.map(group => ({ ...group, sections: group.sections.map(section => ({
     ...section,
+    label: data.dsSectionLabelFor(section),
     specimen: specimens.find(specimen => specimen.id === section.component && specimen.title === section.title)
       ?? specimens.find(specimen => specimen.id === section.component)
       ?? null,
     guidance: data.DS_GUIDANCE[group.surface + "/" + section.component] ?? null,
   })) }))
   return {
-    groups, pages, foundations: data.DS_FOUNDATION_PAGES, content: data.DS_CONTENT_GROUPS,
+    groups, pages, reviews: data.DS_REVIEW_RECORD, pendingReviews: data.DS_CONSOLIDATION_CLUSTERS.filter(cluster => cluster.members.some(data.dsReviewNeedsAttention)).length, foundations: data.DS_FOUNDATION_PAGES, content: data.DS_CONTENT_GROUPS,
     contentSources: data.DS_CONTENT_SOURCES, contentHouse: data.DS_CONTENT_HOUSE_SECTIONS,
     contentSkill: { steps: data.DS_CONTENT_SKILL_STEPS, entry: data.DS_CONTENT_SKILL_ENTRY, limits: data.DS_CONTENT_SKILL_LIMITS },
     consolidation: data.DS_CONSOLIDATION_CLUSTERS, candidates: data.DS_CONSOLIDATION,

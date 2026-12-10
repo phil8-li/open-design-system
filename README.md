@@ -58,3 +58,9 @@ Run `npm run build:ds` to generate a static site in `.catalog-build/`. Serve tha
 Run `npm run typecheck`, `npm run build:react`, `npm run build:css`, `npm run build:ds`, and `npm test` before tagging a release. Commit the built React bundle, React declarations, and Tailwind output with source changes. Update the two asset commit pins and lockfile to adopt a new asset release. See the [maintenance guide](docs/MAINTENANCE.md).
 
 [MIT license](LICENSE) for original work. The [shadcn](licenses/shadcn.txt) MIT notice and the [Inter](licenses/inter.txt) and [Geist Mono](licenses/geist-mono.txt) font licenses accompany their respective sources. Icon attribution follows Open Icon Library's license notices.
+
+The `@phil8-li/open-design-system/catalog` entry exports the shared page heading,
+catalog dimensions, home section definitions, component panes, and search.
+Command Space supplies its live specimens and local registry. For app updates,
+pin the desired Open Design System Git commit in Command Space, update its
+lockfile, and review both `/ds` surfaces.

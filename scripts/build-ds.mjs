@@ -4,6 +4,7 @@ import { dirname, join } from "node:path"
 import { renderToStaticMarkup, renderToString } from "react-dom/server"
 import { createElement as h } from "react"
 import { build } from "esbuild"
+import { CatalogPageTitle, catalogComponentPanes, catalogHome, catalogIntroduction, catalogLayout } from "../dist/catalog.js"
 import { Specimen, hasSpecimen } from "../catalog/specimens.mjs"
 import { ROOT, filesUnder, loadCatalogSource, readJson } from "./ds-source-index.mjs"
 
@@ -35,38 +36,61 @@ const list = (items = []) => items.length ? `<ul class="ds-list">${items.map(ite
 const sourceUrl = (file, line) => `https://github.com/phil8-li/open-design-system/blob/main/reference/command-space/src/app/ds/${file.split("/").map(encodeURIComponent).join("/")}${line ? "#L" + line : ""}`
 const sourceLink = (file, line, label = "View original specimen source") => link(sourceUrl(file, line), label)
 const details = (label, content, open) => `<details${open ? " open" : ""}><summary>${esc(label)}</summary>${content}</details>`
-const breadcrumb = `<nav aria-label="Breadcrumb" class="ds-muted">${link("/ds","Design system")}</nav>`
 const search = (label, id) => `<div class="ds-controls"><label for="search-${id}">${esc(label)}</label><input class="ui-field" id="search-${id}" type="search" data-filter="${id}"><output aria-live="polite" class="ds-count" data-result-count="${id}"></output></div>`
 const titleFor = page => page.title ?? pretty(page.route.split("/").at(-2) ?? "Study") + " frame"
-const resetAppearance = `try{const p=localStorage.getItem("open-ds-theme");document.documentElement.classList.toggle("dark",p?p==="dark":matchMedia("(prefers-color-scheme: dark)").matches)}catch{}`
+const resetAppearance = `try{const mode=localStorage.getItem("open-ds-appearance")||"app";document.documentElement.classList.toggle("dark",mode==="app"?matchMedia("(prefers-color-scheme: dark)").matches:mode==="dark");document.documentElement.toggleAttribute("data-ds-collapsed",localStorage.getItem("open-ds-rail")==="collapsed")}catch{}`
+const foundationIcons = {
+  "tokens-color":"palette", "tokens-theme":"theme-contrast", "tokens-spacing":"spacing-gap", "tokens-radius":"corner-radius",
+  "tokens-typography":"type-scale", "tokens-icons":"icon-keyline", illustrations:"palette",
+  "tokens-motion":"easing-curve", "layout-responsive":"viewport-resize",
+}
+const glyph = name => `<svg width="16" height="16" aria-hidden="true"><use href="/icons/sprite.svg#icon-${name}"></use></svg>`
+const navRow = (route,label,active,icon) => `<a class="catalog-nav-row" href="${esc(route)}"${active === route ? ' aria-current="page"' : ""} title="${esc(label)}">${icon ? glyph(icon) : ""}<span>${esc(label)}</span></a>`
+const searchEntries = [
+  ...components.map(item=>({label:item.label,href:item.route,group:item.group,search:`${item.label} ${item.title} ${item.component} ${item.group}`.toLowerCase()})),
+  ...foundations.map(item=>({label:item.title,href:item.route,group:"Foundations",search:`${item.title} ${item.description} foundations`.toLowerCase()})),
+]
 
 function navigation(active) {
-  const groupLinks = result.groups.map(group => details(group.title, group.folders.map(folder => details(folder.title,
-    folder.components.map(component => {
+  const groupLinks = result.groups.map(group => `<section class="catalog-nav-group" aria-label="${esc(group.title)}"><h2>${esc(group.title)}</h2>`
+    + group.folders.map(folder => `<details class="catalog-folder" open data-folder="${esc(group.surface + "/" + folder.title)}">
+    <summary class="catalog-nav-row">${glyph("folder-open")}<span>${esc(folder.title)}</span>${glyph("chevron-down")}</summary>
+    <div>${folder.components.map(component => {
       const item = byKey.get(group.surface + "/" + component)
       if (!item) throw new Error("Unknown catalog component: " + component)
-      return link(item.route, item.title, active)
-    }).join(""), folder.components.some(component => active === byKey.get(group.surface + "/" + component)?.route))).join(""),
-    active.startsWith("/ds/components/" + group.surface + "/"))).join("")
-  return link("/ds","Getting started",active) + details("Foundations", foundations.map(item => link(item.route,item.title,active)).join("")
-    + link("/ds/content","Content design",active), active.startsWith("/ds/foundations/") || active === "/ds/content") +
-    details("Components", groupLinks, active.startsWith("/ds/components/")) + link("/ds/all","Component matrix",active)
-    + link("/ds/consolidation","Consolidation",active) +
-    details("Studies", studies.filter(page => !page.route.endsWith("/frame")).map(page => link(page.route,titleFor(page),active)).join(""), active.includes("/studies/"))
+      return navRow(item.route,item.label,active)
+    }).join("")}</div></details>`).join("") + "</section>").join("")
+  return `<section class="catalog-nav-group" aria-label="Foundations"><h2>Foundations</h2>${foundations.map(item=>navRow(item.route,item.title,active,foundationIcons[item.id])).join("")}${navRow("/ds/content","Content design",active,"content-quote")}</section>`
+    + groupLinks + `<section class="catalog-nav-group" aria-label="Misc"><h2>Misc</h2>${navRow("/ds","Getting started",active,"book-open")}${navRow("/ds/consolidation","Consolidation",active,"git-fork")}</section>`
 }
 
-function document(route, title, content) {
+function document(route, title, content, lede) {
+  const heading = renderToStaticMarkup(h(CatalogPageTitle, {
+    title, lede, eyebrow: route === "/ds" ? h("p",{className:"catalog-eyebrow"},"Workspaces design system") : undefined,
+  }))
+  const paneStrip = route.startsWith("/ds/components/") ? `<nav class="catalog-pane-strip" aria-label="Design, code or accessibility" hidden><div role="tablist">${catalogComponentPanes.map(({pane,label}) =>
+    `<button type="button" role="tab" id="catalog-tab-${pane}" aria-controls="catalog-pane-${pane}" data-pane-tab="${pane}">${label}</button>`).join("")}</div></nav>` : ""
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · Open Design System</title><script>${resetAppearance}</script>
 <link rel="stylesheet" href="/css/index.css"><link rel="stylesheet" href="/compiled-tailwind.css"><link rel="stylesheet" href="/react.css"><link rel="stylesheet" href="/catalog/site.css"></head>
-<body><a class="skip-link" href="#main">Skip to content</a><div class="ds-layout">
-<aside id="catalog-nav" class="ds-sidebar"><a class="ds-brand" href="/ds"><img src="/brand/icon.svg" alt="">Open Design System</a><nav aria-label="Design system">${navigation(route)}</nav></aside>
-<main id="main" class="ds-main"><div class="ds-top"><button class="ui-action ds-nav-toggle" type="button" data-nav aria-controls="catalog-nav" aria-expanded="false">Browse</button>
-${route === "/ds" ? "<span>Command Space</span>" : breadcrumb}
-<button class="ui-action" data-theme type="button" aria-pressed="false">Dark appearance</button></div>
-<h1 class="type-h2">${esc(title)}</h1>${content}</main></div>
-<script type="module" src="/catalog/site.mjs"></script></body></html>\n`
+<body><a class="skip-link" href="#main">Skip to content</a>
+<div class="ds-layout" style="--catalog-nav-width:${catalogLayout.navigationWidth}px;--catalog-rail-width:${catalogLayout.railWidth}px;--catalog-reading-width:${catalogLayout.readingWidth}px">
+<aside id="catalog-nav" class="ds-sidebar" aria-label="Design system">
+  <header class="catalog-sidebar-header"><a class="catalog-brand" href="/ds">Design System</a>
+  <button class="catalog-nav-button" type="button" data-collapse aria-controls="catalog-nav-tree" aria-expanded="true" aria-label="Collapse panel">${glyph("panel-left")}</button></header>
+  <div class="catalog-sidebar-tools">
+    <div role="search" aria-label="Design system"><input class="ui-field" data-catalog-search type="search" placeholder="Search the design system" aria-label="Search the design system" aria-controls="catalog-search-results">
+    <div id="catalog-search-results" class="catalog-search-results" hidden></div></div>
+    <div class="catalog-appearance" role="group" aria-label="Preview appearance">
+      <button type="button" data-appearance="app" aria-pressed="true">App</button><button type="button" data-appearance="light" aria-pressed="false">Light</button><button type="button" data-appearance="dark" aria-pressed="false">Dark</button>
+    </div>
+  </div>
+  <nav id="catalog-nav-tree" aria-label="Design system">${navigation(route)}</nav>
+</aside>
+<div class="catalog-canvas"><div class="catalog-mobile-bar"><button class="catalog-nav-button" type="button" data-nav aria-controls="catalog-nav" aria-expanded="false" aria-label="Open design system navigation">${glyph("panel-left")}</button><span>Design system</span></div>${paneStrip}
+<div class="catalog-scrollport"><main id="main" class="ds-main">${heading}<div class="catalog-body${route==="/ds"?" catalog-home":""}">${content}</div></main></div></div></div>
+<script type="module" src="/catalog/site.js"></script></body></html>\n`
 }
 
 function card(route, title, description = "") {
@@ -94,14 +118,16 @@ function component(item) {
     return `<li>${target ? link(target.route,target.title) : esc(key)}</li>`
   }).join("")}</ul>` : ""
   const a11y = guidance?.accessibility
-  return paragraph(guidance?.summary ?? specimen?.note) +
-    section("Specimen", example) +
-    section("States", state) + section("Usage", list(guidance?.usage?.use) + list(guidance?.usage?.avoid) + list(guidance?.placement)) +
-    section("Interaction", list(guidance?.interaction?.map(item => item.trigger + " — " + item.result))) +
-    section("Accessibility", list(a11y?.keyboard?.map(item=>item.keys+" — "+item.result)) + list(a11y?.focus) + list(a11y?.semantics) + list(a11y?.gaps)) +
-    section("Composes", relationships(item.composes)) + section("Used by", relationships(item.usedBy)) +
+  const design = section("Specimen", example) + section("States", state) +
+    section("Usage", list(guidance?.usage?.use) + list(guidance?.usage?.avoid) + list(guidance?.placement)) +
+    section("Interaction", list(guidance?.interaction?.map(item => item.trigger + " — " + item.result)))
+  const code = section("Composes", relationships(item.composes)) + section("Used by", relationships(item.usedBy)) +
     section("Source", paragraph(guidance?.summary ? specimen?.note : "") + list(guidance?.implementation) + list(guidance?.responsive) +
       list(guidance?.dependencies?.map(dep => dep.name + " — " + dep.role)) + sourceLink(specimen?.file ?? "ds-nav-registry.ts",specimen?.line))
+  const accessibility = section("Accessibility", list(a11y?.keyboard?.map(item=>item.keys+" — "+item.result)) + list(a11y?.focus) +
+    list(a11y?.semantics) + list(a11y?.gaps) || paragraph("See the original specimen for accessibility details.") + sourceLink(specimen?.file ?? "ds-nav-registry.ts",specimen?.line))
+  const contents = { design, code, a11y: accessibility }
+  return catalogComponentPanes.map(({pane})=>`<div id="catalog-pane-${pane}" data-pane-content="${pane}">${contents[pane]}</div>`).join("")
 }
 function gallery() {
   return `<div class="ds-grid">${Object.values(ink).map(asset => {
@@ -144,12 +170,14 @@ async function write(path, body) {
   await mkdir(dirname(file), { recursive: true })
   await writeFile(file, body)
 }
-async function renderPage(route,title,body) { await write(route.slice(1)+"/index.html",document(route,title,body)) }
+async function renderPage(route,title,body,lede) { await write(route.slice(1)+"/index.html",document(route,title,body,lede)) }
 await rm(output,{recursive:true,force:true})
 await mkdir(output,{recursive:true})
 for (const path of ["css","brand"]) await cp(join(ROOT,path),join(output,path),{recursive:true})
 await mkdir(join(output,"catalog"),{recursive:true})
-for (const name of ["site.css","site.mjs"]) await cp(join(ROOT,"catalog",name),join(output,"catalog",name))
+await cp(join(ROOT,"catalog/site.css"),join(output,"catalog/site.css"))
+await build({ entryPoints:[join(ROOT,"catalog/site.mjs")], outfile:join(output,"catalog/site.js"), bundle:true, format:"esm" })
+await write("catalog/search.json",JSON.stringify(searchEntries))
 await build({ entryPoints:[join(ROOT,"catalog/hydrate.mjs")], outfile:join(output,"catalog/hydrate.js"),
   bundle:true, format:"esm", minify:true, define:{"process.env.NODE_ENV":'"production"'} })
 for (const name of ["tailwind","react"]) await cp(join(ROOT,"dist",name+".css"),join(output,name==="tailwind"?"compiled-tailwind.css":"react.css"))
@@ -191,11 +219,27 @@ function memoryStudy() {
     "Load an existing memory record","Make a change while another collaborator edits","Review a read-only record"]))
 }
 const studyPhotos = studyImages.map(file=>file.slice(studyRoot.length+1))
-await renderPage("/ds","Getting started",paragraph("The Command Space component library, foundations and design studies.")
-  + section("Foundations",`<div class="ds-index">${foundations.map(p=>card(p.route,p.title,p.description)).join("")}${card("/ds/content","Content design")}</div>`)
-  + section("Components",`<div class="ds-index">${result.groups.map(group=>card("/ds/all#"+group.surface,group.title,`${group.sections.length} components`)).join("")}</div>`)
-  + section("Studies",`<div class="ds-index">${studies.filter(page=>!page.route.endsWith("/frame")).map(page=>card(page.route,titleFor(page))).join("")}</div>`)
-  + section("Library maintenance",card("/ds/consolidation","Consolidation") + "<p>" + sourceLink("layout.tsx",null,"Original layout source") + "</p>"))
+const homeSection = (item, body, fold = false) => `<section id="${item.id}" class="catalog-home-section">${fold
+  ? `<details open><summary><h2>${esc(item.title)}</h2></summary>${body}</details>`
+  : `<h2>${esc(item.title)}</h2>${paragraph(item.description)}${body}`}</section>`
+const homeGroups = result.groups.map(group => `<section class="catalog-library-group" data-library-group="${esc(group.title)}">
+  <h3>${esc(group.title)} <span class="ds-count" data-group-count>${group.sections.length}</span></h3>
+  <ul>${group.sections.map((item,index)=>{
+    const component = byKey.get(item.surface+"/"+item.component)
+    return `<li${index >= 5 ? " hidden" : ""} data-library-row data-label="${esc(component.label)}" data-terms="${esc(`${component.label} ${component.title} ${component.component} ${component.group}`.toLowerCase())}">${link(component.route,component.label)}${paragraph(component.guidance?.summary)}</li>`
+  }).join("")}</ul>${group.sections.length>5?`<button type="button" class="catalog-show" data-show-group aria-expanded="false">Show all ${group.sections.length}</button>`:""}</section>`).join("")
+await renderPage("/ds",catalogHome.title,
+  homeSection(catalogHome.library,`<div class="catalog-library-filters" role="search" aria-label="Component library">
+    <label>Component name<input class="ui-field" type="search" data-library-search placeholder="Search components"></label>
+    <label>Group<select class="ui-field" data-library-filter><option value="">All groups</option>${result.groups.map(group=>`<option>${esc(group.title)}</option>`).join("")}</select></label>
+  </div><p role="status" class="ds-count" data-library-count>${components.length} components</p><div class="catalog-library">${homeGroups}</div>`)
+  + homeSection(catalogHome.updates,`<div class="catalog-updates"><div><h3>Needs review</h3>${link("/ds/consolidation",result.pendingReviews+" design reviews")}${paragraph("Compare related designs and record your choice.")}</div><div><h3>Recently changed</h3>
+    ${[...result.reviews.changes].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(change=>`<article><strong>${esc(change.title)}</strong>${paragraph(change.summary)}<time>${esc(change.date)}</time></article>`).join("")}</div></div>`)
+  + homeSection(catalogHome.start,`<div class="ds-index">${card("/ds/content","Content design","The app’s words, labels, and writing style.")}${card("/ds/consolidation","Consolidation")}${card("/ds/studies/team-states","Team panel states")}${card("/ds/studies/chat-bubbles","Chat restyle")}</div><p>${link("/ds/foundations/tokens-theme","Theme")}</p>`,true)
+  + homeSection(catalogHome.reading,list(["Design — Compare styles and states.","Code — Find source files, options, and implementation notes.","Accessibility — Check keyboard use, focus, and screen-reader support."]),true)
+  + homeSection(catalogHome.foundations,`<div class="ds-index">${foundations.map(item=>card(item.route,item.title,item.description)).join("")}</div>`,true)
+  + homeSection({id:"ds-studies",title:"Studies"},`<div class="ds-index">${studies.filter(page=>!page.route.endsWith("/frame")).map(page=>card(page.route,titleFor(page))).join("")}</div><p>${link("/ds/all","Component matrix")} · ${sourceLink("layout.tsx",null,"Original layout source")}</p>`,true),
+  catalogIntroduction(components.length,result.groups.length))
 await renderPage("/ds/all","Component matrix",matrix())
 await renderPage("/ds/content","Content design",result.content.map(group=>section(group.title,paragraph(group.blurb)+group.rules.map(rule=>
   `<article id="${esc(rule.id)}"><h3 class="type-body-strong">${esc(rule.title)}</h3>${paragraph(rule.rule)}
@@ -206,8 +250,8 @@ await renderPage("/ds/content","Content design",result.content.map(group=>sectio
     list(result.contentSkill.entry.map(entry=>entry.how+" — "+entry.detail)) + list(result.contentSkill.limits)))
 await renderPage("/ds/consolidation","Consolidation",result.consolidation.map(cluster=>section(pretty(cluster.members[0].split("/").at(-1)),
   `<ul class="ds-list">${[...cluster.members,...cluster.related].map(key=>`<li>${byKey.has(key)?link(byKey.get(key).route,byKey.get(key).title):esc(key)}${paragraph(result.candidates[key]?.rationale)}</li>`).join("")}</ul>`,cluster.id)).join(""))
-for(const item of foundations) await renderPage(item.route,item.title,paragraph(item.description)+foundation(item.id))
-for(const item of components) await renderPage(item.route,item.title,component(item))
+for(const item of foundations) await renderPage(item.route,item.title,foundation(item.id),item.description)
+for(const item of components) await renderPage(item.route,item.label,component(item),item.guidance?.summary ?? item.specimen?.note)
 for(const item of studies) {
   const title = titleFor(item)
   const frames = studies.filter(page=>page.route===item.route+"/frame")
