@@ -542,6 +542,9 @@
   .w-5 {
     width: calc(var(--spacing) * 5);
   }
+  .w-48 {
+    width: calc(var(--spacing) * 48);
+  }
   .w-auto {
     width: auto;
   }
@@ -901,6 +904,9 @@
   }
   .p-2 {
     padding: calc(var(--spacing) * 2);
+  }
+  .p-3 {
+    padding: calc(var(--spacing) * 3);
   }
   .p-6 {
     padding: calc(var(--spacing) * 6);

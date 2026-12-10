@@ -5,6 +5,7 @@
 @import "./shadcn-tailwind.css";
 
 @source "../components";
+@source not "../../reference";
 
 @custom-variant dark (&:is(.dark *));
 

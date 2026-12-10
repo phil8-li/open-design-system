@@ -11,7 +11,7 @@ The reusable foundations and UI primitives from Command Space. The system owns t
 ## Use it
 
 ```sh
-npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/36762a7c54f5110339369ff8755e227009a12ee2
+npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/refs/heads/main
 ```
 
 For plain HTML or your own components, use the [portable CSS](css/index.css). The [adoption guide](docs/ADOPTION-GUIDE.md) shows the token roles and styling recipes.
@@ -47,8 +47,14 @@ Apply `dark` to the root document element to switch appearance. The system font 
 - [Component families and CSS](src/components/ui/index.ts)
 - [Motion and interaction recipes](docs/MICRO-INTERACTIONS.md)
 
-Use Node.js 24 and run `npm ci`, then `npm run preview`. Open `http://localhost:8093/preview/` for the light and dark specimen. Its icon index and illustration sample come from the installed asset packages.
+## Run the /ds catalog
 
-Run `npm run typecheck`, `npm run build:react`, `npm run build:css`, and `npm test` before tagging a release. Commit the built React bundle, React declarations, and Tailwind output with source changes. Update the two asset commit pins and lockfile to adopt a new asset release. See the [maintenance guide](docs/MAINTENANCE.md).
+Use Node.js 24 and run `npm ci`, then `npm run dev:ds`. Open [the design system](http://localhost:8093/ds).
+
+The catalog preserves Command Space's route structure under `/ds`. It includes the 187-component matrix, nine foundations, content guidance, consolidation reviews and seven study routes. It uses the React package for 12 live primitive specimens and the asset packages for the icon and illustration galleries. Study pages use local fixtures and 40 original chat study captures. Product-backed specimens have their original source, states and usage guidance in the [Command Space reference](reference/command-space/README.md).
+
+Run `npm run build:ds` to generate a static site in `.catalog-build/`. Serve that directory at the site root with directory indexes enabled. `npm run preview` still serves the compact specimen at `http://localhost:8093/preview/`.
+
+Run `npm run typecheck`, `npm run build:react`, `npm run build:css`, `npm run build:ds`, and `npm test` before tagging a release. Commit the built React bundle, React declarations, and Tailwind output with source changes. Update the two asset commit pins and lockfile to adopt a new asset release. See the [maintenance guide](docs/MAINTENANCE.md).
 
 [MIT license](LICENSE) for original work. The [shadcn](licenses/shadcn.txt) MIT notice and the [Inter](licenses/inter.txt) and [Geist Mono](licenses/geist-mono.txt) font licenses accompany their respective sources. Icon attribution follows Open Icon Library's license notices.

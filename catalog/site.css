@@ -1,0 +1,64 @@
+:root { color-scheme: light; }
+:root.dark { color-scheme: dark; }
+html { scroll-padding-top: 5rem; }
+body { min-block-size: 100dvh; background: var(--background); color: var(--foreground); }
+.ds-layout { display: grid; grid-template-columns: 16rem minmax(0, 1fr); }
+.ds-sidebar {
+  position: sticky; top: 0; height: 100dvh; overflow: auto;
+  padding: 1.25rem 1rem; border-inline-end: 1px solid var(--hairline);
+}
+.ds-main { width: min(100%, 72rem); margin-inline: auto; padding: 0 clamp(1rem, 5vw, 4rem) 5rem; }
+.ds-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-block: 1rem 2rem; }
+.ds-brand { display: flex; align-items: center; gap: .5rem; font-weight: 650; margin-block: 0 1rem; }
+.ds-brand img { display: inline-block; inline-size: 1.5rem; block-size: 1.5rem; margin-inline-end: .375rem; vertical-align: middle; }
+.dark .ds-brand img { filter: invert(1); }
+.ds-sidebar a, .ds-sidebar summary { display: block; padding: .375rem .5rem; border-radius: var(--radius-md); }
+.ds-sidebar summary { cursor: pointer; font-weight: 600; }
+.ds-sidebar a:hover, .ds-sidebar [aria-current="page"] { background: var(--secondary); }
+.ds-sidebar details details { padding-inline-start: .5rem; }
+.ds-sidebar details > a { margin-inline-start: .5rem; }
+.ds-sidebar a, .ds-brand, .ds-index a { color: inherit; text-decoration: none; }
+.ds-main h1 { margin: 0 0 .75rem; }
+.ds-main h2 { margin: 1.75rem 0 .75rem; }
+.ds-main h3 { margin: 1.25rem 0 .5rem; }
+.ds-main p, .ds-main li { overflow-wrap: anywhere; }
+.ds-main p { max-inline-size: 68ch; }
+.ds-main section { margin-block: 1.5rem; }
+.ds-muted { color: var(--muted-foreground); }
+.ds-count { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.ds-index, .ds-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: .75rem; }
+.ds-index a, .ds-tile { display: block; border: 1px solid var(--hairline); border-radius: var(--radius-3xl); padding: 1rem; background: var(--card); }
+.ds-index a:hover { border-color: var(--border); background: var(--secondary); }
+.ds-art { display: block; inline-size: min(100%, 16rem); block-size: auto; margin-inline: auto; aspect-ratio: 4/3; }
+.ds-symbol { display: block; width: 1.5rem; height: 1.5rem; margin-block-end: .5rem; }
+.ds-icons { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
+.ds-icons [hidden], [data-search-item][hidden] { display: none; }
+.ds-swatch { display: block; width: 100%; height: 3rem; border: 1px solid var(--hairline); border-radius: var(--radius-md); margin-block-end: .5rem; }
+.ds-controls { display:flex; flex-wrap: wrap; align-items: center; gap:.5rem; }
+.ds-controls .ui-field { max-inline-size: 20rem; }
+.ds-samples { display: grid; gap: .75rem; }
+.ds-sample { display:flex; flex-wrap: wrap; align-items:center; gap:.5rem 1rem; min-width:0; }
+.ds-sample output { min-inline-size: 5rem; font-variant-numeric: tabular-nums; }
+.ds-spacing { height: .625rem; border-radius: var(--radius-xs); background: var(--primary); }
+.ds-motion-track { max-inline-size: 28rem; width:100%; height:2.5rem; position:relative; background:var(--muted); border-radius:var(--radius-lg); overflow:hidden; }
+.ds-motion-dot { position:absolute; inset-block-start:.5rem; inset-inline-start:.5rem; width:1.5rem; height:1.5rem; background:var(--primary); border-radius:999px; }
+.ds-specimen output { margin-inline-start: .5rem; }
+.ds-specimen { padding: 1.25rem; border: 1px solid var(--hairline); border-radius: var(--radius-3xl); }
+.ds-source { margin-block: .75rem; }
+.ds-source summary { cursor: pointer; }
+.ds-list { display:grid; gap:.5rem; padding-inline-start:1.3rem; }
+.ds-study-image { width:100%; height:auto; border-radius:var(--radius-lg); }
+.ds-nav-toggle { display: none; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+@media (max-width: 767px) {
+  .ds-layout { display: block; }
+  .ds-sidebar { display: none; position: static; max-height: 55dvh; height:auto; border-inline-end:0; border-block-end:1px solid var(--hairline); }
+  .ds-sidebar[data-open] { display:block; }
+  .ds-nav-toggle { display: inline-flex; }
+  .ds-top { margin-block-end: 1.25rem; }
+}
+.ds-sidebar-specimen { width: 100%; min-height: 8rem; }
+
+
+.ds-swatch { background: var(--light-swatch); }
+.dark .ds-swatch { background: var(--dark-swatch); }

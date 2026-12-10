@@ -61,7 +61,7 @@
   "dependencies": {
     "@fontsource-variable/geist-mono": "^5.3.0",
     "@fontsource-variable/inter": "^5.3.0",
-    "@phil8-li/open-icon-library": "https://codeload.github.com/phil8-li/open-icon-library/tar.gz/07d136d712383e7906f7e9004ca4657173cbf777",
+    "@phil8-li/open-icon-library": "https://codeload.github.com/phil8-li/open-icon-library/tar.gz/81779ac93a0605e38f51489b5f2ec0d268cf8c4f",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "motion": "12.42.2",
@@ -81,7 +81,7 @@
     }
   },
   "devDependencies": {
-    "@phil8-li/open-illustration": "https://codeload.github.com/phil8-li/open-illustration/tar.gz/7fad64894a6420362482ae0ee87385eb7a32f125",
+    "@phil8-li/open-illustration": "https://codeload.github.com/phil8-li/open-illustration/tar.gz/0bd9c46857e0454b9a35a3f8941d368b778333a1",
     "@tailwindcss/cli": "4.3.2",
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",
@@ -98,6 +98,8 @@
     "test": "node --test",
     "preview:prepare": "node scripts/prepare-preview.mjs",
     "preview": "npm run preview:prepare && python3 -m http.server 8093 --bind 127.0.0.1",
-    "build:css": "tailwindcss -i src/app/tailwind.css -o dist/tailwind.css"
+    "build:css": "tailwindcss -i src/app/tailwind.css -o dist/tailwind.css",
+    "build:ds": "node scripts/build-ds.mjs",
+    "dev:ds": "npm run build:ds && node scripts/serve-ds.mjs"
   }
 }

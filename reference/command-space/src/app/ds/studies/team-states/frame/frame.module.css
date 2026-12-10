@@ -1,0 +1,3 @@
+/* Size the specimen's wrapper to the frame, as the production panel does. */
+.frame :global([data-ds-peek]) > figure { min-width: 0; max-width: 100%; }
+.frame :global([data-ds-state]) { max-width: 100%; }
