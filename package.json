@@ -45,6 +45,7 @@
       "types": "./dist/types/components/ui/separator.d.ts",
       "default": "./dist/react/separator.js"
     },
+    "./react/separator.tailwind.css": "./dist/react/separator.tailwind.css",
     "./react/skeleton": {
       "types": "./dist/types/components/ui/skeleton.d.ts",
       "default": "./dist/react/skeleton.js"
