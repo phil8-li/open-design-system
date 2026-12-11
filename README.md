@@ -10,8 +10,10 @@ The reusable foundations and UI primitives from Command Space. The system owns t
 
 ## Use it
 
+Install the catalog and primitives at the verified revision. Commit your lockfile so your app and CI use the same package.
+
 ```sh
-npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/refs/heads/main
+npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/3b6464fab28d8c2971aeb7da9e6139444cf63deb
 ```
 
 For plain HTML or your own components, use the [portable CSS](css/index.css). The [adoption guide](docs/ADOPTION-GUIDE.md) shows the token roles and styling recipes.
@@ -59,8 +61,22 @@ Run `npm run typecheck`, `npm run build:react`, `npm run build:css`, `npm run bu
 
 [MIT license](LICENSE) for original work. The [shadcn](licenses/shadcn.txt) MIT notice and the [Inter](licenses/inter.txt) and [Geist Mono](licenses/geist-mono.txt) font licenses accompany their respective sources. Icon attribution follows Open Icon Library's license notices.
 
-The `@phil8-li/open-design-system/catalog` entry exports the shared page heading,
-catalog dimensions, home section definitions, component panes, and search.
+## Use the catalog in an app
+
+Import catalog headings, layout values, and search from `@phil8-li/open-design-system/catalog`. Your app provides the component list and routes. Use lowercase text in each entry's `search` field.
+
+```js
+import { catalogHome, searchCatalog } from "@phil8-li/open-design-system/catalog"
+
+const components = [
+  { label: "Button", href: "/ds/components/ui/button", search: "button action" },
+  { label: "Input", href: "/ds/components/ui/input", search: "input field" },
+]
+
+console.log(catalogHome.title)
+console.log(searchCatalog(components, "Button")[0]?.href)
+```
+
 Command Space supplies its live specimens and local registry. For app updates,
 pin the desired Open Design System Git commit in Command Space, update its
 lockfile, and review both `/ds` surfaces.
