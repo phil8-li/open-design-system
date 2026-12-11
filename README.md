@@ -40,11 +40,13 @@ import { Button } from "@phil8-li/open-design-system/react/button"
 
 The portable subpaths are `button`, `cell`, `input`, `separator`, `skeleton` and `textarea` under `@phil8-li/open-design-system/react/`. They use the same components, types and CSS as the full React entry.
 
-For a Tailwind v4 host that only uses Separator, install a revision that
-exports `react/separator.tailwind.css`. If the host already loads the compiled
-package stylesheet, the Separator styles are included. Otherwise, import the
-scoped entry in the stylesheet for your Separator adapter. Reference your
-host theme so the divider uses the same spacing, border and muted colors.
+Tailwind CSS 4.1 or later can compile the scoped Separator stylesheet.
+Install a revision that exports `react/separator.tailwind.css` and import it
+in the stylesheet for your Separator adapter. Reference your host theme so
+the divider uses the same spacing, border and muted colors.
+
+The compiled package styles already include Separator. For Tailwind 4.0
+or a host without Tailwind, use the compiled styles shown above.
 
 ```css
 @reference "./globals.css";
