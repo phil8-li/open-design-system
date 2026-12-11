@@ -1,7 +1,11 @@
 import assert from "node:assert/strict"
+import { execFile } from "node:child_process"
 import { createHash } from "node:crypto"
-import { readFile } from "node:fs/promises"
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { join } from "node:path"
 import test from "node:test"
+import { fileURLToPath } from "node:url"
+import { promisify } from "node:util"
 import React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import * as ui from "@phil8-li/open-design-system/react"
@@ -52,4 +56,39 @@ test("source CSS can resolve the host's Tailwind v4 as an optional peer", async 
   assert.equal(dependencies.tailwindcss, undefined)
   assert.equal(peerDependencies.tailwindcss, "^4.0.0")
   assert.equal(peerDependenciesMeta.tailwindcss.optional, true)
+})
+
+test("the public Separator stylesheet emits only its utilities with the host theme", async t => {
+  const testDir = fileURLToPath(new URL("./", import.meta.url))
+  const fixture = await mkdtemp(join(testDir, ".separator-tailwind-"))
+  t.after(() => rm(fixture, { recursive: true, force: true }))
+  const cliManifest = new URL(import.meta.resolve("@tailwindcss/cli/package.json"))
+  const { bin } = JSON.parse(await readFile(cliManifest, "utf8"))
+  const cli = fileURLToPath(new URL(bin.tailwindcss, cliManifest))
+  const reference = '@reference "./host-theme.css";'
+  const themeColors = { border: "ink", muted: "band" }
+  const declarations = Object.entries(themeColors).map(([name, value]) => `--color-${name}: var(--divider-${value});`)
+  await Promise.all([
+    writeFile(join(fixture, "host-theme.css"), [
+      "@theme { --spacing: .375rem; }",
+      `@theme inline { ${declarations.join(" ")} }`,
+    ].join("\n")),
+    writeFile(join(fixture, "host.html"), `<div class="${["bg", "red", "500"].join("-")}"></div>`),
+    writeFile(join(fixture, "public.css"), `${reference}
+@import "@phil8-li/open-design-system/react/separator.tailwind.css";
+`),
+    writeFile(join(fixture, "direct.css"), `${reference}
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../../src/components/ui/separator.tsx";
+`),
+  ])
+  const run = promisify(execFile)
+  for (const entry of ["public", "direct"]) {
+    await run(process.execPath, [cli, "-i", `${entry}.css`, "-o", `${entry}.out.css`], { cwd: fixture })
+  }
+  const scoped = await readFile(join(fixture, "public.out.css"), "utf8")
+  assert.equal(scoped, await readFile(join(fixture, "direct.out.css"), "utf8"))
+  assert.match(scoped, /background-color: var\(--divider-ink\)/u)
+  assert.match(scoped, /background-color: var\(--divider-band\)/u)
+  assert.doesNotMatch(scoped, /\.bg-red-500|@layer (theme|base)/u)
 })

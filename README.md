@@ -40,6 +40,17 @@ import { Button } from "@phil8-li/open-design-system/react/button"
 
 The portable subpaths are `button`, `cell`, `input`, `separator`, `skeleton` and `textarea` under `@phil8-li/open-design-system/react/`. They use the same components, types and CSS as the full React entry.
 
+For a Tailwind v4 host that only uses Separator, install a revision that
+exports `react/separator.tailwind.css`. If the host already loads the compiled
+package stylesheet, the Separator styles are included. Otherwise, import the
+scoped entry in the stylesheet for your Separator adapter. Reference your
+host theme so the divider uses the same spacing, border and muted colors.
+
+```css
+@reference "./globals.css";
+@import "@phil8-li/open-design-system/react/separator.tailwind.css";
+```
+
 Apply `dark` to the root document element to switch appearance. The system font stack uses SF Pro where available and falls back to platform fonts. For Inter and Geist Mono, import `@phil8-li/open-design-system/css/fonts.css` in your bundler. Set `data-interface-font="inter"` on the root element to select Inter.
 
 ## Explore and maintain
