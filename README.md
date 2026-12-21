@@ -99,3 +99,7 @@ lockfile, and review both `/ds` surfaces.
 The typed JS hover helper accepts windowMs, duration and easing. Its state is scoped to a document or portal. Release on unmount to capture the last displayed position.
 
 Read the [handoff](docs/HANDOFF.md), [requirements](docs/REQUIREMENTS.md) and [test guide](docs/TESTING.md).
+
+### Swift foundations
+
+Run `npm run build:swift` after editing `tokens/tokens.json`. Add the shipped `tokens/DesignTokens.swift` to a Swift target. Use `DesignTokens.motion.durationS.reveal` for seconds or `DesignTokens.spacing.scale.x2xl` for a source dimension. Hyphenated keys become camel case and numeric keys gain an x prefix. Color roles such as `DesignTokens.color.textIconPrimary.dark` retain CSS expressions. The host supplies color conversion, platform scaling and accessibility preferences.

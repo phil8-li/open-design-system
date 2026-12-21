@@ -9,6 +9,8 @@ node --test test/hover-motion.test.mjs
 npm test
 npm run build:react
 npm run build:css
+npm run build:swift
+swiftc -typecheck tokens/DesignTokens.swift
 ```
 
 ## Acceptance scenario

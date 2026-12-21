@@ -108,6 +108,7 @@
     "preview": "npm run preview:prepare && python3 -m http.server 8093 --bind 127.0.0.1",
     "build:css": "node scripts/build-css.mjs",
     "build:ds": "node scripts/build-ds.mjs",
-    "dev:ds": "npm run build:ds && node scripts/serve-ds.mjs"
+    "dev:ds": "npm run build:ds && node scripts/serve-ds.mjs",
+    "build:swift": "node scripts/build-swift.mjs"
   }
 }
