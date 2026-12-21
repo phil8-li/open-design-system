@@ -7,7 +7,7 @@ import { ROOT, filesUnder, loadCatalogSource, readJson } from "./ds-source-index
 import { buildCss } from "./build-css.mjs"
 import { buildReact } from "./build-react.mjs"
 
-const CACHE_SCHEMA_VERSION = 2
+const CACHE_SCHEMA_VERSION = 3
 const IO_CONCURRENCY = 48
 
 const ICONS_PACKAGE = "@phil8-li/open-icon-library/"
@@ -55,6 +55,25 @@ const CORE_CSS_FILES = [
   "catalog/site.css",
 ]
 
+const CHAT_STUDY_ROUTES = new Set([
+  "/ds/studies/chat-bubbles",
+  "/ds/studies/chat-bubbles/frame",
+])
+
+const CHAT_COMPONENT_KEYS = new Set([
+  "chat/conversation-details",
+  "chat/context-card",
+  "chat/floating-card",
+  "chat/conversation-context-stack",
+  "chat/floating-chat",
+  "chat/chat-composer",
+  "chat/conversation-view",
+  "chat/approval-card",
+  "chat/answer-option-cards",
+  "chat/answer-insights",
+  "project-details/details-header",
+])
+
 const RESET_APPEARANCE = `try{const mode=localStorage.getItem("open-ds-appearance")||"app";document.documentElement.classList.toggle("dark",mode==="app"?matchMedia("(prefers-color-scheme: dark)").matches:mode==="dark");document.documentElement.toggleAttribute("data-ds-collapsed",localStorage.getItem("open-ds-rail")==="collapsed")}catch{}`
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, ch =>
@@ -97,6 +116,652 @@ const details = (label, content, open, cls = "ds-source") => `<details${cls ? ` 
 const search = (label, id, placeholder = "") => `<div class="ds-controls"><label for="search-${id}">${esc(label)}</label><input class="ui-field" id="search-${id}" type="search" data-filter="${id}"${placeholder ? ` placeholder="${esc(placeholder)}"` : ""}><output aria-live="polite" class="ds-count" data-result-count="${id}"></output></div>`
 const titleFor = page => page.title ?? pretty(page.route.split("/").at(-2) ?? "Study") + " frame"
 const glyph = name => `<svg width="16" height="16" aria-hidden="true"><use href="/icons/nav-sprite.svg#icon-${name}"></use></svg>`
+const chatIcon = (name, size = 16) => `<svg width="${size}" height="${size}" aria-hidden="true"><use href="/icons/sprite.svg#icon-${name}"></use></svg>`
+
+function renderChatHeader({
+  crumb = "Design System",
+  title = "Onboarding retention audit",
+  status = "Ready",
+  contextOpen = true,
+  panelOpen = false,
+  showBack = true,
+} = {}) {
+  const backBtn = showBack
+    ? `<button type="button" class="ods-chat-icon-btn" aria-label="Back" title="Back">${chatIcon("arrow-left", 16)}</button>`
+    : ""
+  return `<header class="ods-chat-header">
+  <div class="ods-chat-header-left">
+    ${backBtn}
+    <span class="ods-chat-breadcrumb">${chatIcon("folder", 14)}<span data-chat-crumb-label>${esc(crumb)}</span></span>
+    <h3 class="ods-chat-title">${esc(title)}</h3>
+    <span class="ods-chat-status corner-round"><span class="ods-chat-status-dot corner-round" aria-hidden="true"></span><span>${esc(status)}</span></span>
+  </div>
+  <div class="ods-chat-header-actions">
+    <button type="button" class="ods-chat-icon-btn ods-chat-context-toggle corner-round" data-chat-action="toggle-context" aria-expanded="${contextOpen ? "true" : "false"}" aria-label="${contextOpen ? "Hide context card" : "Show context card"}" title="Toggle context card">${chatIcon("layers-3", 16)}</button>
+    <button type="button" class="ods-chat-icon-btn ods-chat-panel-toggle" data-chat-action="toggle-panel" aria-pressed="${panelOpen ? "true" : "false"}" aria-label="${panelOpen ? "Close details panel" : "Open details panel"}" title="Toggle right inspector">${chatIcon("panel-right", 16)}</button>
+    <button type="button" class="ods-chat-icon-btn" aria-label="More conversation options" title="More options">${chatIcon("ellipsis", 16)}</button>
+  </div>
+</header>`
+}
+
+function renderChatFloatingCard({
+  title = "Context",
+  collapsed = false,
+  lockState = false,
+  variant = "context",
+} = {}) {
+  const isStack = variant === "stack"
+  const isShell = variant === "shell"
+  const count = isStack ? 2 : 3
+  const lockAttr = lockState ? " data-lock-card-state" : ""
+
+  const sectionsHtml = isStack
+    ? `<div class="ods-floating-section">
+        <div class="ods-floating-section-head"><span>Input</span></div>
+        <div class="ods-floating-list">
+          <div class="ods-floating-row">
+            ${chatIcon("file-text", 14)}
+            <button type="button" class="ods-floating-row-meta" data-chat-action="inspect-item" data-inspect-title="Q3 retention readout" data-inspect-kind="Input · Document" data-inspect-meta="Attached in turn 1 · 1,280 sessions" data-inspect-summary="Cohort comparison showing Direction B Focus mode holding 41.2% D1 return rate across new signups.">
+              <strong>Q3 retention readout</strong>
+              <span>Input · Document</span>
+            </button>
+            <span class="ods-floating-row-badge corner-round">Doc</span>
+            <span class="ods-floating-row-action" aria-hidden="true">${chatIcon("chevron-right", 14)}</span>
+          </div>
+        </div>
+      </div>
+      <div class="ods-floating-section">
+        <div class="ods-floating-section-head"><span>Output</span></div>
+        <div class="ods-floating-list">
+          <div class="ods-floating-row">
+            ${chatIcon("layers-3", 14)}
+            <button type="button" class="ods-floating-row-meta" data-chat-action="inspect-item" data-inspect-title="Focus-mode onboarding draft" data-inspect-kind="Output · Prototype" data-inspect-meta="Generated 2m ago · 3 screens" data-inspect-summary="Single-action stage progression derived from the Q3 retention readout with reduced first-screen friction.">
+              <strong>Focus-mode onboarding draft</strong>
+              <span>Output · Prototype</span>
+            </button>
+            <span class="ods-floating-row-badge corner-round">Draft</span>
+            <span class="ods-floating-row-action" aria-hidden="true">${chatIcon("chevron-right", 14)}</span>
+          </div>
+        </div>
+      </div>`
+    : isShell
+      ? `<div class="ods-floating-section">
+          <div class="ods-floating-section-head">
+            <span>Pinned sources</span>
+            <button type="button" class="ods-floating-row-action" data-chat-action="add-source" aria-label="Add source" title="Add source">${chatIcon("plus", 14)}</button>
+          </div>
+          <div class="ods-floating-list" data-source-list>
+            <div class="ods-floating-row">
+              ${chatIcon("file-text", 14)}
+              <button type="button" class="ods-floating-row-meta" data-chat-action="card-action" data-action-note="Opened Q3 retention readout.">
+                <strong>Q3 retention readout</strong>
+                <span>Updated 14m ago · Doc</span>
+              </button>
+              <span class="ods-floating-row-badge corner-round">Source</span>
+              <span class="ods-floating-row-action" aria-hidden="true">${chatIcon("chevron-right", 14)}</span>
+            </div>
+            <div class="ods-floating-row">
+              ${chatIcon("git-branch", 14)}
+              <div class="ods-floating-row-meta">
+                <strong>main · 14 commits ahead</strong>
+                <span>Read-only branch metadata</span>
+              </div>
+              <span class="ods-floating-row-badge corner-round">Static</span>
+            </div>
+          </div>
+        </div>
+        <div class="ods-floating-section">
+          <div class="ods-floating-section-head"><span>Actions</span></div>
+          <div class="ods-floating-list">
+            <div class="ods-floating-row">
+              ${chatIcon("history", 14)}
+              <button type="button" class="ods-floating-row-meta" data-chat-action="card-action" data-action-note="Opened version history (4 revisions).">
+                <strong>Version history</strong>
+                <span>4 saved checkpoints</span>
+              </button>
+              <span class="ods-floating-row-action" aria-hidden="true">${chatIcon("chevron-right", 14)}</span>
+            </div>
+          </div>
+        </div>`
+      : `<div class="ods-floating-section">
+          <div class="ods-floating-section-head">
+            <span>Sources</span>
+            <button type="button" class="ods-floating-row-action" data-chat-action="add-source" aria-label="Add source" title="Add source">${chatIcon("plus", 14)}</button>
+          </div>
+          <div class="ods-floating-list" data-source-list>
+            <div class="ods-floating-row" data-source-id="src-1">
+              ${chatIcon("file-text", 14)}
+              <button type="button" class="ods-floating-row-meta" data-chat-action="inspect-item" data-inspect-title="Q3 retention readout" data-inspect-kind="Source · Document" data-inspect-meta="Updated 14m ago · 1,280 sessions" data-inspect-summary="Cohort benchmark showing Focus mode at 41.2% D1 return rate compared with 38.6% for the gated stepper.">
+                <strong>Q3 retention readout</strong>
+                <span>Updated 14m ago · Doc</span>
+              </button>
+              <button type="button" class="ods-floating-row-action" data-chat-action="edit-source" aria-label="Edit Q3 retention readout" title="Edit source">${chatIcon("pencil", 14)}</button>
+            </div>
+            <div class="ods-floating-row" data-source-id="src-2">
+              ${chatIcon("git-branch", 14)}
+              <button type="button" class="ods-floating-row-meta" data-chat-action="inspect-item" data-inspect-title="onboarding-v2 branch" data-inspect-kind="Source · Repository" data-inspect-meta="Synced 4m ago · 6 files changed" data-inspect-summary="Working branch containing the single-stage Focus mode header and composer dock layout tokens.">
+                <strong>onboarding-v2 branch</strong>
+                <span>Synced 4m ago · Repo</span>
+              </button>
+              <button type="button" class="ods-floating-row-action" data-chat-action="edit-source" aria-label="Edit onboarding-v2 branch" title="Edit source">${chatIcon("pencil", 14)}</button>
+            </div>
+          </div>
+        </div>
+        <div class="ods-floating-section">
+          <div class="ods-floating-section-head"><span>Output</span></div>
+          <div class="ods-floating-list">
+            <div class="ods-floating-row" data-source-id="out-1">
+              ${chatIcon("layers-3", 14)}
+              <button type="button" class="ods-floating-row-meta" data-chat-action="inspect-item" data-inspect-title="Focus-mode spec" data-inspect-kind="Output · Artifact" data-inspect-meta="Drafted 2m ago · Ready to review" data-inspect-summary="Structured architecture note pairing desktop Codex workspace cadence with Grok mobile overlay ergonomics.">
+                <strong>Focus-mode spec</strong>
+                <span>Drafted 2m ago · Artifact</span>
+              </button>
+              <span class="ods-floating-row-badge corner-round">Draft</span>
+              <button type="button" class="ods-floating-row-action" data-chat-action="open-panel" aria-label="Open Focus-mode spec in inspector" title="Open in inspector">${chatIcon("chevron-right", 14)}</button>
+            </div>
+          </div>
+        </div>`
+
+  return `<div class="ods-floating-card" data-collapsed="${collapsed ? "true" : "false"}"${lockAttr}>
+  <button type="button" class="ods-floating-pill corner-round" data-chat-action="expand-context-pill" aria-expanded="${collapsed ? "false" : "true"}"${collapsed ? "" : " hidden"}>
+    <span class="ods-floating-accent-dot corner-round" aria-hidden="true"></span>
+    <span class="ods-floating-title">Context</span>
+    <span class="ods-floating-count corner-round tnum" data-context-count>${count}</span>
+    ${chatIcon("chevron-down", 14)}
+  </button>
+  <div class="ods-floating-panel"${collapsed ? " hidden" : ""}>
+    <div class="ods-floating-head">
+      <span class="ods-floating-accent-dot corner-round" aria-hidden="true"></span>
+      <span class="ods-floating-title">${esc(title)}</span>
+      <span class="ods-floating-count corner-round tnum" data-context-count>${count}</span>
+      <div class="ods-floating-controls">
+        <button type="button" class="ods-chat-icon-btn" data-chat-action="collapse-context" aria-label="Collapse context card" title="Collapse to pill">${chatIcon("minus", 14)}</button>
+        <button type="button" class="ods-chat-icon-btn" data-chat-action="open-panel" aria-label="Expand to right panel" title="Open in inspector">${chatIcon("chat-expand", 14)}</button>
+      </div>
+    </div>
+    <div class="ods-floating-body">
+      ${sectionsHtml}
+      <div class="ods-floating-footer">
+        <button type="button" class="ods-btn ods-btn-ghost ods-btn-sm" data-chat-action="open-panel">${chatIcon("panel-right", 14)}<span>Expand to right panel</span></button>
+      </div>
+    </div>
+  </div>
+</div>`
+}
+
+function renderChatDrawer({
+  open = false,
+  title = "Q3 retention readout",
+  kind = "Source · Document",
+  meta = "Updated 14m ago · 1,280 sessions",
+  summary = "Cohort benchmark showing Focus mode holding 41.2% D1 return rate versus 38.6% for the gated stepper, with 14 s faster time to first action.",
+} = {}) {
+  return `<aside class="ods-chat-drawer" aria-label="Context inspector"${open ? "" : " hidden"}>
+  <div class="ods-chat-drawer-head">
+    <div>
+      <span class="eyebrow" data-drawer-kind>${esc(kind)}</span>
+      <h4 class="ods-chat-title" data-drawer-title>${esc(title)}</h4>
+    </div>
+    <button type="button" class="ods-chat-icon-btn" data-chat-action="close-panel" aria-label="Close inspector" title="Close inspector">${chatIcon("x", 16)}</button>
+  </div>
+  <div class="ods-chat-drawer-body">
+    <p class="ds-muted" data-drawer-meta>${esc(meta)}</p>
+    <p data-drawer-summary>${esc(summary)}</p>
+    <div class="ods-insights">
+      <div class="ods-insight-card">
+        <span class="ods-insight-label">D1 return rate</span>
+        <strong class="ods-insight-value tnum">41.2%</strong>
+        <span class="ods-insight-note">Focus mode lead cohort</span>
+      </div>
+      <div class="ods-insight-card">
+        <span class="ods-insight-label">Sample size</span>
+        <strong class="ods-insight-value tnum">1,280</strong>
+        <span class="ods-insight-note">Verified new workspaces</span>
+      </div>
+    </div>
+  </div>
+</aside>`
+}
+
+function renderChatActivity({ open = false } = {}) {
+  return `<details class="ods-activity"${open ? " open" : ""}>
+  <summary class="ods-activity-summary">${chatIcon("circle-check", 14)}<span>Ran 2 tools · 1.4s</span>${chatIcon("chevron-down", 14)}</summary>
+  <div class="ods-activity-steps">
+    <div class="ods-activity-step"><span>Read Q3 retention readout</span><span class="ods-activity-time tnum">0.6s</span></div>
+    <div class="ods-activity-step"><span>Compare onboarding cohort curves</span><span class="ods-activity-time tnum">0.8s</span></div>
+  </div>
+</details>`
+}
+
+function renderChatInsights({ includeExtra = false } = {}) {
+  const extraCards = includeExtra
+    ? `<div class="ods-insight-card" data-insight-extra hidden>
+        <span class="ods-insight-label">Mobile completion (390 px)</span>
+        <strong class="ods-insight-value tnum">78.4%</strong>
+        <span class="ods-insight-note">Measured in Grok overlay &amp; mobile sheets</span>
+      </div>
+      <div class="ods-insight-card" data-insight-extra hidden>
+        <span class="ods-insight-label">Keyboard paths verified</span>
+        <strong class="ods-insight-value tnum">3 / 3</strong>
+        <span class="ods-insight-note">Roving radio group, Escape, focus return</span>
+      </div>`
+    : ""
+  return `<div class="ods-insights">
+  <div class="ods-insight-card">
+    <span class="ods-insight-label">D1 retention · Focus mode</span>
+    <strong class="ods-insight-value tnum">41.2%</strong>
+    <span class="ods-insight-note">+2.6 pts over gated stepper</span>
+  </div>
+  <div class="ods-insight-card">
+    <span class="ods-insight-label">Median time to first action</span>
+    <strong class="ods-insight-value tnum">38 s</strong>
+    <span class="ods-insight-note">14 s faster than horizontal rail</span>
+  </div>
+  ${extraCards}
+</div>`
+}
+
+function renderChatOptions() {
+  const items = [
+    {
+      id: "focus-mode",
+      title: "Focus mode",
+      desc: "One stage at a time with everything else receding behind a calm hairline.",
+      tag: "Recommended",
+      prompt: "Prototype the Focus mode onboarding direction first.",
+      checked: true,
+    },
+    {
+      id: "horizontal-scroll",
+      title: "Horizontal scroll",
+      desc: "Single continuous rail letting teams glance across stages.",
+      tag: "2 screens",
+      prompt: "Prototype the Horizontal scroll onboarding direction.",
+      checked: false,
+    },
+    {
+      id: "gated-stepper",
+      title: "Gated stepper",
+      desc: "Advance only once each stage checklist is complete.",
+      tag: "3 gates",
+      prompt: "Prototype the Gated stepper onboarding direction.",
+      checked: false,
+    },
+  ]
+  return `<div class="ods-options">
+  <div class="ods-option-list" role="radiogroup" aria-label="Which onboarding direction should we prototype first?">
+    ${items.map(item => `<button type="button" role="radio" class="ods-option-card" aria-checked="${item.checked ? "true" : "false"}" data-option-id="${esc(item.id)}" data-option-prompt="${esc(item.prompt)}">
+      <span class="ods-option-radio corner-round" aria-hidden="true"></span>
+      <span class="ods-option-body">
+        <span class="ods-option-head">
+          <span class="ods-option-title">${esc(item.title)}</span>
+          <span class="ods-option-tag corner-round">${esc(item.tag)}</span>
+        </span>
+        <span class="ods-option-desc">${esc(item.desc)}</span>
+      </span>
+    </button>`).join("")}
+  </div>
+  <div class="ods-options-foot">
+    <span class="ds-muted" role="status" aria-live="polite" data-options-status></span>
+    <div class="ods-options-actions">
+      <button type="button" class="ods-btn ods-btn-ghost ods-btn-sm" data-chat-action="option-clear">Clear</button>
+      <button type="button" class="ods-btn ods-btn-primary ods-btn-sm" data-chat-action="option-apply">Apply choice</button>
+    </div>
+  </div>
+</div>`
+}
+
+function renderChatApproval() {
+  return `<div class="ods-approval" data-state="pending" data-approved-note="Approved — agent can now read and edit files in Planning demo." data-declined-note="Declined — agent continues answering without reading local files.">
+  <div class="ods-approval-head">
+    <span class="ods-approval-icon">${chatIcon("shield-alert", 16)}</span>
+    <div class="ods-approval-body">
+      <strong class="ods-approval-title">Allow workspace folder access</strong>
+      <p class="ods-approval-desc">Let this agent read and update prototype files inside <code>Planning demo</code>. You can revoke access anytime.</p>
+    </div>
+  </div>
+  <div class="ods-approval-actions">
+    <button type="button" class="ods-btn ods-btn-primary ods-btn-sm" data-chat-action="approval-approve">Approve</button>
+    <button type="button" class="ods-btn ods-btn-ghost ods-btn-sm" data-chat-action="approval-decline">Decline</button>
+  </div>
+  <div class="ods-approval-status" role="status" aria-live="polite" hidden>
+    <span data-approval-status-text></span>
+    <button type="button" class="ods-btn ods-btn-ghost ods-btn-sm" data-chat-action="approval-reset">${chatIcon("rotate-ccw", 14)}<span>Reset</span></button>
+  </div>
+</div>`
+}
+
+function renderChatComposer({ placeholder = "Ask about this project or type a follow-up…" } = {}) {
+  return `<div class="ods-chat-composer-dock">
+  <div class="ods-composer">
+    <form data-chat-composer-form>
+      <div class="ods-composer-tools" data-composer-attachments hidden></div>
+      <textarea class="ods-composer-input" rows="1" placeholder="${esc(placeholder)}" aria-label="Message composer"></textarea>
+      <div class="ods-composer-bar">
+        <div class="ods-composer-tools">
+          <button type="button" class="ods-composer-chip corner-round" data-chat-action="composer-attach">${chatIcon("paperclip", 14)}<span>Attach</span></button>
+          <button type="button" class="ods-composer-chip corner-round" data-chat-action="composer-voice" aria-pressed="false">${chatIcon("microphone", 14)}<span>Voice</span></button>
+          <button type="button" class="ods-composer-chip corner-round" data-chat-action="composer-model" data-chip-kind="model" data-model-index="0">${chatIcon("sparkles", 14)}<span data-model-label>Auto</span></button>
+        </div>
+        <div class="ods-composer-submit">
+          <button type="submit" class="ods-send-btn corner-round" aria-label="Send message">${chatIcon("arrow-up", 16)}</button>
+        </div>
+      </div>
+      <div class="ods-voice-bar" role="group" aria-label="Voice dictation" hidden>
+        <div class="ods-voice-bar-status">
+          <span class="ods-voice-bars" aria-hidden="true"><span class="corner-round"></span><span class="corner-round"></span><span class="corner-round"></span><span class="corner-round"></span><span class="corner-round"></span></span>
+          <span>Listening… <strong class="tnum" data-voice-timer>0:00</strong></span>
+        </div>
+        <div class="ods-voice-bar-actions">
+          <button type="button" class="ods-btn ods-btn-ghost ods-btn-sm" data-chat-action="voice-cancel">Cancel</button>
+          <button type="button" class="ods-btn ods-btn-primary ods-btn-sm" data-chat-action="voice-done">Done</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>`
+}
+
+function renderChatRail() {
+  const threads = [
+    { title: "Onboarding retention audit", crumb: "Design System", active: true },
+    { title: "Top-right context clearance", crumb: "Chat Surfaces", active: false },
+    { title: "Voice composer state review", crumb: "Composer", active: false },
+  ]
+  return `<aside class="ods-chat-rail" aria-label="Workspace conversations">
+  <div class="ods-chat-rail-head">
+    <span class="ods-chat-rail-brand">Conversations</span>
+    <button type="button" class="ods-chat-icon-btn" data-chat-action="new-thread" aria-label="New conversation" title="New conversation">${chatIcon("square-pen", 15)}</button>
+  </div>
+  <ul class="ods-chat-rail-list" role="list">
+    ${threads.map(item => `<li><button type="button" class="ods-chat-rail-item" data-thread-title="${esc(item.title)}" data-thread-crumb="${esc(item.crumb)}"${item.active ? ' aria-current="page"' : ""}>${chatIcon("message-circle", 14)}<span class="ods-chat-rail-meta"><strong>${esc(item.title)}</strong><span>${esc(item.crumb)}</span></span></button></li>`).join("")}
+  </ul>
+</aside>`
+}
+
+function renderChatThread({
+  includeInsights = true,
+  includeOptions = true,
+  includeApproval = true,
+  activityOpen = false,
+} = {}) {
+  return `<div class="ods-chat-thread">
+  <div class="ods-msg-user">
+    <p>Which of the three onboarding directions held D1 return rate best, and what should we prototype first?</p>
+  </div>
+  <article class="ods-msg-assistant">
+    ${renderChatActivity({ open: activityOpen })}
+    <div class="ods-prose">
+      <p><strong>Focus mode</strong> held Day-1 retention best at <strong>41.2%</strong> across 1,280 new workspaces, leading the gated stepper by 2.6 percentage points <button type="button" class="ods-ref-pill corner-round" data-chat-action="inspect-item" data-inspect-title="Q3 retention readout" data-inspect-kind="Source · Document" data-inspect-meta="Updated 14m ago · 1,280 sessions" data-inspect-summary="Cohort benchmark showing Focus mode at 41.2% D1 return rate compared with 38.6% for the gated stepper.">${chatIcon("file-text", 12)}<span>Q3 retention readout</span></button>.</p>
+      <ul>
+        <li>Keeping the first screen to one primary action cut median time to first action to 38 s.</li>
+        <li>Drop-off concentrated on the stepper's second mandatory gate on 390 px viewports.</li>
+      </ul>
+    </div>
+    ${includeInsights ? renderChatInsights() : ""}
+    ${includeOptions ? renderChatOptions() : ""}
+    ${includeApproval ? renderChatApproval() : ""}
+  </article>
+</div>`
+}
+
+function renderModeSwitcherBar(activeMode, modes = [
+  ["desktop", "Desktop · Codex"],
+  ["overlay", "Overlay · Grok"],
+  ["mobile", "Mobile · Grok"],
+], extraControls = "") {
+  return `<div class="ods-specimen-bar">
+  <div class="ods-seg-group" role="group" aria-label="Chat surface mode">
+    ${modes.map(([mode, label]) => `<button type="button" class="ods-seg-btn" data-chat-mode-btn="${esc(mode)}" aria-pressed="${activeMode === mode ? "true" : "false"}">${esc(label)}</button>`).join("")}
+  </div>
+  ${extraControls}
+</div>`
+}
+
+function renderChatShowcase({
+  defaultMode = "desktop",
+  studyKey = null,
+  includeOptions = true,
+  includeApproval = true,
+  includeRail = true,
+} = {}) {
+  const isDesktop = defaultMode === "desktop"
+  const outerAttr = studyKey ? ` data-chat-study="${esc(studyKey)}"` : ""
+  return `<div class="ods-specimen-frame"${outerAttr}>
+  ${renderModeSwitcherBar(defaultMode)}
+  <div class="ods-chat-stage" data-chat-mode="${esc(defaultMode)}" data-context-open="${isDesktop ? "true" : "false"}" data-panel-open="false" data-chat-scope>
+    <div class="ods-chat-shell">
+      ${includeRail ? renderChatRail() : ""}
+      <div class="ods-chat-canvas">
+        <div class="ods-chat-main">
+          ${renderChatHeader({ contextOpen: isDesktop, panelOpen: false })}
+          <div class="ods-chat-scroll">
+            ${renderChatThread({ includeInsights: true, includeOptions, includeApproval })}
+          </div>
+          ${renderChatComposer()}
+        </div>
+        <aside class="ods-floating-anchor" aria-label="Conversation context">
+          ${renderChatFloatingCard({ title: "Context", collapsed: !isDesktop, variant: "context" })}
+        </aside>
+      </div>
+      ${renderChatDrawer({ open: false })}
+    </div>
+  </div>
+</div>`
+}
+
+function renderChatSpecimen(specimenName) {
+  switch (specimenName) {
+    case "chat/conversation-details":
+      return renderChatShowcase({ defaultMode: "desktop", includeOptions: true, includeApproval: true, includeRail: true })
+
+    case "chat/context-card":
+      return `<div class="ods-specimen-frame">
+  <div class="ods-specimen-bar">
+    <div class="ods-seg-group" role="group" aria-label="Context card state">
+      <button type="button" class="ods-seg-btn" data-card-state-btn="expanded" aria-pressed="true">Expanded card</button>
+      <button type="button" class="ods-seg-btn" data-card-state-btn="collapsed" aria-pressed="false">Collapsed pill</button>
+    </div>
+    <button type="button" class="ods-btn ods-btn-ghost ods-btn-sm" data-chat-action="add-source">${chatIcon("plus", 14)}<span>Add source</span></button>
+  </div>
+  <div class="ods-chat-stage" data-chat-mode="desktop" data-context-open="true" data-panel-open="false" data-chat-scope>
+    <div class="ods-chat-shell">
+      <div class="ods-chat-canvas">
+        <div class="ods-chat-main">
+          ${renderChatHeader({ crumb: "Artifact", title: "Onboarding prototype", status: "Synced", contextOpen: true, panelOpen: false })}
+          <div class="ods-chat-scroll">
+            <div class="ods-chat-thread">
+              <article class="ods-msg-assistant">
+                <div class="ods-prose">
+                  <p>Click <strong>+</strong> to attach a source, press the pencil icon to rename any row inline, collapse the card into the compact <code>Context</code> pill, or expand it into the right inspector.</p>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+        <aside class="ods-floating-anchor" aria-label="Artifact context">
+          ${renderChatFloatingCard({ title: "Onboarding prototype", collapsed: false, lockState: true, variant: "context" })}
+        </aside>
+      </div>
+      ${renderChatDrawer({ open: false, title: "Onboarding prototype", kind: "Artifact · Prototype" })}
+    </div>
+  </div>
+</div>`
+
+    case "chat/floating-card":
+      return `<div class="ods-specimen-frame" data-chat-scope>
+  <div class="ods-specimen-bar">
+    <div class="ods-seg-group" role="group" aria-label="Floating card presentation">
+      <button type="button" class="ods-seg-btn" data-card-state-btn="expanded" aria-pressed="true">Expanded shell</button>
+      <button type="button" class="ods-seg-btn" data-card-state-btn="collapsed" aria-pressed="false">Collapsed pill</button>
+    </div>
+    <span class="ods-specimen-bar-meta" role="status" aria-live="polite" data-card-action-status>Hairline-divided sections with static &amp; interactive rows.</span>
+  </div>
+  <div class="ods-specimen-body">
+    ${renderChatFloatingCard({ title: "Floating card", collapsed: false, lockState: true, variant: "shell" })}
+  </div>
+</div>`
+
+    case "chat/conversation-context-stack":
+      return `<div class="ods-specimen-frame">
+  <div class="ods-specimen-bar">
+    <div class="ods-seg-group" role="group" aria-label="Context stack visibility">
+      <button type="button" class="ods-seg-btn" data-card-state-btn="expanded" aria-pressed="true">Pinned top-right</button>
+      <button type="button" class="ods-seg-btn" data-card-state-btn="collapsed" aria-pressed="false">Collapsed pill</button>
+    </div>
+    <span class="ods-specimen-bar-meta">Anchored inside the canvas corner with reserved right clearance.</span>
+  </div>
+  <div class="ods-chat-stage" data-chat-mode="desktop" data-context-open="true" data-panel-open="false" data-chat-scope>
+    <div class="ods-chat-shell">
+      <div class="ods-chat-canvas">
+        <div class="ods-chat-main">
+          ${renderChatHeader({ crumb: "Workspace chat", title: "Onboarding retention audit", status: "Ready", contextOpen: true, panelOpen: false })}
+          <div class="ods-chat-scroll">
+            ${renderChatThread({ includeInsights: false, includeOptions: false, includeApproval: false })}
+          </div>
+        </div>
+        <aside class="ods-floating-anchor" aria-label="Conversation input and output">
+          ${renderChatFloatingCard({ title: "Input & Output", collapsed: false, lockState: true, variant: "stack" })}
+        </aside>
+      </div>
+      ${renderChatDrawer({ open: false, title: "Focus-mode onboarding draft", kind: "Output · Prototype" })}
+    </div>
+  </div>
+</div>`
+
+    case "chat/floating-chat":
+      return `<div class="ods-specimen-frame">
+  ${renderModeSwitcherBar("overlay", [["overlay", "Overlay · Grok"], ["mobile", "Mobile · Grok"]])}
+  <div class="ods-chat-stage" data-chat-mode="overlay" data-context-open="false" data-panel-open="false">
+    <div class="ods-chat-overlay-backdrop" data-mode-surface="overlay" data-chat-scope>
+      <section class="ods-chat-overlay" aria-label="Floating chat overlay">
+        <div class="ods-chat-main">
+          ${renderChatHeader({ crumb: "Overlay", title: "Quick design check", status: "Ready", contextOpen: false, panelOpen: false, showBack: false })}
+          <div class="ods-chat-scroll">
+            ${renderChatThread({ includeInsights: true, includeOptions: false, includeApproval: false })}
+          </div>
+          ${renderChatComposer({ placeholder: "Ask anything about this screen…" })}
+        </div>
+        <aside class="ods-floating-anchor" aria-label="Overlay context">
+          ${renderChatFloatingCard({ title: "Context", collapsed: true, variant: "context" })}
+        </aside>
+      </section>
+    </div>
+    <div class="ods-chat-mobile-frame" data-mode-surface="mobile" data-chat-scope hidden>
+      <div class="ods-chat-canvas">
+        <div class="ods-chat-main">
+          ${renderChatHeader({ crumb: "Mobile", title: "Quick design check", status: "Ready", contextOpen: false, panelOpen: false })}
+          <div class="ods-chat-scroll">
+            ${renderChatThread({ includeInsights: true, includeOptions: false, includeApproval: false })}
+          </div>
+          ${renderChatComposer({ placeholder: "Message or dictate…" })}
+        </div>
+        <aside class="ods-floating-anchor" aria-label="Mobile context">
+          ${renderChatFloatingCard({ title: "Context", collapsed: true, variant: "context" })}
+        </aside>
+      </div>
+    </div>
+  </div>
+</div>`
+
+    case "chat/chat-composer":
+      return `<div class="ods-specimen-frame">
+  ${renderModeSwitcherBar("desktop", [["desktop", "Desktop · Codex"], ["overlay", "Overlay · Grok"]], `<div class="ods-seg-group" role="group" aria-label="Composer state">
+    <button type="button" class="ods-seg-btn" data-composer-preset="idle" aria-pressed="true">Text input</button>
+    <button type="button" class="ods-seg-btn" data-composer-preset="voice" aria-pressed="false">Voice dictation</button>
+  </div>`)}
+  <div class="ods-chat-stage" data-chat-mode="desktop" data-context-open="false" data-panel-open="false" data-chat-scope>
+    <p class="ods-specimen-status" role="status" aria-live="polite" data-composer-feedback>Try Attach, Voice dictation, Auto model cycling, or pressing Enter to send.</p>
+    ${renderChatComposer({ placeholder: "Ask about this project, attach a file, or tap Voice…" })}
+  </div>
+</div>`
+
+    case "chat/conversation-view":
+      return `<div class="ods-specimen-frame">
+  ${renderModeSwitcherBar("desktop", [["desktop", "Desktop · Codex"], ["mobile", "Mobile · Grok"]], `<span class="ods-specimen-bar-meta" role="status" aria-live="polite" data-inspect-status>Click the inline source pill or toggle the tool activity disclosure.</span>`)}
+  <div class="ods-chat-stage" data-chat-mode="desktop" data-context-open="false" data-panel-open="false" data-chat-scope>
+    <div class="ods-chat-shell">
+      <div class="ods-chat-canvas">
+        <div class="ods-chat-main">
+          <div class="ods-chat-scroll">
+            ${renderChatThread({ includeInsights: false, includeOptions: false, includeApproval: false, activityOpen: true })}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>`
+
+    case "chat/approval-card":
+      return `<div class="ods-specimen-frame" data-chat-scope>
+  <div class="ods-specimen-bar">
+    <div class="ods-seg-group" role="group" aria-label="Approval state">
+      <button type="button" class="ods-seg-btn" data-approval-preset="pending" aria-pressed="true">Pending</button>
+      <button type="button" class="ods-seg-btn" data-approval-preset="approved" aria-pressed="false">Approved</button>
+      <button type="button" class="ods-seg-btn" data-approval-preset="declined" aria-pressed="false">Declined</button>
+    </div>
+  </div>
+  <div class="ods-specimen-body">
+    ${renderChatApproval()}
+  </div>
+</div>`
+
+    case "chat/answer-option-cards":
+      return `<div class="ods-specimen-frame" data-chat-scope>
+  <div class="ods-specimen-body">
+    ${renderChatOptions()}
+  </div>
+</div>`
+
+    case "chat/answer-insights":
+      return `<div class="ods-specimen-frame" data-chat-scope>
+  <div class="ods-specimen-bar">
+    <div class="ods-seg-group" role="group" aria-label="Insights layout">
+      <button type="button" class="ods-seg-btn" data-insights-mode-btn="compact" aria-pressed="true">2-up compact</button>
+      <button type="button" class="ods-seg-btn" data-insights-mode-btn="expanded" aria-pressed="false">4-up grid</button>
+    </div>
+  </div>
+  <div class="ods-specimen-body">
+    <article class="ods-msg-assistant">
+      <div class="ods-prose">
+        <p>Direction B maintained stronger retention and faster activation across both desktop and mobile viewports.</p>
+      </div>
+      ${renderChatInsights({ includeExtra: true })}
+    </article>
+  </div>
+</div>`
+
+    case "project-details/details-header":
+      return `<div class="ods-specimen-frame">
+  ${renderModeSwitcherBar("desktop")}
+  <div class="ods-chat-stage" data-chat-mode="desktop" data-context-open="true" data-panel-open="false" data-chat-scope>
+    <div class="ods-chat-shell">
+      <div class="ods-chat-canvas">
+        <div class="ods-chat-main">
+          ${renderChatHeader({ crumb: "Design System", title: "Onboarding retention audit", status: "Ready", contextOpen: true, panelOpen: false })}
+          <div class="ods-chat-scroll">
+            <div class="ods-chat-thread">
+              <article class="ods-msg-assistant">
+                <div class="ods-prose">
+                  <p>Toggle the <strong>Context</strong> button to collapse or summon the top-right floating card, or press the <strong>Right panel</strong> seat to slide open the inspector drawer.</p>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+        <aside class="ods-floating-anchor" aria-label="Header synced context">
+          ${renderChatFloatingCard({ title: "Context", collapsed: false, variant: "context" })}
+        </aside>
+      </div>
+      ${renderChatDrawer({ open: false })}
+    </div>
+  </div>
+</div>`
+
+    default:
+      return ""
+  }
+}
 
 function renderPageTitle(route, title, lede) {
   const isHome = route === "/ds"
@@ -715,6 +1380,7 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
   addFile("src/catalog/search.ts", join(root, "src/catalog/search.ts"))
   addFile("dist/catalog.js", join(root, "dist/catalog.js"))
   addFile("tokens/tokens.json", join(root, "tokens/tokens.json"))
+  addFile("catalog/chat-demo.mjs", join(root, "catalog/chat-demo.mjs"))
 
   // Specimens & hydrate inputs
   addFile("catalog/specimens.mjs", join(root, "catalog/specimens.mjs"))
@@ -768,6 +1434,7 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
     staticCopy: hashStageKeys([...cssKeys, ...brandKeys, "catalog/site.css", "dist/tailwind.css", "dist/react.css", ...studyKeys].sort(), inputs),
     studyList: sha256(studyKeys.join("\0")),
     siteJs: hashStageKeys(["catalog/site.mjs", "src/catalog/search.ts", "dist/catalog.js"], inputs),
+    chatDemoJs: hashStageKeys(["catalog/chat-demo.mjs"], inputs),
     specimens: hashStageKeys(["catalog/specimens.mjs", "catalog/hydrate.mjs", ...specimenSubKeys, "dist/react.js", "dist/react.css", ...distReactKeys].sort(), inputs),
     catalogMeta: hashStageKeys(["dist/catalog.js", "src/catalog/search.ts", "tokens/tokens.json"], inputs),
     dataModules: hashStageKeys(dataModuleKeys.sort(), inputs),
@@ -873,6 +1540,7 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
     && prevManifest.stageKeys?.catalogMeta === stageKeys.catalogMeta
     && prevManifest.stageKeys?.specimens === stageKeys.specimens
     && prevManifest.stageKeys?.siteJs === stageKeys.siteJs
+    && prevManifest.stageKeys?.chatDemoJs === stageKeys.chatDemoJs
     && prevManifest.stageKeys?.icons === stageKeys.icons
     && prevManifest.stageKeys?.artwork === stageKeys.artwork
     && prevManifest.stageKeys?.studyList === stageKeys.studyList
@@ -998,6 +1666,11 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
     && prevManifest.stageKeys?.scriptsAndPkg === stageKeys.scriptsAndPkg
     && await verifyOutputEntry(output, "catalog/site.js", prevManifest.outputs?.["catalog/site.js"])
 
+  const reuseChatDemoJs = canReusePrev
+    && prevManifest.stageKeys?.chatDemoJs === stageKeys.chatDemoJs
+    && prevManifest.stageKeys?.scriptsAndPkg === stageKeys.scriptsAndPkg
+    && await verifyOutputEntry(output, "catalog/chat-demo.js", prevManifest.outputs?.["catalog/chat-demo.js"])
+
   const prevHydrateRelPaths = Object.keys(prevManifest?.outputs ?? {})
     .filter(rel => rel === "catalog/hydrate.js" || rel.startsWith("catalog/chunks/"))
   const reuseHydrate = canReusePrev
@@ -1026,7 +1699,7 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
 
   const needSsrSpecimens = !reuseSpecimensSsr
   const needSsrFilled = !reuseFilledIllustrations
-  const needEsbuild = !reuseCoreCss || !reuseSiteJs || !reuseHydrate || needSsrSpecimens || needSsrFilled
+  const needEsbuild = !reuseCoreCss || !reuseSiteJs || !reuseChatDemoJs || !reuseHydrate || needSsrSpecimens || needSsrFilled
 
   // Assert catalog specimen pruning safety BEFORE running hydrate/SSR esbuild (Astra P1-02).
   const [esbuild] = await Promise.all([
@@ -1040,6 +1713,14 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
   const siteJsPromise = reuseSiteJs ? Promise.resolve(null) : esbuild.build({
     entryPoints: [join(root, "catalog/site.mjs")],
     outfile: join(output, "catalog/site.js"),
+    bundle: true,
+    format: "esm",
+    minify: true,
+    write: false,
+  })
+  const chatDemoJsPromise = reuseChatDemoJs ? Promise.resolve(null) : esbuild.build({
+    entryPoints: [join(root, "catalog/chat-demo.mjs")],
+    outfile: join(output, "catalog/chat-demo.js"),
     bundle: true,
     format: "esm",
     minify: true,
@@ -1065,6 +1746,7 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
     ink,
     tokens,
     siteJsBuild,
+    chatDemoJsBuild,
     hydrateBuild,
     ssrMod,
     coreCssCode,
@@ -1083,6 +1765,7 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
     readJson(inkCatalogPath),
     readJson(join(root, "tokens/tokens.json")),
     siteJsPromise,
+    chatDemoJsPromise,
     hydratePromise,
     ssrBundlePromise,
     coreCssPromise,
@@ -1167,6 +1850,8 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
   function renderDocument(route, title, content, lede, specimenName = null) {
     const heading = renderPageTitle(route, title, lede)
     const paneStrip = route.startsWith("/ds/components/") ? paneStripTemplate : ""
+    const includeChatAssets = CHAT_STUDY_ROUTES.has(route)
+      || (specimenName !== null && CHAT_COMPONENT_KEYS.has(specimenName))
     let stylesheets = '<link rel="stylesheet" href="/catalog/core.css">'
     if (specimenName && hasSpecimen(specimenName)) {
       stylesheets += '<link rel="stylesheet" href="/compiled-tailwind.css">'
@@ -1174,10 +1859,16 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
         stylesheets += '<link rel="stylesheet" href="/react.css">'
       }
     }
+    if (includeChatAssets) {
+      stylesheets += '<link rel="stylesheet" href="/css/chat.css">'
+    }
+    const scripts = includeChatAssets
+      ? '<script type="module" src="/catalog/site.js"></script><script type="module" src="/catalog/chat-demo.js"></script>'
+      : '<script type="module" src="/catalog/site.js"></script>'
     return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · Open Design System</title><link rel="icon" href="/brand/icon.svg" type="image/svg+xml"><script>${RESET_APPEARANCE}</script>
-${stylesheets}<script type="module" src="/catalog/site.js"></script></head>
+${stylesheets}${scripts}</head>
 <body><a class="skip-link" href="#main">Skip to content</a>
 <div class="ds-layout" style="${layoutStyle}">
 <aside id="catalog-nav" class="ds-sidebar" aria-label="Design system">
@@ -1248,7 +1939,9 @@ ${stylesheets}<script type="module" src="/catalog/site.js"></script></head>
     const example = hasSpecimen(specimenName)
       ? `<div class="ds-specimen ds-controls" data-react-specimen="${esc(specimenName)}">${specimenHtmlMap[specimenName]}</div>`
         + (isInteractiveSpecimen(specimenName) ? `\n       <script type="module" src="/catalog/hydrate.js"></script>` : "")
-      : ""
+      : CHAT_COMPONENT_KEYS.has(specimenName)
+        ? `<div class="ds-specimen" data-chat-specimen="${esc(specimenName)}">${renderChatSpecimen(specimenName)}</div>`
+        : ""
     const relationships = keys => keys?.length ? `<ul class="ds-chips">${keys.map(key => {
       const target = byKey.get(key.replace("--", "/"))
       return `<li>${target ? link(target.route, target.label) : esc(key)}</li>`
@@ -1500,6 +2193,11 @@ ${stylesheets}<script type="module" src="/catalog/site.js"></script></head>
   } else {
     phase2Tasks.push(publishBytes("catalog/site.js", siteJsBuild.outputFiles[0].contents))
   }
+  if (reuseChatDemoJs) {
+    nextOutputs.set("catalog/chat-demo.js", prevManifest.outputs["catalog/chat-demo.js"])
+  } else {
+    phase2Tasks.push(publishBytes("catalog/chat-demo.js", chatDemoJsBuild.outputFiles[0].contents))
+  }
   if (reuseHydrate) {
     nextOutputs.set("catalog/hydrate.js", prevManifest.outputs["catalog/hydrate.js"])
   } else if (hydrateEntryFile) {
@@ -1624,9 +2322,18 @@ ${stylesheets}<script type="module" src="/catalog/site.js"></script></head>
       const afterPhotos = matching.filter(path => path.includes("/after/"))
       const beforePhotos = matching.filter(path => path.includes("/before/"))
       const otherPhotos = matching.filter(path => !path.includes("/after/") && !path.includes("/before/"))
-      assets = section("After", afterPhotos.length ? renderPhotoGrid(afterPhotos) : "")
+      const photoArchive = section("After", afterPhotos.length ? renderPhotoGrid(afterPhotos) : "")
         + section("Before", beforePhotos.length ? renderPhotoGrid(beforePhotos) : "")
         + section("Additional captures", otherPhotos.length ? renderPhotoGrid(otherPhotos) : "")
+      if (item.route === "/ds/studies/chat-bubbles") {
+        assets = section("Redesigned chat showcase", renderChatShowcase({ defaultMode: "desktop", studyKey: "chat-bubbles" }), "live-chat-redesign") + photoArchive
+        lede = "Live interactive Codex desktop and Grok mobile/overlay chat showcase, followed by the historical After and Before capture archive."
+      } else if (item.route === "/ds/studies/chat-bubbles/frame") {
+        assets = section("Grok mobile & overlay frame", renderChatShowcase({ defaultMode: "mobile", studyKey: "chat-bubbles-frame" }), "live-chat-frame") + photoArchive
+        lede = "Focused mobile and overlay viewport frame for Grok-inspired chat surfaces, popover context cards, and floating capsule composer."
+      } else {
+        assets = photoArchive
+      }
     }
     const studyBar = barLinks.length ? `<div class="ds-controls ds-study-bar">${barLinks.join("")}</div>` : ""
     const sourceFilesForStudy = result.files.filter(file => file.startsWith(dirname(item.file) + "/"))

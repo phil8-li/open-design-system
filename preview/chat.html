@@ -1,0 +1,2152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Design System · Chat</title>
+<link rel="icon" href="../brand/icon.svg" type="image/svg+xml">
+<script>
+  // First-paint appearance & embed state: run before stylesheets so frame 1 is exact.
+  try {
+    const params = new URLSearchParams(location.search)
+    const themeParam = params.get("theme")
+    let dark = false
+    if (themeParam === "dark") {
+      dark = true
+    } else if (themeParam === "light") {
+      dark = false
+    } else {
+      const saved = localStorage.getItem("foundations-appearance")
+      dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches
+    }
+    document.documentElement.classList.toggle("dark", dark)
+    const embedParam = params.get("embed")
+    if (embedParam === "1" || embedParam === "true") {
+      document.documentElement.dataset.embed = "1"
+    }
+  } catch {}
+</script>
+<link rel="stylesheet" href="../css/index.css">
+<link rel="stylesheet" href="../css/chat.css">
+<style>
+  /* Workbench chrome & embed framing only — all chat surfaces & components come from ../css/chat.css. */
+  :root { color-scheme: light; }
+  :root.dark { color-scheme: dark; }
+
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  body.studio-workbench {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 100vh;
+    background: var(--chrome);
+    color: var(--foreground);
+    overflow: hidden;
+  }
+
+  body.studio-workbench [hidden] {
+    display: none !important;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Quiet Open Design System Studio Bar */
+  .studio-bar {
+    flex: 0 0 auto;
+    min-height: 48px;
+    padding: 6px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 14px;
+    background: var(--card);
+    color: var(--card-foreground);
+    border-bottom: 1px solid var(--hairline);
+    box-sizing: border-box;
+    z-index: 40;
+  }
+
+  .studio-bar-left,
+  .studio-bar-center,
+  .studio-bar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .studio-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    color: var(--foreground);
+    white-space: nowrap;
+  }
+
+  .studio-brand-mark {
+    width: 18px;
+    height: 18px;
+    color: var(--foreground);
+    flex-shrink: 0;
+  }
+
+  .studio-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--hairline);
+    background: transparent;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-weight: 550;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color var(--duration-hover) var(--ease-strong-out),
+      color var(--duration-hover) var(--ease-strong-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .studio-back:hover {
+      background: var(--muted);
+      color: var(--foreground);
+    }
+  }
+
+  .studio-back:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .studio-control-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+    white-space: nowrap;
+  }
+
+  /* Compact Studio Bar height for .ods-seg-btn inside top bar */
+  .studio-bar .ods-seg-btn {
+    min-height: 28px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  /* Viewport sizing so studio bar + stage never overflow vertically */
+  body.studio-workbench .ods-chat-stage {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+  }
+
+  html[data-embed="1"] .studio-bar {
+    display: none !important;
+  }
+
+  html[data-embed="1"] body.studio-workbench .ods-chat-stage {
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  /* Ensure interactive button rows inside .ods-floating-list have clean transparent chrome */
+  button.ods-floating-row {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+  }
+
+  .ods-floating-row:focus-visible,
+  .studio-float-add:focus-visible,
+  .studio-float-foot-btn:focus-visible,
+  .studio-menu-item:focus-visible,
+  .studio-reopen-btn:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+
+  /* Section header "+ Add" button & quiet footer links inside floating card */
+  .studio-float-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--muted-foreground);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 550;
+    letter-spacing: 0;
+    text-transform: none;
+    transition: background-color var(--duration-hover) var(--ease-strong-out),
+      color var(--duration-hover) var(--ease-strong-out);
+  }
+
+  .studio-float-foot-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--muted-foreground);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 550;
+    transition: background-color var(--duration-hover) var(--ease-strong-out),
+      color var(--duration-hover) var(--ease-strong-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .studio-float-add:hover,
+    .studio-float-foot-btn:hover {
+      background: var(--muted);
+      color: var(--foreground);
+    }
+  }
+
+  .studio-row-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .studio-row-name {
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Grok circular Context button with subtle corner count badge */
+  .ods-chat-context-toggle.studio-grok-circle {
+    position: relative;
+    width: 38px;
+    min-width: 38px;
+    padding: 0;
+  }
+
+  .studio-grok-count-tag {
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: var(--radius-pill);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 10px;
+    font-weight: 650;
+    line-height: 16px;
+    text-align: center;
+    box-shadow: 0 0 0 2px var(--canvas);
+  }
+
+  /* Rail refinements matching Open Design System /ds */
+  .studio-rail-new {
+    border-color: color-mix(in srgb, var(--ods-chat-rail-ink) 16%, transparent) !important;
+    background: color-mix(in srgb, var(--ods-chat-rail-ink) 7%, transparent) !important;
+    color: var(--ods-chat-rail-ink) !important;
+    font-weight: 550 !important;
+  }
+
+  .studio-rail-badge {
+    padding: 2px 7px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--ods-chat-rail-ink) 10%, transparent);
+    border: 1px solid var(--ods-chat-rail-border);
+    font-size: 11px;
+    font-weight: 550;
+    color: var(--ods-chat-rail-muted);
+    flex-shrink: 0;
+  }
+
+  .studio-rail-time {
+    margin-left: auto;
+    font-size: 11px;
+    opacity: 0.65;
+    flex-shrink: 0;
+  }
+
+  /* Calm muted workspace canvas behind Grok Overlay */
+  .studio-backdrop-workspace {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 28px 36px;
+    gap: 20px;
+    pointer-events: none;
+    user-select: none;
+    opacity: 0.68;
+  }
+
+  .studio-backdrop-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--hairline);
+    color: var(--muted-foreground);
+    font-size: 12.5px;
+    font-weight: 550;
+  }
+
+  .studio-backdrop-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 16px;
+    max-width: 720px;
+  }
+
+  .studio-backdrop-card {
+    padding: 18px 20px;
+    border-radius: var(--radius-3xl);
+    border: 1px solid var(--hairline);
+    background: color-mix(in srgb, var(--card) 78%, transparent);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .studio-backdrop-kicker {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  .studio-backdrop-h {
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    color: var(--foreground);
+  }
+
+  .studio-backdrop-line {
+    height: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--hairline);
+    width: 100%;
+  }
+
+  .studio-backdrop-line-mid { width: 82%; }
+  .studio-backdrop-line-short { width: 62%; }
+
+  /* Float overlay to bottom-right on wide viewports; centered on narrow */
+  @media (min-width: 820px) {
+    .ods-chat-overlay-backdrop {
+      align-items: flex-end;
+      justify-content: flex-end;
+    }
+  }
+
+  .ods-chat-overlay {
+    z-index: 2;
+  }
+
+  .studio-reopen-btn {
+    position: relative;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 18px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--hairline-strong);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    box-shadow: var(--elev-overlay);
+  }
+
+  /* Header overflow & mobile thread menus */
+  .studio-popover-menu {
+    position: absolute;
+    top: calc(var(--ods-chat-header-h, 52px) + 6px);
+    right: 14px;
+    z-index: 35;
+    min-width: 212px;
+    padding: 5px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--hairline-strong);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: var(--elev-overlay);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .studio-popover-menu-left {
+    right: auto;
+    left: 12px;
+  }
+
+  .studio-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--foreground);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .studio-menu-item:hover {
+      background: var(--row-hover);
+    }
+  }
+
+  /* Voice bar alignment inside .ods-chat-composer-dock */
+  .ods-chat-composer-dock > .ods-voice-bar {
+    width: 100%;
+    max-width: var(--ods-chat-thread-max, 680px);
+    margin: 0 auto var(--space-sm);
+  }
+
+  .studio-voice-timer {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--muted-foreground);
+  }
+
+  /* Activity disclosure chevron right alignment */
+  .ods-activity-summary [data-chevron] {
+    margin-left: auto;
+  }
+
+  /* Options footer buttons cluster */
+  .studio-btn-row {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+  }
+
+  /* Approval resolved row */
+  .studio-approval-resolved {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    padding-top: var(--space-sm);
+    border-top: 1px solid var(--hairline);
+  }
+
+  /* Inspector drawer artifact preview blocks */
+  .studio-drawer-title-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .studio-drawer-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .studio-drawer-kv {
+    padding: 8px 10px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--hairline);
+    background: var(--muted);
+  }
+
+  .studio-drawer-k {
+    display: block;
+    font-size: 11px;
+    color: var(--muted-foreground);
+  }
+
+  .studio-drawer-v {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .studio-drawer-card {
+    padding: 12px 14px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--hairline);
+    background: var(--canvas);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .studio-drawer-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--hairline);
+  }
+
+  /* ContextCard highlight pulse when clicking inline ContextCard ref pill */
+  .ods-floating-card[data-highlight="true"] .ods-floating-panel,
+  .ods-floating-card[data-highlight="true"] .ods-floating-pill {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 26%, transparent), var(--elev-overlay);
+  }
+
+  /* Quiet status toast */
+  .studio-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+    z-index: 60;
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--hairline-strong);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 12.5px;
+    font-weight: 550;
+    box-shadow: var(--elev-overlay);
+    pointer-events: none;
+  }
+
+  @media (max-width: 960px) {
+    .studio-control-label { display: none; }
+  }
+</style>
+</head>
+<body class="studio-workbench">
+
+<!-- Quiet Open Design System Studio Bar (hidden when ?embed=1) -->
+<header class="studio-bar" id="studio-bar" aria-label="Chat Design System Workbench Controls">
+  <div class="studio-bar-left">
+    <span class="studio-brand">
+      <svg class="studio-brand-mark" viewBox="174 162 910 910" fill="currentColor" aria-hidden="true">
+        <path fill-rule="evenodd" d="M 855.5 253.6 C 853.8 253.8, 847.8 254.5, 842 255.1 C 824 256.9, 792.5 261.7, 779 264.5 C 763 267.9, 751.4 273.6, 743.8 281.9 C 737.3 288.9, 735 294.6, 735 303.6 C 735 318.4, 744.2 330.8, 759.9 336.9 C 767.7 340, 782.6 342.7, 804.5 345 C 841 348.8, 860.2 352.5, 870.8 357.6 C 877.7 361, 886.2 368.9, 890 375.4 C 893.9 382.3, 897.7 392.6, 899.5 401.1 C 900.3 404.9, 901.4 415.5, 902 424.7 C 904.4 464.2, 905.2 475, 906.6 487.9 C 913.1 549, 914 570.4, 914 660 C 914 714.1, 913.6 735.9, 912.5 749.5 C 908 805, 906.7 817.9, 904.5 831.4 C 903.1 839.6, 900.8 849.7, 899.4 853.9 C 894.7 868, 885.1 878.4, 869.8 886.1 C 854.6 893.8, 836.8 897.4, 809.2 898.5 C 782 899.5, 760.6 904.4, 748.9 912.2 C 741.6 917.1, 738.6 921.4, 736.4 929.9 C 734.4 938.1, 735.2 945, 739.1 952.9 C 744.7 964.1, 756.6 972.5, 773.5 977.2 C 780.9 979.3, 783.6 979.4, 810 979.5 C 837.4 979.5, 845.4 979, 875 975.4 C 905.8 971.6, 939.1 964.5, 952.8 958.6 C 975.5 948.9, 991.3 935.2, 1000.1 917.8 C 1005.2 907.8, 1008 898.9, 1012.1 881 C 1020.6 843.3, 1023.3 823.7, 1025 786.9 C 1025.6 774.6, 1026.5 758.2, 1027.1 750.5 C 1027.6 742.8, 1028.7 718.1, 1029.5 695.5 C 1030.3 673, 1031.6 642.8, 1032.5 628.5 C 1033.3 614.2, 1034.3 585.9, 1034.6 565.5 C 1035.2 532.3, 1035 526.3, 1033.2 507.5 C 1032 496, 1030.4 476.2, 1029.5 463.5 C 1027 426.5, 1025.3 409.8, 1021.5 384.9 C 1014 335.7, 1010.4 324.3, 996.2 305 C 985.3 290.3, 972.5 278.9, 957.6 270.5 C 943.6 262.7, 917.1 256.2, 890.5 253.9 C 880 253.1, 861.9 252.9, 855.5 253.6 M 438.5 255.5 C 437.4 255.7, 423.8 256.4, 408.3 257 C 375.5 258.2, 361.8 259.8, 342.3 264.5 C 308.7 272.8, 285.5 283.5, 272.8 296.7 C 259.3 310.7, 246.3 338.7, 239.7 368 C 234.3 391.9, 232.2 406.6, 229.1 443 C 225.1 489.1, 224.5 508.8, 224.7 584 C 224.8 679.9, 226.2 713.6, 232 768.3 C 235.6 801.5, 235.9 805.9, 237 831 C 239.2 882.5, 243.9 903.2, 258.4 925.5 C 264.8 935.4, 276.7 948.1, 285.9 955.1 C 293.9 961.1, 311.9 970.1, 321.5 972.9 C 333.1 976.2, 352.7 979.8, 365.5 980.9 C 381.1 982.3, 416.4 982.3, 432.7 980.9 C 439.7 980.4, 451.4 979, 458.5 977.9 C 496.1 972.1, 512.6 963.7, 521.2 946.3 C 524 940.6, 524.4 938.8, 524.3 931.9 C 524.3 925.5, 523.8 923.1, 521.6 918.6 C 517 909.2, 509.3 903.7, 495.8 900.1 C 486.1 897.5, 478 896.4, 450 894 C 412.6 890.8, 400.1 888.8, 386.8 884 C 369.7 877.8, 360.4 867.2, 355.6 848.4 C 352.8 837.6, 349.1 805.3, 347 775 C 344 730.1, 343.3 694.3, 343.5 601.5 C 343.6 522.1, 343.9 503.6, 345.3 488.7 C 347 470.1, 349.6 444.4, 350.5 437.5 C 350.8 435.3, 351.5 425.4, 352.1 415.5 C 353.8 385.5, 357.2 374.5, 367.7 364.3 C 374.2 358, 381.9 354, 393.3 351 C 406.1 347.8, 435.1 344.1, 457.5 343 C 486.7 341.5, 500.1 339.1, 510.7 333.6 C 516.8 330.5, 524.9 322, 528.2 315.2 C 531.3 309, 531.5 307.8, 531.5 298.5 C 531.5 290, 531.2 287.9, 529.2 284.2 C 522 270.7, 506.8 261.2, 486.5 257.5 C 478.2 256, 443.4 254.6, 438.5 255.5 M 619.5 501.5 C 573.4 511.1, 572.3 511.4, 559.5 520.6 C 535.2 538, 518.5 560.7, 508.4 590.2 L 504.6 601.5 504.5 620.5 C 504.5 636.1, 504.9 641.6, 506.8 651.3 C 509.4 664.9, 511.9 672.7, 516.8 682.5 C 522.8 694.6, 530 704.1, 541.9 716.1 C 554.5 728.6, 565.3 736.1, 579 741.7 C 592.3 747.2, 600.4 748.5, 620.5 748.5 C 640.3 748.5, 648.1 747.3, 665 741.8 C 688.7 734.1, 703.9 725.2, 718.5 710.5 C 733 696.1, 742 681.8, 747.4 664.8 C 750.9 653.7, 752.6 642.8, 754 622.5 C 755.4 602.7, 754.4 591.1, 750.3 579 C 743.3 558.3, 723.4 531.8, 706.2 520.1 C 695.5 512.9, 674.1 504.8, 657.1 501.6 C 647.3 499.7, 628.2 499.7, 619.5 501.5"/>
+      </svg>
+      <span>Open Design System · Chat</span>
+    </span>
+    <a class="studio-back" href="./index.html">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+      <span>Preview</span>
+    </a>
+  </div>
+
+  <div class="studio-bar-center">
+    <div class="ods-seg-group" role="group" aria-label="Chat surface mode">
+      <button type="button" class="ods-seg-btn" data-mode-btn="desktop" aria-pressed="true">Desktop (Codex)</button>
+      <button type="button" class="ods-seg-btn" data-mode-btn="overlay" aria-pressed="false">Overlay (Grok)</button>
+      <button type="button" class="ods-seg-btn" data-mode-btn="mobile" aria-pressed="false">Mobile (Grok)</button>
+    </div>
+  </div>
+
+  <div class="studio-bar-right">
+    <span class="studio-control-label">Card</span>
+    <div class="ods-seg-group" role="group" aria-label="Top-right context card state">
+      <button type="button" class="ods-seg-btn" data-card-btn="expanded" aria-pressed="true">Expanded</button>
+      <button type="button" class="ods-seg-btn" data-card-btn="collapsed" aria-pressed="false">Collapsed Pill</button>
+    </div>
+
+    <div class="ods-seg-group" role="group" aria-label="Appearance">
+      <button type="button" class="ods-seg-btn" data-theme-btn="light" aria-pressed="true">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        <span>Light</span>
+      </button>
+      <button type="button" class="ods-seg-btn" data-theme-btn="dark" aria-pressed="false">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <span>Dark</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- Main Interactive Chat Stage -->
+<div class="ods-chat-stage" id="chat-stage" data-chat-mode="desktop" data-panel-open="false" data-context-open="true" data-embed="false">
+
+  <!-- MODE 1: DESKTOP (CODEX) SHELL -->
+  <div class="ods-chat-shell" id="shell-desktop">
+    <!-- Dark Architectural Chrome Rail (248px) -->
+    <aside class="ods-chat-rail" aria-label="Chat workspace threads">
+      <div class="ods-chat-rail-head">
+        <span class="ods-chat-rail-brand">
+          <svg width="16" height="16" viewBox="174 162 910 910" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M 855.5 253.6 C 853.8 253.8, 847.8 254.5, 842 255.1 C 824 256.9, 792.5 261.7, 779 264.5 C 763 267.9, 751.4 273.6, 743.8 281.9 C 737.3 288.9, 735 294.6, 735 303.6 C 735 318.4, 744.2 330.8, 759.9 336.9 C 767.7 340, 782.6 342.7, 804.5 345 C 841 348.8, 860.2 352.5, 870.8 357.6 C 877.7 361, 886.2 368.9, 890 375.4 C 893.9 382.3, 897.7 392.6, 899.5 401.1 C 900.3 404.9, 901.4 415.5, 902 424.7 C 904.4 464.2, 905.2 475, 906.6 487.9 C 913.1 549, 914 570.4, 914 660 C 914 714.1, 913.6 735.9, 912.5 749.5 C 908 805, 906.7 817.9, 904.5 831.4 C 903.1 839.6, 900.8 849.7, 899.4 853.9 C 894.7 868, 885.1 878.4, 869.8 886.1 C 854.6 893.8, 836.8 897.4, 809.2 898.5 C 782 899.5, 760.6 904.4, 748.9 912.2 C 741.6 917.1, 738.6 921.4, 736.4 929.9 C 734.4 938.1, 735.2 945, 739.1 952.9 C 744.7 964.1, 756.6 972.5, 773.5 977.2 C 780.9 979.3, 783.6 979.4, 810 979.5 C 837.4 979.5, 845.4 979, 875 975.4 C 905.8 971.6, 939.1 964.5, 952.8 958.6 C 975.5 948.9, 991.3 935.2, 1000.1 917.8 C 1005.2 907.8, 1008 898.9, 1012.1 881 C 1020.6 843.3, 1023.3 823.7, 1025 786.9 C 1025.6 774.6, 1026.5 758.2, 1027.1 750.5 C 1027.6 742.8, 1028.7 718.1, 1029.5 695.5 C 1030.3 673, 1031.6 642.8, 1032.5 628.5 C 1033.3 614.2, 1034.3 585.9, 1034.6 565.5 C 1035.2 532.3, 1035 526.3, 1033.2 507.5 C 1032 496, 1030.4 476.2, 1029.5 463.5 C 1027 426.5, 1025.3 409.8, 1021.5 384.9 C 1014 335.7, 1010.4 324.3, 996.2 305 C 985.3 290.3, 972.5 278.9, 957.6 270.5 C 943.6 262.7, 917.1 256.2, 890.5 253.9 C 880 253.1, 861.9 252.9, 855.5 253.6 M 438.5 255.5 C 437.4 255.7, 423.8 256.4, 408.3 257 C 375.5 258.2, 361.8 259.8, 342.3 264.5 C 308.7 272.8, 285.5 283.5, 272.8 296.7 C 259.3 310.7, 246.3 338.7, 239.7 368 C 234.3 391.9, 232.2 406.6, 229.1 443 C 225.1 489.1, 224.5 508.8, 224.7 584 C 224.8 679.9, 226.2 713.6, 232 768.3 C 235.6 801.5, 235.9 805.9, 237 831 C 239.2 882.5, 243.9 903.2, 258.4 925.5 C 264.8 935.4, 276.7 948.1, 285.9 955.1 C 293.9 961.1, 311.9 970.1, 321.5 972.9 C 333.1 976.2, 352.7 979.8, 365.5 980.9 C 381.1 982.3, 416.4 982.3, 432.7 980.9 C 439.7 980.4, 451.4 979, 458.5 977.9 C 496.1 972.1, 512.6 963.7, 521.2 946.3 C 524 940.6, 524.4 938.8, 524.3 931.9 C 524.3 925.5, 523.8 923.1, 521.6 918.6 C 517 909.2, 509.3 903.7, 495.8 900.1 C 486.1 897.5, 478 896.4, 450 894 C 412.6 890.8, 400.1 888.8, 386.8 884 C 369.7 877.8, 360.4 867.2, 355.6 848.4 C 352.8 837.6, 349.1 805.3, 347 775 C 344 730.1, 343.3 694.3, 343.5 601.5 C 343.6 522.1, 343.9 503.6, 345.3 488.7 C 347 470.1, 349.6 444.4, 350.5 437.5 C 350.8 435.3, 351.5 425.4, 352.1 415.5 C 353.8 385.5, 357.2 374.5, 367.7 364.3 C 374.2 358, 381.9 354, 393.3 351 C 406.1 347.8, 435.1 344.1, 457.5 343 C 486.7 341.5, 500.1 339.1, 510.7 333.6 C 516.8 330.5, 524.9 322, 528.2 315.2 C 531.3 309, 531.5 307.8, 531.5 298.5 C 531.5 290, 531.2 287.9, 529.2 284.2 C 522 270.7, 506.8 261.2, 486.5 257.5 C 478.2 256, 443.4 254.6, 438.5 255.5 M 619.5 501.5 C 573.4 511.1, 572.3 511.4, 559.5 520.6 C 535.2 538, 518.5 560.7, 508.4 590.2 L 504.6 601.5 504.5 620.5 C 504.5 636.1, 504.9 641.6, 506.8 651.3 C 509.4 664.9, 511.9 672.7, 516.8 682.5 C 522.8 694.6, 530 704.1, 541.9 716.1 C 554.5 728.6, 565.3 736.1, 579 741.7 C 592.3 747.2, 600.4 748.5, 620.5 748.5 C 640.3 748.5, 648.1 747.3, 665 741.8 C 688.7 734.1, 703.9 725.2, 718.5 710.5 C 733 696.1, 742 681.8, 747.4 664.8 C 750.9 653.7, 752.6 642.8, 754 622.5 C 755.4 602.7, 754.4 591.1, 750.3 579 C 743.3 558.3, 723.4 531.8, 706.2 520.1 C 695.5 512.9, 674.1 504.8, 657.1 501.6 C 647.3 499.7, 628.2 499.7, 619.5 501.5"/>
+          </svg>
+          <span>Open Design</span>
+        </span>
+        <span class="studio-rail-badge corner-round">Codex</span>
+      </div>
+
+      <button type="button" class="ods-chat-rail-item studio-rail-new" id="rail-new-thread">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        <span>New thread</span>
+      </button>
+
+      <div class="ods-chat-rail-label">Active</div>
+      <ul id="rail-thread-list" role="list">
+        <li>
+          <button type="button" class="ods-chat-rail-item" data-thread-id="audit" data-thread-title="Refine chat header &amp; context card" aria-current="page">
+            <span>Refine chat header &amp; context card</span>
+            <span class="studio-rail-time tnum">2m</span>
+          </button>
+        </li>
+        <li class="ods-chat-rail-label" aria-hidden="true">Recent</li>
+        <li>
+          <button type="button" class="ods-chat-rail-item" data-thread-id="gutter" data-thread-title="Zero-overlap floating card gutter">
+            <span>Floating card gutter geometry</span>
+            <span class="studio-rail-time tnum">1h</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="ods-chat-rail-item" data-thread-id="grok-glass" data-thread-title="Grok frosted glass capsule composer">
+            <span>Grok mobile glass composer</span>
+            <span class="studio-rail-time tnum">3h</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="ods-chat-rail-item" data-thread-id="elevation" data-thread-title="Dark mode rim elevation audit">
+            <span>Dark mode elevation rims</span>
+            <span class="studio-rail-time tnum">1d</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="ods-chat-rail-item" data-thread-id="tokens" data-thread-title="Token contrast &amp; icon audit">
+            <span>Token contrast verification</span>
+            <span class="studio-rail-time tnum">2d</span>
+          </button>
+        </li>
+      </ul>
+
+      <div class="ods-chat-rail-footer">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+        <span>main · open-design-system</span>
+      </div>
+    </aside>
+
+    <!-- Inset 18px Rounded Canvas Surface (Desktop Mount Point) -->
+    <section class="ods-chat-canvas" id="mount-desktop" aria-label="Chat conversation">
+      <!-- Single live .ods-chat-main mounts here on desktop and moves cleanly across modes -->
+      <div class="ods-chat-main" id="chat-main">
+
+        <!-- Sticky Translucent Glass Header (52px Codex Desktop / 56px Grok Mobile-Overlay) -->
+        <header class="ods-chat-header" id="chat-header">
+          <div class="ods-chat-header-left">
+            <!-- Mobile-only thread switcher button -->
+            <button type="button" class="ods-chat-icon-btn corner-round" id="mobile-threads-btn" data-only-mode="mobile" aria-label="Switch thread" aria-expanded="false" hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+            </button>
+
+            <!-- Desktop-only Codex Breadcrumb -->
+            <nav class="ods-chat-breadcrumb" data-only-mode="desktop" aria-label="Breadcrumb">
+              <span>Workspace</span>
+              <span aria-hidden="true">/</span>
+              <span>Chat</span>
+              <span aria-hidden="true">·</span>
+            </nav>
+
+            <h1 class="ods-chat-title" id="chat-header-title">Refine chat header &amp; context card</h1>
+
+            <span class="ods-chat-status corner-round" id="chat-status">
+              <span class="ods-chat-status-dot corner-round" aria-hidden="true"></span>
+              <span id="chat-status-text">Ready</span>
+            </span>
+          </div>
+
+          <div class="ods-chat-header-actions">
+            <!-- Desktop Codex Controls — icon-only Context toggle eliminates duplication with the floating card/pill -->
+            <button type="button" class="ods-chat-context-toggle ods-chat-icon-btn" id="desktop-context-toggle" data-only-mode="desktop" aria-expanded="true" aria-controls="floating-card" aria-label="Toggle session context" title="Session context">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+            </button>
+
+            <button type="button" class="ods-chat-panel-toggle" id="desktop-panel-toggle" data-only-mode="desktop" aria-pressed="false" aria-controls="chat-drawer" aria-label="Toggle right inspector panel" title="Toggle right inspector panel">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg>
+            </button>
+
+            <button type="button" class="ods-chat-icon-btn" id="desktop-menu-btn" data-only-mode="desktop" aria-haspopup="menu" aria-expanded="false" aria-label="Conversation options" title="Conversation options">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+            </button>
+
+            <!-- Grok Overlay & Mobile Circular Utility Controls -->
+            <button type="button" class="ods-chat-context-toggle ods-chat-icon-btn studio-grok-circle corner-round" id="grok-context-toggle" data-only-mode="grok" aria-expanded="false" aria-controls="floating-card" aria-label="Toggle session context" title="Session context" hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+              <span class="studio-grok-count-tag corner-round tnum" data-context-count>3</span>
+            </button>
+
+            <button type="button" class="ods-chat-icon-btn corner-round" id="grok-new-chat-btn" data-only-mode="grok" aria-label="New chat" title="New chat" hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>
+            </button>
+
+            <button type="button" class="ods-chat-icon-btn corner-round" id="overlay-close-btn" data-only-mode="overlay" aria-label="Minimize overlay" title="Minimize overlay" hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- Desktop Header Overflow Menu -->
+        <div class="studio-popover-menu" id="header-overflow-menu" role="menu" aria-label="Conversation actions" hidden>
+          <button type="button" class="studio-menu-item" role="menuitem" data-menu-action="copy-summary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+            <span>Copy thread summary</span>
+          </button>
+          <button type="button" class="studio-menu-item" role="menuitem" data-menu-action="toggle-voice">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+            <span>Toggle voice dictation</span>
+          </button>
+          <button type="button" class="studio-menu-item" role="menuitem" data-menu-action="reset-demo">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            <span>Reset demo state</span>
+          </button>
+        </div>
+
+        <!-- Mobile Thread Switcher Popover -->
+        <div class="studio-popover-menu studio-popover-menu-left" id="mobile-thread-menu" role="menu" aria-label="Recent threads" hidden>
+          <button type="button" class="studio-menu-item" role="menuitem" data-mobile-thread="audit" data-thread-title="Refine chat header &amp; context card">Design system chat audit</button>
+          <button type="button" class="studio-menu-item" role="menuitem" data-mobile-thread="gutter" data-thread-title="Zero-overlap floating card gutter">Floating card gutter geometry</button>
+          <button type="button" class="studio-menu-item" role="menuitem" data-mobile-thread="grok-glass" data-thread-title="Grok frosted glass capsule composer">Grok mobile glass composer</button>
+        </div>
+
+        <!-- Hero Top-Right Floating Context Card Anchor -->
+        <div class="ods-floating-anchor" id="floating-anchor">
+          <aside class="ods-floating-card" id="floating-card" data-collapsed="false" aria-label="Session context">
+            <!-- Collapsed Pill State (Desktop collapsed) -->
+            <button type="button" class="ods-floating-pill corner-round" id="floating-pill" aria-expanded="false" aria-controls="floating-panel" hidden>
+              <span class="ods-floating-accent-dot corner-round" aria-hidden="true"></span>
+              <span>Context · <span class="tnum" data-context-count>3</span></span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+
+            <!-- Expanded Floating Card Surface -->
+            <div class="ods-floating-panel" id="floating-panel">
+              <div class="ods-floating-head">
+                <span class="ods-floating-accent-dot corner-round" aria-hidden="true"></span>
+                <span class="ods-floating-title">Session context</span>
+                <span class="ods-floating-count corner-round tnum" data-context-count>3</span>
+                <div class="ods-floating-controls">
+                  <button type="button" id="floating-expand-panel-btn" data-only-mode="desktop" aria-label="Expand into right inspector panel" title="Expand to right inspector">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg>
+                  </button>
+                  <button type="button" id="floating-collapse-btn" aria-label="Collapse context card" title="Collapse">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="ods-floating-body">
+                <!-- Sources Section -->
+                <div class="ods-floating-section">
+                  <div class="ods-floating-section-head">
+                    <span>Sources</span>
+                    <button type="button" class="studio-float-add" id="floating-add-source-btn">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                      <span>Add</span>
+                    </button>
+                  </div>
+                  <ul class="ods-floating-list" id="floating-sources-list" role="list">
+                    <li>
+                      <button type="button" class="ods-floating-row" data-inspect-item="tokens">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m5 12-3 3 3 3"/><path d="m9 18 3-3-3-3"/></svg>
+                        <span class="studio-row-text">
+                          <span class="studio-row-name">css/tokens.css</span>
+                          <span class="ods-floating-row-meta">Tier 3 tokens · 282 lines</span>
+                        </span>
+                      </button>
+                    </li>
+                    <li>
+                      <button type="button" class="ods-floating-row" data-inspect-item="brief">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+                        <span class="studio-row-text">
+                          <span class="studio-row-name">Chat UI Audit Brief</span>
+                          <span class="ods-floating-row-meta">Spec note · Updated 4m ago</span>
+                        </span>
+                      </button>
+                    </li>
+                  </ul>
+                </div>
+
+                <!-- Output Section -->
+                <div class="ods-floating-section">
+                  <div class="ods-floating-section-head">
+                    <span>Output</span>
+                  </div>
+                  <ul class="ods-floating-list" role="list">
+                    <li>
+                      <button type="button" class="ods-floating-row" data-inspect-item="spec">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
+                        <span class="studio-row-text">
+                          <span class="studio-row-name">Chat Spec v2</span>
+                          <span class="ods-floating-row-meta">Codex + Grok architecture</span>
+                        </span>
+                        <span class="ods-floating-row-badge corner-round">Draft</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                      </button>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <!-- Quiet Footer -->
+              <div class="ods-floating-footer">
+                <button type="button" class="studio-float-foot-btn" id="floating-history-btn">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+                  <span>History</span>
+                </button>
+                <button type="button" class="studio-float-foot-btn" id="floating-share-btn">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/></svg>
+                  <span>Share</span>
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Scrollable Conversation Column -->
+        <div class="ods-chat-scroll" id="chat-scroll">
+          <div class="ods-chat-thread" id="chat-thread">
+
+            <!-- 1. User Bubble -->
+            <div class="ods-msg-user">
+              Streamline the chat header and top-right floating context card across Codex desktop and Grok mobile/overlay—keep zero text overlap at 1280px+ and make the collapsed pill and inspector drawer feel native.
+            </div>
+
+            <!-- 2. Editorial Assistant Turn -->
+            <article class="ods-msg-assistant" aria-label="Assistant response">
+              <!-- Collapsible Tool Activity -->
+              <details class="ods-activity">
+                <summary class="ods-activity-summary">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
+                  <span>Ran 2 tools · 1.4s</span>
+                  <svg data-chevron width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </summary>
+                <div class="ods-activity-steps">
+                  <div class="ods-activity-step">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+                    <span>Read css/tokens.css</span>
+                    <span class="ods-activity-time tnum">0.6s</span>
+                  </div>
+                  <div class="ods-activity-step">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
+                    <span>Audit header &amp; floating card geometry</span>
+                    <span class="ods-activity-time tnum">0.8s</span>
+                  </div>
+                </div>
+              </details>
+
+              <!-- Editorial Prose with Inline Reference Pills -->
+              <div class="ods-prose">
+                <p>
+                  Unified the surface tokens in
+                  <button type="button" class="ods-ref-pill corner-round" data-ref-action="open-tokens">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg>
+                    <span>css/chat.css</span>
+                  </button>
+                  and anchored
+                  <button type="button" class="ods-ref-pill corner-round" data-ref-action="highlight-context">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+                    <span>ContextCard</span>
+                  </button>
+                  into one shared grammar across desktop, overlay, and mobile:
+                </p>
+                <ul>
+                  <li><strong>Codex desktop:</strong> 52px glass header with breadcrumb, live status pill, reserved right clearance when the 300px card is expanded, and seamless promotion to the 340px right inspector drawer.</li>
+                  <li><strong>Grok overlay &amp; mobile:</strong> 56px translucent header with circular utility buttons, on-demand context popover beneath the header, and a floating 26px frosted capsule composer.</li>
+                </ul>
+              </div>
+
+              <!-- Compact 2-up Insights Strip -->
+              <div class="ods-insights" aria-label="Layout geometry metrics">
+                <div class="ods-insight-card">
+                  <span class="ods-insight-label">Desktop header height</span>
+                  <span class="ods-insight-value tnum">52px</span>
+                  <span class="ods-insight-note">56px on Grok mobile &amp; overlay</span>
+                </div>
+                <div class="ods-insight-card">
+                  <span class="ods-insight-label">Thread overlap at 1280px+</span>
+                  <span class="ods-insight-value tnum">0px</span>
+                  <span class="ods-insight-note" data-tone="positive">Reserved 336px right lane</span>
+                </div>
+              </div>
+
+              <!-- Interactive Answer Option Cards -->
+              <section class="ods-options" aria-label="Recommended default behavior">
+                <div class="ods-option-list" role="radiogroup" aria-label="Choose floating context card default" id="option-radiogroup">
+                  <button type="button" class="ods-option-card" role="radio" aria-checked="true" tabindex="0" data-option-text="Keep the floating context card expanded in the reserved right gutter on Codex desktop, and collapsed behind the circular header trigger on Grok mobile and overlay.">
+                    <span class="ods-option-radio corner-round" aria-hidden="true"></span>
+                    <div>
+                      <div class="ods-option-title">
+                        <span>Adaptive expanded desktop, popover on mobile</span>
+                        <span class="ods-option-tag corner-round">Recommended</span>
+                      </div>
+                      <div class="ods-option-desc">Keeps sources glanceable on Codex desktop with zero overlap, while keeping Grok mobile airy until tapped.</div>
+                    </div>
+                  </button>
+
+                  <button type="button" class="ods-option-card" role="radio" aria-checked="false" tabindex="-1" data-option-text="Default to the compact top-right Context · 3 pill across all viewports so the reading column opens at full width first.">
+                    <span class="ods-option-radio corner-round" aria-hidden="true"></span>
+                    <div>
+                      <div class="ods-option-title">
+                        <span>Collapsed pill everywhere by default</span>
+                      </div>
+                      <div class="ods-option-desc">Opens with maximum reading width and reveals the floating card only when clicked.</div>
+                    </div>
+                  </button>
+
+                  <button type="button" class="ods-option-card" role="radio" aria-checked="false" tabindex="-1" data-option-text="Promote session context directly into the 340px right inspector drawer on wide desktop displays above 1440px.">
+                    <span class="ods-option-radio corner-round" aria-hidden="true"></span>
+                    <div>
+                      <div class="ods-option-title">
+                        <span>Dock directly into 340px right inspector</span>
+                      </div>
+                      <div class="ods-option-desc">Shows the full artifact preview beside the thread on widescreen displays.</div>
+                    </div>
+                  </button>
+                </div>
+
+                <div class="ods-options-foot">
+                  <span id="options-selection-note">1 option selected</span>
+                  <div class="studio-btn-row">
+                    <button type="button" class="ods-btn ods-btn-ghost ods-btn-sm" id="options-clear-btn">Clear</button>
+                    <button type="button" class="ods-btn ods-btn-primary ods-btn-sm" id="options-add-btn">Add to message</button>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Interactive Approval Card -->
+              <section class="ods-approval" id="approval-card" aria-label="Pending approval">
+                <div class="ods-approval-head">
+                  <span class="ods-approval-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+                  </span>
+                  <div class="ods-approval-body">
+                    <div class="ods-approval-title">Apply chat tokens to /ds specimens</div>
+                    <div class="ods-approval-desc">Connects the 11 chat component pages and 2 study routes to css/chat.css while keeping core.css and /ds untouched.</div>
+                  </div>
+                </div>
+
+                <div class="ods-approval-actions" id="approval-actions">
+                  <button type="button" class="ods-btn ods-btn-ghost ods-btn-sm" id="approval-decline-btn">Not now</button>
+                  <button type="button" class="ods-btn ods-btn-primary ods-btn-sm" id="approval-approve-btn">Approve changes</button>
+                </div>
+
+                <div class="studio-approval-resolved" id="approval-resolved" hidden>
+                  <span class="ods-approval-status" id="approval-status-label"></span>
+                  <button type="button" class="ods-btn ods-btn-ghost ods-btn-sm" id="approval-reset-btn">Reset</button>
+                </div>
+              </section>
+            </article>
+
+          </div>
+        </div>
+
+        <!-- Sticky Composer Dock + Toggleable Voice Bar -->
+        <div class="ods-chat-composer-dock">
+          <!-- Toggleable Voice Dictation Bar -->
+          <div class="ods-voice-bar" id="voice-bar" role="region" aria-label="Voice dictation" hidden>
+            <div class="ods-voice-bar-status">
+              <span class="ods-voice-bars" aria-hidden="true">
+                <span class="corner-round"></span>
+                <span class="corner-round"></span>
+                <span class="corner-round"></span>
+                <span class="corner-round"></span>
+                <span class="corner-round"></span>
+              </span>
+              <span>Listening…</span>
+              <span class="studio-voice-timer tnum" id="voice-timer">0:00</span>
+            </div>
+            <div class="ods-voice-bar-actions">
+              <button type="button" class="ods-btn ods-btn-ghost ods-btn-sm" id="voice-cancel-btn">Cancel</button>
+              <button type="button" class="ods-btn ods-btn-primary ods-btn-sm" id="voice-done-btn">Done</button>
+            </div>
+          </div>
+
+          <!-- Docked Codex Card / Floating 26px Grok Glass Capsule Composer -->
+          <form class="ods-composer" id="composer-form">
+            <label class="sr-only" for="composer-input">Message</label>
+            <textarea
+              class="ods-composer-input"
+              id="composer-input"
+              rows="1"
+              placeholder="Ask a follow-up or refine a chat token…"
+            ></textarea>
+            <div class="ods-composer-bar">
+              <div class="ods-composer-tools">
+                <button type="button" class="ods-composer-chip corner-round" id="composer-attach-btn">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                  <span>Attach</span>
+                </button>
+                <button type="button" class="ods-composer-chip corner-round" id="composer-voice-btn" data-voice-toggle aria-pressed="false" aria-controls="voice-bar">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                  <span>Voice</span>
+                </button>
+                <button type="button" class="ods-composer-chip corner-round" id="composer-model-btn" data-chip-kind="model" aria-label="Cycle reasoning mode">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
+                  <span id="composer-model-label">Auto</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+              </div>
+              <div class="ods-composer-submit">
+                <button type="submit" class="ods-send-btn corner-round" id="composer-send-btn" aria-label="Send message">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Inspector Drawer (340px, slides open cleanly from Floating Card or Header toggle) -->
+    <aside class="ods-chat-drawer" id="chat-drawer" aria-label="Artifact inspector" hidden>
+      <div class="ods-chat-drawer-head">
+        <div class="studio-drawer-title-group">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
+          <h2 id="drawer-title">Chat Spec v2</h2>
+          <span class="ods-floating-row-badge corner-round" id="drawer-badge">Draft</span>
+        </div>
+        <button type="button" class="ods-chat-icon-btn" id="drawer-close-btn" aria-label="Close inspector and return to floating card" title="Return to floating card">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="ods-chat-drawer-body" id="drawer-body">
+        <div class="studio-drawer-meta-grid">
+          <div class="studio-drawer-kv">
+            <span class="studio-drawer-k">Desktop header</span>
+            <span class="studio-drawer-v">52px glass</span>
+          </div>
+          <div class="studio-drawer-kv">
+            <span class="studio-drawer-k">Mobile / Overlay</span>
+            <span class="studio-drawer-v">56px glass</span>
+          </div>
+          <div class="studio-drawer-kv">
+            <span class="studio-drawer-k">Floating card</span>
+            <span class="studio-drawer-v">300px · 16px r</span>
+          </div>
+          <div class="studio-drawer-kv">
+            <span class="studio-drawer-k">Composer</span>
+            <span class="studio-drawer-v">Docked / 26px</span>
+          </div>
+        </div>
+
+        <div class="studio-drawer-card">
+          <span class="studio-backdrop-kicker" id="drawer-section-kicker">Canonical Surface Contract</span>
+          <p class="ods-insight-note" id="drawer-section-desc">
+            Shared semantic tokens bind Codex desktop and Grok mobile/overlay without duplicating color palettes or layout rules.
+          </p>
+          <pre id="drawer-code-preview">.ods-floating-anchor {
+  top: 64px;
+  right: 20px;
+  z-index: 20;
+}
+.ods-floating-card {
+  width: 300px;
+  border-radius: var(--radius-3xl);
+  box-shadow: var(--elev-overlay);
+}</pre>
+        </div>
+
+        <div class="studio-drawer-card">
+          <span class="studio-backdrop-kicker">Linked Context</span>
+          <ul class="ods-floating-list" id="drawer-sources-mirror" role="list"></ul>
+        </div>
+
+        <div class="studio-drawer-actions">
+          <button type="button" class="ods-btn ods-btn-ghost ods-btn-sm" id="drawer-dock-card-btn">Dock to card</button>
+          <button type="button" class="ods-btn ods-btn-primary ods-btn-sm" id="drawer-copy-btn">Copy spec link</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- MODE 2: OVERLAY (GROK) SHELL -->
+  <div class="ods-chat-overlay-backdrop" id="shell-overlay" hidden>
+    <!-- Calm Muted Workspace Canvas behind Floating Chat Overlay -->
+    <div class="studio-backdrop-workspace" aria-hidden="true">
+      <div class="studio-backdrop-nav">
+        <span>Open Design System / Foundations / Surfaces</span>
+        <span>Workspace Canvas</span>
+      </div>
+      <div class="studio-backdrop-grid">
+        <div class="studio-backdrop-card">
+          <span class="studio-backdrop-kicker">Elevation &amp; Materials</span>
+          <div class="studio-backdrop-h">Frosted chrome &amp; top-front key light</div>
+          <div class="studio-backdrop-line"></div>
+          <div class="studio-backdrop-line studio-backdrop-line-mid"></div>
+          <div class="studio-backdrop-line studio-backdrop-line-short"></div>
+        </div>
+        <div class="studio-backdrop-card">
+          <span class="studio-backdrop-kicker">Active Tokens</span>
+          <div class="studio-backdrop-h">Near-white ladder</div>
+          <div class="studio-backdrop-line studio-backdrop-line-mid"></div>
+          <div class="studio-backdrop-line studio-backdrop-line-short"></div>
+        </div>
+      </div>
+      <div class="studio-backdrop-grid">
+        <div class="studio-backdrop-card">
+          <span class="studio-backdrop-kicker">Motion Grammar</span>
+          <div class="studio-backdrop-line"></div>
+          <div class="studio-backdrop-line studio-backdrop-line-mid"></div>
+        </div>
+        <div class="studio-backdrop-card">
+          <span class="studio-backdrop-kicker">Typography</span>
+          <div class="studio-backdrop-line studio-backdrop-line-mid"></div>
+          <div class="studio-backdrop-line studio-backdrop-line-short"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Elevated 400px Grok-Inspired Floating Overlay -->
+    <div class="ods-chat-overlay" id="overlay-panel">
+      <section class="ods-chat-canvas" id="mount-overlay" aria-label="Floating chat overlay"></section>
+    </div>
+
+    <!-- Reopen pill shown only if user clicks Close inside Overlay header -->
+    <button type="button" class="studio-reopen-btn corner-round" id="overlay-reopen-btn" hidden>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+      <span>Open Chat</span>
+    </button>
+  </div>
+
+  <!-- MODE 3: MOBILE (GROK) SHELL -->
+  <div class="ods-chat-mobile-frame" id="shell-mobile" hidden>
+    <section class="ods-chat-canvas" id="mount-mobile" aria-label="Mobile chat"></section>
+  </div>
+
+</div>
+
+<!-- Accessible live region & subtle visual toast -->
+<div class="sr-only" id="chat-live" role="status" aria-live="polite" aria-atomic="true"></div>
+<div class="studio-toast corner-round" id="studio-toast" aria-hidden="true" hidden></div>
+
+<script type="module">
+  const SVG_NS = "http://www.w3.org/2000/svg"
+  const VALID_MODES = new Set(["desktop", "overlay", "mobile"])
+  const MODEL_CYCLE = ["Auto", "Fast", "Deep review"]
+
+  const BASE_SOURCES = [
+    { id: "tokens", name: "css/tokens.css", meta: "Tier 3 tokens · 282 lines", icon: "code" },
+    { id: "brief", name: "Chat UI Audit Brief", meta: "Spec note · Updated 4m ago", icon: "file" },
+  ]
+
+  const EXTRA_SOURCES = [
+    { id: "chat-css", name: "css/chat.css", meta: "Canonical chat layer", icon: "code" },
+    { id: "icons-json", name: "icons.json", meta: "Open Icon Library · 175 symbols", icon: "file" },
+    { id: "spec-v2", name: "chat_design_spec.md", meta: "Contract & layout metrics", icon: "file" },
+  ]
+
+  const DRAWER_PRESETS = {
+    spec: {
+      title: "Chat Spec v2",
+      badge: "Draft",
+      kicker: "Canonical Surface Contract",
+      desc: "Shared semantic tokens bind Codex desktop and Grok mobile/overlay without duplicating color palettes or layout rules.",
+      code: ".ods-floating-anchor {\n  top: 64px;\n  right: 20px;\n  z-index: 20;\n}\n.ods-floating-card {\n  width: 300px;\n  border-radius: var(--radius-3xl);\n  box-shadow: var(--elev-overlay);\n}",
+    },
+    tokens: {
+      title: "css/tokens.css",
+      badge: "Source",
+      kicker: "Tier 3 Material Tokens",
+      desc: "All surfaces read from Tier 3 semantic tokens so dark mode flips automatically via the .dark root class.",
+      code: "--glass-strong: var(--sem-background-blur-strong);\n--elev-overlay: 0 14px 44px rgb(0 0 0 / 0.12);\n--hairline: var(--sem-border-hairline);\n--radius-7xl: 1.625rem; /* 26px capsule */",
+    },
+    brief: {
+      title: "Chat UI Audit Brief",
+      badge: "Spec",
+      kicker: "Zero-Collision Audit Notes",
+      desc: "Desktop reserves 336px of right clearance while the floating context card is expanded so thread prose never overlaps at 1280px+.",
+      code: "Viewport 1280px = 248px rail + 1022px canvas\nFloating card   = 300px + 20px inset = 320px\nReserved gutter = 336px (0px overlap)",
+    },
+    history: {
+      title: "Session History",
+      badge: "3 revisions",
+      kicker: "Recent Snapshots",
+      desc: "Live snapshots from this design session. Select any linked context item to inspect its latest tokens.",
+      code: "v2.3  Unified Grok 26px frosted capsule\nv2.2  Reserved 336px desktop right gutter\nv2.1  Synced floating pill & header toggle",
+    },
+  }
+
+  // DOM references
+  const stage = document.getElementById("chat-stage")
+  const shellDesktop = document.getElementById("shell-desktop")
+  const shellOverlay = document.getElementById("shell-overlay")
+  const shellMobile = document.getElementById("shell-mobile")
+  const overlayPanel = document.getElementById("overlay-panel")
+  const mountDesktop = document.getElementById("mount-desktop")
+  const mountOverlay = document.getElementById("mount-overlay")
+  const mountMobile = document.getElementById("mount-mobile")
+  const chatMain = document.getElementById("chat-main")
+  const chatDrawer = document.getElementById("chat-drawer")
+  const chatScroll = document.getElementById("chat-scroll")
+  const chatThread = document.getElementById("chat-thread")
+  const headerTitle = document.getElementById("chat-header-title")
+  const chatStatus = document.getElementById("chat-status")
+  const statusText = document.getElementById("chat-status-text")
+
+  const floatingAnchor = document.getElementById("floating-anchor")
+  const floatingCard = document.getElementById("floating-card")
+  const floatingPill = document.getElementById("floating-pill")
+  const floatingPanel = document.getElementById("floating-panel")
+  const floatingSourcesList = document.getElementById("floating-sources-list")
+  const floatingAddSourceBtn = document.getElementById("floating-add-source-btn")
+  const floatingCollapseBtn = document.getElementById("floating-collapse-btn")
+  const floatingExpandPanelBtn = document.getElementById("floating-expand-panel-btn")
+  const floatingHistoryBtn = document.getElementById("floating-history-btn")
+  const floatingShareBtn = document.getElementById("floating-share-btn")
+
+  const desktopContextToggle = document.getElementById("desktop-context-toggle")
+  const desktopPanelToggle = document.getElementById("desktop-panel-toggle")
+  const desktopMenuBtn = document.getElementById("desktop-menu-btn")
+  const grokContextToggle = document.getElementById("grok-context-toggle")
+  const grokNewChatBtn = document.getElementById("grok-new-chat-btn")
+  const overlayCloseBtn = document.getElementById("overlay-close-btn")
+  const overlayReopenBtn = document.getElementById("overlay-reopen-btn")
+  const mobileThreadsBtn = document.getElementById("mobile-threads-btn")
+  const headerOverflowMenu = document.getElementById("header-overflow-menu")
+  const mobileThreadMenu = document.getElementById("mobile-thread-menu")
+
+  const drawerTitle = document.getElementById("drawer-title")
+  const drawerBadge = document.getElementById("drawer-badge")
+  const drawerKicker = document.getElementById("drawer-section-kicker")
+  const drawerDesc = document.getElementById("drawer-section-desc")
+  const drawerCode = document.getElementById("drawer-code-preview")
+  const drawerSourcesMirror = document.getElementById("drawer-sources-mirror")
+  const drawerCloseBtn = document.getElementById("drawer-close-btn")
+  const drawerDockCardBtn = document.getElementById("drawer-dock-card-btn")
+  const drawerCopyBtn = document.getElementById("drawer-copy-btn")
+
+  const optionCards = [...document.querySelectorAll("#option-radiogroup .ods-option-card")]
+  const optionsSelectionNote = document.getElementById("options-selection-note")
+  const optionsClearBtn = document.getElementById("options-clear-btn")
+  const optionsAddBtn = document.getElementById("options-add-btn")
+
+  const approvalCard = document.getElementById("approval-card")
+  const approvalActions = document.getElementById("approval-actions")
+  const approvalResolved = document.getElementById("approval-resolved")
+  const approvalStatusLabel = document.getElementById("approval-status-label")
+  const approvalApproveBtn = document.getElementById("approval-approve-btn")
+  const approvalDeclineBtn = document.getElementById("approval-decline-btn")
+  const approvalResetBtn = document.getElementById("approval-reset-btn")
+
+  const composerForm = document.getElementById("composer-form")
+  const composerInput = document.getElementById("composer-input")
+  const composerAttachBtn = document.getElementById("composer-attach-btn")
+  const composerVoiceBtn = document.getElementById("composer-voice-btn")
+  const composerModelBtn = document.getElementById("composer-model-btn")
+  const composerModelLabel = document.getElementById("composer-model-label")
+  const voiceBar = document.getElementById("voice-bar")
+  const voiceTimer = document.getElementById("voice-timer")
+  const voiceCancelBtn = document.getElementById("voice-cancel-btn")
+  const voiceDoneBtn = document.getElementById("voice-done-btn")
+
+  const railNewThreadBtn = document.getElementById("rail-new-thread")
+  const railThreadBtns = [...document.querySelectorAll("#rail-thread-list [data-thread-id]")]
+  const modeBtns = [...document.querySelectorAll("[data-mode-btn]")]
+  const cardBtns = [...document.querySelectorAll("[data-card-btn]")]
+  const themeBtns = [...document.querySelectorAll("[data-theme-btn]")]
+  const liveRegion = document.getElementById("chat-live")
+  const toastEl = document.getElementById("studio-toast")
+
+  // Parse URL Query Parameters
+  const initialParams = new URLSearchParams(location.search)
+  const rawMode = initialParams.get("mode")
+  const rawCard = initialParams.get("card")
+  const rawPanel = initialParams.get("panel")
+  const rawTheme = initialParams.get("theme")
+  const isEmbed = initialParams.get("embed") === "1" || initialParams.get("embed") === "true"
+
+  const initialMode = VALID_MODES.has(rawMode) ? rawMode : "desktop"
+  const initialCardExpanded = rawCard === "expanded"
+    ? true
+    : rawCard === "collapsed"
+      ? false
+      : initialMode === "desktop"
+  const initialPanelOpen = rawPanel === "open" && initialMode === "desktop"
+
+  const state = {
+    mode: initialMode,
+    cardExpanded: initialCardExpanded,
+    panelOpen: initialPanelOpen,
+    cardWasExpandedBeforeDrawer: false,
+    dark: document.documentElement.classList.contains("dark"),
+    embed: isEmbed,
+    voiceActive: false,
+    voiceSeconds: 0,
+    voiceInterval: null,
+    modelIndex: 0,
+    desktopTitle: "Refine chat header & context card",
+    addedSourcesCount: 0,
+    sources: BASE_SOURCES.map((s) => ({ ...s })),
+    outputsCount: 1,
+    toastTimer: null,
+    highlightTimer: null,
+  }
+
+  // Helper: Build crisp 24x24 inline SVG strictly via DOM-node APIs
+  function makeSvg(size, paths) {
+    const svg = document.createElementNS(SVG_NS, "svg")
+    svg.setAttribute("width", String(size))
+    svg.setAttribute("height", String(size))
+    svg.setAttribute("viewBox", "0 0 24 24")
+    svg.setAttribute("fill", "none")
+    svg.setAttribute("stroke", "currentColor")
+    svg.setAttribute("stroke-width", "2")
+    svg.setAttribute("stroke-linecap", "round")
+    svg.setAttribute("stroke-linejoin", "round")
+    svg.setAttribute("aria-hidden", "true")
+    for (const spec of paths) {
+      const el = document.createElementNS(SVG_NS, spec.tag)
+      for (const [k, v] of Object.entries(spec.attrs)) {
+        el.setAttribute(k, v)
+      }
+      svg.appendChild(el)
+    }
+    return svg
+  }
+
+  const ICON_DEFS = {
+    code: [
+      { tag: "path", attrs: { d: "M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4" } },
+      { tag: "path", attrs: { d: "M14 2v4a2 2 0 0 0 2 2h4" } },
+      { tag: "path", attrs: { d: "m5 12-3 3 3 3" } },
+      { tag: "path", attrs: { d: "m9 18 3-3-3-3" } },
+    ],
+    file: [
+      { tag: "path", attrs: { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" } },
+      { tag: "path", attrs: { d: "M14 2v4a2 2 0 0 0 2 2h4" } },
+      { tag: "path", attrs: { d: "M10 9H8" } },
+      { tag: "path", attrs: { d: "M16 13H8" } },
+      { tag: "path", attrs: { d: "M16 17H8" } },
+    ],
+    circleCheck: [
+      { tag: "path", attrs: { d: "M22 11.08V12a10 10 0 1 1-5.93-9.14" } },
+      { tag: "path", attrs: { d: "m9 11 3 3L22 4" } },
+    ],
+    chevronDown: [
+      { tag: "path", attrs: { d: "m6 9 6 6 6-6" } },
+    ],
+    x: [
+      { tag: "path", attrs: { d: "M18 6 6 18" } },
+      { tag: "path", attrs: { d: "m6 6 12 12" } },
+    ],
+  }
+
+  function announce(message, showVisibleToast = false) {
+    liveRegion.textContent = ""
+    requestAnimationFrame(() => {
+      liveRegion.textContent = message
+    })
+    if (showVisibleToast) {
+      toastEl.textContent = message
+      toastEl.hidden = false
+      clearTimeout(state.toastTimer)
+      state.toastTimer = setTimeout(() => {
+        toastEl.hidden = true
+      }, 2200)
+    }
+  }
+
+  function buildShareUrl() {
+    try {
+      const url = new URL(location.href)
+      url.searchParams.set("mode", state.mode)
+      url.searchParams.set("theme", state.dark ? "dark" : "light")
+      url.searchParams.set("card", state.cardExpanded ? "expanded" : "collapsed")
+      url.searchParams.set("panel", state.panelOpen ? "open" : "closed")
+      if (state.embed) url.searchParams.set("embed", "1")
+      return url.toString()
+    } catch {
+      return location.href
+    }
+  }
+
+  function syncUrlParams() {
+    try {
+      if (location.protocol !== "http:" && location.protocol !== "https:") return
+      history.replaceState(null, "", buildShareUrl())
+    } catch {}
+  }
+
+  function syncContextCount() {
+    const total = state.sources.length + state.outputsCount
+    document.querySelectorAll("[data-context-count]").forEach((el) => {
+      el.textContent = String(total)
+    })
+    renderDrawerSourcesMirror()
+  }
+
+  function renderDrawerSourcesMirror() {
+    drawerSourcesMirror.replaceChildren()
+    for (const src of state.sources) {
+      const li = document.createElement("li")
+      const btn = document.createElement("button")
+      btn.type = "button"
+      btn.className = "ods-floating-row"
+      const icon = makeSvg(15, ICON_DEFS[src.icon] || ICON_DEFS.file)
+      const main = document.createElement("span")
+      main.className = "studio-row-text"
+      const name = document.createElement("span")
+      name.className = "studio-row-name"
+      name.textContent = src.name
+      const meta = document.createElement("span")
+      meta.className = "ods-floating-row-meta"
+      meta.textContent = src.meta
+      main.append(name, meta)
+      btn.append(icon, main)
+      btn.addEventListener("click", () => {
+        openDrawerWith(src.id === "tokens" || src.id === "brief" ? src.id : "spec", src.name, src.meta)
+      })
+      li.appendChild(btn)
+      drawerSourcesMirror.appendChild(li)
+    }
+  }
+
+  function closeMenus() {
+    headerOverflowMenu.hidden = true
+    desktopMenuBtn.setAttribute("aria-expanded", "false")
+    mobileThreadMenu.hidden = true
+    mobileThreadsBtn.setAttribute("aria-expanded", "false")
+  }
+
+  function syncFloatingCardUI() {
+    const isDesktop = state.mode === "desktop"
+    stage.dataset.contextOpen = String(state.cardExpanded)
+    floatingCard.dataset.collapsed = String(!state.cardExpanded)
+
+    if (isDesktop) {
+      floatingAnchor.hidden = false
+      floatingPanel.hidden = !state.cardExpanded
+      floatingPill.hidden = state.cardExpanded
+      floatingPill.setAttribute("aria-expanded", String(state.cardExpanded))
+      desktopContextToggle.setAttribute("aria-expanded", String(state.cardExpanded))
+    } else {
+      floatingAnchor.hidden = !state.cardExpanded
+      floatingPanel.hidden = !state.cardExpanded
+      floatingPill.hidden = true
+      grokContextToggle.setAttribute("aria-expanded", String(state.cardExpanded))
+    }
+
+    cardBtns.forEach((btn) => {
+      const active = (btn.dataset.cardBtn === "expanded") === state.cardExpanded
+      btn.setAttribute("aria-pressed", String(active))
+    })
+  }
+
+  function syncDrawerUI() {
+    const canOpen = state.mode === "desktop" && state.panelOpen
+    stage.dataset.panelOpen = String(canOpen)
+    chatDrawer.hidden = !canOpen
+    desktopPanelToggle.setAttribute("aria-pressed", String(canOpen))
+  }
+
+  function openDrawerWith(presetKey, customTitle = null, customDesc = null) {
+    const preset = DRAWER_PRESETS[presetKey] || DRAWER_PRESETS.spec
+    drawerTitle.textContent = customTitle || preset.title
+    drawerBadge.textContent = preset.badge
+    drawerKicker.textContent = preset.kicker
+    drawerDesc.textContent = customDesc || preset.desc
+    drawerCode.textContent = preset.code
+
+    if (state.mode !== "desktop") {
+      announce(`Inspecting ${drawerTitle.textContent}`, true)
+      return
+    }
+    state.panelOpen = true
+    syncDrawerUI()
+    syncUrlParams()
+    announce(`Opened ${drawerTitle.textContent} in right inspector`)
+  }
+
+  function setCardExpanded(expanded, { quiet = false } = {}) {
+    state.cardExpanded = expanded
+    syncFloatingCardUI()
+    if (!quiet) {
+      syncUrlParams()
+      announce(expanded ? "Context card expanded" : "Context card collapsed")
+    }
+  }
+
+  function setMode(mode, { resetDefaultCard = false, quiet = false } = {}) {
+    if (!VALID_MODES.has(mode)) return
+    closeMenus()
+    state.mode = mode
+    stage.dataset.chatMode = mode
+    stage.dataset.embed = state.embed ? "true" : "false"
+
+    shellDesktop.hidden = mode !== "desktop"
+    shellOverlay.hidden = mode !== "overlay"
+    shellMobile.hidden = mode !== "mobile"
+
+    if (mode === "desktop") {
+      mountDesktop.appendChild(chatMain)
+      headerTitle.textContent = state.desktopTitle
+    } else if (mode === "overlay") {
+      overlayPanel.hidden = false
+      overlayReopenBtn.hidden = true
+      mountOverlay.appendChild(chatMain)
+      headerTitle.textContent = "Chat"
+    } else {
+      mountMobile.appendChild(chatMain)
+      headerTitle.textContent = state.desktopTitle
+    }
+
+    document.querySelectorAll("[data-only-mode]").forEach((el) => {
+      const target = el.dataset.onlyMode
+      if (target === "desktop") el.hidden = mode !== "desktop"
+      else if (target === "grok") el.hidden = mode === "desktop"
+      else if (target === "overlay") el.hidden = mode !== "overlay"
+      else if (target === "mobile") el.hidden = mode !== "mobile"
+    })
+
+    if (mode !== "desktop" && state.panelOpen) {
+      state.panelOpen = false
+    }
+    if (resetDefaultCard) {
+      state.cardExpanded = mode === "desktop"
+    }
+
+    modeBtns.forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.modeBtn === mode))
+    })
+
+    syncFloatingCardUI()
+    syncDrawerUI()
+    if (!quiet) {
+      syncUrlParams()
+      const labels = { desktop: "Desktop (Codex)", overlay: "Overlay (Grok)", mobile: "Mobile (Grok)" }
+      announce(`Switched to ${labels[mode]} mode`)
+    }
+  }
+
+  function setTheme(dark, { persist = false, quiet = false } = {}) {
+    state.dark = dark
+    document.documentElement.classList.toggle("dark", dark)
+    themeBtns.forEach((btn) => {
+      btn.setAttribute("aria-pressed", String((btn.dataset.themeBtn === "dark") === dark))
+    })
+    if (persist) {
+      try {
+        localStorage.setItem("foundations-appearance", dark ? "dark" : "light")
+      } catch {}
+    }
+    if (!quiet) {
+      syncUrlParams()
+      announce(`Switched to ${dark ? "Dark" : "Light"} appearance`)
+    }
+  }
+
+  // Studio bar controls
+  modeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setMode(btn.dataset.modeBtn, { resetDefaultCard: true })
+    })
+  })
+  cardBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (state.mode === "desktop" && state.panelOpen && btn.dataset.cardBtn === "expanded") {
+        state.panelOpen = false
+        syncDrawerUI()
+      }
+      setCardExpanded(btn.dataset.cardBtn === "expanded")
+    })
+  })
+  themeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setTheme(btn.dataset.themeBtn === "dark", { persist: true })
+    })
+  })
+
+  // Header & Floating Context Card controls
+  desktopContextToggle.addEventListener("click", () => {
+    if (state.panelOpen) {
+      state.panelOpen = false
+      syncDrawerUI()
+      setCardExpanded(true)
+      return
+    }
+    setCardExpanded(!state.cardExpanded)
+  })
+  grokContextToggle.addEventListener("click", () => {
+    setCardExpanded(!state.cardExpanded)
+  })
+  floatingPill.addEventListener("click", () => {
+    setCardExpanded(true)
+    floatingCollapseBtn.focus()
+  })
+  floatingCollapseBtn.addEventListener("click", () => {
+    setCardExpanded(false)
+    if (state.mode === "desktop") floatingPill.focus()
+    else grokContextToggle.focus()
+  })
+  floatingExpandPanelBtn.addEventListener("click", () => {
+    state.cardWasExpandedBeforeDrawer = state.cardExpanded
+    state.cardExpanded = false
+    state.panelOpen = true
+    syncFloatingCardUI()
+    syncDrawerUI()
+    syncUrlParams()
+    drawerCloseBtn.focus()
+    announce("Expanded session context to right inspector")
+  })
+  desktopPanelToggle.addEventListener("click", () => {
+    state.panelOpen = !state.panelOpen
+    syncDrawerUI()
+    syncUrlParams()
+    announce(state.panelOpen ? "Inspector panel opened" : "Inspector panel closed")
+  })
+  function closeDrawerToCard() {
+    state.panelOpen = false
+    if (state.cardWasExpandedBeforeDrawer) {
+      state.cardExpanded = true
+      state.cardWasExpandedBeforeDrawer = false
+    }
+    syncDrawerUI()
+    syncFloatingCardUI()
+    syncUrlParams()
+    announce("Closed right inspector")
+  }
+  drawerCloseBtn.addEventListener("click", () => {
+    closeDrawerToCard()
+    desktopPanelToggle.focus()
+  })
+  drawerDockCardBtn.addEventListener("click", () => {
+    state.panelOpen = false
+    state.cardExpanded = true
+    state.cardWasExpandedBeforeDrawer = false
+    syncDrawerUI()
+    syncFloatingCardUI()
+    syncUrlParams()
+    announce("Docked context back to floating card", true)
+  })
+  drawerCopyBtn.addEventListener("click", () => {
+    copyShareLink("Spec link copied")
+  })
+
+  // Source inspection & + Add source
+  floatingPanel.querySelectorAll("[data-inspect-item]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.inspectItem || "spec"
+      if (state.mode === "desktop") {
+        state.cardWasExpandedBeforeDrawer = state.cardExpanded
+        state.cardExpanded = false
+        syncFloatingCardUI()
+      }
+      openDrawerWith(key)
+    })
+  })
+
+  function addNextSource() {
+    const candidate = EXTRA_SOURCES[state.addedSourcesCount % EXTRA_SOURCES.length]
+    if (state.sources.some((s) => s.id === candidate.id)) {
+      announce("All sample workspace sources are already attached", true)
+      return
+    }
+    state.addedSourcesCount += 1
+    state.sources.push(candidate)
+
+    const li = document.createElement("li")
+    li.dataset.dynamicSource = "true"
+    const row = document.createElement("button")
+    row.type = "button"
+    row.className = "ods-floating-row"
+
+    const icon = makeSvg(16, ICON_DEFS[candidate.icon] || ICON_DEFS.file)
+    const main = document.createElement("span")
+    main.className = "studio-row-text"
+    const nameEl = document.createElement("span")
+    nameEl.className = "studio-row-name"
+    nameEl.textContent = candidate.name
+    const metaEl = document.createElement("span")
+    metaEl.className = "ods-floating-row-meta"
+    metaEl.textContent = candidate.meta
+    main.append(nameEl, metaEl)
+
+    const badge = document.createElement("span")
+    badge.className = "ods-floating-row-badge corner-round"
+    badge.textContent = "Added"
+
+    row.append(icon, main, badge)
+    row.addEventListener("click", () => {
+      if (state.mode === "desktop") {
+        state.cardWasExpandedBeforeDrawer = state.cardExpanded
+        state.cardExpanded = false
+        syncFloatingCardUI()
+      }
+      openDrawerWith("spec", candidate.name, candidate.meta)
+    })
+
+    li.appendChild(row)
+    floatingSourcesList.appendChild(li)
+    syncContextCount()
+    announce(`Added ${candidate.name} to session context`, true)
+  }
+
+  floatingAddSourceBtn.addEventListener("click", addNextSource)
+  composerAttachBtn.addEventListener("click", () => {
+    addNextSource()
+    if (!state.cardExpanded && state.mode === "desktop") {
+      pulseFloatingCard()
+    }
+  })
+
+  floatingHistoryBtn.addEventListener("click", () => {
+    if (state.mode === "desktop") {
+      state.cardWasExpandedBeforeDrawer = state.cardExpanded
+      state.cardExpanded = false
+      syncFloatingCardUI()
+    }
+    openDrawerWith("history")
+  })
+
+  function copyShareLink(label = "Share link copied") {
+    const shareUrl = buildShareUrl()
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(shareUrl).catch(() => {})
+    }
+    announce(label, true)
+  }
+  floatingShareBtn.addEventListener("click", () => copyShareLink("Share link copied"))
+
+  function pulseFloatingCard() {
+    floatingCard.dataset.highlight = "true"
+    clearTimeout(state.highlightTimer)
+    state.highlightTimer = setTimeout(() => {
+      delete floatingCard.dataset.highlight
+    }, 1100)
+  }
+
+  // Inline ref pills in assistant prose
+  document.querySelectorAll("[data-ref-action]").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      const action = pill.dataset.refAction
+      if (action === "open-tokens") {
+        if (state.mode === "desktop") {
+          state.cardWasExpandedBeforeDrawer = state.cardExpanded
+          state.cardExpanded = false
+          syncFloatingCardUI()
+        }
+        openDrawerWith("tokens")
+      } else if (action === "highlight-context") {
+        if (state.mode === "desktop" && state.panelOpen) {
+          state.panelOpen = false
+          syncDrawerUI()
+        }
+        setCardExpanded(true, { quiet: true })
+        pulseFloatingCard()
+        announce("Highlighted session context card")
+      }
+    })
+  })
+
+  // Overlay Close & Reopen
+  overlayCloseBtn.addEventListener("click", () => {
+    overlayPanel.hidden = true
+    overlayReopenBtn.hidden = false
+    overlayReopenBtn.focus()
+    announce("Minimized floating chat overlay")
+  })
+  overlayReopenBtn.addEventListener("click", () => {
+    overlayPanel.hidden = false
+    overlayReopenBtn.hidden = true
+    composerInput.focus()
+    announce("Opened floating chat overlay")
+  })
+
+  // Header overflow menu & mobile thread menu
+  desktopMenuBtn.addEventListener("click", () => {
+    const willOpen = headerOverflowMenu.hidden
+    closeMenus()
+    headerOverflowMenu.hidden = !willOpen
+    desktopMenuBtn.setAttribute("aria-expanded", String(willOpen))
+  })
+  mobileThreadsBtn.addEventListener("click", () => {
+    const willOpen = mobileThreadMenu.hidden
+    closeMenus()
+    mobileThreadMenu.hidden = !willOpen
+    mobileThreadsBtn.setAttribute("aria-expanded", String(willOpen))
+  })
+
+  headerOverflowMenu.addEventListener("click", (e) => {
+    const item = e.target.closest("[data-menu-action]")
+    if (!item) return
+    const action = item.dataset.menuAction
+    closeMenus()
+    if (action === "copy-summary") {
+      copyShareLink("Thread summary link copied")
+    } else if (action === "toggle-voice") {
+      toggleVoice(!state.voiceActive)
+    } else if (action === "reset-demo") {
+      resetDemoState()
+    }
+  })
+
+  // Thread switching (Desktop rail + Mobile menu)
+  function selectThread(threadId, fullTitle) {
+    state.desktopTitle = fullTitle
+    if (state.mode === "desktop") headerTitle.textContent = fullTitle
+    railThreadBtns.forEach((b) => {
+      if (b.dataset.threadId === threadId) b.setAttribute("aria-current", "page")
+      else b.removeAttribute("aria-current")
+    })
+    closeMenus()
+    announce(`Switched to thread ${fullTitle}`)
+  }
+
+  railThreadBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectThread(btn.dataset.threadId, btn.dataset.threadTitle)
+    })
+  })
+  mobileThreadMenu.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-mobile-thread]")
+    if (!btn) return
+    selectThread(btn.dataset.mobileThread, btn.dataset.threadTitle)
+  })
+
+  function startNewDraft() {
+    composerInput.value = ""
+    autoResizeTextarea()
+    composerInput.focus()
+    announce("Ready for a new message", true)
+  }
+  railNewThreadBtn.addEventListener("click", startNewDraft)
+  grokNewChatBtn.addEventListener("click", startNewDraft)
+
+  // Interactive Answer Option Cards (full radio group + arrow keys)
+  let selectedOptionCard = optionCards[0] || null
+
+  function setSelectedOption(card, moveFocus = false) {
+    selectedOptionCard = card
+    optionCards.forEach((c, idx) => {
+      const checked = c === card
+      c.setAttribute("aria-checked", String(checked))
+      c.tabIndex = checked || (!card && idx === 0) ? 0 : -1
+    })
+    optionsSelectionNote.textContent = card ? "1 option selected" : "No option selected"
+    optionsAddBtn.disabled = !card
+    if (moveFocus && card) card.focus()
+  }
+
+  optionCards.forEach((card, idx) => {
+    card.addEventListener("click", () => setSelectedOption(card))
+    card.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+        e.preventDefault()
+        setSelectedOption(optionCards[(idx + 1) % optionCards.length], true)
+      } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+        e.preventDefault()
+        setSelectedOption(optionCards[(idx - 1 + optionCards.length) % optionCards.length], true)
+      } else if (e.key === "Home") {
+        e.preventDefault()
+        setSelectedOption(optionCards[0], true)
+      } else if (e.key === "End") {
+        e.preventDefault()
+        setSelectedOption(optionCards[optionCards.length - 1], true)
+      } else if (e.key === " " || e.key === "Enter") {
+        e.preventDefault()
+        setSelectedOption(card)
+      }
+    })
+  })
+
+  optionsClearBtn.addEventListener("click", () => {
+    setSelectedOption(null)
+    announce("Cleared option selection")
+  })
+
+  optionsAddBtn.addEventListener("click", () => {
+    if (!selectedOptionCard) return
+    const text = selectedOptionCard.dataset.optionText || ""
+    composerInput.value = composerInput.value.trim()
+      ? `${composerInput.value.trim()}\n${text}`
+      : text
+    autoResizeTextarea()
+    composerInput.focus()
+    announce("Added selected option to message", true)
+  })
+
+  // Interactive Approval Card
+  function setApprovalDecision(decision) {
+    if (!decision) {
+      delete approvalCard.dataset.state
+      approvalActions.hidden = false
+      approvalResolved.hidden = true
+      approvalStatusLabel.replaceChildren()
+      return
+    }
+    const isApproved = decision === "approved"
+    approvalCard.dataset.state = isApproved ? "approved" : "declined"
+    approvalActions.hidden = true
+    approvalResolved.hidden = false
+    approvalStatusLabel.replaceChildren()
+    const icon = makeSvg(14, isApproved ? ICON_DEFS.circleCheck : ICON_DEFS.x)
+    const span = document.createElement("span")
+    span.textContent = isApproved ? "Approved · Queued for /ds chat specimens" : "Declined · No files modified"
+    approvalStatusLabel.append(icon, span)
+    announce(isApproved ? "Changes approved" : "Changes declined", true)
+  }
+
+  approvalApproveBtn.addEventListener("click", () => setApprovalDecision("approved"))
+  approvalDeclineBtn.addEventListener("click", () => setApprovalDecision("declined"))
+  approvalResetBtn.addEventListener("click", () => {
+    setApprovalDecision(null)
+    approvalApproveBtn.focus()
+    announce("Reset approval state")
+  })
+
+  // Voice Dictation Bar
+  function formatVoiceTime(sec) {
+    const m = Math.floor(sec / 60)
+    const s = sec % 60
+    return `${m}:${String(s).padStart(2, "0")}`
+  }
+
+  function toggleVoice(active, { insertTranscript = false } = {}) {
+    state.voiceActive = active
+    voiceBar.hidden = !active
+    composerVoiceBtn.setAttribute("aria-pressed", String(active))
+    clearInterval(state.voiceInterval)
+
+    if (active) {
+      state.voiceSeconds = 0
+      voiceTimer.textContent = "0:00"
+      state.voiceInterval = setInterval(() => {
+        state.voiceSeconds += 1
+        voiceTimer.textContent = formatVoiceTime(state.voiceSeconds)
+      }, 1000)
+      announce("Voice dictation started")
+    } else if (insertTranscript) {
+      const dictated = "Verify contrast for the collapsed Context · 3 pill in both light and dark modes."
+      composerInput.value = composerInput.value.trim()
+        ? `${composerInput.value.trim()} ${dictated}`
+        : dictated
+      autoResizeTextarea()
+      composerInput.focus()
+      announce("Inserted voice transcript", true)
+    } else {
+      announce("Voice dictation cancelled")
+    }
+  }
+
+  composerVoiceBtn.addEventListener("click", () => toggleVoice(!state.voiceActive))
+  voiceCancelBtn.addEventListener("click", () => {
+    toggleVoice(false)
+    composerVoiceBtn.focus()
+  })
+  voiceDoneBtn.addEventListener("click", () => {
+    toggleVoice(false, { insertTranscript: true })
+  })
+
+  // Model selector chip
+  composerModelBtn.addEventListener("click", () => {
+    state.modelIndex = (state.modelIndex + 1) % MODEL_CYCLE.length
+    const next = MODEL_CYCLE[state.modelIndex]
+    composerModelLabel.textContent = next
+    announce(`Mode set to ${next}`)
+  })
+
+  // Auto-resize composer textarea & live message sending (DOM-node APIs only)
+  function autoResizeTextarea() {
+    composerInput.style.height = "auto"
+    composerInput.style.height = `${Math.min(composerInput.scrollHeight, 140)}px`
+  }
+  composerInput.addEventListener("input", autoResizeTextarea)
+  composerInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault()
+      composerForm.requestSubmit()
+    }
+  })
+
+  function appendLiveTurn(userText) {
+    const userBubble = document.createElement("div")
+    userBubble.className = "ods-msg-user"
+    userBubble.dataset.dynamicTurn = "true"
+    userBubble.textContent = userText
+    chatThread.appendChild(userBubble)
+    chatScroll.scrollTop = chatScroll.scrollHeight
+
+    chatStatus.dataset.tone = "working"
+    statusText.textContent = "Thinking…"
+    announce("Message sent")
+
+    setTimeout(() => {
+      const reply = document.createElement("article")
+      reply.className = "ods-msg-assistant"
+      reply.dataset.dynamicTurn = "true"
+      reply.setAttribute("aria-label", "Assistant reply")
+
+      const details = document.createElement("details")
+      details.className = "ods-activity"
+      const summary = document.createElement("summary")
+      summary.className = "ods-activity-summary"
+      summary.append(makeSvg(14, ICON_DEFS.circleCheck))
+      const summaryLabel = document.createElement("span")
+      summaryLabel.textContent = `Checked ${state.sources.length} sources · 0.4s`
+      const chev = makeSvg(14, ICON_DEFS.chevronDown)
+      chev.setAttribute("data-chevron", "")
+      summary.append(summaryLabel, chev)
+
+      const steps = document.createElement("div")
+      steps.className = "ods-activity-steps"
+      const step = document.createElement("div")
+      step.className = "ods-activity-step"
+      step.append(makeSvg(14, ICON_DEFS.code))
+      const stepLabel = document.createElement("span")
+      stepLabel.textContent = `Verified ${state.mode} geometry (${state.dark ? "dark" : "light"} theme)`
+      const stepTime = document.createElement("span")
+      stepTime.className = "ods-activity-time tnum"
+      stepTime.textContent = "0.4s"
+      step.append(stepLabel, stepTime)
+      steps.appendChild(step)
+      details.append(summary, steps)
+
+      const prose = document.createElement("div")
+      prose.className = "ods-prose"
+      const p = document.createElement("p")
+      p.textContent = `Noted under ${MODEL_CYCLE[state.modelIndex]} mode. Active surface is ${state.mode} with ${state.sources.length + state.outputsCount} linked context items and ${state.cardExpanded ? "expanded" : "collapsed"} floating card state.`
+      prose.appendChild(p)
+
+      reply.append(details, prose)
+      chatThread.appendChild(reply)
+      chatScroll.scrollTop = chatScroll.scrollHeight
+      delete chatStatus.dataset.tone
+      statusText.textContent = "Ready"
+      announce("Assistant replied")
+    }, 380)
+  }
+
+  composerForm.addEventListener("submit", (e) => {
+    e.preventDefault()
+    const text = composerInput.value.trim()
+    if (!text) return
+    composerInput.value = ""
+    autoResizeTextarea()
+    appendLiveTurn(text)
+  })
+
+  function resetDemoState() {
+    document.querySelectorAll('[data-dynamic-turn="true"]').forEach((el) => el.remove())
+    document.querySelectorAll('[data-dynamic-source="true"]').forEach((el) => el.remove())
+    state.sources = BASE_SOURCES.map((s) => ({ ...s }))
+    state.addedSourcesCount = 0
+    syncContextCount()
+    setApprovalDecision(null)
+    setSelectedOption(optionCards[0])
+    if (state.voiceActive) toggleVoice(false)
+    composerInput.value = ""
+    autoResizeTextarea()
+    announce("Demo state reset", true)
+  }
+
+  // Global dismissal: outside click + Escape priority stack
+  document.addEventListener("pointerdown", (e) => {
+    if (!headerOverflowMenu.hidden && !headerOverflowMenu.contains(e.target) && !desktopMenuBtn.contains(e.target)) {
+      closeMenus()
+    }
+    if (!mobileThreadMenu.hidden && !mobileThreadMenu.contains(e.target) && !mobileThreadsBtn.contains(e.target)) {
+      closeMenus()
+    }
+    if (
+      state.mode !== "desktop"
+      && state.cardExpanded
+      && !floatingCard.contains(e.target)
+      && !grokContextToggle.contains(e.target)
+      && !e.target.closest("#studio-bar")
+    ) {
+      setCardExpanded(false, { quiet: true })
+    }
+  })
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return
+    if (!headerOverflowMenu.hidden) {
+      e.preventDefault()
+      closeMenus()
+      desktopMenuBtn.focus()
+      return
+    }
+    if (!mobileThreadMenu.hidden) {
+      e.preventDefault()
+      closeMenus()
+      mobileThreadsBtn.focus()
+      return
+    }
+    if (state.voiceActive) {
+      e.preventDefault()
+      toggleVoice(false)
+      composerVoiceBtn.focus()
+      return
+    }
+    if (state.mode !== "desktop" && state.cardExpanded) {
+      e.preventDefault()
+      setCardExpanded(false)
+      grokContextToggle.focus()
+      return
+    }
+    if (state.mode === "desktop" && state.panelOpen) {
+      e.preventDefault()
+      closeDrawerToCard()
+      desktopPanelToggle.focus()
+      return
+    }
+    if (state.mode === "desktop" && state.cardExpanded) {
+      e.preventDefault()
+      setCardExpanded(false)
+      floatingPill.focus()
+    }
+  })
+
+  // Initial sync from URL params & localStorage (quiet — preserves initial URL cleanly)
+  setTheme(state.dark, { persist: false, quiet: true })
+  syncContextCount()
+  setMode(state.mode, { resetDefaultCard: false, quiet: true })
+  if (rawTheme === "light" || rawTheme === "dark") {
+    setTheme(rawTheme === "dark", { persist: false, quiet: true })
+  }
+</script>
+</body>
+</html>
