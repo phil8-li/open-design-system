@@ -65,8 +65,9 @@ async function buildInMemoryPreviewAssets({ includeKitCss = true } = {}) {
   return { icons, iconsJs, svg, kitMinCss }
 }
 
-async function startReadOnlyPreviewServer({ includeKitCss = true } = {}) {
-  const assets = await buildInMemoryPreviewAssets({ includeKitCss })
+async function startReadOnlyPreviewServer({ includeKitCss = true, assets: sharedAssets = null } = {}) {
+  const baseAssets = sharedAssets ?? await buildInMemoryPreviewAssets({ includeKitCss })
+  const assets = includeKitCss ? baseAssets : { ...baseAssets, kitMinCss: null }
   const requests = []
   const rootPrefix = ROOT.endsWith(sep) ? ROOT : ROOT + sep
 
@@ -458,23 +459,45 @@ test("preview/index.html runtime behavior in headless Chromium (kit.min.css, fal
     return
   }
 
-  const chrome = await launchChrome(chromeBin)
+  const [chrome, sharedAssets, tmpRoot] = await Promise.all([
+    launchChrome(chromeBin),
+    buildInMemoryPreviewAssets({ includeKitCss: true }),
+    mkdtemp(join(tmpdir(), "ods-preview-file-proto-")),
+  ])
   const cdp = await SimpleCdp.connect(chrome.wsUrl)
+  const [server, hashServer, fallbackServer] = await Promise.all([
+    startReadOnlyPreviewServer({ includeKitCss: true, assets: sharedAssets }),
+    startReadOnlyPreviewServer({ includeKitCss: true, assets: sharedAssets }),
+    startReadOnlyPreviewServer({ includeKitCss: false, assets: sharedAssets }),
+  ])
 
   try {
-    // A. Primary HTTP path with flattened kit.min.css
-    const server = await startReadOnlyPreviewServer({ includeKitCss: true })
-    try {
-      await withPage(cdp, async (page) => {
+    await mkdir(join(tmpRoot, "preview/assets"), { recursive: true })
+    await Promise.all([
+      cp(join(ROOT, "css"), join(tmpRoot, "css"), { recursive: true }),
+      cp(PREVIEW_HTML_PATH, join(tmpRoot, "preview/index.html")),
+      writeFile(join(tmpRoot, "preview/assets/icons-data.js"), sharedAssets.iconsJs),
+      writeFile(join(tmpRoot, "preview/assets/add-note-micro-v1.svg"), sharedAssets.svg),
+    ])
+
+    await Promise.all([
+      // A. Primary HTTP path with flattened kit.min.css
+      withPage(cdp, async (page) => {
         await page.navigate(`${server.origin}/preview/index.html`)
 
         // Wait for inline illustration SVG to populate
-        await page.evalJs(`(async () => {
+        const illus = await page.evalJs(`(async () => {
           const deadline = performance.now() + 5000
           while (!document.querySelector("#illus-160 svg") && performance.now() < deadline) {
             await new Promise((r) => setTimeout(r, 20))
           }
+          return {
+            primary: Boolean(document.querySelector("#illus-160 svg")),
+            use64: document.querySelector("#illus-64 svg use")?.getAttribute("href") ?? null,
+            useOptical: document.querySelector("#illus-optical svg use")?.getAttribute("href") ?? null,
+          }
         })()`)
+        assert.deepEqual(illus, { primary: true, use64: "#ink", useOptical: "#ink" })
 
         assert.deepEqual(page.consoleErrors, [], "expected 0 console errors")
         assert.deepEqual(page.exceptions, [], "expected 0 uncaught JS exceptions")
@@ -632,22 +655,17 @@ test("preview/index.html runtime behavior in headless Chromium (kit.min.css, fal
           return mismatches
         })()`)
         assert.deepEqual(railParity, [], `syncRail drifted from exact upper-third oracle: ${JSON.stringify(railParity)}`)
-      })
+      }),
 
       // Hash navigation jump on initial load
-      await withPage(cdp, async (page) => {
-        await page.navigate(`${server.origin}/preview/index.html#interactions`)
+      withPage(cdp, async (page) => {
+        await page.navigate(`${hashServer.origin}/preview/index.html#interactions`)
         const activeId = await page.evalJs(`document.querySelector('.rail a[aria-current="page"]')?.hash.slice(1)`)
         assert.equal(activeId, "interactions", "direct hash navigation must highlight #interactions")
-      })
-    } finally {
-      await server.stop()
-    }
+      }),
 
-    // B. Fallback HTTP path when kit.min.css is absent (404 -> ../css/index.css)
-    const fallbackServer = await startReadOnlyPreviewServer({ includeKitCss: false })
-    try {
-      await withPage(cdp, async (page) => {
+      // B. Fallback HTTP path when kit.min.css is absent (404 -> ../css/index.css)
+      withPage(cdp, async (page) => {
         await page.navigate(`${fallbackServer.origin}/preview/index.html`)
         const state = await page.evalJs(`(async () => {
           const deadline = performance.now() + 5000
@@ -673,22 +691,10 @@ test("preview/index.html runtime behavior in headless Chromium (kit.min.css, fal
         assert.deepEqual(page.exceptions, [], "fallback path must have 0 uncaught JS exceptions")
         assert.equal(state.ok, true, `fallback stylesheet must populate all 33 swatches: ${JSON.stringify(state)}`)
         assert.equal(state.href, "../css/index.css")
-      })
-    } finally {
-      await fallbackServer.stop()
-    }
+      }),
 
-    // C. file:// resilience path in disposable /tmp directory (without kit.min.css)
-    const tmpRoot = await mkdtemp(join(tmpdir(), "ods-preview-file-proto-"))
-    try {
-      await mkdir(join(tmpRoot, "preview/assets"), { recursive: true })
-      await cp(join(ROOT, "css"), join(tmpRoot, "css"), { recursive: true })
-      await cp(PREVIEW_HTML_PATH, join(tmpRoot, "preview/index.html"))
-      const assets = await buildInMemoryPreviewAssets({ includeKitCss: false })
-      await writeFile(join(tmpRoot, "preview/assets/icons-data.js"), assets.iconsJs)
-      await writeFile(join(tmpRoot, "preview/assets/add-note-micro-v1.svg"), assets.svg)
-
-      await withPage(cdp, async (page) => {
+      // C. file:// resilience path in disposable /tmp directory (without kit.min.css)
+      withPage(cdp, async (page) => {
         const fileUrl = pathToFileURL(join(tmpRoot, "preview/index.html")).href
         await page.navigate(fileUrl)
         const fileState = await page.evalJs(`(async () => {
@@ -711,17 +717,21 @@ test("preview/index.html runtime behavior in headless Chromium (kit.min.css, fal
         })()`)
         assert.deepEqual(page.exceptions, [], "file:// load must have 0 uncaught JS exceptions")
         assert.ok(fileState, "file:// preview must finish loading fallback CSS, icons-data.js, and <img> illustration")
-        assert.equal(fileState.iconsLoaded, assets.icons.length)
-        assert.equal(fileState.renderedCells, assets.icons.length)
+        assert.equal(fileState.iconsLoaded, sharedAssets.icons.length)
+        assert.equal(fileState.renderedCells, sharedAssets.icons.length)
         assert.ok(fileState.illusImgWidth > 0)
         assert.equal(fileState.swatchCount, 33)
         assert.equal(fileState.cssHref, "../css/index.css")
-      })
-    } finally {
-      await rm(tmpRoot, { recursive: true, force: true })
-    }
+      }),
+    ])
   } finally {
     cdp.close()
-    await chrome.stop()
+    await Promise.all([
+      server.stop(),
+      hashServer.stop(),
+      fallbackServer.stop(),
+      chrome.stop(),
+      rm(tmpRoot, { recursive: true, force: true }),
+    ])
   }
 })

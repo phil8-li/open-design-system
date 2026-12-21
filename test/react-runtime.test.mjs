@@ -556,6 +556,59 @@ test("useIsMobile binds matchMedia/addEventListener once across 100 renders and 
   assert.equal(mqlListeners.size, 0)
 })
 
+test("useDevicePosture shares subscriptions and reacts to a fold without render-time listener churn", async t => {
+  const harness = await createHookModule(join(root, "src/hooks/use-device-posture.ts"))
+  t.after(harness.cleanup)
+  const viewport = new EventTarget()
+  const segments = new EventTarget()
+  const dataset = {}
+  let notify, reads = 0, observers = 0
+  globalThis.document = { documentElement: { dataset } }
+  globalThis.window = Object.assign(new EventTarget(), {
+    visualViewport: viewport,
+    matchMedia(query) {
+      reads++
+      return query.includes("viewport-segments") ? segments : new EventTarget()
+    },
+  })
+  globalThis.MutationObserver = class {
+    constructor(fn) { notify = fn }
+    observe(target, options) {
+      assert.deepEqual(options.attributeFilter, ["data-device-posture"])
+      observers++
+    }
+    disconnect() { observers-- }
+  }
+  t.after(() => {
+    delete globalThis.window
+    delete globalThis.document
+    delete globalThis.MutationObserver
+  })
+  const slots = [{}, {}]
+  const render = slot => harness.shim.__withHookSlot(slot, harness.mod.useDevicePosture)
+  assert.deepEqual(slots.map(render), ["desktop", "desktop"])
+  const initialReads = reads
+  for (let i = 0; i < 100; i++) slots.forEach(render)
+  assert.equal(reads, initialReads)
+  assert.equal(observers, 1)
+  segments.matches = true
+  segments.dispatchEvent(new Event("change"))
+  assert.deepEqual(slots.map(slot => slot.snapshot), ["duo-open", "duo-open"])
+  slots[0].cleanup()
+  dataset.devicePosture = "duo-closed"
+  notify()
+  assert.equal(slots[1].snapshot, "duo-closed")
+  delete dataset.devicePosture
+  viewport.dispatchEvent(new Event("resize"))
+  assert.equal(slots[1].snapshot, "duo-open")
+  slots[1].cleanup()
+  assert.equal(observers, 0)
+  const finalReads = reads
+  viewport.dispatchEvent(new Event("resize"))
+  segments.dispatchEvent(new Event("change"))
+  assert.equal(reads, finalReads)
+})
+
 test("useResolvedAppearance shares one MutationObserver across 10 subscribers and disconnects cleanly", async t => {
   const harness = await createHookModule(join(root, "src/lib/use-appearance.ts"))
   t.after(harness.cleanup)
@@ -890,5 +943,75 @@ test("synchronous cold SSR for 15-tab BrowserTabStrip, floating Sidebar, and sta
     assert.ok(standalone.includes(`Item ${collapsible}`), `Standalone Sidebar(${collapsible}) rendered`)
     assert.match(standalone, /data-slot="sidebar-trigger"/)
   }
+})
 
+// ---------------------------------------------------------------------------
+// 9. ODS-09: Exhaustive scoped cn() parity against extendTailwindMerge
+// ---------------------------------------------------------------------------
+test("scoped cn() matches extendTailwindMerge across all ODS UI utility tokens and overrides", async () => {
+  const { readdir } = await import("node:fs/promises")
+  const uiDir = join(root, "src/components/ui")
+  const files = (await readdir(uiDir)).filter(f => f.endsWith(".tsx"))
+  const sources = await Promise.all(files.map(f => readFile(join(uiDir, f), "utf8")))
+  const tokens = new Set()
+  for (const src of sources) {
+    for (const m of src.matchAll(/"([^"\n\\]+)"/g)) {
+      for (const tok of m[1].split(/\s+/)) {
+        if (/^[a-z0-9_:*![\]/.()@-]+$/i.test(tok) && !tok.startsWith(".") && !tok.startsWith("/") && !tok.includes("://")) {
+          tokens.add(tok)
+        }
+      }
+    }
+  }
+  // Overrides constructed from parts so they never leak into dist/tailwind.css.
+  const j = (...parts) => parts.join("-")
+  const overrides = [
+    j("p", "4"), j("px", "6"), j("py", "3"), j("pt", "1"), j("pr", "2"), j("pb", "1"), j("pl", "2"),
+    j("m", "4"), j("mx", "auto"), j("my", "2"), j("mt", "0"),
+    j("w", "10"), j("h", "10"), j("size", "6"), j("min", "w", "0"), j("max", "w", "md"), j("min", "h", "0"), j("max", "h", "full"),
+    j("text", "xs"), j("text", "sm"), j("text", "body", "sm"), j("text", "foreground"), j("text", "left"), j("text", "center"), j("text", "nowrap"),
+    j("font", "bold"), j("font", "mono"), j("leading", "none"), j("tracking", "tight"),
+    j("bg", "primary"), j("bg", "transparent"), j("bg", "clip", "padding"), j("bg", "no", "repeat"),
+    j("border"), j("border", "0"), j("border", "2"), j("border", "t", "0"), j("border", "r"), j("border", "primary"), j("border", "dashed"),
+    j("rounded", "none"), j("rounded", "md"), j("rounded", "full"), j("rounded", "t", "lg"), j("rounded", "tl", "sm"),
+    j("ring", "0"), j("ring", "2"), j("ring", "primary"), j("outline", "none"), j("outline", "2"), j("outline", "ring"),
+    j("shadow", "none"), j("shadow", "md"), j("opacity", "50"),
+    j("gap", "4"), j("gap", "x", "2"), j("inset", "0"), j("inset", "x", "2"), j("top", "4"), j("left", "0"),
+    j("flex"), j("grid"), j("hidden"), j("inline", "flex"), j("relative"), j("absolute"), j("fixed"),
+    j("items", "start"), j("justify", "between"), j("shrink"), j("grow"), j("z", "10"), j("overflow", "hidden"),
+    j("transition", "none"), j("duration", "200"), j("ease", "linear"),
+    j("translate", "x", "2"), j("scale", "95"), j("rotate", "90"),
+    j("cursor", "pointer"), j("pointer", "events", "none"), j("select", "none"), j("resize", "y"),
+    j("bg", "blend", "multiply"), j("bg", "blend", "normal"), j("mix", "blend", "multiply"), j("mix", "blend", "plus", "lighter"),
+    j("font", "stretch", "normal"), j("font", "stretch", "condensed"), j("font", "stretch", "75%"),
+  ]
+  let checked = 0
+  for (const base of tokens) {
+    if (base.startsWith("group/") || base.startsWith("peer/")) continue
+    for (const ov of overrides) {
+      const got = utilsMod.cn(base, ov)
+      const exp = refCn(base, ov)
+      assert.equal(got, exp, `cn(${JSON.stringify(base)}, ${JSON.stringify(ov)})`)
+      checked++
+    }
+  }
+  assert.ok(checked > 50_000, `expected > 50k parity checks, got ${checked}`)
+})
+
+// ---------------------------------------------------------------------------
+// 10. ODS-11: SidebarProvider exports compatible useSidebar + split actions context
+// ---------------------------------------------------------------------------
+test("SidebarProvider keeps useSidebar backwards-compatible and splits SidebarActionsContext for SidebarRail/SidebarMenuButton", async () => {
+  const sidebarSrc = await readFile(join(root, "src/components/ui/sidebar.tsx"), "utf8")
+  assert.match(sidebarSrc, /SidebarActionsContext/)
+  assert.match(sidebarSrc, /openRef\.current/)
+  assert.match(sidebarSrc, /SidebarMenuButtonTooltip/)
+  // SidebarMenuButton without tooltip must still throw outside SidebarProvider.
+  assert.throws(() => renderToStaticMarkup(h(ui.SidebarMenuButton, null, "Orphan")), /SidebarProvider/)
+  assert.throws(() => renderToStaticMarkup(h(ui.SidebarRail)), /SidebarProvider/)
+  // SidebarMenuButton with tooltip renders cleanly inside TooltipProvider + SidebarProvider.
+  const html = renderToStaticMarkup(
+    h(ui.TooltipProvider, null, h(ui.SidebarProvider, null, h(ui.SidebarMenuButton, { tooltip: "Notes" }, "Notes"))),
+  )
+  assert.ok(html.includes("Notes"))
 })

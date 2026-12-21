@@ -60,6 +60,7 @@
   --border: var(--sem-border-primary);
   --input: var(--sem-border-secondary);
   --ring: var(--sem-border-focus);
+  --ring-outline: color-mix(in srgb, var(--ring) 50%, transparent);
   --hairline: var(--sem-border-hairline);                   /* card-family outline */
   --hairline-strong: var(--sem-border-hairline-strong);     /* same edge, interactive */
 
@@ -261,6 +262,7 @@
    re-resolve against the dark roles. */
 .dark {
   --sh: var(--sem-elevation-ink);
+  --ring-outline: color-mix(in srgb, var(--ring) 50%, transparent);
   --elev-1: 0 1px 1px oklch(0 0 0 / 0.3), 0 2px 6px -1px oklch(0 0 0 / 0.4), inset 0 1px 0 var(--rim-light);
   --elev-2: 0 1px 2px oklch(0 0 0 / 0.35), 0 8px 20px -4px oklch(0 0 0 / 0.55), inset 0 1px 0 var(--rim-light);
   --elev-3: 0 3px 6px oklch(0 0 0 / 0.4), 0 18px 40px -8px oklch(0 0 0 / 0.65), inset 0 1px 0 var(--rim-light);

@@ -7,7 +7,7 @@ import { ROOT, filesUnder, loadCatalogSource, readJson } from "./ds-source-index
 import { buildCss } from "./build-css.mjs"
 import { buildReact } from "./build-react.mjs"
 
-const CACHE_SCHEMA_VERSION = 2
+const CACHE_SCHEMA_VERSION = 3
 const IO_CONCURRENCY = 48
 
 function normalizeBasePath(raw) {
@@ -22,6 +22,14 @@ const NAV_ICON_IDS = [
   "panel-left", "palette", "theme-contrast", "spacing-gap", "corner-radius",
   "type-scale", "icon-keyline", "easing-curve", "viewport-resize", "content-quote",
   "folder-open", "chevron-down", "book-open", "git-fork",
+]
+
+const MOBILE_ICON_IDS = [
+  "home", "layers", "blocks", "ellipsis", "search", "moon", "sun", "chevron-left", "chevron-right",
+  "chevron-down", "check", "x", "sliders-horizontal", "panel-left", "panel-right", "folder",
+  "message-circle", "palette", "flask-conical", "book-open", "hand", "square-pen", "file-text",
+  "panel-top-open", "rows-3", "spacing-gap", "corner-radius", "type-scale", "icon-keyline", "image",
+  "easing-curve", "viewport-resize", "content-quote", "overview-grid",
 ]
 
 const FOUNDATION_ICONS = {
@@ -48,8 +56,95 @@ const DEFAULT_INTERACTIVE_SPECIMENS = new Set([
 const DEFAULT_SPECIMEN_CSS_MODULES = new Set([
   "ui/dropdown-menu",
   "ui/tooltip",
-  "ui/tab-strip",
   "left-panel/a1-collapse-state",
+])
+
+const SPECIMEN_CSS_MODULE_OUT = {
+  "ui/dropdown-menu": "catalog/specimens/surface-motion.css",
+  "ui/tooltip": "catalog/specimens/surface-motion.css",
+  "left-panel/a1-collapse-state": "catalog/specimens/sidebar.css",
+}
+
+const SPECIMEN_CSS_MODULE_SOURCES = {
+  "catalog/specimens/surface-motion.css": ["src/components/ui/surface-motion.module.css"],
+  // The left-panel specimen never renders the panel resize handle (tree-shaken from its chunk),
+  // so only sidebar.module.css is needed; perf-budgets asserts every class here exists in the JS.
+  "catalog/specimens/sidebar.css": [
+    "src/components/ui/sidebar.module.css",
+  ],
+}
+
+const SPECIMEN_CSS_CONFIG = {
+  "ui/button": { iconInk: true, texture: true },
+  "ui/input": {},
+  "ui/textarea": {},
+  "ui/cell": {},
+  "ui/separator": {},
+  "ui/skeleton": {},
+  "ui/collapsible": {
+    sources: ["src/components/ui/collapsible.tsx", "src/components/ui/button.tsx"],
+    iconInk: true,
+    texture: true,
+  },
+  "ui/sheet": {
+    sources: ["src/components/ui/sheet.tsx", "src/components/ui/button.tsx"],
+    iconInk: true,
+    texture: true,
+    extra: ":root{--workspace-overlay-scrim:var(--overlay-scrim)}",
+  },
+  "ui/tooltip": {
+    sources: ["src/components/ui/tooltip.tsx", "src/components/ui/button.tsx"],
+    iconInk: true,
+    texture: true,
+  },
+  "ui/dropdown-menu": {
+    sources: ["src/components/ui/dropdown-menu.tsx", "src/components/ui/button.tsx"],
+    iconInk: true,
+    texture: true,
+    extra: ":root{--content-canvas-bg:var(--canvas)}",
+  },
+  "ui/tab-strip": {
+    sources: ["src/components/ui/tab-strip-core.tsx"],
+    iconInk: true,
+  },
+  "left-panel/a1-collapse-state": {
+    sources: [
+      "src/components/ui/sidebar.tsx",
+      "src/components/ui/sidebar-mobile-sheet.tsx",
+      "src/components/ui/sheet.tsx",
+      "src/components/ui/button.tsx",
+      "src/components/ui/tooltip.tsx",
+      "src/components/icons/panel-glyph.tsx",
+    ],
+    iconInk: true,
+    texture: true,
+    extra: ":root{--sidebar-border:var(--chrome-border);--sidebar-hover:var(--chrome);--sidebar-hover-foreground:var(--chrome-foreground);--sidebar-tool-outline:var(--chrome-foreground);--nav-radius-item:var(--radius-sm);--sidebar-ring:var(--chrome-accent);--sidebar-muted-foreground:var(--chrome-muted-foreground);--sidebar-accent-foreground:var(--foreground);--workspace-overlay-scrim:var(--overlay-scrim)}.dark{--sidebar-border:var(--base-paper-a10)}",
+  },
+}
+
+const SPECIMEN_CSS_SOURCE_FILES = [...new Set([
+  "src/app/tailwind.css",
+  "src/app/shadcn-tailwind.css",
+  "src/components/ui/icon-button-ink.css",
+  "src/components/ui/workspace-surface-texture.css",
+  ...Object.values(SPECIMEN_CSS_MODULE_SOURCES).flat(),
+  ...Object.values(SPECIMEN_CSS_CONFIG).flatMap(cfg => cfg.sources ?? []),
+])].sort()
+
+const DROPPED_INTERACTION_SECTIONS = new Set([
+  "List rows",
+  "Glyph plate",
+  "Floating surfaces",
+  "Modal / dialog",
+  "Toast",
+  "Contextual inline destructive confirm",
+  "Copy feedback",
+  "Tabs and segmented controls",
+  "Cards",
+  "Identity rim",
+  "Loading",
+  "Dashed empty frame",
+  "Ambient motion",
 ])
 
 const CORE_CSS_FILES = [
@@ -60,7 +155,7 @@ const CORE_CSS_FILES = [
   "catalog/site.css",
 ]
 
-const RESET_APPEARANCE = `try{const mode=localStorage.getItem("open-ds-appearance")||"app";document.documentElement.classList.toggle("dark",mode==="app"?matchMedia("(prefers-color-scheme: dark)").matches:mode==="dark");document.documentElement.toggleAttribute("data-ds-collapsed",localStorage.getItem("open-ds-rail")==="collapsed")}catch{}`
+const RESET_APPEARANCE = `try{const r=document.documentElement,mode=localStorage.getItem("open-ds-appearance")||"app";r.setAttribute("data-js","");const t=new URLSearchParams(location.search).get("tab");r.setAttribute("data-pane",t==="code"?"code":t==="accessibility"?"a11y":"design");r.classList.toggle("dark",mode==="app"?matchMedia("(prefers-color-scheme: dark)").matches:mode==="dark");r.toggleAttribute("data-ds-collapsed",localStorage.getItem("open-ds-rail")==="collapsed")}catch{}`
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, ch =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch])
@@ -159,14 +254,24 @@ async function statStamp(filePath) {
   }
 }
 
-async function dirStamp(dirPath) {
+async function scanFlatDirWithStamp(dirPath) {
   try {
-    const st = await stat(dirPath)
-    if (!st.isDirectory()) return null
-    const entries = (await readdir(dirPath)).sort()
-    return `${st.mtimeMs}:${entries.length}:${sha256(entries.join("\0"))}`
+    const [st, entries] = await Promise.all([
+      stat(dirPath),
+      readdir(dirPath, { withFileTypes: true }),
+    ])
+    if (!st.isDirectory()) return { stamp: null, files: [] }
+    const names = entries.map(e => e.name).sort()
+    const files = []
+    for (const entry of entries) {
+      const full = join(dirPath, entry.name)
+      if (entry.isDirectory()) files.push(...await filesUnder(full))
+      else files.push(full)
+    }
+    files.sort()
+    return { stamp: `${st.mtimeMs}:${names.length}:${sha256(names.join("\0"))}`, files }
   } catch (error) {
-    if (error.code === "ENOENT") return null
+    if (error.code === "ENOENT") return { stamp: null, files: [] }
     throw error
   }
 }
@@ -320,7 +425,7 @@ async function assertCatalogSpecimenRegistryPrunable(root) {
 
 function createCatalogPrunePlugin(root, browserTabStripChunkRel) {
   const browserChunkAbs = browserTabStripChunkRel ? resolve(root, browserTabStripChunkRel) : null
-  const GLASS_STUB = `export function LiquidGlass() {
+  const GLASS_STUB = `export default function() {
   throw new Error("Unreachable in catalog: floating sidebar surface is disabled in catalog builds.");
 }
 `
@@ -337,15 +442,15 @@ export function tabCornerRadius() {
   return {
     name: "ods-catalog-prune-unreachable",
     setup(buildApi) {
-      buildApi.onResolve({ filter: /^simple-liquid-glass$/ }, () => ({
-        path: "simple-liquid-glass",
+      buildApi.onResolve({ filter: /(?:^|\/)liquid-glass-surface(?:-[A-Z0-9]+)?(?:\.[cm]?[jt]sx?)?$/ }, () => ({
+        path: "liquid-glass-surface",
         namespace: "ods-catalog-stub",
       }))
       buildApi.onResolve({ filter: /(?:^|\/)browser-tab-strip(?:\.[cm]?[jt]sx?)?$/ }, () => ({
         path: "browser-tab-strip",
         namespace: "ods-catalog-stub",
       }))
-      buildApi.onLoad({ filter: /^simple-liquid-glass$/, namespace: "ods-catalog-stub" }, () => ({
+      buildApi.onLoad({ filter: /^liquid-glass-surface$/, namespace: "ods-catalog-stub" }, () => ({
         contents: GLASS_STUB,
         loader: "js",
       }))
@@ -367,56 +472,153 @@ export function tabCornerRadius() {
   }
 }
 
-// Interactive specimens: one standalone bundle per specimen (React + ReactDOM + only that
-// specimen's components) plus a tiny React-free dispatcher at /catalog/hydrate.js.
-// esbuild code splitting cannot tree-shake through re-export barrels (dist/react.js, motion/react,
-// radix-ui): with `splitting: true` every specimen shared one chunk holding every component, so
-// each page downloaded ~2x the JS it needed. Standalone bundles tree-shake per specimen.
+const VENDOR_CJS_SPECS = [
+  ["react", "__r"],
+  ["react-dom", "__rd"],
+  ["react-dom/client", "__rdc"],
+  ["react/jsx-runtime", "__rjr"],
+]
+
+// Interactive specimens: 2-pass esbuild build keeping `splitting: false` on all 6 specimen entries.
+// Pass 1 bundles one shared immutable `chunks/vendor-[HASH].js` (React + ReactDOM + scheduler +
+// tailwind-merge's `createTailwindMerge` only, NOT `getDefaultConfig`). Pass 2 builds each specimen
+// separately with virtual proxy modules importing from that vendor chunk, so each specimen stays
+// strictly tree-shaken to its own components while avoiding 5 duplicate copies of React/ReactDOM.
 async function buildCatalogHydration(root, output, esbuild, browserTabStripChunkRel) {
   const dispatcherPath = join(root, "catalog/hydrate.mjs")
   const dispatcherSource = await readFile(dispatcherPath, "utf8")
   const specifiers = [...new Set([...dispatcherSource.matchAll(/import\("(\.\/specimens\/[^"]+\.mjs)"\)/g)].map(m => m[1]))]
   if (specifiers.length === 0) throw new Error("catalog/hydrate.mjs declares no specimen loaders")
-  const shared = {
+
+  const reqRoot = createRequire(join(root, "package.json"))
+  const prevEnv = process.env.NODE_ENV
+  const savedCache = new Map()
+  process.env.NODE_ENV = "production"
+  let cjsExports
+  try {
+    cjsExports = new Map(VENDOR_CJS_SPECS.map(([spec]) => {
+      const resolved = reqRoot.resolve(spec)
+      if (Object.hasOwn(reqRoot.cache, resolved)) savedCache.set(resolved, reqRoot.cache[resolved])
+      delete reqRoot.cache[resolved]
+      const mod = reqRoot(spec)
+      const keys = Object.keys(mod).filter(k => k !== "default" && k !== "__esModule" && /^[A-Za-z_$][\w$]*$/.test(k)).sort()
+      return [spec, keys]
+    }))
+  } finally {
+    for (const [resolved, entry] of savedCache) reqRoot.cache[resolved] = entry
+    if (prevEnv === undefined) delete process.env.NODE_ENV
+    else process.env.NODE_ENV = prevEnv
+  }
+
+  const vendorEntrySource = [
+    ...VENDOR_CJS_SPECS.map(([spec, alias]) => `import ${alias} from ${JSON.stringify(spec)};`),
+    'export { createTailwindMerge } from "tailwind-merge";',
+    'export { replay } from "./catalog/hydrate-replay.mjs";',
+    `export { ${VENDOR_CJS_SPECS.map(([, alias]) => alias).join(", ")} };`,
+  ].join("\n")
+
+  const baseOpts = {
     bundle: true,
     format: "esm",
     minify: true,
     define: { "process.env.NODE_ENV": '"production"' },
-    plugins: [createCatalogPrunePlugin(root, browserTabStripChunkRel)],
-    // dist/react.js keeps esbuild's ordering-only bare chunk imports; every binding those chunks
-    // provide is also imported by name, so dropping them under "sideEffects" is expected.
     logOverride: { "ignored-bare-import": "silent" },
     write: false,
     absWorkingDir: root,
   }
+
+  const vendorBuild = await esbuild.build({
+    ...baseOpts,
+    entryPoints: { vendor: "virtual:ods-vendor" },
+    entryNames: "chunks/[name]",
+    outdir: join(output, "catalog"),
+    plugins: [{
+      name: "ods-vendor-entry",
+      setup(buildApi) {
+        buildApi.onResolve({ filter: /^virtual:ods-vendor$/ }, () => ({ path: "virtual:ods-vendor", namespace: "ods-vendor" }))
+        buildApi.onLoad({ filter: /^virtual:ods-vendor$/, namespace: "ods-vendor" }, () => ({
+          contents: vendorEntrySource,
+          resolveDir: root,
+          loader: "js",
+        }))
+      },
+    }],
+  })
+  const rawVendorFile = vendorBuild.outputFiles[0]
+  // Hash emitted bytes directly (not esbuild's path-sensitive [hash]) so identical outputs get
+  // identical immutable chunk filenames across any workspace path or symlink layout.
+  const shortHash = buf => sha256(buf).slice(0, 8).toUpperCase()
+  const vendorBase = `vendor-${shortHash(rawVendorFile.contents)}.js`
+  const vendorFile = { path: join(output, "catalog/chunks", vendorBase), contents: rawVendorFile.contents }
+  const vendorRelFromChunks = `./${vendorBase}`
+  const aliasBySpec = new Map(VENDOR_CJS_SPECS)
+
+  const vendorProxyPlugin = {
+    name: "ods-vendor-proxy",
+    setup(buildApi) {
+      buildApi.onResolve({ filter: /^(?:react|react-dom|react-dom\/client|react\/jsx-runtime|tailwind-merge)$/ }, args => ({
+        path: args.path,
+        namespace: "ods-vendor-proxy",
+        sideEffects: false,
+      }))
+      buildApi.onResolve({ filter: /^\.\/vendor-/, namespace: "ods-vendor-proxy" }, args => ({
+        path: args.path,
+        external: true,
+      }))
+      buildApi.onLoad({ filter: /^tailwind-merge$/, namespace: "ods-vendor-proxy" }, () => ({
+        contents: `export { createTailwindMerge } from ${JSON.stringify(vendorRelFromChunks)};`,
+        loader: "js",
+      }))
+      buildApi.onLoad({ filter: /.*/, namespace: "ods-vendor-proxy" }, args => {
+        const alias = aliasBySpec.get(args.path)
+        const keys = cjsExports.get(args.path) ?? []
+        const named = keys.length ? `\nexport const { ${keys.join(", ")} } = ${alias};` : ""
+        return {
+          contents: `import { ${alias} } from ${JSON.stringify(vendorRelFromChunks)};\nexport default ${alias};${named}`,
+          loader: "js",
+        }
+      })
+    },
+  }
+
   const specimens = await esbuild.build({
-    ...shared,
+    ...baseOpts,
+    plugins: [vendorProxyPlugin, createCatalogPrunePlugin(root, browserTabStripChunkRel)],
     entryPoints: specifiers.map(spec => resolve(root, "catalog", spec)),
-    entryNames: "chunks/[name]-[hash]",
+    entryNames: "chunks/[name]",
     outdir: join(output, "catalog"),
     metafile: true,
   })
+  const fileByPath = new Map(specimens.outputFiles.map(f => [resolve(f.path), f]))
+  const specimenFiles = []
   const chunkFor = new Map()
   for (const [outPath, meta] of Object.entries(specimens.metafile.outputs)) {
     if (!meta.entryPoint) continue
-    const spec = specifiers.find(s => resolve(root, "catalog", s) === resolve(root, meta.entryPoint))
-    if (spec) chunkFor.set(spec, "./chunks/" + basename(outPath))
+    const spec = specifiers.find(s => resolve(root, "catalog", s) === resolve(root, meta.entryPoint) || basename(s) === basename(meta.entryPoint))
+    const file = fileByPath.get(resolve(root, outPath))
+    if (spec && file) {
+      const stem = basename(spec, ".mjs")
+      const hashedName = `${stem}-${shortHash(file.contents)}.js`
+      chunkFor.set(spec, `./chunks/${hashedName}`)
+      specimenFiles.push({ path: join(output, "catalog/chunks", hashedName), contents: file.contents })
+    }
   }
   for (const spec of specifiers) {
     if (!chunkFor.has(spec)) throw new Error(`No hydration bundle emitted for ${spec}`)
   }
   const dispatcher = await esbuild.build({
-    ...shared,
+    ...baseOpts,
     entryPoints: [dispatcherPath],
     outfile: join(output, "catalog/hydrate.js"),
     plugins: [{
       name: "ods-hashed-specimen-bundles",
       setup(buildApi) {
         buildApi.onResolve({ filter: /^\.\/specimens\/[^/]+\.mjs$/ }, args => ({ path: chunkFor.get(args.path), external: true }))
+        buildApi.onResolve({ filter: /^\.\/vendor\.mjs$/ }, () => ({ path: `./chunks/${vendorBase}`, external: true }))
       },
     }],
   })
-  return { outputFiles: [...specimens.outputFiles, ...dispatcher.outputFiles] }
+  return { outputFiles: [vendorFile, ...specimenFiles, ...dispatcher.outputFiles] }
 }
 
 async function compilePreflightCss(root, cacheDir, preflightKey, requireTwCli) {
@@ -438,18 +640,196 @@ async function compilePreflightCss(root, cacheDir, preflightKey, requireTwCli) {
   return css
 }
 
+function rewriteCatalogBaseCss(baseCss) {
+  let out = baseCss.replace(
+    /\*,\s*\*::before,\s*\*::after\s*\{\s*border-color:\s*var\(--border\);\s*outline-color:\s*color-mix\(in srgb,\s*var\(--ring\) 50%,\s*transparent\);\s*\}/,
+    ':focus-visible,\n  :focus,\n  [class*="outline-"] {\n    outline-color: var(--ring-outline);\n  }\n  [class*="border"] {\n    border-color: var(--border);\n  }',
+  )
+  out = out.replace("corner-shape: var(--corner-smoothing-shape);", "corner-shape: squircle;")
+  // Drop unused .doc-body / .doc-block reading-surface rules in the catalog copy only.
+  out = out.replace(/\/\* ── Reading surface[\s\S]*?(?=\/\* ── Auto-hiding scrollbars)/, "")
+  return out
+}
+
+function trimCatalogInteractionsCss(interactionsCss) {
+  return interactionsCss.split(/(?=\/\* ── )/).map(sec => {
+    const match = sec.match(/^\/\* ── ([^─:\n]+)/)
+    if (!match) return sec
+    const name = match[1].trim()
+    if (DROPPED_INTERACTION_SECTIONS.has(name)) return ""
+    if (name === "Action surfaces (buttons)") {
+      // Catalog only emits bare `.ui-action`, `data-variant="secondary"`, and `data-size="sm"`.
+      return sec.split("\n").filter(line =>
+        !/data-size="(?:xs|lg|xl|icon)"|data-size\^="icon"|data-variant="(?:primary|outline|quiet|destructive|destructive-ghost|toolbar|link|chrome|inset-ghost)"/.test(line),
+      ).join("\n")
+    }
+    if (name === "True circles and pills stay geometric") {
+      return "@supports (corner-shape: squircle) { .ui-action[data-variant=\"toolbar\"], ::-webkit-scrollbar-thumb { corner-shape: round; } }\n"
+    }
+    if (name === "Reduced motion") {
+      return "@media (prefers-reduced-motion: reduce) { .ui-action:active:not([aria-haspopup]) { transform: none; } }\n"
+    }
+    return sec
+  }).join("")
+}
+
+function extractTailwindDirectives(tailwindCss) {
+  const blocks = []
+  const re = /(?:^|\n)@(custom-variant|theme|utility)\b/g
+  let match
+  while ((match = re.exec(tailwindCss)) !== null) {
+    const start = tailwindCss[match.index] === "\n" ? match.index + 1 : match.index
+    let i = tailwindCss.indexOf("{", start)
+    const semi = tailwindCss.indexOf(";", start)
+    if (semi !== -1 && (i === -1 || semi < i)) {
+      blocks.push(tailwindCss.slice(start, semi + 1))
+      re.lastIndex = semi + 1
+      continue
+    }
+    if (i === -1) break
+    let depth = 0
+    for (; i < tailwindCss.length; i++) {
+      const ch = tailwindCss[i]
+      if (ch === "{") depth++
+      else if (ch === "}") {
+        depth--
+        if (depth === 0) {
+          blocks.push(tailwindCss.slice(start, i + 1))
+          re.lastIndex = i + 1
+          break
+        }
+      }
+    }
+  }
+  return blocks.join("\n")
+}
+
+async function buildSpecimenStylesheets(root, specimenHtmlMap, requireTwCli, esbuild) {
+  const { compile } = requireTwCli("@tailwindcss/node")
+  const { Scanner } = requireTwCli("@tailwindcss/oxide")
+  const [tailwindCss, iconInkCss, textureCss] = await Promise.all([
+    readFile(join(root, "src/app/tailwind.css"), "utf8"),
+    readFile(join(root, "src/components/ui/icon-button-ink.css"), "utf8"),
+    readFile(join(root, "src/components/ui/workspace-surface-texture.css"), "utf8"),
+  ])
+  const base = join(root, "src/app")
+  const virtualEntry = [
+    '@import "tailwindcss/theme.css" layer(theme);',
+    '@import "tailwindcss/utilities.css" layer(utilities) source(none);',
+    '@reference "tw-animate-css";',
+    '@reference "./shadcn-tailwind.css";',
+    extractTailwindDirectives(tailwindCss),
+  ].join("\n")
+
+  const outputs = new Map()
+  const specimenNames = Object.keys(specimenHtmlMap).sort()
+  await Promise.all([
+    ...specimenNames.map(async name => {
+      const cfg = SPECIMEN_CSS_CONFIG[name] ?? {}
+      const html = specimenHtmlMap[name] ?? ""
+      const cands = new Set(new Scanner({}).scanFiles([{ content: html, extension: "html" }]))
+      if (cfg.sources?.length) {
+        const srcScanner = new Scanner({
+          sources: cfg.sources.map(pattern => ({ base: root, pattern, negated: false })),
+        })
+        for (const c of srcScanner.scan()) cands.add(c)
+      }
+      // Fresh compiler per specimen: Tailwind v4's compiler.build() is cumulative across calls.
+      const compiler = await compile(virtualEntry, {
+        base,
+        from: join(base, "__catalog-specimen__.css"),
+        onDependency() {},
+      })
+      const parts = [compiler.build([...cands])]
+      if (cfg.iconInk) parts.push(iconInkCss)
+      if (cfg.texture) parts.push(textureCss)
+      if (cfg.extra) parts.push(cfg.extra)
+      const minified = await esbuild.transform(parts.join("\n"), { loader: "css", minify: true })
+      const slug = name.replaceAll("/", "-")
+      outputs.set(`catalog/specimens/${slug}.css`, minified.code)
+    }),
+    ...Object.entries(SPECIMEN_CSS_MODULE_SOURCES).map(async ([relOut, files]) => {
+      const built = await esbuild.build({
+        stdin: {
+          contents: files.map(f => `import ${JSON.stringify("./" + f)};`).join("\n"),
+          resolveDir: root,
+          loader: "js",
+        },
+        bundle: true,
+        // Never minify identifiers here: CSS-module class names must stay exactly what the
+        // bundled dist/react.js emits (e.g. `surface_motion_menu`, `sidebar_glassShell`).
+        minify: false,
+        write: false,
+        absWorkingDir: root,
+        outdir: join(root, "__mem__"),
+      })
+      const cssFile = built.outputFiles.find(f => f.path.endsWith(".css"))
+      const css = cssFile ? (await esbuild.transform(cssFile.text, { loader: "css", minify: true })).code : ""
+      outputs.set(relOut, css)
+    }),
+  ])
+  return outputs
+}
+
+function compactSvgPathD(d) {
+  const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g)
+  if (!tokens) return d
+  let out = ""
+  let prevCmd = ""
+  let prevType = ""
+  let prevHasDot = false
+  for (let i = 0; i < tokens.length; i++) {
+    let tok = tokens[i]
+    const code = tok.charCodeAt(0)
+    if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122)) {
+      const upper = tok.toUpperCase()
+      if (prevCmd !== tok || upper === "M" || upper === "Z") {
+        out += tok
+        prevType = "cmd"
+      }
+      prevCmd = tok
+      continue
+    }
+    if (tok[0] === "+") tok = tok.slice(1)
+    if (tok.includes(".") && !tok.includes("e") && !tok.includes("E")) {
+      tok = tok.replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, "")
+      if (tok.startsWith("0.")) tok = tok.slice(1)
+      else if (tok.startsWith("-0.")) tok = "-" + tok.slice(2)
+    }
+    if (tok === "-0") tok = "0"
+    const needSep = prevType === "num" && tok[0] !== "-" && !(tok[0] === "." && prevHasDot)
+    if (needSep) out += " "
+    out += tok
+    prevType = "num"
+    prevHasDot = tok.includes(".") || tok.includes("e") || tok.includes("E")
+  }
+  return out
+}
+
+function compactInkSvg(svgText) {
+  return svgText
+    .replace(/\bd="([^"]*)"/g, (_, d) => `d="${compactSvgPathD(d)}"`)
+    .replace(/>\s+</g, "><")
+    .trim() + "\n"
+}
+
 async function buildCoreCss(root, cacheDir, preflightKey, requireTwCli, transform) {
-  const [parts, preflightCss] = await Promise.all([
+  const [rawParts, preflightCss] = await Promise.all([
     Promise.all(CORE_CSS_FILES.map(rel => readFile(join(root, rel), "utf8"))),
     compilePreflightCss(root, cacheDir, preflightKey, requireTwCli),
   ])
+  const parts = CORE_CSS_FILES.map((rel, idx) => {
+    if (rel === "css/base.css") return rewriteCatalogBaseCss(rawParts[idx])
+    if (rel === "css/interactions.css") return trimCatalogInteractionsCss(rawParts[idx])
+    return rawParts[idx]
+  })
   const combined = [preflightCss, ...parts].join("\n")
   const minified = await transform(combined, { loader: "css", minify: true })
   return minified.code
 }
 
-function buildNavSprite(fullSpriteSvg) {
-  const symbols = NAV_ICON_IDS.map(id => {
+function buildNavSprite(fullSpriteSvg, ids) {
+  const symbols = ids.map(id => {
     const re = new RegExp(`<symbol\\b[^>]*\\bid="icon-${id}"[^>]*>[\\s\\S]*?<\\/symbol>`)
     const match = fullSpriteSvg.match(re)
     if (!match) throw new Error(`Missing required nav icon symbol "icon-${id}" in sprite.svg`)
@@ -554,7 +934,7 @@ function buildNavPrecomputed(groups, foundations, byKey, withBase, glyph) {
   for (const group of groups) {
     push(`<section class="catalog-nav-group" aria-label="${esc(group.title)}"><h2>${esc(group.title)}</h2>`)
     for (const folder of group.folders) {
-      push(`<details class="catalog-folder" open data-folder="${esc(group.surface + "/" + folder.title)}">\n    <summary class="catalog-nav-row">${glyph("folder-open")}<span>${esc(folder.title)}</span>${glyph("chevron-down")}</summary>\n    <div>`)
+      push(`<details class="catalog-folder" open data-folder="${esc(group.surface + "/" + folder.title)}">\n    <summary class="catalog-nav-row">${glyph("folder-open")}<span>${esc(folder.title)}</span>${glyph("chevron-down")}</summary>\n    <div style="--cv-h:${folder.components.length * 32}px">`)
       for (const component of folder.components) {
         const item = byKey.get(group.surface + "/" + component)
         if (!item) throw new Error("Unknown catalog component: " + component)
@@ -663,6 +1043,7 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
   const filledModulePath = resolvePkg("@phil8-li/open-illustration/react/filled")
   const twPkgPath = resolveTwCli("tailwindcss/package.json")
   const twPreflightPath = resolveTwCli("tailwindcss/preflight.css")
+  const twAnimatePkgPath = resolve(dirname(twPkgPath), "../tw-animate-css/package.json")
 
   const studyRoot = join(root, "reference/command-space/public/ds-studies")
 
@@ -674,8 +1055,7 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
     specimenSubFiles,
     distReactFiles,
     studyImages,
-    iconsSvgStamp,
-    iconSvgFiles,
+    iconsSvgScan,
     inkFiles,
     filledFiles,
   ] = await Promise.all([
@@ -686,11 +1066,11 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
     listFilesOptional(join(root, "catalog/specimens")),
     listFilesOptional(join(root, "dist/react")),
     listFilesOptional(studyRoot),
-    dirStamp(iconsSvgDir),
-    listFilesOptional(iconsSvgDir),
+    scanFlatDirWithStamp(iconsSvgDir),
     listFilesOptional(dirname(inkCatalogPath)),
     listFilesOptional(dirname(filledModulePath)),
   ])
+  const { stamp: iconsSvgStamp, files: iconSvgFiles } = iconsSvgScan
 
   const inputEntryMap = new Map()
   const addFile = (key, absPath) => {
@@ -706,9 +1086,11 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
   ]
   for (const rel of scriptKeys) addFile(rel, join(root, rel))
 
-  // Tailwind preflight inputs
+  // Tailwind preflight & scoped specimen CSS inputs
   addFile("@pkg/tailwindcss/package.json", twPkgPath)
   addFile("@pkg/tailwindcss/preflight.css", twPreflightPath)
+  addFile("@pkg/tw-animate-css/package.json", twAnimatePkgPath)
+  for (const rel of SPECIMEN_CSS_SOURCE_FILES) addFile(rel, join(root, rel))
 
   // Static copy inputs
   const cssKeys = cssFiles.map(f => posixRelative(root, f))
@@ -722,7 +1104,12 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
   for (const f of studyImages) addFile(posixRelative(root, f), f)
 
   // site.js & catalog metadata inputs
-  addFile("catalog/site.mjs", join(root, "catalog/site.mjs"))
+  const siteInputs = [
+    "catalog/site.mjs", "catalog/mobile.mjs", "catalog/mobile.css", "catalog/mobile-head.mjs",
+    "catalog/mobile-studio.html", "src/hooks/device-posture.ts", "css/liquid-glass.css",
+    "css/mobile-first.css", "css/mobile-primitives.css", "src/components/mobile/sheet-gesture.ts",
+  ]
+  for (const file of siteInputs) addFile(file, join(root, file))
   addFile("src/catalog/search.ts", join(root, "src/catalog/search.ts"))
   addFile("dist/catalog.js", join(root, "dist/catalog.js"))
   addFile("tokens/tokens.json", join(root, "tokens/tokens.json"))
@@ -730,6 +1117,7 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
   // Specimens & hydrate inputs
   addFile("catalog/specimens.mjs", join(root, "catalog/specimens.mjs"))
   addFile("catalog/hydrate.mjs", join(root, "catalog/hydrate.mjs"))
+  addFile("catalog/hydrate-replay.mjs", join(root, "catalog/hydrate-replay.mjs"))
   const specimenSubKeys = specimenSubFiles.map(f => posixRelative(root, f))
   for (const f of specimenSubFiles) addFile(posixRelative(root, f), f)
   addFile("dist/react.js", join(root, "dist/react.js"))
@@ -778,8 +1166,17 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
     cssCore: hashStageKeys([...CORE_CSS_FILES, "@pkg/tailwindcss/package.json", "@pkg/tailwindcss/preflight.css"], inputs),
     staticCopy: hashStageKeys([...cssKeys, ...brandKeys, "catalog/site.css", "dist/tailwind.css", "dist/react.css", ...studyKeys].sort(), inputs),
     studyList: sha256(studyKeys.join("\0")),
-    siteJs: hashStageKeys(["catalog/site.mjs", "src/catalog/search.ts", "dist/catalog.js"], inputs),
-    specimens: hashStageKeys(["catalog/specimens.mjs", "catalog/hydrate.mjs", ...specimenSubKeys, "dist/react.js", "dist/react.css", ...distReactKeys].sort(), inputs),
+    siteJs: hashStageKeys([...siteInputs, "src/catalog/search.ts", "dist/catalog.js"], inputs),
+    specimens: hashStageKeys(["catalog/specimens.mjs", "catalog/hydrate.mjs", "catalog/hydrate-replay.mjs", ...specimenSubKeys, "dist/react.js", "dist/react.css", ...distReactKeys].sort(), inputs),
+    specimenCss: hashStageKeys([
+      ...SPECIMEN_CSS_SOURCE_FILES,
+      "@pkg/tailwindcss/package.json",
+      "@pkg/tw-animate-css/package.json",
+      "catalog/specimens.mjs",
+      ...specimenSubKeys,
+      "dist/react.js",
+      ...distReactKeys,
+    ].sort(), inputs),
     catalogMeta: hashStageKeys(["dist/catalog.js", "src/catalog/search.ts", "tokens/tokens.json"], inputs),
     dataModules: hashStageKeys(dataModuleKeys.sort(), inputs),
     pages: hashStageKeys(pageKeys.sort(), inputs),
@@ -883,6 +1280,7 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
     && prevManifest.stageKeys?.voice === stageKeys.voice
     && prevManifest.stageKeys?.catalogMeta === stageKeys.catalogMeta
     && prevManifest.stageKeys?.specimens === stageKeys.specimens
+    && prevManifest.stageKeys?.specimenCss === stageKeys.specimenCss
     && prevManifest.stageKeys?.siteJs === stageKeys.siteJs
     && prevManifest.stageKeys?.icons === stageKeys.icons
     && prevManifest.stageKeys?.artwork === stageKeys.artwork
@@ -1004,10 +1402,11 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
     : undefined
 
   // Check reusable stage artifacts
-  const reuseSiteJs = canReusePrev
+  const siteOutputs = ["catalog/site.js", "catalog/mobile.js", "catalog/mobile.css"]
+  const reuseSiteJs = canReusePrev && prevCaches.mobileHead
     && prevManifest.stageKeys?.siteJs === stageKeys.siteJs
     && prevManifest.stageKeys?.scriptsAndPkg === stageKeys.scriptsAndPkg
-    && await verifyOutputEntry(output, "catalog/site.js", prevManifest.outputs?.["catalog/site.js"])
+    && (await Promise.all(siteOutputs.map(rel => verifyOutputEntry(output, rel, prevManifest.outputs[rel])))).every(Boolean)
 
   const prevHydrateRelPaths = Object.keys(prevManifest?.outputs ?? {})
     .filter(rel => rel === "catalog/hydrate.js" || rel.startsWith("catalog/chunks/"))
@@ -1035,9 +1434,19 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
     && prevManifest.stageKeys?.cssCore === stageKeys.cssCore
     && await verifyOutputEntry(output, "catalog/core.css", prevManifest.outputs?.["catalog/core.css"])
 
+  const prevSpecimenCssRelPaths = Object.keys(prevManifest?.outputs ?? {})
+    .filter(rel => rel.startsWith("catalog/specimens/"))
+  const reuseSpecimenCss = canReusePrev
+    && prevManifest.stageKeys?.specimenCss === stageKeys.specimenCss
+    && prevManifest.stageKeys?.dataModules === stageKeys.dataModules
+    && prevSpecimenCssRelPaths.length > 0
+    && (await runPool(prevSpecimenCssRelPaths, IO_CONCURRENCY, rel =>
+      verifyOutputEntry(output, rel, prevManifest.outputs[rel]),
+    )).every(Boolean)
+
   const needSsrSpecimens = !reuseSpecimensSsr
   const needSsrFilled = !reuseFilledIllustrations
-  const needEsbuild = !reuseCoreCss || !reuseSiteJs || !reuseHydrate || needSsrSpecimens || needSsrFilled
+  const needEsbuild = !reuseCoreCss || !reuseSpecimenCss || !reuseSiteJs || !reuseHydrate || needSsrSpecimens || needSsrFilled
 
   // Assert catalog specimen pruning safety BEFORE running hydrate/SSR esbuild (Astra P1-02).
   const [esbuild] = await Promise.all([
@@ -1049,8 +1458,18 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
 
   // Pipeline independent heavy jobs in PARALLEL (dispatch esbuild IPC before sync require("@tailwindcss/node"))!
   const siteJsPromise = reuseSiteJs ? Promise.resolve(null) : esbuild.build({
-    entryPoints: [join(root, "catalog/site.mjs")],
-    outfile: join(output, "catalog/site.js"),
+    entryPoints: ["site.mjs", "mobile.mjs", "mobile-head.mjs", "mobile.css"].map(file => join(root, "catalog", file)),
+    outdir: join(output, "catalog"),
+    plugins: [{
+      name: "ods-mobile-base-path",
+      setup(buildApi) {
+        buildApi.onResolve({ filter: /^\/catalog\/mobile\.js$/ }, () => ({
+          path: withBase("/catalog/mobile.js"),
+          external: true,
+        }))
+      },
+    }],
+    define: { __ODS_BASE__: JSON.stringify(base) },
     bundle: true,
     format: "esm",
     minify: true,
@@ -1099,6 +1518,11 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
     coreCssPromise,
   ])
 
+  const siteAssets = new Map(siteJsBuild?.outputFiles.map(file => [posixRelative(output, file.path), file]))
+  const rawMobileHead = reuseSiteJs ? prevCaches.mobileHead : siteAssets.get("catalog/mobile-head.js").text
+  const mobileHead = (!reuseSiteJs && base)
+    ? rawMobileHead.replaceAll('"/catalog/mobile.css"', JSON.stringify(withBase("/catalog/mobile.css")))
+    : rawMobileHead
   const filledIllustrations = needSsrFilled ? ssrMod.renderFilled() : prevCaches.filledIllustrations
   const specimensRunner = needSsrSpecimens ? ssrMod : null
 
@@ -1184,15 +1608,18 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
       : `<a href="${esc(homeHref)}">Home</a>`
     let stylesheets = `<link rel="stylesheet" href="${esc(withBase("/catalog/core.css"))}">`
     if (specimenName && hasSpecimen(specimenName)) {
-      stylesheets += `<link rel="stylesheet" href="${esc(withBase("/compiled-tailwind.css"))}">`
+      const slug = specimenName.replaceAll("/", "-")
+      stylesheets += `<link rel="stylesheet" href="${esc(withBase(`/catalog/specimens/${slug}.css`))}">`
       if (specimenCssModules.has(specimenName)) {
-        stylesheets += `<link rel="stylesheet" href="${esc(withBase("/react.css"))}">`
+        const modCss = SPECIMEN_CSS_MODULE_OUT[specimenName] ?? "react.css"
+        stylesheets += `<link rel="stylesheet" href="${esc(withBase("/" + modCss))}">`
       }
     }
     return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2f3f8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#101115" media="(prefers-color-scheme: dark)">
 <title>${esc(title)} · Open Design System</title><link rel="icon" href="${esc(withBase("/brand/icon.svg"))}" type="image/svg+xml"><script>${RESET_APPEARANCE}</script>
-${stylesheets}<script type="module" src="${esc(withBase("/catalog/site.js"))}"></script></head>
+${stylesheets}<script>(()=>{${mobileHead}})()</script><script type="module" src="${esc(withBase("/catalog/site.js"))}"></script></head>
 <body><a class="skip-link" href="#main">Skip to content</a>
 <div class="ds-layout" style="${layoutStyle}">
 <aside id="catalog-nav" class="ds-sidebar" aria-label="Design system">
@@ -1208,8 +1635,7 @@ ${stylesheets}<script type="module" src="${esc(withBase("/catalog/site.js"))}"><
   <nav id="catalog-nav-tree" aria-label="Design system">${navigation(route)}</nav>
   <div class="catalog-site-links">${siteLinks}</div>
 </aside>
-<div class="catalog-nav-backdrop" data-nav-backdrop></div>
-<div class="catalog-canvas"><div class="catalog-mobile-bar"><button class="catalog-nav-button" type="button" data-nav aria-controls="catalog-nav" aria-expanded="false" aria-label="Open design system navigation">${glyph("panel-left")}</button><span>Open Design System</span></div>${paneStrip}
+<div class="catalog-canvas">${paneStrip}
 <div class="catalog-scrollport"><main id="main" class="ds-main">${heading}<div class="catalog-body${route === "/ds" ? " catalog-home" : ""}">${content}</div></main></div></div></div>
 </body></html>\n`
   }
@@ -1301,15 +1727,20 @@ ${stylesheets}<script type="module" src="${esc(withBase("/catalog/site.js"))}"><
   }
 
   function gallery() {
-    return `<div class="ds-grid">${Object.values(ink).map(asset => {
+    const items = Object.values(ink)
+    const lazyScript = items.length > 4
+      ? '<script>{const u=[...document.querySelectorAll("use[data-href]")],l=e=>{const h=e?.getAttribute("data-href");if(h){e.setAttribute("href",h);e.removeAttribute("data-href")}};if(typeof IntersectionObserver>"u")u.forEach(l);else{const o=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){l(e.target.firstChild);o.unobserve(e.target)}},{rootMargin:"300px"});u.forEach(e=>o.observe(e.parentElement))}}</script>'
+      : ""
+    return `<div class="ds-grid">${items.map((asset, idx) => {
       const name = asset.src.split("/").at(-1)
-      return `<figure class="ds-tile"><svg class="ds-art" viewBox="0 0 ${asset.width} ${asset.height}" aria-hidden="true"><use href="${esc(withBase("/artwork/" + name))}#ink"></use></svg><figcaption><strong>${esc(asset.title)}</strong>${paragraph(asset.description)}<a href="${esc(withBase("/artwork/" + name))}" aria-label="Open ${esc(asset.title)} SVG">Open SVG</a></figcaption></figure>`
-    }).join("")}</div>`
+      const refAttr = idx < 4 ? "href" : "data-href"
+      return `<figure class="ds-tile"><svg class="ds-art" viewBox="0 0 ${asset.width} ${asset.height}" aria-hidden="true"><use ${refAttr}="${esc(withBase("/artwork/" + name))}#ink"></use></svg><figcaption><strong>${esc(asset.title)}</strong>${paragraph(asset.description)}<a href="${esc(withBase("/artwork/" + name))}" aria-label="Open ${esc(asset.title)} SVG">Open SVG</a></figcaption></figure>`
+    }).join("")}</div>${lazyScript}`
   }
 
   function illustrationStudy() {
     return section("Ink", gallery()) + section("Filled", `<div class="ds-grid">${filledIllustrations.html}</div>`) + section("Banner in context",
-      `<img class="ds-study-image" src="${esc(withBase("/artwork/banner-in-context.svg"))}" alt="Illustration in a sample banner">`)
+      `<img class="ds-study-image" src="${esc(withBase("/artwork/banner-in-context.svg"))}" width="1600" height="900" loading="lazy" decoding="async" alt="Illustration in a sample banner">`)
   }
 
   function iconGallery() {
@@ -1423,6 +1854,18 @@ ${stylesheets}<script type="module" src="${esc(withBase("/catalog/site.js"))}"><
     phase1Tasks.push(publishBytes("catalog/core.css", coreCssCode))
   }
 
+  // Per-specimen scoped Tailwind CSS & exact CSS module bundles
+  if (reuseSpecimenCss) {
+    for (const rel of prevSpecimenCssRelPaths) {
+      nextOutputs.set(rel, prevManifest.outputs[rel])
+    }
+  } else {
+    phase1Tasks.push((async () => {
+      const sheets = await buildSpecimenStylesheets(root, specimenHtmlMap, requireTwCli, esbuild)
+      await runPool([...sheets.entries()], IO_CONCURRENCY, ([rel, css]) => publishBytes(rel, css))
+    })())
+  }
+
   // Static copies (css/*, brand/*, catalog/site.css, compiled-tailwind.css, react.css, studies/*)
   const staticCopyPairs = [
     ["catalog/site.css", join(root, "catalog/site.css"), inputs["catalog/site.css"]?.hash],
@@ -1437,20 +1880,20 @@ ${stylesheets}<script type="module" src="${esc(withBase("/catalog/site.js"))}"><
   // Icons: nav-sprite.svg + sprite.svg + LICENSE-lucide.txt + svg/*.svg
   const iconsUnchanged = canReusePrev && prevManifest.stageKeys?.icons === stageKeys.icons
   phase1Tasks.push((async () => {
-    const svgFiles = await listFilesOptional(iconsSvgDir)
+    const svgFiles = iconSvgFiles
     const iconCopyPairs = [
       ["icons/sprite.svg", iconsSpritePath, inputs["@pkg/icons/sprite.svg"]?.hash],
       ["icons/LICENSE-lucide.txt", iconsLicensePath, inputs["@pkg/icons/LICENSE-lucide.txt"]?.hash],
       ...svgFiles.map(f => ["icons/svg/" + posixRelative(iconsSvgDir, f), f, null]),
     ]
-    // Check nav-sprite.svg
-    const navSpriteMeta = prevManifest?.outputs?.["icons/nav-sprite.svg"]
-    const navSpriteIntact = iconsUnchanged && await verifyOutputEntry(output, "icons/nav-sprite.svg", navSpriteMeta)
-    if (navSpriteIntact) {
-      nextOutputs.set("icons/nav-sprite.svg", navSpriteMeta)
-    } else {
-      const fullSprite = await readFile(iconsSpritePath, "utf8")
-      await publishBytes("icons/nav-sprite.svg", buildNavSprite(fullSprite))
+    let fullSprite
+    for (const [rel, ids] of [["icons/nav-sprite.svg", NAV_ICON_IDS], ["icons/mobile-sprite.svg", MOBILE_ICON_IDS]]) {
+      const meta = prevManifest?.outputs?.[rel]
+      if (iconsUnchanged && await verifyOutputEntry(output, rel, meta)) nextOutputs.set(rel, meta)
+      else {
+        fullSprite ??= await readFile(iconsSpritePath, "utf8")
+        await publishBytes(rel, buildNavSprite(fullSprite, ids))
+      }
     }
 
     await runPool(iconCopyPairs, IO_CONCURRENCY, async ([rel, src, hash]) => {
@@ -1465,17 +1908,17 @@ ${stylesheets}<script type="module" src="${esc(withBase("/catalog/site.js"))}"><
     })
   })())
 
-  // Artwork: 20 ink SVGs + banner-in-context.svg
+  // Artwork: 20 strictly-losslessly compacted ink SVGs + banner-in-context.svg
   const artworkUnchanged = canReusePrev && prevManifest.stageKeys?.artwork === stageKeys.artwork
   phase1Tasks.push((async () => {
     const artworkPairs = [
       ...Object.values(ink).map(entry => {
         const name = entry.src.split("/").at(-1)
-        return ["artwork/" + name, resolvePkg(ART_PACKAGE + "command-space-ink/" + entry.src), null]
+        return ["artwork/" + name, resolvePkg(ART_PACKAGE + "command-space-ink/" + entry.src), null, true]
       }),
-      ["artwork/banner-in-context.svg", bannerSourcePath, inputs["@pkg/art/banner-in-context.svg"]?.hash],
+      ["artwork/banner-in-context.svg", bannerSourcePath, inputs["@pkg/art/banner-in-context.svg"]?.hash, false],
     ]
-    await runPool(artworkPairs, IO_CONCURRENCY, async ([rel, src, hash]) => {
+    await runPool(artworkPairs, IO_CONCURRENCY, async ([rel, src, hash, compact]) => {
       if (artworkUnchanged) {
         const prevMeta = prevManifest?.outputs?.[rel]
         if (prevMeta && await verifyOutputEntry(output, rel, prevMeta)) {
@@ -1483,7 +1926,12 @@ ${stylesheets}<script type="module" src="${esc(withBase("/catalog/site.js"))}"><
           return
         }
       }
-      await publishCopy(rel, src, hash)
+      if (compact) {
+        const raw = await readFile(src, "utf8")
+        await publishBytes(rel, compactInkSvg(raw))
+      } else {
+        await publishCopy(rel, src, hash)
+      }
     })
   })())
 
@@ -1510,11 +1958,12 @@ ${stylesheets}<script type="module" src="${esc(withBase("/catalog/site.js"))}"><
   // Phase 2: Entry JS & JSON (`catalog/site.js`, `catalog/hydrate.js`, `catalog/search.json`)
   const phase2Tasks = [
     publishBytes("catalog/search.json", JSON.stringify(searchEntries)),
+    publishCopy("mobile-studio/index.html", join(root, "catalog/mobile-studio.html"), inputs["catalog/mobile-studio.html"].hash),
   ]
   if (reuseSiteJs) {
-    nextOutputs.set("catalog/site.js", prevManifest.outputs["catalog/site.js"])
+    for (const rel of siteOutputs) nextOutputs.set(rel, prevManifest.outputs[rel])
   } else {
-    phase2Tasks.push(publishBytes("catalog/site.js", siteJsBuild.outputFiles[0].contents))
+    for (const rel of siteOutputs) phase2Tasks.push(publishBytes(rel, siteAssets.get(rel).contents))
   }
   if (reuseHydrate) {
     nextOutputs.set("catalog/hydrate.js", prevManifest.outputs["catalog/hydrate.js"])
@@ -1691,6 +2140,7 @@ ${stylesheets}<script type="module" src="${esc(withBase("/catalog/site.js"))}"><
     inputs,
     outputs: Object.fromEntries([...nextOutputs.entries()].sort((a, b) => a[0].localeCompare(b[0]))),
     caches: {
+      mobileHead,
       sectionSpecimens: nextSectionSpecimens,
       pages: nextPagesCache,
       voice: result.voice,

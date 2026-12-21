@@ -1,5 +1,17 @@
 "use client";
 import {
+  beginDragActivation
+} from "./chunk-3I7M7N2L.js";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger
+} from "./chunk-VRUQ7U6R.js";
+import {
+  useAppReducedMotion
+} from "./chunk-VFLZVBBY.js";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -8,28 +20,20 @@ import {
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
-  HEADER_ICON_CLASS,
+  DropdownMenuTrigger
+} from "./chunk-DX6WNWGQ.js";
+import {
   radiusTokens
-} from "./chunk-OHOAS3OH.js";
+} from "./chunk-BVCOOCSD.js";
 import {
-  beginDragActivation
-} from "./chunk-3I7M7N2L.js";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger
-} from "./chunk-JKRTTWIE.js";
+  HEADER_ICON_CLASS
+} from "./chunk-HEI6F6VE.js";
 import {
   motionTokens
-} from "./chunk-7VRRT6O7.js";
-import {
-  useAppReducedMotion
-} from "./chunk-VFLZVBBY.js";
+} from "./chunk-M2AS4OCN.js";
 import {
   cn
-} from "./chunk-52R7IPE3.js";
+} from "./chunk-47LU6E6M.js";
 
 // src/components/ui/browser-tab-strip.tsx
 import * as React from "react";

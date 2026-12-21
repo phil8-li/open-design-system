@@ -1,43 +1,39 @@
 "use client";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle
-} from "./chunk-ZWRHIEKH.js";
-import {
   beginDragActivation
 } from "./chunk-3I7M7N2L.js";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger
-} from "./chunk-JKRTTWIE.js";
-import {
-  motionTokens
-} from "./chunk-7VRRT6O7.js";
+} from "./chunk-VRUQ7U6R.js";
 import {
   useAppReducedMotion
 } from "./chunk-VFLZVBBY.js";
 import {
+  motionTokens
+} from "./chunk-M2AS4OCN.js";
+import {
   Button
-} from "./chunk-5JU5PTTN.js";
+} from "./chunk-B4VNQUDW.js";
 import {
   Input
-} from "./chunk-PEW6LQ34.js";
+} from "./chunk-Z54EZGBQ.js";
 import {
   Separator
-} from "./chunk-UQDLMT6W.js";
+} from "./chunk-EDCQR5I5.js";
 import {
   Skeleton
-} from "./chunk-SBZALGNJ.js";
+} from "./chunk-IP7LPNCA.js";
 import {
   cn
-} from "./chunk-52R7IPE3.js";
+} from "./chunk-47LU6E6M.js";
+import {
+  useIsMobile
+} from "./chunk-RTHUXRJU.js";
 
 // src/components/ui/sidebar.tsx
-import * as React3 from "react";
+import * as React2 from "react";
 
 // src/lib/use-drag-activation.ts
 import { useCallback, useEffect, useRef } from "react";
@@ -55,7 +51,6 @@ function useDragActivation() {
 // src/components/ui/sidebar.tsx
 import { cva } from "class-variance-authority";
 import { Slot } from "radix-ui";
-import { LiquidGlass } from "simple-liquid-glass";
 
 // src/lib/use-appearance.ts
 import { useSyncExternalStore } from "react";
@@ -134,30 +129,11 @@ function useLiquidGlassMaterial() {
 
 // src/components/ui/sidebar.tsx
 import {
-  motion as motion2,
   useMotionTemplate,
   useMotionValue as useMotionValue2,
   useSpring as useSpring2,
   useTransform as useTransform2
 } from "motion/react";
-
-// src/hooks/use-mobile.ts
-import * as React from "react";
-var MOBILE_BREAKPOINT = 768;
-function subscribe2(onStoreChange) {
-  const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
-  mql.addEventListener("change", onStoreChange);
-  return () => mql.removeEventListener("change", onStoreChange);
-}
-function getSnapshot() {
-  return window.innerWidth < MOBILE_BREAKPOINT;
-}
-function getServerSnapshot() {
-  return false;
-}
-function useIsMobile() {
-  return React.useSyncExternalStore(subscribe2, getSnapshot, getServerSnapshot);
-}
 
 // src/lib/keyboard-shortcuts.ts
 function isEditableShortcutTarget(target) {
@@ -206,9 +182,8 @@ function runAppCommand(id) {
 }
 
 // src/components/icons/panel-glyph.tsx
-import * as React2 from "react";
+import * as React from "react";
 import {
-  motion,
   useMotionValue,
   useSpring,
   useTransform
@@ -224,7 +199,7 @@ function usePaneProgress(open) {
   const reducedMotion = useAppReducedMotion();
   const target = useMotionValue(open ? 1 : 0);
   const spring = useSpring(target, motionTokens.snappy);
-  React2.useEffect(() => {
+  React.useEffect(() => {
     target.set(open ? 1 : 0);
   }, [open, target]);
   return reducedMotion ? target : spring;
@@ -232,25 +207,36 @@ function usePaneProgress(open) {
 function PaneClip({ id }) {
   return /* @__PURE__ */ jsx("defs", { children: /* @__PURE__ */ jsx("clipPath", { id, children: /* @__PURE__ */ jsx("path", { d: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" }) }) });
 }
+var useIsomorphicLayoutEffect = typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
 function PanelLeftGlyph({
   open,
   ...props
 }) {
-  const clipId = `panel-left-pane-${React2.useId().replace(/:/g, "")}`;
+  const clipId = `panel-left-pane-${React.useId().replace(/:/g, "")}`;
   const progress = usePaneProgress(open);
+  const rectRef = React.useRef(null);
   const paneWidth = useTransform(
     progress,
     (p) => Math.max(0, (LEFT_DIVIDER_X - BOX_LEFT_X) * p)
   );
+  useIsomorphicLayoutEffect(() => {
+    const el = rectRef.current;
+    if (!el) return;
+    el.setAttribute("width", String(paneWidth.get()));
+    return paneWidth.on("change", (w) => {
+      if (rectRef.current) rectRef.current.setAttribute("width", String(w));
+    });
+  }, [paneWidth]);
   return /* @__PURE__ */ jsxs(PanelLeftIcon, { "aria-hidden": true, ...props, children: [
     /* @__PURE__ */ jsx(PaneClip, { id: clipId }),
     /* @__PURE__ */ jsx(
-      motion.rect,
+      "rect",
       {
+        ref: rectRef,
         x: BOX_LEFT_X,
         y: "3",
         height: "18",
-        width: paneWidth,
+        width: paneWidth.get(),
         fill: "currentColor",
         stroke: "none",
         clipPath: `url(#${clipId})`
@@ -326,20 +312,41 @@ var SIDEBAR_WIDTH_ICON = "3rem";
 var SIDEBAR_WIDTH_RAIL = "calc(3rem + var(--sidebar-pad-x, 2rem))";
 var SIDEBAR_KEYBOARD_SHORTCUT = "b";
 var SIDEBAR_GLASS_RADIUS = 18;
-function SidebarGlassSurface({
-  children,
-  className
-}) {
-  const glassMaterial = useLiquidGlassMaterial();
-  return /* @__PURE__ */ jsxs2("div", { "data-squircle": "", className: cn(sidebar_default.glassShell, className), children: [
-    /* @__PURE__ */ jsx2("div", { className: sidebar_default.glassClip, "aria-hidden": true, children: /* @__PURE__ */ jsx2(
-      LiquidGlass,
+var useIsomorphicLayoutEffect2 = typeof window !== "undefined" ? React2.useLayoutEffect : React2.useEffect;
+var noopSubscribe = () => () => {
+};
+var getClientTrue = () => true;
+var getServerFalse = () => false;
+function useIsClient() {
+  return React2.useSyncExternalStore(noopSubscribe, getClientTrue, getServerFalse);
+}
+var loadLiquidGlassSurface = () => import("./liquid-glass-surface-5S72MVXO.js");
+var LazyLiquidGlassSurface = /* @__PURE__ */ React2.lazy(loadLiquidGlassSurface);
+var loadSidebarMobileSheet = () => import("./sidebar-mobile-sheet-4ETFXJQS.js");
+var LazySidebarMobileSheet = /* @__PURE__ */ React2.lazy(loadSidebarMobileSheet);
+var SidebarGlassBackdrop = /* @__PURE__ */ React2.memo(
+  function SidebarGlassBackdrop2({
+    glassMaterial
+  }) {
+    return /* @__PURE__ */ jsx2(
+      LazyLiquidGlassSurface,
       {
         className: sidebar_default.glassSurface,
         radius: SIDEBAR_GLASS_RADIUS,
         ...glassMaterial
       }
-    ) }),
+    );
+  }
+);
+function SidebarGlassSurface({
+  children,
+  className
+}) {
+  const glassMaterial = useLiquidGlassMaterial();
+  const isClient = useIsClient();
+  const shellClass = className ? cn(sidebar_default.glassShell, className) : sidebar_default.glassShell;
+  return /* @__PURE__ */ jsxs2("div", { "data-squircle": "", className: shellClass, children: [
+    /* @__PURE__ */ jsx2("div", { className: sidebar_default.glassClip, "aria-hidden": true, children: isClient ? /* @__PURE__ */ jsx2(React2.Suspense, { fallback: null, children: /* @__PURE__ */ jsx2(SidebarGlassBackdrop, { glassMaterial }) }) : null }),
     /* @__PURE__ */ jsx2("div", { className: sidebar_default.glassContent, children })
   ] });
 }
@@ -351,21 +358,29 @@ var SIDEBAR_COLLAPSE_REST = {
   restSpeed: 0.02,
   restDelta: 124e-5
 };
-var SidebarContext = React3.createContext(null);
+var SidebarContext = React2.createContext(null);
+var SidebarActionsContext = React2.createContext(null);
 function useSidebar() {
-  const context = React3.useContext(SidebarContext);
+  const context = React2.useContext(SidebarContext);
+  if (!context) {
+    throw new Error("useSidebar must be used within a SidebarProvider.");
+  }
+  return context;
+}
+function useSidebarActions() {
+  const context = React2.useContext(SidebarActionsContext);
   if (!context) {
     throw new Error("useSidebar must be used within a SidebarProvider.");
   }
   return context;
 }
 function useOptionalSidebar() {
-  return React3.useContext(SidebarContext);
+  return React2.useContext(SidebarContext);
 }
 function useSidebarReflow() {
   const state = useOptionalSidebar()?.state;
-  const settled = React3.useRef(state);
-  React3.useEffect(() => {
+  const settled = React2.useRef(state);
+  React2.useEffect(() => {
     settled.current = state;
   });
   return settled.current !== state;
@@ -383,14 +398,16 @@ function SidebarProvider({
   ...props
 }) {
   const isMobile = useIsMobile();
-  const [openMobile, setOpenMobile] = React3.useState(false);
-  const [_open, _setOpen] = React3.useState(defaultOpen);
+  const [openMobile, setOpenMobile] = React2.useState(false);
+  const [_open, _setOpen] = React2.useState(defaultOpen);
   const open = panelAvailable && (openProp ?? _open);
   const state = open ? "expanded" : "collapsed";
-  const setOpen = React3.useCallback(
+  const openRef = React2.useRef(open);
+  openRef.current = open;
+  const setOpen = React2.useCallback(
     (value) => {
       if (!panelAvailable) return;
-      const openState = typeof value === "function" ? value(open) : value;
+      const openState = typeof value === "function" ? value(openRef.current) : value;
       if (setOpenProp) {
         setOpenProp(openState);
       } else {
@@ -398,21 +415,21 @@ function SidebarProvider({
       }
       document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
     },
-    [setOpenProp, open, panelAvailable]
+    [setOpenProp, panelAvailable]
   );
-  const toggleSidebar = React3.useCallback(() => {
+  const toggleSidebar = React2.useCallback(() => {
     if (!panelAvailable) return;
-    return isMobile ? setOpenMobile((open2) => !open2) : setOpen((open2) => !open2);
-  }, [isMobile, setOpen, setOpenMobile, panelAvailable]);
+    return isMobile ? setOpenMobile((prev) => !prev) : setOpen((prev) => !prev);
+  }, [isMobile, setOpen, panelAvailable]);
   const collapseTarget = useMotionValue2(state === "expanded" ? 1 : 0);
-  const springConfig = React3.useMemo(
+  const springConfig = React2.useMemo(
     () => ({ ...collapseSpring, ...SIDEBAR_COLLAPSE_REST }),
     [collapseSpring]
   );
   const progress = useSpring2(collapseTarget, springConfig);
-  const snapNextDesktopToggleRef = React3.useRef(false);
-  const previousNavigation = React3.useRef({ navigationKey, panelAvailable });
-  React3.useLayoutEffect(() => {
+  const snapNextDesktopToggleRef = React2.useRef(false);
+  const previousNavigation = React2.useRef({ navigationKey, panelAvailable });
+  React2.useLayoutEffect(() => {
     const target = state === "expanded" ? 1 : 0;
     const routeChanged = previousNavigation.current.navigationKey !== navigationKey || previousNavigation.current.panelAvailable !== panelAvailable;
     previousNavigation.current = { navigationKey, panelAvailable };
@@ -422,14 +439,14 @@ function SidebarProvider({
       progress.jump(target);
     }
   }, [state, collapseTarget, progress, navigationKey, panelAvailable]);
-  React3.useEffect(
+  React2.useEffect(
     () => registerAppCommand("toggle-sidebar", () => {
       if (!isMobile) snapNextDesktopToggleRef.current = true;
       toggleSidebar();
     }),
     [isMobile, toggleSidebar]
   );
-  React3.useEffect(() => {
+  React2.useEffect(() => {
     const handleKeyDown = (event) => {
       if (shouldIgnoreShortcut(event)) return;
       if (matchesRightPanelShortcut(event)) {
@@ -444,7 +461,17 @@ function SidebarProvider({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
-  const contextValue = React3.useMemo(
+  const actionsValue = React2.useMemo(
+    () => ({
+      setOpen,
+      setOpenMobile,
+      setPanelOpen: isMobile ? setOpenMobile : setOpen,
+      toggleSidebar,
+      progress
+    }),
+    [setOpen, isMobile, toggleSidebar, progress]
+  );
+  const contextValue = React2.useMemo(
     () => ({
       panelAvailable,
       state,
@@ -454,7 +481,7 @@ function SidebarProvider({
       openMobile,
       setOpenMobile,
       panelOpen: panelAvailable && (isMobile ? openMobile : open),
-      setPanelOpen: isMobile ? setOpenMobile : setOpen,
+      setPanelOpen: actionsValue.setPanelOpen,
       toggleSidebar,
       collapseSpring,
       progress
@@ -466,13 +493,14 @@ function SidebarProvider({
       setOpen,
       isMobile,
       openMobile,
-      setOpenMobile,
+      actionsValue.setPanelOpen,
       toggleSidebar,
       collapseSpring,
       progress
     ]
   );
-  return /* @__PURE__ */ jsx2(SidebarContext.Provider, { value: contextValue, children: /* @__PURE__ */ jsx2(
+  const wrapperBase = "group/sidebar-wrapper flex min-h-svh w-full has-data-[variant=inset]:bg-sidebar";
+  return /* @__PURE__ */ jsx2(SidebarActionsContext.Provider, { value: actionsValue, children: /* @__PURE__ */ jsx2(SidebarContext.Provider, { value: contextValue, children: /* @__PURE__ */ jsx2(
     "div",
     {
       "data-slot": "sidebar-wrapper",
@@ -484,14 +512,11 @@ function SidebarProvider({
         "--sidebar-width-rail": SIDEBAR_WIDTH_RAIL,
         ...style
       },
-      className: cn(
-        "group/sidebar-wrapper flex min-h-svh w-full has-data-[variant=inset]:bg-sidebar",
-        className
-      ),
+      className: className ? cn(wrapperBase, className) : wrapperBase,
       ...props,
       children
     }
-  ) });
+  ) }) });
 }
 function Sidebar({
   side = "left",
@@ -519,15 +544,37 @@ function Sidebar({
   );
   const gapWidth = useMotionTemplate`calc(var(--sidebar-width-rail) + (var(--sidebar-width) - var(--sidebar-width-rail)) * ${gapProgress})`;
   const containerWidth = useMotionTemplate`calc(var(--sidebar-width-rail) + (var(--sidebar-width) - var(--sidebar-width-rail)) * ${progress})`;
+  const gapRef = React2.useRef(null);
+  const containerRef = React2.useRef(null);
+  useIsomorphicLayoutEffect2(() => {
+    if (!useMotionCollapse || isMobile) return;
+    if (gapRef.current) gapRef.current.style.width = gapWidth.get();
+    if (containerRef.current) containerRef.current.style.width = containerWidth.get();
+    const unsubGap = gapWidth.on("change", (v) => {
+      if (gapRef.current) gapRef.current.style.width = v;
+    });
+    const unsubContainer = containerWidth.on("change", (v) => {
+      if (containerRef.current) containerRef.current.style.width = v;
+    });
+    return () => {
+      unsubGap();
+      unsubContainer();
+    };
+  }, [useMotionCollapse, collapsible, isMobile, gapWidth, containerWidth]);
+  React2.useEffect(() => {
+    if (isMobile || openMobile) void loadSidebarMobileSheet();
+  }, [isMobile, openMobile]);
+  const renderMobileFloating = React2.useCallback(
+    (content) => /* @__PURE__ */ jsx2(SidebarGlassSurface, { className: sidebar_default.mobileGlassShell, children: content }),
+    []
+  );
   if (collapsible === "none") {
+    const noneBase = "flex h-full w-(--sidebar-width) flex-col bg-sidebar text-sidebar-foreground";
     return /* @__PURE__ */ jsx2(
       "div",
       {
         "data-slot": "sidebar",
-        className: cn(
-          "flex h-full w-(--sidebar-width) flex-col bg-sidebar text-sidebar-foreground",
-          className
-        ),
+        className: className ? cn(noneBase, className) : noneBase,
         style,
         ...props,
         children
@@ -535,41 +582,25 @@ function Sidebar({
     );
   }
   if (isMobile) {
-    return /* @__PURE__ */ jsx2(
-      Sheet,
+    return /* @__PURE__ */ jsx2(React2.Suspense, { fallback: null, children: /* @__PURE__ */ jsx2(
+      LazySidebarMobileSheet,
       {
         open: panelAvailable && openMobile,
         onOpenChange: setOpenMobile,
+        dir,
+        side,
+        variant,
+        width: SIDEBAR_WIDTH_MOBILE,
+        className,
+        style,
+        renderFloating: renderMobileFloating,
         ...props,
-        children: /* @__PURE__ */ jsxs2(
-          SheetContent,
-          {
-            dir,
-            "data-sidebar": "sidebar",
-            "data-slot": "sidebar",
-            "data-mobile": "true",
-            className: cn(
-              "w-(--sidebar-width) p-0 text-sidebar-foreground [&>button]:hidden",
-              variant === "floating" ? "bg-transparent" : "bg-sidebar",
-              className
-            ),
-            style: {
-              "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
-              ...style
-            },
-            side,
-            children: [
-              /* @__PURE__ */ jsxs2(SheetHeader, { className: "sr-only", children: [
-                /* @__PURE__ */ jsx2(SheetTitle, { children: "Sidebar" }),
-                /* @__PURE__ */ jsx2(SheetDescription, { children: "Displays the mobile sidebar." })
-              ] }),
-              variant === "floating" ? /* @__PURE__ */ jsx2(SidebarGlassSurface, { className: sidebar_default.mobileGlassShell, children }) : /* @__PURE__ */ jsx2("div", { className: "flex h-full w-full flex-col", children })
-            ]
-          }
-        )
+        children
       }
-    );
+    ) });
   }
+  const gapClass = `relative w-(--sidebar-width) bg-transparent${!useMotionCollapse ? " transition-[width] duration-300 ease-[var(--ease-emphasized)] group-data-[collapsible=offcanvas]:w-0" : ""} group-data-[side=right]:rotate-180 ${variant === "floating" || variant === "inset" ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]" : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)"}`;
+  const containerBase = `absolute inset-y-0 z-[120] hidden w-(--sidebar-width) md:flex ${variant === "panel" ? "h-full" : "h-svh"}${!useMotionCollapse ? " transition-[left,right,width] duration-300 ease-[var(--ease-emphasized)] data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]" : ""} ${variant === "floating" || variant === "inset" ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]" : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l"}`;
   return /* @__PURE__ */ jsxs2(
     "div",
     {
@@ -582,75 +613,35 @@ function Sidebar({
       style: variant === "panel" ? { "--sidebar-width-rail": "0px" } : void 0,
       children: [
         /* @__PURE__ */ jsx2(
-          motion2.div,
+          "div",
           {
+            ref: gapRef,
             "data-slot": "sidebar-gap",
-            className: cn(
-              "relative w-(--sidebar-width) bg-transparent",
-              !useMotionCollapse && "transition-[width] duration-300 ease-[var(--ease-emphasized)] group-data-[collapsible=offcanvas]:w-0",
-              "group-data-[side=right]:rotate-180",
-              variant === "floating" || variant === "inset" ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]" : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)"
-            ),
-            style: useMotionCollapse ? { width: gapWidth } : void 0
+            className: gapClass,
+            style: useMotionCollapse ? { width: gapWidth.get() } : void 0
           }
         ),
         /* @__PURE__ */ jsxs2(
-          motion2.div,
+          "div",
           {
+            ref: containerRef,
             "data-slot": "sidebar-container",
             "data-side": side,
-            className: cn(
-              // Anchored ABSOLUTELY to the group (not `fixed`/`sticky`): out of flow so
-              // the sidebar-gap alone holds the row width — shrinking the gap to the
-              // rail width hands the reclaimed space back to the content canvas.
-              // Anchoring to the group (which is transform-free at rest) keeps it
-              // immune to the CardEntrance reveal transform and to page scroll,
-              // unlike `fixed`.
-              // The left panel must ALWAYS stay visible — including under the card
-              // reader, a fixed z-[100] overlay that fills the content canvas. The
-              // panel is meant to sit beside the reader (offset via --canvas-left),
-              // but if that offset is ever short the reader's opaque surface would
-              // paint over a panel stacked below it. So the panel sits ABOVE the
-              // reader (z-[120], below the z-[130] action modals) in BOTH states —
-              // expanded and the collapsed rail — so it can never be covered. This
-              // also lets the collapsed rail's folder/search hover flyouts (peek
-              // cards, z-[140] locally) clear the reader instead of being trapped
-              // beneath it by the container's own stacking context.
-              "absolute inset-y-0 z-[120] hidden w-(--sidebar-width) md:flex",
-              variant === "panel" ? "h-full" : "h-svh",
-              !useMotionCollapse && "transition-[left,right,width] duration-300 ease-[var(--ease-emphasized)] data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
-              // Adjust the padding for floating and inset variants.
-              variant === "floating" || variant === "inset" ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]" : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
-              className
-            ),
-            style: useMotionCollapse ? { ...style, width: containerWidth, left: 0 } : style,
+            className: className ? cn(containerBase, className) : containerBase,
+            style: useMotionCollapse ? { ...style, width: containerWidth.get(), left: 0 } : style,
             ...props,
             children: [
               /* @__PURE__ */ jsx2(
                 "div",
                 {
                   "data-slot": "sidebar-viewport",
-                  className: cn(
-                    "size-full",
-                    // Only panel CONTENT is clipped to the moving edge. Edge controls
-                    // render as a sibling below, so a zero-width collapsed panel cannot
-                    // clip the very button that reopens it.
-                    useMotionCollapse && "overflow-hidden"
-                  ),
+                  className: useMotionCollapse ? "size-full overflow-hidden" : "size-full",
                   children: /* @__PURE__ */ jsx2(
                     "div",
                     {
                       "data-sidebar": "sidebar",
                       "data-slot": "sidebar-inner",
-                      className: cn(
-                        "flex h-full flex-col",
-                        // Collapse only changes how much of the left panel is visible.
-                        // Its contents keep the expanded measure for the whole spring,
-                        // so copy, rows and controls never wrap or otherwise re-layout in
-                        // flight. Every contextual left-panel surface inherits this.
-                        useMotionCollapse ? "w-(--sidebar-width) shrink-0" : "w-full",
-                        variant !== "floating" && "bg-sidebar"
-                      ),
+                      className: `flex h-full flex-col ${useMotionCollapse ? "w-(--sidebar-width) shrink-0" : "w-full"}${variant !== "floating" ? " bg-sidebar" : ""}`,
                       children: variant === "floating" ? /* @__PURE__ */ jsx2(SidebarGlassSurface, { className: "size-full rounded-[var(--sidebar-radius,var(--radius-2xl))]", children }) : children
                     }
                   )
@@ -664,6 +655,8 @@ function Sidebar({
     }
   );
 }
+var SIDEBAR_TRIGGER_CLASS = "bg-transparent hover:bg-transparent focus-visible:bg-transparent active:bg-transparent aria-expanded:bg-transparent focus-visible:border-[var(--sidebar-tool-outline)] focus-visible:ring-2 focus-visible:ring-[var(--sidebar-tool-outline)]";
+var SIDEBAR_RAIL_CLASS = "absolute inset-y-0 z-20 hidden w-4 transition-[background-color,transform] duration-200 ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] after:transition-colors after:duration-200 hover:after:bg-sidebar-border sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2 in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize [[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full hover:group-data-[collapsible=offcanvas]:bg-sidebar [[data-side=left][data-collapsible=offcanvas]_&]:-right-2 [[data-side=right][data-collapsible=offcanvas]_&]:-left-2";
 function SidebarTrigger({
   className,
   onClick,
@@ -679,22 +672,7 @@ function SidebarTrigger({
       variant: "ghost",
       size: "icon-sm",
       iconTone: "chrome",
-      className: cn(
-        // NO surface highlight in ANY state. This control is a bare glyph on the
-        // panel's identity row: it carries no fill at rest, on hover, while
-        // pressed, or while `aria-expanded` (which it holds permanently — the
-        // panel is open whenever this copy of the trigger is on screen, so the
-        // ghost variant's `aria-expanded:bg-muted` lit it up as a *resting*
-        // state and read as a stuck selection). The focus ring stays: it is an
-        // accessibility affordance rather than a highlight.
-        "bg-transparent hover:bg-transparent focus-visible:bg-transparent active:bg-transparent aria-expanded:bg-transparent",
-        // And because it has no plate, it takes the CHROME's ink rather than the
-        // tool-surface ink the plated header tiles wear — the same
-        // `--sidebar-foreground` as every other bare glyph in the panel, in
-        // every state and every theme, from icon-button-ink.css.
-        "focus-visible:border-[var(--sidebar-tool-outline)] focus-visible:ring-2 focus-visible:ring-[var(--sidebar-tool-outline)]",
-        className
-      ),
+      className: className ? cn(SIDEBAR_TRIGGER_CLASS, className) : SIDEBAR_TRIGGER_CLASS,
       onClick: (event) => {
         onClick?.(event);
         toggleSidebar();
@@ -708,7 +686,7 @@ function SidebarTrigger({
   );
 }
 function SidebarRail({ className, ...props }) {
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar } = useSidebarActions();
   return /* @__PURE__ */ jsx2(
     "button",
     {
@@ -718,15 +696,7 @@ function SidebarRail({ className, ...props }) {
       tabIndex: -1,
       onClick: toggleSidebar,
       title: "Toggle sidebar",
-      className: cn(
-        "absolute inset-y-0 z-20 hidden w-4 transition-[background-color,transform] duration-200 ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] after:transition-colors after:duration-200 hover:after:bg-sidebar-border sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2",
-        "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
-        "[[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize",
-        "group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full hover:group-data-[collapsible=offcanvas]:bg-sidebar",
-        "[[data-side=left][data-collapsible=offcanvas]_&]:-right-2",
-        "[[data-side=right][data-collapsible=offcanvas]_&]:-left-2",
-        className
-      ),
+      className: className ? cn(SIDEBAR_RAIL_CLASS, className) : SIDEBAR_RAIL_CLASS,
       ...props
     }
   );
@@ -749,9 +719,9 @@ function SidebarResizeHandle({
   ...props
 }) {
   const { state, isMobile, toggleSidebar } = useSidebar();
-  const ref = React3.useRef(null);
-  const [reportedWidth, setReportedWidth] = React3.useState(null);
-  React3.useEffect(() => {
+  const ref = React2.useRef(null);
+  const [reportedWidth, setReportedWidth] = React2.useState(null);
+  React2.useEffect(() => {
     const wrapper = ref.current?.closest(
       '[data-slot="sidebar-wrapper"]'
     );
@@ -759,9 +729,9 @@ function SidebarResizeHandle({
     setReportedWidth(sidebarWidthPx(wrapper));
   }, [state]);
   const activateResize = useDragActivation();
-  const touchPress = React3.useRef(false);
-  const endDrag = React3.useRef(null);
-  React3.useEffect(() => () => endDrag.current?.(), []);
+  const touchPress = React2.useRef(false);
+  const endDrag = React2.useRef(null);
+  React2.useEffect(() => () => endDrag.current?.(), []);
   if (isMobile) return null;
   const expanded = state === "expanded";
   const handlePointerDown = (press) => {
@@ -847,26 +817,41 @@ function SidebarResizeHandle({
       },
       onKeyDown: handleKeyDown,
       title: expanded ? "Drag to resize \xB7 arrow keys to nudge \xB7 click to collapse" : "Expand sidebar",
-      className: cn(
-        // Keep the hit target inside the shell, with paint on its actual edge.
+      className: className ? cn(
         "absolute inset-y-0 right-0 z-30 hidden w-2.5 outline-none sm:block",
         panel_resize_handle_default.handle,
         expanded ? "cursor-col-resize" : "cursor-e-resize",
         className
-      ),
+      ) : `absolute inset-y-0 right-0 z-30 hidden w-2.5 outline-none sm:block${panel_resize_handle_default.handle ? ` ${panel_resize_handle_default.handle}` : ""} ${expanded ? "cursor-col-resize" : "cursor-e-resize"}`,
       ...props
     }
   );
 }
+var SIDEBAR_INSET_CLASS = "relative flex w-full flex-1 flex-col bg-background md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-2xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2";
+var SIDEBAR_INPUT_CLASS = "h-8 w-full bg-input/50 shadow-none";
+var SIDEBAR_HEADER_CLASS = "flex flex-col gap-2 p-2 [--radius:var(--nav-radius-item)]";
+var SIDEBAR_FOOTER_CLASS = "flex flex-col gap-2 p-2";
+var SIDEBAR_SEPARATOR_CLASS = "mx-2 w-auto bg-sidebar-border";
+var SIDEBAR_CONTENT_CLASS = "no-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-auto [--radius:var(--nav-radius-item)] group-data-[collapsible=icon]:overflow-hidden";
+var SIDEBAR_GROUP_CLASS = "relative flex w-full min-w-0 flex-col p-2";
+var SIDEBAR_GROUP_LABEL_CLASS = "flex h-8 shrink-0 items-center rounded-[var(--nav-radius-item)] px-3 text-xs font-medium text-sidebar-muted-foreground ring-sidebar-ring outline-hidden transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0";
+var SIDEBAR_GROUP_ACTION_CLASS = "absolute top-3.5 right-3 flex aspect-square w-5 items-center justify-center rounded-[var(--nav-radius-item)] p-0 text-sidebar-foreground ring-sidebar-ring outline-hidden transition-transform group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 hover:bg-sidebar-hover hover:text-sidebar-hover-foreground focus-visible:ring-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-current";
+var SIDEBAR_GROUP_CONTENT_CLASS = "w-full text-sm";
+var SIDEBAR_MENU_CLASS = "flex w-full min-w-0 flex-col gap-0.5";
+var SIDEBAR_MENU_ITEM_CLASS = sidebar_default.menuItem ? `group/menu-item relative ${sidebar_default.menuItem}` : "group/menu-item relative";
+var SIDEBAR_MENU_ACTION_BASE = "absolute top-1.5 right-1 flex aspect-square w-5 items-center justify-center rounded-[var(--nav-radius-item)] p-0 text-sidebar-foreground ring-sidebar-ring outline-hidden transition-transform group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-hover-foreground peer-data-[size=default]/menu-button:top-2 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 after:absolute after:-inset-2 hover:bg-sidebar-hover hover:text-sidebar-hover-foreground focus-visible:ring-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-current";
+var SIDEBAR_MENU_ACTION_HOVER = `${SIDEBAR_MENU_ACTION_BASE} group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 md:opacity-0`;
+var SIDEBAR_MENU_BADGE_CLASS = "pointer-events-none absolute right-1 flex h-5 min-w-5 items-center justify-center rounded-[var(--nav-radius-item)] px-1 text-xs font-medium text-sidebar-foreground tabular-nums select-none group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-hover-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 peer-data-active/menu-button:text-sidebar-accent-foreground";
+var SIDEBAR_MENU_SKELETON_CLASS = "flex h-8 items-center gap-2 rounded-[var(--nav-radius-item)] px-2";
+var SIDEBAR_MENU_SUB_CLASS = "mx-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l border-sidebar-border px-3 py-0.5 group-data-[collapsible=icon]:hidden";
+var SIDEBAR_MENU_SUB_ITEM_CLASS = "group/menu-sub-item relative";
+var SIDEBAR_MENU_SUB_BUTTON_CLASS = "flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-[var(--nav-radius-item)] px-3 text-sidebar-foreground ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:hidden hover:bg-sidebar-hover hover:text-sidebar-hover-foreground focus-visible:ring-2 active:bg-sidebar-hover active:text-sidebar-hover-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-sm data-[size=sm]:text-xs data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-active:hover:bg-sidebar-accent data-active:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-current";
 function SidebarInset({ className, ...props }) {
   return /* @__PURE__ */ jsx2(
     "main",
     {
       "data-slot": "sidebar-inset",
-      className: cn(
-        "relative flex w-full flex-1 flex-col bg-background md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-2xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2",
-        className
-      ),
+      className: className ? cn(SIDEBAR_INSET_CLASS, className) : SIDEBAR_INSET_CLASS,
       ...props
     }
   );
@@ -880,7 +865,7 @@ function SidebarInput({
     {
       "data-slot": "sidebar-input",
       "data-sidebar": "input",
-      className: cn("h-8 w-full bg-input/50 shadow-none", className),
+      className: className ? cn(SIDEBAR_INPUT_CLASS, className) : SIDEBAR_INPUT_CLASS,
       ...props
     }
   );
@@ -891,10 +876,7 @@ function SidebarHeader({ className, ...props }) {
     {
       "data-slot": "sidebar-header",
       "data-sidebar": "header",
-      className: cn(
-        "flex flex-col gap-2 p-2 [--radius:var(--nav-radius-item)]",
-        className
-      ),
+      className: className ? cn(SIDEBAR_HEADER_CLASS, className) : SIDEBAR_HEADER_CLASS,
       ...props
     }
   );
@@ -905,7 +887,7 @@ function SidebarFooter({ className, ...props }) {
     {
       "data-slot": "sidebar-footer",
       "data-sidebar": "footer",
-      className: cn("flex flex-col gap-2 p-2", className),
+      className: className ? cn(SIDEBAR_FOOTER_CLASS, className) : SIDEBAR_FOOTER_CLASS,
       ...props
     }
   );
@@ -919,7 +901,7 @@ function SidebarSeparator({
     {
       "data-slot": "sidebar-separator",
       "data-sidebar": "separator",
-      className: cn("mx-2 w-auto bg-sidebar-border", className),
+      className: className ? cn(SIDEBAR_SEPARATOR_CLASS, className) : SIDEBAR_SEPARATOR_CLASS,
       ...props
     }
   );
@@ -930,10 +912,7 @@ function SidebarContent({ className, ...props }) {
     {
       "data-slot": "sidebar-content",
       "data-sidebar": "content",
-      className: cn(
-        "no-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-auto [--radius:var(--nav-radius-item)] group-data-[collapsible=icon]:overflow-hidden",
-        className
-      ),
+      className: className ? cn(SIDEBAR_CONTENT_CLASS, className) : SIDEBAR_CONTENT_CLASS,
       ...props
     }
   );
@@ -944,7 +923,7 @@ function SidebarGroup({ className, ...props }) {
     {
       "data-slot": "sidebar-group",
       "data-sidebar": "group",
-      className: cn("relative flex w-full min-w-0 flex-col p-2", className),
+      className: className ? cn(SIDEBAR_GROUP_CLASS, className) : SIDEBAR_GROUP_CLASS,
       ...props
     }
   );
@@ -960,10 +939,7 @@ function SidebarGroupLabel({
     {
       "data-slot": "sidebar-group-label",
       "data-sidebar": "group-label",
-      className: cn(
-        "flex h-8 shrink-0 items-center rounded-[var(--nav-radius-item)] px-3 text-xs font-medium text-sidebar-muted-foreground ring-sidebar-ring outline-hidden transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
-        className
-      ),
+      className: className ? cn(SIDEBAR_GROUP_LABEL_CLASS, className) : SIDEBAR_GROUP_LABEL_CLASS,
       ...props
     }
   );
@@ -979,10 +955,7 @@ function SidebarGroupAction({
     {
       "data-slot": "sidebar-group-action",
       "data-sidebar": "group-action",
-      className: cn(
-        "absolute top-3.5 right-3 flex aspect-square w-5 items-center justify-center rounded-[var(--nav-radius-item)] p-0 text-sidebar-foreground ring-sidebar-ring outline-hidden transition-transform group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 hover:bg-sidebar-hover hover:text-sidebar-hover-foreground focus-visible:ring-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-current",
-        className
-      ),
+      className: className ? cn(SIDEBAR_GROUP_ACTION_CLASS, className) : SIDEBAR_GROUP_ACTION_CLASS,
       ...props
     }
   );
@@ -996,7 +969,7 @@ function SidebarGroupContent({
     {
       "data-slot": "sidebar-group-content",
       "data-sidebar": "group-content",
-      className: cn("w-full text-sm", className),
+      className: className ? cn(SIDEBAR_GROUP_CONTENT_CLASS, className) : SIDEBAR_GROUP_CONTENT_CLASS,
       ...props
     }
   );
@@ -1007,7 +980,7 @@ function SidebarMenu({ className, ...props }) {
     {
       "data-slot": "sidebar-menu",
       "data-sidebar": "menu",
-      className: cn("flex w-full min-w-0 flex-col gap-0.5", className),
+      className: className ? cn(SIDEBAR_MENU_CLASS, className) : SIDEBAR_MENU_CLASS,
       ...props
     }
   );
@@ -1018,12 +991,12 @@ function SidebarMenuItem({ className, ...props }) {
     {
       "data-slot": "sidebar-menu-item",
       "data-sidebar": "menu-item",
-      className: cn("group/menu-item relative", sidebar_default.menuItem, className),
+      className: className ? cn(SIDEBAR_MENU_ITEM_CLASS, className) : SIDEBAR_MENU_ITEM_CLASS,
       ...props
     }
   );
 }
-var sidebarMenuButtonVariants = cva(
+var sidebarMenuButtonVariants = /* @__PURE__ */ cva(
   "peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-[var(--nav-radius-item)] px-3 py-2 text-left text-sm ring-sidebar-ring outline-hidden transition-[width,height,padding] group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! hover:bg-sidebar-hover hover:text-sidebar-hover-foreground focus-visible:ring-2 active:bg-sidebar-hover active:text-sidebar-hover-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:hover:bg-sidebar-hover data-open:hover:text-sidebar-hover-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground data-active:hover:bg-sidebar-accent data-active:hover:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-current [&>span:last-child]:truncate",
   {
     variants: {
@@ -1043,6 +1016,38 @@ var sidebarMenuButtonVariants = cva(
     }
   }
 );
+var sidebarMenuButtonCache = /* @__PURE__ */ new Map();
+var MAX_SIDEBAR_MENU_BUTTON_CACHE = 32;
+function getSidebarMenuButtonBaseClass(variant, size) {
+  const key = `${variant === null ? "" : variant ?? "default"}\0${size === null ? "" : size ?? "default"}`;
+  let cached = sidebarMenuButtonCache.get(key);
+  if (cached === void 0) {
+    cached = cn(sidebarMenuButtonVariants({ variant, size }));
+    if (sidebarMenuButtonCache.size < MAX_SIDEBAR_MENU_BUTTON_CACHE) {
+      sidebarMenuButtonCache.set(key, cached);
+    }
+  }
+  return cached;
+}
+function SidebarMenuButtonTooltip({
+  tooltip,
+  children
+}) {
+  const { isMobile, state } = useSidebar();
+  const tooltipProps = typeof tooltip === "string" ? { children: tooltip } : tooltip;
+  return /* @__PURE__ */ jsxs2(Tooltip, { children: [
+    /* @__PURE__ */ jsx2(TooltipTrigger, { asChild: true, children }),
+    /* @__PURE__ */ jsx2(
+      TooltipContent,
+      {
+        side: "right",
+        align: "center",
+        hidden: state !== "collapsed" || isMobile,
+        ...tooltipProps
+      }
+    )
+  ] });
+}
 function SidebarMenuButton({
   asChild = false,
   isActive = false,
@@ -1053,7 +1058,8 @@ function SidebarMenuButton({
   ...props
 }) {
   const Comp = asChild ? Slot.Root : "button";
-  const { isMobile, state } = useSidebar();
+  useSidebarActions();
+  const baseClass = getSidebarMenuButtonBaseClass(variant, size);
   const button = /* @__PURE__ */ jsx2(
     Comp,
     {
@@ -1061,30 +1067,14 @@ function SidebarMenuButton({
       "data-sidebar": "menu-button",
       "data-size": size,
       "data-active": isActive,
-      className: cn(sidebarMenuButtonVariants({ variant, size }), className),
+      className: className ? cn(baseClass, className) : baseClass,
       ...props
     }
   );
   if (!tooltip) {
     return button;
   }
-  if (typeof tooltip === "string") {
-    tooltip = {
-      children: tooltip
-    };
-  }
-  return /* @__PURE__ */ jsxs2(Tooltip, { children: [
-    /* @__PURE__ */ jsx2(TooltipTrigger, { asChild: true, children: button }),
-    /* @__PURE__ */ jsx2(
-      TooltipContent,
-      {
-        side: "right",
-        align: "center",
-        hidden: state !== "collapsed" || isMobile,
-        ...tooltip
-      }
-    )
-  ] });
+  return /* @__PURE__ */ jsx2(SidebarMenuButtonTooltip, { tooltip, children: button });
 }
 function SidebarMenuAction({
   className,
@@ -1093,16 +1083,13 @@ function SidebarMenuAction({
   ...props
 }) {
   const Comp = asChild ? Slot.Root : "button";
+  const baseClass = showOnHover ? SIDEBAR_MENU_ACTION_HOVER : SIDEBAR_MENU_ACTION_BASE;
   return /* @__PURE__ */ jsx2(
     Comp,
     {
       "data-slot": "sidebar-menu-action",
       "data-sidebar": "menu-action",
-      className: cn(
-        "absolute top-1.5 right-1 flex aspect-square w-5 items-center justify-center rounded-[var(--nav-radius-item)] p-0 text-sidebar-foreground ring-sidebar-ring outline-hidden transition-transform group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-hover-foreground peer-data-[size=default]/menu-button:top-2 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 after:absolute after:-inset-2 hover:bg-sidebar-hover hover:text-sidebar-hover-foreground focus-visible:ring-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-current",
-        showOnHover && "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 md:opacity-0",
-        className
-      ),
+      className: className ? cn(baseClass, className) : baseClass,
       ...props
     }
   );
@@ -1116,10 +1103,7 @@ function SidebarMenuBadge({
     {
       "data-slot": "sidebar-menu-badge",
       "data-sidebar": "menu-badge",
-      className: cn(
-        "pointer-events-none absolute right-1 flex h-5 min-w-5 items-center justify-center rounded-[var(--nav-radius-item)] px-1 text-xs font-medium text-sidebar-foreground tabular-nums select-none group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-hover-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 peer-data-active/menu-button:text-sidebar-accent-foreground",
-        className
-      ),
+      className: className ? cn(SIDEBAR_MENU_BADGE_CLASS, className) : SIDEBAR_MENU_BADGE_CLASS,
       ...props
     }
   );
@@ -1129,7 +1113,7 @@ function SidebarMenuSkeleton({
   showIcon = false,
   ...props
 }) {
-  const [width] = React3.useState(() => {
+  const [width] = React2.useState(() => {
     return `${Math.floor(Math.random() * 40) + 50}%`;
   });
   return /* @__PURE__ */ jsxs2(
@@ -1137,7 +1121,7 @@ function SidebarMenuSkeleton({
     {
       "data-slot": "sidebar-menu-skeleton",
       "data-sidebar": "menu-skeleton",
-      className: cn("flex h-8 items-center gap-2 rounded-[var(--nav-radius-item)] px-2", className),
+      className: className ? cn(SIDEBAR_MENU_SKELETON_CLASS, className) : SIDEBAR_MENU_SKELETON_CLASS,
       ...props,
       children: [
         showIcon && /* @__PURE__ */ jsx2(
@@ -1168,10 +1152,7 @@ function SidebarMenuSub({ className, ...props }) {
     {
       "data-slot": "sidebar-menu-sub",
       "data-sidebar": "menu-sub",
-      className: cn(
-        "mx-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l border-sidebar-border px-3 py-0.5 group-data-[collapsible=icon]:hidden",
-        className
-      ),
+      className: className ? cn(SIDEBAR_MENU_SUB_CLASS, className) : SIDEBAR_MENU_SUB_CLASS,
       ...props
     }
   );
@@ -1185,7 +1166,7 @@ function SidebarMenuSubItem({
     {
       "data-slot": "sidebar-menu-sub-item",
       "data-sidebar": "menu-sub-item",
-      className: cn("group/menu-sub-item relative", className),
+      className: className ? cn(SIDEBAR_MENU_SUB_ITEM_CLASS, className) : SIDEBAR_MENU_SUB_ITEM_CLASS,
       ...props
     }
   );
@@ -1205,10 +1186,7 @@ function SidebarMenuSubButton({
       "data-sidebar": "menu-sub-button",
       "data-size": size,
       "data-active": isActive,
-      className: cn(
-        "flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-[var(--nav-radius-item)] px-3 text-sidebar-foreground ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:hidden hover:bg-sidebar-hover hover:text-sidebar-hover-foreground focus-visible:ring-2 active:bg-sidebar-hover active:text-sidebar-hover-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-sm data-[size=sm]:text-xs data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-active:hover:bg-sidebar-accent data-active:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-current",
-        className
-      ),
+      className: className ? cn(SIDEBAR_MENU_SUB_BUTTON_CLASS, className) : SIDEBAR_MENU_SUB_BUTTON_CLASS,
       ...props
     }
   );

@@ -1,7 +1,7 @@
 "use client";
 import {
   cn
-} from "./chunk-52R7IPE3.js";
+} from "./chunk-47LU6E6M.js";
 
 // src/components/ui/textarea.tsx
 import { cva } from "class-variance-authority";
@@ -27,6 +27,9 @@ var TEXTAREA_BASE_CLASS = "min-h-20 w-full resize-none rounded-2xl border border
 var textareaBaseClassCache = /* @__PURE__ */ new Map();
 var MAX_TEXTAREA_BASE_CACHE = 64;
 function getTextareaBaseClass(variant, size) {
+  if ((variant === void 0 || variant === null || variant === "default") && (size === void 0 || size === null || size === "default")) {
+    return TEXTAREA_BASE_CLASS;
+  }
   const key = `${variant === null ? "" : variant ?? "default"}\0${size === null ? "" : size ?? "default"}`;
   let cached = textareaBaseClassCache.get(key);
   if (cached === void 0) {

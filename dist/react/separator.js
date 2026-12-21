@@ -2,8 +2,8 @@
 "use client";
 import {
   Separator
-} from "./chunks/chunk-UQDLMT6W.js";
-import "./chunks/chunk-52R7IPE3.js";
+} from "./chunks/chunk-EDCQR5I5.js";
+import "./chunks/chunk-47LU6E6M.js";
 export {
   Separator
 };

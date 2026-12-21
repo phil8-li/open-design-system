@@ -25,10 +25,11 @@ function workspace() {
   workspacePromise ??= (async () => {
     const dir = await mkdtemp(join(tmpdir(), "ods-perf-budgets-"))
     await Promise.all([
-      ...["src", "catalog", "css", "brand", "tokens", "scripts", "reference"].map(name =>
+      ...["src", "catalog", "css", "brand", "tokens", "scripts"].map(name =>
         cp(join(ROOT, name), join(dir, name), { recursive: true })),
       ...["package.json", "package-lock.json", "tsconfig.json", "tsconfig.types.json", "css-modules.d.ts", ".gitignore"].map(name =>
         cp(join(ROOT, name), join(dir, name))),
+      symlink(join(ROOT, "reference"), join(dir, "reference")),
       symlink(join(ROOT, "node_modules"), join(dir, "node_modules")),
     ])
     await buildDs({ root: dir })
@@ -58,19 +59,24 @@ test("catalog first-load budgets: site.js, hydration, CSS, sprite and HTML", asy
     assert.ok((await read(`ds/components/${name}/index.html`)).toString().includes("/catalog/hydrate.js"), name)
   }
 
-  // Dispatcher stays React-free and tiny; each specimen bundle is standalone and only carries its
-  // own component graph (baseline: one 548,018 B / 175,427 B gz bundle on all 12 pages).
+  // Dispatcher stays React-free and tiny; each specimen bundle stays splitting: false against one
+  // shared immutable vendor-[HASH].js chunk (React + ReactDOM + createTailwindMerge).
   const hydrate = (await read("catalog/hydrate.js")).toString()
   assert.ok(hydrate.length <= 1_500, `hydrate.js ${hydrate.length} B`)
   assert.doesNotMatch(hydrate, /hydrateRoot|createElement|react-dom/)
   const chunkNames = await readdir(join(out, "catalog/chunks"))
+  const vendorFile = chunkNames.find(name => /^vendor-[A-Z0-9]{8}\.js$/.test(name))
+  assert.ok(vendorFile, "missing shared vendor-[HASH].js chunk")
+  assert.ok(hydrate.includes(`./chunks/${vendorFile}`), `dispatcher must reference ${vendorFile}`)
+  const vendorCode = await read(`catalog/chunks/${vendorFile}`)
+  assert.ok(gz(vendorCode) <= 75_000, `vendor chunk ${gz(vendorCode)} B gz > 75000`)
   const gzCeilings = {
-    "ui-collapsible": 90_000,
-    "ui-sheet": 100_000,
-    "ui-tooltip": 108_000,
-    "ui-dropdown-menu": 120_000,
-    "ui-tab-strip": 135_000,
-    "left-panel-a1-collapse-state": 140_000,
+    "ui-collapsible": 12_000,
+    "ui-sheet": 24_000,
+    "ui-tooltip": 31_000,
+    "ui-dropdown-menu": 44_000,
+    "ui-tab-strip": 14_000,
+    "left-panel-a1-collapse-state": 42_000,
   }
   for (const [slug, ceiling] of Object.entries(gzCeilings)) {
     const file = chunkNames.find(name => new RegExp(`^${slug}-[A-Z0-9]{8}\\.js$`).test(name))
@@ -79,22 +85,51 @@ test("catalog first-load budgets: site.js, hydration, CSS, sprite and HTML", asy
     const code = await read(`catalog/chunks/${file}`)
     assert.ok(gz(code) <= ceiling, `${slug} bundle ${gz(code)} B gz > ${ceiling}`)
     const text = code.toString()
-    // String literals survive minification: the SVG filter primitive simple-liquid-glass emits and
-    // the attribute BrowserTabStrip renders prove those implementations are absent.
-    assert.ok(!text.includes("feDisplacementMap"), `${slug} must not bundle simple-liquid-glass`)
+    assert.ok(!text.includes("feDisplacementMap"), `${slug} must not bundle LiquidGlassSurface`)
     assert.ok(!text.includes("data-browser-tab"), `${slug} must not bundle BrowserTabStrip`)
   }
   for (const slug of ["ui-collapsible", "ui-sheet"]) {
     const text = (await read(`catalog/chunks/${chunkNames.find(n => n.startsWith(slug + "-"))}`)).toString()
     assert.ok(!text.includes("data-radix-popper-content-wrapper"), `${slug} must not carry popper (menu/tooltip) code`)
   }
-  assert.equal(chunkNames.length, INTERACTIVE_SPECIMENS.length, "only one standalone bundle per interactive specimen")
+  assert.equal(chunkNames.length, INTERACTIVE_SPECIMENS.length + 1, "6 specimen bundles plus 1 shared vendor chunk")
 
-  // One flattened stylesheet on non-specimen pages — baseline 225,670 B / 35,242 B br over 8 files, 2 hops.
+  // One flattened stylesheet on non-specimen pages — baseline 62,264 B raw before ODS-02 trim.
   const coreCss = await read("catalog/core.css")
-  assert.ok(coreCss.length <= 65_000, `core.css ${coreCss.length} B raw`)
-  assert.ok(br(coreCss) <= 12_500, `core.css ${br(coreCss)} B br`)
+  assert.ok(coreCss.length <= 48_000, `core.css ${coreCss.length} B raw`)
+  assert.ok(br(coreCss) <= 11_000, `core.css ${br(coreCss)} B br`)
   assert.ok(!coreCss.toString().includes("@import"))
+
+  // Per-specimen scoped Tailwind CSS & exact CSS module bundles (baseline: 115,688 B + 9,887 B).
+  const specimenCssCeilings = {
+    "ui-button.css": 14_000,
+    "ui-tab-strip.css": 9_000,
+    "ui-separator.css": 1_000,
+    "surface-motion.css": 800,
+    "sidebar.css": 2_500,
+  }
+  for (const [file, ceiling] of Object.entries(specimenCssCeilings)) {
+    const css = await read(`catalog/specimens/${file}`)
+    assert.ok(css.length <= ceiling, `catalog/specimens/${file} ${css.length} B raw > ${ceiling}`)
+  }
+
+  // CSS-module class names in the exact module sheets must match what the hydrated JS emits.
+  const moduleSheets = {
+    "surface-motion.css": { pages: ["ui/dropdown-menu", "ui/tooltip"], expect: ["surface_motion_menu", "surface_motion_tooltip"] },
+    "sidebar.css": { pages: ["left-panel/a1-collapse-state"], expect: ["sidebar_glassShell", "sidebar_menuItem", "sidebar_mobileGlassShell"] },
+  }
+  for (const [file, { pages, expect }] of Object.entries(moduleSheets)) {
+    const css = (await read(`catalog/specimens/${file}`)).toString()
+    const classes = [...new Set([...css.matchAll(/\.([A-Za-z_][\w-]*)/g)].map(m => m[1]))]
+    for (const name of expect) assert.ok(classes.includes(name), `${file} must keep un-mangled .${name}`)
+    for (const page of pages) {
+      const html = (await read(`ds/components/${page}/index.html`)).toString()
+      assert.ok(html.includes(`href="/catalog/specimens/${file}"`), `${page} must link ${file}`)
+      const chunk = chunkNames.find(n => n.startsWith(page.replaceAll("/", "-") + "-"))
+      const js = (await read(`catalog/chunks/${chunk}`)).toString()
+      for (const name of classes) assert.ok(js.includes(`"${name}"`), `${file} .${name} has no matching class in ${chunk}`)
+    }
+  }
 
   // Nav sprite — baseline 64,051 B full sprite on every page.
   const navSprite = await read("icons/nav-sprite.svg")
@@ -113,38 +148,54 @@ test("catalog first-load budgets: site.js, hydration, CSS, sprite and HTML", asy
 
 test("public package budgets: barrel tree-shaking, compiled CSS and utils chunk", async t => {
   const dir = await workspace()
-  const probe = async names => {
+  const probe = async (names, entry = "./dist/react.js") => {
     const result = await build({
-      stdin: { contents: `export { ${names} } from "./dist/react.js"`, resolveDir: dir },
+      stdin: { contents: `export { ${names} } from "${entry}"`, resolveDir: dir },
       bundle: true, write: false, format: "esm", platform: "browser", minify: true, logLevel: "silent",
       define: { "process.env.NODE_ENV": '"production"' },
       external: ["react", "react-dom", "react/jsx-runtime"],
     })
     return Buffer.from(result.outputFiles[0].contents)
   }
-  // Baselines via the barrel: Cell 73,949 B, Collapsible 84,054 B, Button 76,878 B raw.
-  const cell = await probe("Cell")
+  // Baselines via the barrel: Cell 388 B, Collapsible 10.3 KB, Button 35.7 KB, Input 31.2 KB,
+  // Separator 32.3 KB, Skeleton 29.2 KB, TabStrip 283.8 KB, Sidebar 243.0 KB raw.
+  const [cell, collapsible, button, input, separator, skeleton, tabStrip, sidebar] = await Promise.all([
+    probe("Cell"),
+    probe("Collapsible"),
+    probe("Button"),
+    probe("Input"),
+    probe("Separator"),
+    probe("Skeleton"),
+    probe("TabStrip", "./dist/react/tab-strip.js"),
+    probe("Sidebar", "./dist/react/sidebar.js"),
+  ])
   assert.ok(cell.length <= 1_500 && gz(cell) <= 800, `{ Cell } ${cell.length} B`)
-  const collapsible = await probe("Collapsible")
   assert.ok(collapsible.length <= 15_000 && gz(collapsible) <= 5_500, `{ Collapsible } ${collapsible.length} B`)
-  const button = await probe("Button")
-  assert.ok(button.length <= 42_000 && gz(button) <= 14_000, `{ Button } ${button.length} B`)
-  for (const bundle of [cell, collapsible, button]) assert.ok(!bundle.toString().includes("LiquidGlass"))
+  assert.ok(button.length <= 22_500 && gz(button) <= 9_000, `{ Button } ${button.length} B / ${gz(button)} B gz`)
+  assert.ok(input.length <= 18_000 && gz(input) <= 7_500, `{ Input } ${input.length} B / ${gz(input)} B gz`)
+  assert.ok(separator.length <= 19_000 && gz(separator) <= 8_000, `{ Separator } ${separator.length} B / ${gz(separator)} B gz`)
+  assert.ok(skeleton.length <= 16_000 && gz(skeleton) <= 6_500, `{ Skeleton } ${skeleton.length} B / ${gz(skeleton)} B gz`)
+  assert.ok(tabStrip.length <= 32_000 && gz(tabStrip) <= 13_500, `tab-strip { TabStrip } ${tabStrip.length} B / ${gz(tabStrip)} B gz`)
+  assert.ok(sidebar.length <= 98_000 && gz(sidebar) <= 36_000, `sidebar { Sidebar } ${sidebar.length} B / ${gz(sidebar)} B gz`)
+  for (const bundle of [cell, collapsible, button, input, separator, skeleton, tabStrip]) {
+    assert.ok(!bundle.toString().includes("LiquidGlass"))
+  }
 
-  // dist/tailwind.css is minified — baseline 139,217 B raw.
+  // dist/tailwind.css is minified — baseline 115,779 B raw.
   const tailwind = await readFile(join(dir, "dist/tailwind.css"))
   assert.ok(tailwind.length <= 122_000, `dist/tailwind.css ${tailwind.length} B`)
   assert.match(tailwind.toString(), /--sem-background-chrome:/)
 
-  // The cn() chunk no longer drags typography metadata — baseline chunk 3,546 B.
+  // The cn() chunk uses a scoped createTailwindMerge config (no full getDefaultConfig table).
   const chunkDir = join(dir, "dist/react/chunks")
   let utilsChunk = null
   for (const name of await readdir(chunkDir)) {
     const code = await readFile(join(chunkDir, name), "utf8")
-    if (code.includes("extendTailwindMerge")) utilsChunk = code
+    if (code.includes("createTailwindMerge")) utilsChunk = code
   }
   assert.ok(utilsChunk, "cn() chunk not found")
-  assert.ok(utilsChunk.length <= 1_200, `cn() chunk ${utilsChunk.length} B`)
+  assert.ok(!utilsChunk.includes("getDefaultConfig"), "cn() chunk must not reference getDefaultConfig")
+  assert.ok(utilsChunk.length <= 12_000, `cn() chunk ${utilsChunk.length} B`)
 
   const pkg = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8"))
   assert.deepEqual(pkg.sideEffects, ["*.css"])

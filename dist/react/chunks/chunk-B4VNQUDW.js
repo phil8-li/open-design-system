@@ -1,7 +1,7 @@
 "use client";
 import {
   cn
-} from "./chunk-52R7IPE3.js";
+} from "./chunk-47LU6E6M.js";
 
 // src/components/ui/button.tsx
 import { cva } from "class-variance-authority";
@@ -63,11 +63,33 @@ var buttonVariants = /* @__PURE__ */ cva(
 );
 var buttonBaseClassCache = /* @__PURE__ */ new Map();
 var MAX_BUTTON_BASE_CACHE = 512;
+var NON_CONFLICTING_BUTTON_VARIANTS = /* @__PURE__ */ new Set([
+  "default",
+  "secondary",
+  "ghost",
+  "inset-ghost",
+  "quiet",
+  "unpainted",
+  "link"
+]);
+var NON_CONFLICTING_BUTTON_SIZES = /* @__PURE__ */ new Set([
+  "default",
+  "sm",
+  "lg",
+  "xl",
+  "icon",
+  "icon-sm",
+  "icon-lg",
+  "icon-xl"
+]);
 function getButtonBaseClass(variant, size, multiline) {
   const key = `${variant === null ? "" : variant ?? "default"}\0${size === null ? "" : size ?? "default"}\0${multiline === null ? 2 : multiline ? 1 : 0}`;
   let cached = buttonBaseClassCache.get(key);
   if (cached === void 0) {
-    cached = cn(buttonVariants({ variant, size, multiline }));
+    const raw = buttonVariants({ variant, size, multiline });
+    const v = variant === void 0 ? "default" : variant;
+    const s = size === void 0 ? "default" : size;
+    cached = !multiline && (v === null || NON_CONFLICTING_BUTTON_VARIANTS.has(v)) && (s === null || NON_CONFLICTING_BUTTON_SIZES.has(s)) ? raw : cn(raw);
     if (buttonBaseClassCache.size < MAX_BUTTON_BASE_CACHE) {
       buttonBaseClassCache.set(key, cached);
     }

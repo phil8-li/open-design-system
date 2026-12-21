@@ -4,10 +4,10 @@ import { useAppReducedMotion as useReducedMotionConfig } from "../motion-prefere
 
 import * as React from "react"
 import {
-  motion,
   useMotionValue,
   useSpring,
-  useTransform} from "motion/react"
+  useTransform,
+} from "motion/react"
 import { PanelLeftIcon, PanelRight } from "@phil8-li/open-icon-library/react"
 
 import { motionTokens } from "../../lib/motion-tokens.js"
@@ -86,6 +86,9 @@ function PaneClip({ id }: { id: string }) {
   )
 }
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect
+
 export function PanelRightGlyph({
   open,
   ...props
@@ -94,21 +97,43 @@ export function PanelRightGlyph({
   // legal CSS selector for anything that later wants to inspect the glyph.
   const clipId = `panel-right-pane-${React.useId().replace(/:/g, "")}`
   const progress = usePaneProgress(open)
+  const rectRef = React.useRef<SVGRectElement | null>(null)
 
   // Left edge travels; right edge stays on BOX_RIGHT_X. Clamped because the
   // spring's 0.08 bounce undershoots 0, and a negative `width` is invalid.
   const paneWidth = useTransform(progress, (p) => Math.max(0, PANE_WIDTH * p))
   const paneShift = useTransform(progress, (p) => PANE_WIDTH * (1 - p))
 
+  useIsomorphicLayoutEffect(() => {
+    const el = rectRef.current
+    if (!el) return
+    const applyShift = (x: number) => {
+      el.style.transform = x ? `translateX(${x}px)` : "none"
+    }
+    el.setAttribute("width", String(paneWidth.get()))
+    applyShift(paneShift.get())
+    const unsubW = paneWidth.on("change", (w) => {
+      if (rectRef.current) rectRef.current.setAttribute("width", String(w))
+    })
+    const unsubX = paneShift.on("change", applyShift)
+    return () => {
+      unsubW()
+      unsubX()
+    }
+  }, [paneWidth, paneShift])
+
+  const initialShift = paneShift.get()
+
   return (
     <PanelRight aria-hidden {...props}>
       <PaneClip id={clipId} />
-      <motion.rect
+      <rect
+        ref={rectRef}
         x={RIGHT_DIVIDER_X}
         y="3"
         height="18"
-        width={paneWidth}
-        style={{ x: paneShift }}
+        width={paneWidth.get()}
+        style={{ transform: initialShift ? `translateX(${initialShift}px)` : "none" }}
         // The svg root paints fill="none" stroke="currentColor"; the pane is
         // the inverse of that and must say so, or it inherits the 2px stroke.
         fill="currentColor"
@@ -135,6 +160,7 @@ export function PanelLeftGlyph({
 }: React.ComponentProps<typeof PanelLeftIcon> & { open: boolean }) {
   const clipId = `panel-left-pane-${React.useId().replace(/:/g, "")}`
   const progress = usePaneProgress(open)
+  const rectRef = React.useRef<SVGRectElement | null>(null)
 
   // Only the RIGHT edge travels here, so the left edge needs no translate to
   // stay pinned — one motion value still drives the whole wipe.
@@ -143,14 +169,24 @@ export function PanelLeftGlyph({
     (p) => Math.max(0, (LEFT_DIVIDER_X - BOX_LEFT_X) * p)
   )
 
+  useIsomorphicLayoutEffect(() => {
+    const el = rectRef.current
+    if (!el) return
+    el.setAttribute("width", String(paneWidth.get()))
+    return paneWidth.on("change", (w) => {
+      if (rectRef.current) rectRef.current.setAttribute("width", String(w))
+    })
+  }, [paneWidth])
+
   return (
     <PanelLeftIcon aria-hidden {...props}>
       <PaneClip id={clipId} />
-      <motion.rect
+      <rect
+        ref={rectRef}
         x={BOX_LEFT_X}
         y="3"
         height="18"
-        width={paneWidth}
+        width={paneWidth.get()}
         fill="currentColor"
         stroke="none"
         clipPath={`url(#${clipId})`}

@@ -78,10 +78,13 @@ Apply `dark` to the root document element to switch appearance. The system font 
 - [Component families and CSS](src/components/ui/index.ts)
 - [Motion and interaction recipes](docs/MICRO-INTERACTIONS.md)
 - [Coding-agent instructions snippet](docs/AGENT-INSTRUCTIONS.md)
+- [Mobile controls, Liquid Glass, and folding layouts](docs/mobile.md)
 
 ## Run the /ds catalog
 
 Use Node.js 24 and run `npm ci`, then `npm run dev:ds`. Open `http://localhost:8093/ds`.
+
+Open the [mobile studio](http://localhost:8093/mobile-studio/) to compare the phone, folded cover, and unfolded dual-pane layouts. Switch to a Duo preview and select **Fold** or **Unfold** to resize the live page in place. For a direct preview without the bezel, use `/ds/?posture=iphone-18-pro&sat=62&sab=34&theme=dark`. The posture override also accepts `duo-closed`, `duo-open`, and `desktop`; `sat` and `sab` are top and bottom safe-area insets in CSS pixels.
 
 The catalog preserves Command Space's route structure under `/ds`. It includes the 187-component matrix, nine foundations, content guidance, consolidation reviews, and seven study routes. It uses the React package for 12 live primitive specimens and the asset packages for the icon and illustration galleries. Study pages use local fixtures and 40 original chat study captures. Product-backed specimens have their original source, states, and usage guidance in the [Command Space reference](reference/command-space/README.md).
 
