@@ -93,3 +93,9 @@ console.log(searchCatalog(components, "Button")[0]?.href)
 Command Space supplies its live specimens and local registry. For app updates,
 pin the desired Open Design System Git commit in Command Space, update its
 lockfile, and review both `/ds` surfaces.
+
+## Maintainer handoff
+
+The typed JS hover helper accepts windowMs, duration and easing. Its state is scoped to a document or portal. Release on unmount to capture the last displayed position.
+
+Read the [handoff](docs/HANDOFF.md), [requirements](docs/REQUIREMENTS.md) and [test guide](docs/TESTING.md).

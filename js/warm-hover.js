@@ -13,14 +13,15 @@ const WARM_WINDOW_MS = 320 // --duration-resize
 const TRAVEL_MS = 150      // --duration-exit
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)" // --ease-reveal
 
-export function mountWarmHover(node, scope, family, reduced = matchMedia("(prefers-reduced-motion: reduce)").matches) {
+export function mountWarmHover(node, scope, family, reduced = matchMedia("(prefers-reduced-motion: reduce)").matches,
+  { windowMs = WARM_WINDOW_MS, duration = TRAVEL_MS, easing = EASE } = {}) {
   let group = seats.get(scope)
   if (!group) seats.set(scope, (group = new Map()))
   const previous = group.get(family)
   group.delete(family)
   const target = node.getBoundingClientRect()
   let animation
-  if (!reduced && previous && performance.now() - previous.leftAt <= WARM_WINDOW_MS && target.width && target.height) {
+  if (!reduced && previous && performance.now() - previous.leftAt <= windowMs && target.width && target.height) {
     const from = previous.rect
     const dx = from.left - target.left
     const dy = from.top - target.top
@@ -28,7 +29,7 @@ export function mountWarmHover(node, scope, family, reduced = matchMedia("(prefe
     const gapX = Math.max(0, from.left - target.right, target.left - from.right)
     const gapY = Math.max(0, from.top - target.bottom, target.top - from.bottom)
     if ((dx || dy) && Math.hypot(gapX, gapY) <= Math.min(from.height, target.height) * 2 && node.animate) {
-      animation = node.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }], { duration: TRAVEL_MS, easing: EASE })
+      animation = node.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }], { duration, easing })
     }
   }
   return () => {
