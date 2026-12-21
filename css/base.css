@@ -150,7 +150,7 @@ p.doc-heading + .doc-block { margin-top: var(--doc-space-bind-kicker); }
   border: 3px solid transparent; /* inset the thumb into a floating pill */
   background-clip: padding-box;
   border-radius: 999px;
-  transition: background-color 0.18s ease;
+  transition: background-color 180ms var(--ease-strong-out);
 }
 [data-scrolling]::-webkit-scrollbar-thumb { background-color: var(--scrollbar-thumb); }
 ::-webkit-scrollbar-thumb:hover { background-color: var(--scrollbar-thumb-hover); }

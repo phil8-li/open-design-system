@@ -11,6 +11,24 @@ export const SKELETON_SHAPE_CLASS = {
 
 export type SkeletonShape = keyof typeof SKELETON_SHAPE_CLASS
 
+const SKELETON_BASE_CLASS: Record<SkeletonShape, string> = {
+  content: "bg-muted rounded-md",
+  surface: "bg-muted rounded-xl",
+  button: "bg-muted rounded-[var(--action-button-radius)]",
+  circle: "bg-muted rounded-full",
+  device: "bg-muted rounded-[2.5rem]",
+  flush: "bg-muted rounded-none",
+}
+
+const SKELETON_SHIMMER_CLASS: Record<SkeletonShape, string> = {
+  content: "bg-muted rounded-md skeleton-shimmer",
+  surface: "bg-muted rounded-xl skeleton-shimmer",
+  button: "bg-muted rounded-[var(--action-button-radius)] skeleton-shimmer",
+  circle: "bg-muted rounded-full skeleton-shimmer",
+  device: "bg-muted rounded-[2.5rem] skeleton-shimmer",
+  flush: "bg-muted rounded-none skeleton-shimmer",
+}
+
 function Skeleton({
   className,
   shimmer = false,
@@ -28,16 +46,14 @@ function Skeleton({
   // instead of a lookalike built beside it.
   as?: "div" | "span"
 }) {
+  const baseClass = shimmer
+    ? SKELETON_SHIMMER_CLASS[shape]
+    : SKELETON_BASE_CLASS[shape]
   return (
     <Element
       data-slot="skeleton"
       data-shape={shape}
-      className={cn(
-        "bg-muted",
-        SKELETON_SHAPE_CLASS[shape],
-        shimmer && "skeleton-shimmer",
-        className
-      )}
+      className={className ? cn(baseClass, className) : baseClass}
       {...props}
     />
   )

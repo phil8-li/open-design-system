@@ -1,8 +1,8 @@
 import * as React from "react";
 import { type VariantProps } from "class-variance-authority";
 declare const buttonVariants: (props?: ({
-    variant?: "default" | "toolbar" | "link" | "outline" | "secondary" | "ghost" | "inset-ghost" | "quiet" | "destructive-ghost" | "sidebar" | "unpainted" | "destructive" | null | undefined;
-    size?: "default" | "icon" | "xs" | "sm" | "lg" | "xl" | "2xl" | "icon-xs" | "icon-sm" | "icon-lg" | "icon-xl" | null | undefined;
+    variant?: "link" | "default" | "outline" | "secondary" | "ghost" | "inset-ghost" | "quiet" | "destructive-ghost" | "sidebar" | "toolbar" | "unpainted" | "destructive" | null | undefined;
+    size?: "default" | "xs" | "sm" | "lg" | "xl" | "2xl" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | "icon-xl" | null | undefined;
     multiline?: boolean | null | undefined;
 } & import("class-variance-authority/types").ClassProp) | undefined) => string;
 declare function Button({ className, variant, size, asChild, multiline, iconTone, ...props }: React.ComponentProps<"button"> & VariantProps<typeof buttonVariants> & {

@@ -52,7 +52,7 @@ export declare const motionTween: {
 export declare const surfaceMotionStyle: {
     readonly "--surface-reveal-duration": "0.25s";
     readonly "--surface-exit-duration": "0.15s";
-    readonly "--surface-reveal-ease": `cubic-bezier(${string})`;
+    readonly "--surface-reveal-ease": "cubic-bezier(0.22,1,0.36,1)";
 };
 export type SquircleRevealParams = {
     enterScale?: number;

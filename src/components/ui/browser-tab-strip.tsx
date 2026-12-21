@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { createPortal } from "react-dom"
-import { Reorder, frame as motionFrame, cancelFrame, animate, useMotionValue} from "motion/react"
+import { Reorder, frame as motionFrame, cancelFrame, animate, useMotionValue, type HTMLMotionProps } from "motion/react"
 import { usePressDragControls } from "../../lib/use-press-drag-controls.js"
 import { useAppReducedMotion } from "../motion-preferences.js"
 import { radiusTokens } from "../../lib/radius-tokens.js"
@@ -14,6 +14,25 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tool
 import type { TabStripItem } from "./tab-strip.js"
 import { cn } from "../../lib/utils.js"
 import styles from "./browser-tab-strip.module.css"
+
+// Private concrete-element aliases for Reorder. Checking `<ReorderDivItem style={{ x }}>` against
+// Motion's polymorphic `keyof HTMLElements` props took ~92% of `tsc` time for the whole package;
+// these aliases are the same runtime components with a fixed `div` prop type.
+type ReorderDivGroupProps = Omit<HTMLMotionProps<"div">, "values" | "onReorder"> & {
+  as?: "div"
+  axis?: "x" | "y"
+  values: string[]
+  onReorder: (newOrder: string[]) => void
+  ref?: React.Ref<HTMLDivElement>
+}
+type ReorderDivItemProps = Omit<HTMLMotionProps<"div">, "value" | "layout"> & {
+  as?: "div"
+  value: string
+  layout?: boolean | "position" | "size" | "preserve-aspect"
+  ref?: React.Ref<HTMLDivElement>
+}
+const ReorderDivGroup = Reorder.Group as unknown as React.ComponentType<ReorderDivGroupProps>
+const ReorderDivItem = Reorder.Item as unknown as React.ComponentType<ReorderDivItemProps>
 
 /** Selection is based on the displayed order, across every kind of tab. */
 export function tabAfterClose(items: readonly { id: string }[], active: string, closing: readonly string[]) {
@@ -125,7 +144,7 @@ function DraggableTab({ id, active, pinned, disabled, list, children, onStart, o
     window.addEventListener("pointerup", release, true); window.addEventListener("keydown", key); window.addEventListener("pointercancel", cancel, true); window.addEventListener("blur", cancel)
     return () => { window.removeEventListener("pointerup", release, true); window.removeEventListener("keydown", key); window.removeEventListener("pointercancel", cancel, true); window.removeEventListener("blur", cancel) }
   }, [finish, moving])
-  return <Reorder.Item ref={element} as="div" value={id} data-browser-tab={id} data-active={active} data-pinned={pinned}
+  return <ReorderDivItem ref={element} as="div" value={id} data-browser-tab={id} data-active={active} data-pinned={pinned}
     data-dragging={moving} className={styles.item} style={{ x }} layout="position" initial={false}
     dragListener={false} dragControls={controls} dragConstraints={list} dragElastic={0} dragMomentum={false}
     transition={reduced ? { duration: 0 } : motionTokens.calm}
@@ -135,7 +154,7 @@ function DraggableTab({ id, active, pinned, disabled, list, children, onStart, o
     }}
     onDragStart={event => { pointerId.current = (event as PointerEvent).pointerId; dragging.current = true; setMoving(true); onStart(); onTrack() }}
     onDrag={onTrack} onDragEnd={() => finish(false)} onLayoutAnimationStart={onTrack} onLayoutAnimationComplete={onTrack}
-    {...events}>{children}</Reorder.Item>
+    {...events}>{children}</ReorderDivItem>
 }
 
 export function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, focusActiveTab = false, sizing = "fill" }: {
@@ -249,7 +268,7 @@ export function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, class
     aria-label={items.length ? undefined : "No open tabs"}
     aria-keyshortcuts={items.length ? undefined : "Alt+Shift+T Shift+F10"}
     onContextMenu={event => { if (!event.currentTarget.contains(event.target as Node)) return; event.preventDefault(); actions(null, { x: event.clientX, y: event.clientY }) }} onKeyDown={event => { if (!items.length && ((event.key === "F10" && event.shiftKey) || event.key === "ContextMenu")) { event.preventDefault(); actions(null) }; if (!items.length && event.altKey && event.shiftKey && event.key.toLowerCase() === "t") { event.preventDefault(); reopen() } }}>
-    <Reorder.Group as="div" axis="x" ref={list} role="tablist" aria-label={ariaLabel} className={styles.list}
+    <ReorderDivGroup as="div" axis="x" ref={list} role="tablist" aria-label={ariaLabel} className={styles.list}
       // How many seats the strip is dividing, and how many of them are the
       // fixed-width pinned kind. The stylesheet turns these into ONE seat width
       // every tab reads, so a seat can never be sized by what it is called.
@@ -302,7 +321,7 @@ export function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, class
           {item.onClose && !isPinned ? <Tooltip open={draggingId ? false : undefined}><TooltipTrigger asChild><button type="button" data-icon-button="primary" aria-label={item.closeLabel ?? `Close ${item.label}`} tabIndex={active ? 0 : -1} className={styles.close} onClick={() => close([item.id])}><XIcon className="size-3" aria-hidden="true" /></button></TooltipTrigger><TooltipContent>Close tab · Delete when tab is focused</TooltipContent></Tooltip> : null}
         </DraggableTab>
       })}
-    </Reorder.Group>
+    </ReorderDivGroup>
     {menuPoint ? createPortal(<DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       {/* Shared menu paint/focus/collision handling; the zero-size pointer seat
           is portaled so transformed panel ancestors cannot offset clientX/Y. */}

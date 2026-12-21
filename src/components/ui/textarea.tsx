@@ -6,7 +6,7 @@ import { cn } from "../../lib/utils.js"
 // Field skins live here so editors share focus, error and disabled behavior.
 // Keep the 16px rung on narrow or coarse-pointer screens, including landscape,
 // to avoid iOS focus zoom. Compact desktop typography requires a fine pointer.
-const textareaVariants = cva("", {
+const textareaVariants = /* @__PURE__ */ cva("", {
   variants: {
     variant: {
       default: "",
@@ -24,18 +24,36 @@ const textareaVariants = cva("", {
   defaultVariants: { variant: "default", size: "default" },
 })
 
+const TEXTAREA_BASE_CLASS =
+  "min-h-20 w-full resize-none rounded-2xl border border-transparent bg-input/50 px-3.5 py-3 text-base md:pointer-fine:text-sm leading-relaxed transition-[color,box-shadow,border-color,background-color] outline-none placeholder:text-muted-foreground focus-visible:border-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:focus-visible:border-ring"
+
+const textareaBaseClassCache = /* @__PURE__ */ new Map<string, string>()
+const MAX_TEXTAREA_BASE_CACHE = 64
+
+function getTextareaBaseClass(
+  variant: VariantProps<typeof textareaVariants>["variant"],
+  size: VariantProps<typeof textareaVariants>["size"]
+) {
+  const key = `${variant === null ? "\x01" : (variant ?? "default")}\0${size === null ? "\x01" : (size ?? "default")}`
+  let cached = textareaBaseClassCache.get(key)
+  if (cached === undefined) {
+    cached = cn(TEXTAREA_BASE_CLASS, textareaVariants({ variant, size }))
+    if (textareaBaseClassCache.size < MAX_TEXTAREA_BASE_CACHE) {
+      textareaBaseClassCache.set(key, cached)
+    }
+  }
+  return cached
+}
+
 // `aria-invalid:focus-visible:border-ring` restores the focus ring an invalid
 // field would otherwise swallow — see the note in `input.tsx` for why the
 // stacked variant is the fix.
 function Textarea({ className, variant, size, ...props }: React.ComponentProps<"textarea"> & VariantProps<typeof textareaVariants>) {
+  const baseClass = getTextareaBaseClass(variant, size)
   return (
     <textarea
       data-slot="textarea"
-      className={cn(
-        "min-h-20 w-full resize-none rounded-2xl border border-transparent bg-input/50 px-3.5 py-3 text-base md:pointer-fine:text-sm leading-relaxed transition-[color,box-shadow,border-color,background-color] outline-none placeholder:text-muted-foreground focus-visible:border-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:focus-visible:border-ring",
-        textareaVariants({ variant, size }),
-        className
-      )}
+      className={className ? cn(baseClass, className) : baseClass}
       {...props}
     />
   )

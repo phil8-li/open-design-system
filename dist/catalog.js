@@ -1,5 +1,4 @@
-// src/catalog/index.tsx
-import { jsx, jsxs } from "react/jsx-runtime";
+// src/catalog/search.ts
 var catalogLayout = { navigationWidth: 264, railWidth: 56, readingWidth: 1440 };
 var catalogComponentPanes = [
   { pane: "design", label: "Design" },
@@ -20,10 +19,62 @@ function catalogIntroduction(components, groups) {
 function searchCatalog(catalog, query) {
   const normalized = query.toLowerCase().trim();
   if (!normalized) return [];
-  const words = normalized.split(/\s+/);
-  const isExact = (entry) => Number(entry.label.toLowerCase() === normalized);
-  return catalog.filter((entry) => words.every((word) => entry.search.includes(word))).sort((a, b) => isExact(b) - isExact(a));
+  const hasWhitespace = /\s/.test(normalized);
+  const exact = [];
+  const rest = [];
+  if (!hasWhitespace) {
+    for (let i = 0; i < catalog.length; i++) {
+      const entry = catalog[i];
+      if (!entry.search.includes(normalized)) continue;
+      if (entry.label.toLowerCase() === normalized) {
+        exact.push(entry);
+      } else {
+        rest.push(entry);
+      }
+    }
+  } else {
+    const words = normalized.split(/\s+/);
+    const wordCount = words.length;
+    if (wordCount === 2) {
+      const w0 = words[0];
+      const w1 = words[1];
+      for (let i = 0; i < catalog.length; i++) {
+        const entry = catalog[i];
+        const haystack = entry.search;
+        if (!haystack.includes(w0) || !haystack.includes(w1)) continue;
+        if (entry.label.toLowerCase() === normalized) {
+          exact.push(entry);
+        } else {
+          rest.push(entry);
+        }
+      }
+    } else {
+      for (let i = 0; i < catalog.length; i++) {
+        const entry = catalog[i];
+        const haystack = entry.search;
+        let matched = true;
+        for (let j = 0; j < wordCount; j++) {
+          if (!haystack.includes(words[j])) {
+            matched = false;
+            break;
+          }
+        }
+        if (!matched) continue;
+        if (entry.label.toLowerCase() === normalized) {
+          exact.push(entry);
+        } else {
+          rest.push(entry);
+        }
+      }
+    }
+  }
+  if (exact.length === 0) return rest;
+  if (rest.length === 0) return exact;
+  return exact.concat(rest);
 }
+
+// src/catalog/index.tsx
+import { jsx, jsxs } from "react/jsx-runtime";
 function CatalogPageTitle({
   id = "ds-top",
   eyebrow,

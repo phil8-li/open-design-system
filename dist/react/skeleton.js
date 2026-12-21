@@ -2,8 +2,8 @@
 import {
   SKELETON_SHAPE_CLASS,
   Skeleton
-} from "./chunks/chunk-IDVQNC72.js";
-import "./chunks/chunk-NO3NYB7E.js";
+} from "./chunks/chunk-SBZALGNJ.js";
+import "./chunks/chunk-52R7IPE3.js";
 export {
   SKELETON_SHAPE_CLASS,
   Skeleton

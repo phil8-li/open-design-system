@@ -34,7 +34,7 @@
   background-color: transparent;
   transition-property: background-color, border-color, box-shadow, color, opacity, transform;
   transition-duration: var(--duration-hover);
-  transition-timing-function: ease;
+  transition-timing-function: var(--ease-strong-out);
 }
 .ui-action svg { width: var(--icon-action); height: var(--icon-action); flex-shrink: 0; pointer-events: none; }
 
@@ -66,7 +66,8 @@
 .ui-action[data-variant="secondary"] { background-color: var(--secondary); color: var(--secondary-foreground); }
 .ui-action[data-variant="outline"] { border-color: var(--border); background-color: var(--background); }
 .ui-action[data-variant="quiet"] { color: var(--muted-foreground); }
-.ui-action[data-variant="destructive"] { background-color: color-mix(in srgb, var(--destructive) 10%, transparent); color: var(--destructive); }
+.ui-action[data-variant="destructive"] { background-color: color-mix(in srgb, var(--destructive) 10%, transparent); color: color-mix(in oklch, var(--destructive) 82%, black); }
+.dark .ui-action[data-variant="destructive"] { color: var(--destructive); }
 .ui-action[data-variant="destructive-ghost"] { color: var(--destructive); }
 .ui-action[data-variant="toolbar"] { border-radius: var(--radius-pill); }
 .ui-action[data-variant="link"] { color: var(--primary); text-underline-offset: 4px; }
@@ -120,8 +121,9 @@
   font: inherit;
   font-size: 16px;
   outline: none;
-  transition: color, box-shadow, border-color, background-color;
+  transition-property: color, box-shadow, border-color, background-color;
   transition-duration: var(--duration-hover);
+  transition-timing-function: var(--ease-strong-out);
 }
 @media (min-width: 768px) { .ui-field { font-size: 14px; } }
 .ui-field::placeholder { color: var(--muted-foreground); }
@@ -155,10 +157,10 @@
   min-height: var(--row-height);
   padding: 0 12px;
   border-radius: var(--row-radius);
-  transition: background-color var(--duration-hover) ease;
+  transition: background-color var(--duration-hover) var(--ease-strong-out);
 }
 [data-row] > [data-row-content] { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-[data-row] > [data-row-meta] { color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; transition: opacity var(--duration-hover) ease; }
+[data-row] > [data-row-meta] { color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; transition: opacity var(--duration-hover) var(--ease-strong-out); }
 [data-row] > [data-row-actions] {
   position: absolute;
   right: 8px;
@@ -166,7 +168,7 @@
   gap: 4px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--duration-hover) ease;
+  transition: opacity var(--duration-hover) var(--ease-strong-out);
 }
 [data-row][aria-selected="true"],
 [data-row][aria-current="page"] { background-color: var(--row-wash); }
@@ -178,8 +180,8 @@
   [data-row]:hover > [data-row-actions] { opacity: 1; pointer-events: auto; }
   [data-row]:hover > [data-row-meta] { opacity: 0; }
 }
-[data-row]:is(:has(> [data-row-actions] :focus-visible), :has(> [data-row-actions] [data-state="open"]), :has(> [data-row-actions] [aria-expanded="true"]), [data-dragging]) > [data-row-actions] { opacity: 1; pointer-events: auto; }
-[data-row]:is(:has(> [data-row-actions] :focus-visible), :has(> [data-row-actions] [data-state="open"]), :has(> [data-row-actions] [aria-expanded="true"]), [data-dragging]) > [data-row-meta] { opacity: 0; }
+[data-row]:is(:has(> [data-row-actions] :is(:focus-visible, [data-state="open"], [aria-expanded="true"], [data-armed="true"])), [data-dragging]) > [data-row-actions] { opacity: 1; pointer-events: auto; }
+[data-row]:is(:has(> [data-row-actions] :is(:focus-visible, [data-state="open"], [aria-expanded="true"], [data-armed="true"])), [data-dragging]) > [data-row-meta] { opacity: 0; }
 @media (pointer: coarse) {
   [data-row] > [data-row-actions] { opacity: 1; pointer-events: auto; }
   [data-row] > [data-row-meta] { opacity: 0; }
@@ -194,8 +196,11 @@
     mask-image: linear-gradient(to right, #000 calc(100% - var(--row-actions-width) - 0.75rem), transparent calc(100% - var(--row-actions-width)));
   }
 }
-[data-row]:is(:has(> [data-row-actions] :focus-visible), :has(> [data-row-actions] [data-state="open"]), :has(> [data-row-actions][data-persistent])) > [data-row-content] {
+[data-row]:is(:has(> [data-row-actions] :is(:focus-visible, [data-state="open"], [aria-expanded="true"])), :has(> [data-row-actions][data-persistent]), [data-dragging]) > [data-row-content] {
   mask-image: linear-gradient(to right, #000 calc(100% - var(--row-actions-width) - 0.75rem), transparent calc(100% - var(--row-actions-width)));
+}
+[data-row]:has(> [data-row-actions] [data-armed="true"]) > [data-row-content] {
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--row-actions-width) - 4.5rem), transparent calc(100% - var(--row-actions-width) - 3.75rem));
 }
 @media (pointer: coarse) {
   [data-row] > [data-row-content] {
@@ -277,7 +282,7 @@
   box-shadow: var(--elev-tooltip);
   animation: none;                                        /* tooltips open instantly */
 }
-.tooltip-surface kbd { border-radius: var(--radius-sm); padding: 0 4px; background: color-mix(in srgb, var(--background) 16%, transparent); font: inherit; }
+.tooltip-surface kbd { border-radius: 6px; padding: 0 4px; background: color-mix(in srgb, var(--background) 16%, transparent); font: inherit; }
 
 @keyframes surface-exit {
   from { opacity: 1; transform: scale(1); }
@@ -304,6 +309,92 @@
 @keyframes modal-scale-in { from { transform: scale(0.96); } to { transform: scale(1); } }
 @keyframes modal-scale-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.98); } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* ── Toast ────────────────────────────────────────────────────────────────────
+   Transient action feedback and Undo. Enters gently from below; exits briskly. */
+.ui-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 16px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-2xl);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  font-size: 14px;
+  line-height: 20px;
+  box-shadow: var(--elev-overlay);
+  transform-origin: bottom left;
+}
+.dark .ui-toast { border-color: var(--border); box-shadow: var(--elev-2); }
+.ui-toast[hidden] { display: none; }
+.ui-toast[data-state="open"] { animation: toast-in 180ms var(--ease-reveal) both; }
+.ui-toast[data-state="closed"] { animation: toast-out 140ms var(--ease-exit) both; pointer-events: none; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes toast-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(4px) scale(0.98); } }
+
+/* ── Contextual inline destructive confirm ─────────────────────────────────────
+   Two-step delete in place (zero modal, zero countdown timer). Uses trash-2's
+   built-in [data-trash-part="lid"|"body"] paths; Escape, blur, or outside
+   click disarms calmly. */
+.ui-confirm-delete svg { overflow: visible; }
+.ui-confirm-delete [data-trash-part] { transition: transform 160ms var(--ease-strong-out); }
+.ui-confirm-delete [data-trash-part="lid"] { transform-box: view-box; transform-origin: 19px 6px; }
+.ui-confirm-delete [data-confirm-label] { display: none; font-size: 12px; font-weight: 600; line-height: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .ui-confirm-delete.ui-confirm-delete:hover {
+    --icon-button-ink: var(--destructive);
+    background-color: color-mix(in srgb, var(--destructive) 10%, transparent);
+    color: var(--destructive);
+  }
+  .ui-confirm-delete:hover [data-trash-part="lid"] { transform: translateY(0) rotate(12deg); }
+}
+.ui-confirm-delete.ui-confirm-delete[data-armed="true"] {
+  --icon-button-ink: var(--on-hue);
+  background-color: var(--destructive);
+  color: var(--on-hue);
+  width: auto;
+  padding: 0 10px;
+  gap: 6px;
+}
+.ui-confirm-delete[data-armed="true"] [data-trash-part="lid"] { transform: translateY(-1px) rotate(28deg); }
+.ui-confirm-delete[data-armed="true"] [data-trash-part="body"] { transform: translateY(0.5px); }
+.ui-confirm-delete[data-armed="true"] [data-confirm-label] { display: inline; animation: fade-in 120ms var(--ease-strong-out) both; }
+@media (hover: hover) and (pointer: fine) {
+  .ui-confirm-delete.ui-confirm-delete[data-armed="true"]:hover {
+    background-color: color-mix(in srgb, var(--destructive) 88%, var(--foreground));
+  }
+}
+[data-removable] { transition: background-color var(--duration-hover) var(--ease-strong-out); }
+[data-removable][data-armed="true"] {
+  --row-wash: color-mix(in srgb, var(--destructive) 5%, transparent);
+  background-color: var(--row-wash);
+}
+
+/* ── Copy feedback ────────────────────────────────────────────────────────────
+   Quiet inline confirmation after clipboard write resolves or fails. */
+.ui-copy {
+  transition-property: background-color, border-color, box-shadow, color, opacity, transform;
+  transition-duration: var(--duration-hover);
+  transition-timing-function: var(--ease-strong-out);
+}
+.ui-copy.ui-copy[data-copied="true"] {
+  --icon-button-ink: var(--positive-text);
+  color: var(--positive-text);
+  border-color: color-mix(in srgb, var(--positive-text) 35%, transparent);
+  background-color: color-mix(in srgb, var(--positive-text) 8%, transparent);
+}
+.ui-copy.ui-copy[data-copy-error="true"] {
+  --icon-button-ink: var(--alert-text);
+  color: var(--alert-text);
+  border-color: color-mix(in srgb, var(--destructive) 40%, transparent);
+  background-color: color-mix(in srgb, var(--destructive) 8%, transparent);
+}
+.ui-copy [data-copied-icon],
+.ui-copy[data-copied="true"] [data-copy-icon] { display: none; }
+.ui-copy[data-copied="true"] [data-copied-icon] { display: inline-flex; animation: copy-pop 160ms var(--ease-reveal) both; }
+@keyframes copy-pop { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
 
 /* ── Tabs and segmented controls ───────────────────────────────────────────────
    Selection is a fill. A selected segment has no hairline and no shadow:
@@ -325,7 +416,7 @@
   font: inherit;
   font-size: 14px;
   font-weight: 500;
-  transition: background-color var(--duration-hover) ease, color var(--duration-hover) ease;
+  transition: background-color var(--duration-hover) var(--ease-strong-out), color var(--duration-hover) var(--ease-strong-out);
 }
 .segmented > [aria-selected="true"],
 .segmented > [aria-pressed="true"],
@@ -469,6 +560,13 @@
 @media (prefers-reduced-motion: reduce) {
   .menu-surface[data-state], .tooltip-surface { animation: none; }
   .modal-surface[data-state="open"] { animation: fade-in 120ms linear both; }
+  .ui-toast[data-state="open"] { animation: fade-in 0.01ms linear both; }
+  .ui-toast[data-state="closed"] { animation: fade-out 0.01ms linear both; }
+  .ui-confirm-delete [data-trash-part],
+  .ui-confirm-delete:is(:hover, [data-armed="true"]) [data-trash-part] { transform: none; transition: none; }
+  .ui-confirm-delete[data-armed="true"] [data-confirm-label],
+  .ui-copy[data-copied="true"] [data-copied-icon] { animation: none; }
+  [data-removable], .ui-copy { transition: none; }
   .skeleton-shimmer::after { display: none; animation: none; }
   .live-halo { animation: none; opacity: 0.35; }
   .float-drift { animation: none; }

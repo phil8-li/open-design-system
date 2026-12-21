@@ -1,13 +1,6 @@
 import { clsx, type ClassValue } from "clsx"
 import { extendTailwindMerge } from "tailwind-merge"
 
-import {
-  chromeTokenOrder,
-  chromeTokens,
-  typeTokenOrder,
-  typeTokens,
-} from "./typography.js"
-
 // tailwind-merge only knows Tailwind's built-in class groups. The Typography
 // system's utility rungs (globals.css) are unknown to it, so it misclassifies
 // them as text-COLORS and silently drops them whenever a real text color sits
@@ -16,18 +9,12 @@ import {
 // font-size group keeps a rung and a color coexisting, and still lets a later
 // rung override an earlier one.
 //
-// Derived from every token that declares a `utility`, in BOTH registers, so a
-// rung added to the system cannot be missed here. The list used to be typed out
-// by hand and carried four names — ui-xs, ui-md, ui-xl, and a bare ui — that no
-// rung had answered to for some time.
-const CHROME_RUNGS = [
-  ...chromeTokenOrder.map((token) => chromeTokens[token].utility),
-  ...typeTokenOrder
-    .map((token) => typeTokens[token].utility)
-    .filter((utility): utility is string => Boolean(utility)),
-].map((utility) => utility.slice("text-".length))
+// Kept as a literal tuple (verified in sync with `src/lib/typography.ts` by
+// `test/react-runtime.test.mjs`) so `cn()` never pulls typography metadata and
+// prose descriptions into portable component bundles.
+const CHROME_RUNGS = ["badge", "body", "body-sm", "caption"] as const
 
-const twMerge = extendTailwindMerge({
+const twMerge = /* @__PURE__ */ extendTailwindMerge({
   extend: {
     classGroups: {
       "font-size": [{ text: CHROME_RUNGS }],

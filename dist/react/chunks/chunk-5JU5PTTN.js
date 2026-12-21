@@ -1,13 +1,13 @@
 "use client";
 import {
   cn
-} from "./chunk-NO3NYB7E.js";
+} from "./chunk-52R7IPE3.js";
 
 // src/components/ui/button.tsx
 import { cva } from "class-variance-authority";
 import { Slot } from "radix-ui";
 import { jsx } from "react/jsx-runtime";
-var buttonVariants = cva(
+var buttonVariants = /* @__PURE__ */ cva(
   "group/button inline-flex shrink-0 items-center justify-center rounded-[var(--action-button-radius)] border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[background-color,border-color,box-shadow,color,opacity,transform] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:not-aria-[haspopup]:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
@@ -61,6 +61,19 @@ var buttonVariants = cva(
     }
   }
 );
+var buttonBaseClassCache = /* @__PURE__ */ new Map();
+var MAX_BUTTON_BASE_CACHE = 512;
+function getButtonBaseClass(variant, size, multiline) {
+  const key = `${variant === null ? "" : variant ?? "default"}\0${size === null ? "" : size ?? "default"}\0${multiline === null ? 2 : multiline ? 1 : 0}`;
+  let cached = buttonBaseClassCache.get(key);
+  if (cached === void 0) {
+    cached = cn(buttonVariants({ variant, size, multiline }));
+    if (buttonBaseClassCache.size < MAX_BUTTON_BASE_CACHE) {
+      buttonBaseClassCache.set(key, cached);
+    }
+  }
+  return cached;
+}
 function Button({
   className,
   variant = "default",
@@ -71,6 +84,7 @@ function Button({
   ...props
 }) {
   const Comp = asChild ? Slot.Root : "button";
+  const baseClass = getButtonBaseClass(variant, size, multiline);
   return /* @__PURE__ */ jsx(
     Comp,
     {
@@ -78,7 +92,7 @@ function Button({
       "data-variant": variant,
       "data-size": size,
       "data-icon-button": iconTone ?? (size?.startsWith("icon") ? variant === "default" ? "inverse" : variant?.startsWith("destructive") ? "destructive" : "primary" : void 0),
-      className: cn(buttonVariants({ variant, size, multiline, className })),
+      className: className ? cn(baseClass, className) : baseClass,
       ...props
     }
   );

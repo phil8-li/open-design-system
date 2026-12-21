@@ -1,11 +1,15 @@
 "use client";
 import {
   cn
-} from "./chunk-NO3NYB7E.js";
+} from "./chunk-52R7IPE3.js";
 
 // src/components/ui/separator.tsx
 import { Separator as SeparatorPrimitive } from "radix-ui";
 import { jsx } from "react/jsx-runtime";
+var SEPARATOR_THICK = "shrink-0 mt-2 h-1.5 w-full bg-muted";
+var SEPARATOR_HORIZONTAL = "shrink-0 bg-border h-px w-full";
+var SEPARATOR_HORIZONTAL_INSET = "shrink-0 bg-border h-px mx-4 w-auto";
+var SEPARATOR_VERTICAL = "shrink-0 bg-border w-px self-stretch";
 function Separator({
   className,
   orientation = "horizontal",
@@ -16,6 +20,7 @@ function Separator({
 }) {
   const horizontal = orientation === "horizontal";
   const thick = weight === "thick" && horizontal;
+  const baseClass = thick ? SEPARATOR_THICK : horizontal ? inset ? SEPARATOR_HORIZONTAL_INSET : SEPARATOR_HORIZONTAL : SEPARATOR_VERTICAL;
   return /* @__PURE__ */ jsx(
     SeparatorPrimitive.Root,
     {
@@ -24,15 +29,7 @@ function Separator({
       "data-inset": !thick && inset ? "" : void 0,
       decorative,
       orientation,
-      className: cn(
-        "shrink-0",
-        thick && "mt-2 h-1.5 w-full bg-muted",
-        !thick && "bg-border",
-        !thick && horizontal && "h-px",
-        !thick && horizontal && (inset ? "mx-4 w-auto" : "w-full"),
-        !horizontal && "w-px self-stretch",
-        className
-      ),
+      className: className ? cn(baseClass, className) : baseClass,
       ...props
     }
   );

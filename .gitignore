@@ -2,3 +2,4 @@ node_modules/
 preview/assets/
 .DS_Store
 .catalog-build/
+.catalog-cache/

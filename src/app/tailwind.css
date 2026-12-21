@@ -1772,11 +1772,17 @@ html[data-workspace-theme],
     @apply border-border outline-ring/50;
   }
   @supports (corner-shape: squircle) {
-    *:not([data-device-frame], [data-device-frame] *),
-    *:not([data-device-frame], [data-device-frame] *)::before,
-    *:not([data-device-frame], [data-device-frame] *)::after {
+    *,
+    *::before,
+    *::after {
       corner-shape: var(--corner-smoothing-shape);
     }
+    [data-device-frame],
+    [data-device-frame] *,
+    [data-device-frame]::before,
+    [data-device-frame]::after,
+    [data-device-frame] *::before,
+    [data-device-frame] *::after,
     .corner-round,
     .corner-round *,
     .corner-round::before,

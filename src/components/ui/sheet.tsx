@@ -36,6 +36,19 @@ function SheetPortal({
   )
 }
 
+const SHEET_OVERLAY_CLASS =
+  "fixed inset-0 z-[120] bg-[var(--workspace-overlay-scrim)] duration-150 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:duration-0"
+const SHEET_CONTENT_DRAWER_CLASS =
+  "group/sheet fixed z-[130] flex flex-col overflow-hidden border-border/55 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-[var(--elev-modal)] transition duration-200 ease-[var(--ease-emphasized)] data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:rounded-t-[var(--radius-xl)] data-[side=bottom]:border-t data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:rounded-r-[var(--radius-xl)] data-[side=left]:border-r data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:rounded-l-[var(--radius-xl)] data-[side=right]:border-l data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:rounded-b-[var(--radius-xl)] data-[side=top]:border-b data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[side=bottom]:data-[state=open]:slide-in-from-bottom-8 data-[side=left]:data-[state=open]:slide-in-from-left-8 data-[side=right]:data-[state=open]:slide-in-from-right-8 data-[side=top]:data-[state=open]:slide-in-from-top-8 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[side=bottom]:data-[state=closed]:slide-out-to-bottom-8 data-[side=left]:data-[state=closed]:slide-out-to-left-8 data-[side=right]:data-[state=closed]:slide-out-to-right-8 data-[side=top]:data-[state=closed]:slide-out-to-top-8 motion-reduce:duration-0"
+const SHEET_CONTENT_PAGE_OVERRIDE =
+  "data-[side=right]:rounded-none data-[side=right]:border-0"
+let sheetContentPageClass: string | undefined
+const SHEET_HEADER_CLASS =
+  "flex flex-col gap-1.5 p-6 group-data-[presentation=page]/sheet:pl-16"
+const SHEET_FOOTER_CLASS = "mt-auto flex flex-col gap-2 p-6"
+const SHEET_TITLE_CLASS = "font-heading text-base font-medium text-foreground"
+const SHEET_DESCRIPTION_CLASS = "text-sm text-muted-foreground"
+
 function SheetOverlay({
   className,
   ...props
@@ -44,10 +57,7 @@ function SheetOverlay({
     <SheetPrimitive.Overlay
       data-slot="sheet-overlay"
       data-native-scrim=""
-      className={cn(
-        "fixed inset-0 z-[120] bg-[var(--workspace-overlay-scrim)] duration-150 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:duration-0",
-        className
-      )}
+      className={className ? cn(SHEET_OVERLAY_CLASS, className) : SHEET_OVERLAY_CLASS}
       {...props}
     />
   )
@@ -67,6 +77,10 @@ function SheetContent({
   /** Full-page detail navigation on compact screens; default preserves drawer geometry. */
   presentation?: "drawer" | "page"
 }) {
+  const baseClass =
+    presentation === "page"
+      ? (sheetContentPageClass ??= cn(SHEET_CONTENT_DRAWER_CLASS, SHEET_CONTENT_PAGE_OVERRIDE))
+      : SHEET_CONTENT_DRAWER_CLASS
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -75,11 +89,7 @@ function SheetContent({
         data-side={side}
         data-presentation={presentation}
         data-squircle=""
-        className={cn(
-          "group/sheet fixed z-[130] flex flex-col overflow-hidden border-border/55 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-[var(--elev-modal)] transition duration-200 ease-[var(--ease-emphasized)] data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:rounded-t-[var(--radius-xl)] data-[side=bottom]:border-t data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:rounded-r-[var(--radius-xl)] data-[side=left]:border-r data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:rounded-l-[var(--radius-xl)] data-[side=right]:border-l data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:rounded-b-[var(--radius-xl)] data-[side=top]:border-b data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[side=bottom]:data-[state=open]:slide-in-from-bottom-8 data-[side=left]:data-[state=open]:slide-in-from-left-8 data-[side=right]:data-[state=open]:slide-in-from-right-8 data-[side=top]:data-[state=open]:slide-in-from-top-8 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[side=bottom]:data-[state=closed]:slide-out-to-bottom-8 data-[side=left]:data-[state=closed]:slide-out-to-left-8 data-[side=right]:data-[state=closed]:slide-out-to-right-8 data-[side=top]:data-[state=closed]:slide-out-to-top-8 motion-reduce:duration-0",
-          presentation === "page" && "data-[side=right]:rounded-none data-[side=right]:border-0",
-          className
-        )}
+        className={className ? cn(baseClass, className) : baseClass}
         style={{ ...style, ...(presentation === "page" ? {
           top: "var(--mobile-native-content-top, var(--mobile-viewport-top, 0px))",
           left: "var(--mobile-viewport-left, 0px)",
@@ -113,7 +123,7 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-header"
-      className={cn("flex flex-col gap-1.5 p-6 group-data-[presentation=page]/sheet:pl-16", className)}
+      className={className ? cn(SHEET_HEADER_CLASS, className) : SHEET_HEADER_CLASS}
       {...props}
     />
   )
@@ -123,7 +133,7 @@ function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-footer"
-      className={cn("mt-auto flex flex-col gap-2 p-6", className)}
+      className={className ? cn(SHEET_FOOTER_CLASS, className) : SHEET_FOOTER_CLASS}
       {...props}
     />
   )
@@ -136,10 +146,7 @@ function SheetTitle({
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
-      className={cn(
-        "font-heading text-base font-medium text-foreground",
-        className
-      )}
+      className={className ? cn(SHEET_TITLE_CLASS, className) : SHEET_TITLE_CLASS}
       {...props}
     />
   )
@@ -152,7 +159,7 @@ function SheetDescription({
   return (
     <SheetPrimitive.Description
       data-slot="sheet-description"
-      className={cn("text-sm text-muted-foreground", className)}
+      className={className ? cn(SHEET_DESCRIPTION_CLASS, className) : SHEET_DESCRIPTION_CLASS}
       {...props}
     />
   )

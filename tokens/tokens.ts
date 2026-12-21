@@ -205,9 +205,9 @@ export const motionEase = {
     1
   ],
   "exit": [
-    0.4,
-    0,
+    0.23,
     1,
+    0.32,
     1
   ],
   "strongOut": [

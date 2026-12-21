@@ -37,6 +37,9 @@ function TooltipTrigger({
   return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />
 }
 
+const TOOLTIP_SURFACE_PREFIX =
+  "z-[260] inline-flex w-fit max-w-xs origin-(--radix-tooltip-content-transform-origin) items-center gap-1.5 rounded-xl bg-foreground px-3 py-1.5 text-xs text-background shadow-[var(--elev-tooltip)] has-data-[slot=kbd]:pr-1.5 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-lg"
+
 function TooltipSurface({
   className,
   style,
@@ -61,10 +64,11 @@ function TooltipSurface({
       ref={ref}
       data-slot="tooltip-content"
       sideOffset={sideOffset}
-      className={cn(
-        "z-[260] inline-flex w-fit max-w-xs origin-(--radix-tooltip-content-transform-origin) items-center gap-1.5 rounded-xl bg-foreground px-3 py-1.5 text-xs text-background shadow-[var(--elev-tooltip)] has-data-[slot=kbd]:pr-1.5 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-lg",
-        className, surfaceMotion.tooltip
-      )}
+      className={
+        className
+          ? cn(TOOLTIP_SURFACE_PREFIX, className, surfaceMotion.tooltip)
+          : `${TOOLTIP_SURFACE_PREFIX}${surfaceMotion.tooltip ? ` ${surfaceMotion.tooltip}` : ""}`
+      }
       style={{ ...surfaceMotionStyle, ...style } as React.CSSProperties}
       {...props}
     >

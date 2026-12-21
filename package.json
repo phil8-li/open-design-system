@@ -7,6 +7,9 @@
   "engines": {
     "node": ">=24"
   },
+  "sideEffects": [
+    "*.css"
+  ],
   "files": [
     "brand",
     "css",
@@ -98,12 +101,12 @@
     "typescript": "5.9.3"
   },
   "scripts": {
-    "build:react": "node scripts/build-react.mjs && tsc -p tsconfig.types.json",
+    "build:react": "node scripts/build-react.mjs --types",
     "typecheck": "tsc --noEmit",
     "test": "node --test",
     "preview:prepare": "node scripts/prepare-preview.mjs",
     "preview": "npm run preview:prepare && python3 -m http.server 8093 --bind 127.0.0.1",
-    "build:css": "tailwindcss -i src/app/tailwind.css -o dist/tailwind.css",
+    "build:css": "node scripts/build-css.mjs",
     "build:ds": "node scripts/build-ds.mjs",
     "dev:ds": "npm run build:ds && node scripts/serve-ds.mjs"
   }

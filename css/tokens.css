@@ -235,7 +235,7 @@
 
   /* ── Motion ─────────────────────────────────────────────────────────────── */
   --ease-reveal: cubic-bezier(0.22, 1, 0.36, 1);      /* settle-in: appearing things */
-  --ease-exit: cubic-bezier(0.4, 0, 1, 1);            /* accelerate-out: leaving things */
+  --ease-exit: cubic-bezier(0.23, 1, 0.32, 1);        /* crisp ease-out: leaving things */
   --ease-strong-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);     /* a secondary mass carried by an action */
   --ease-out-gentle: cubic-bezier(0.25, 0.46, 0.45, 1); /* a follower that must still read as moving */

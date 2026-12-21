@@ -19,15 +19,15 @@ export const motionSpring = (
 // lands on one rung — nothing sits between tiers.
 export const motionTokens = {
   // — Flat —
-  crossfade: motionSpring(0.15, 1), // bounce 0
-  calm: motionSpring(0.24, 1), // bounce 0 — ordinary state/layout resolution
+  crossfade: /* @__PURE__ */ motionSpring(0.15, 1), // bounce 0
+  calm: /* @__PURE__ */ motionSpring(0.24, 1), // bounce 0 — ordinary state/layout resolution
   // — Settle (the default) —
-  snappy: motionSpring(0.18, 0.92), // bounce 0.08
-  navigation: motionSpring(0.36, 0.92), // bounce 0.08 — card-to-canvas travel, right-panel geometry
-  fullScreen: motionSpring(0.45, 0.9), // bounce 0.10
+  snappy: /* @__PURE__ */ motionSpring(0.18, 0.92), // bounce 0.08
+  navigation: /* @__PURE__ */ motionSpring(0.36, 0.92), // bounce 0.08 — card-to-canvas travel, right-panel geometry
+  fullScreen: /* @__PURE__ */ motionSpring(0.45, 0.9), // bounce 0.10
   // — Lively (earned personality) —
-  lively: motionSpring(0.3, 0.8), // bounce 0.20 — drops, reorders, earned success
-  sinkInRecede: motionSpring(0.24, 0.8), // bounce 0.20 — grid archive recede
+  lively: /* @__PURE__ */ motionSpring(0.3, 0.8), // bounce 0.20 — drops, reorders, earned success
+  sinkInRecede: /* @__PURE__ */ motionSpring(0.24, 0.8), // bounce 0.20 — grid archive recede
 } as const
 
 // The two house EASING curves, tokenized so the "reveal" (settle-in) and "exit"
@@ -79,7 +79,7 @@ export const motionTween = {
 export const surfaceMotionStyle = {
   "--surface-reveal-duration": `${motionDuration.reveal}s`,
   "--surface-exit-duration": `${motionDuration.exit}s`,
-  "--surface-reveal-ease": `cubic-bezier(${motionEase.reveal.join(",")})`,
+  "--surface-reveal-ease": `cubic-bezier(${motionEase.reveal[0]},${motionEase.reveal[1]},${motionEase.reveal[2]},${motionEase.reveal[3]})`,
 } as const
 
 // Tunable inputs for the squircle (modal) reveal. Modals scale in place — they
@@ -134,7 +134,7 @@ export const makeSquircleRevealVariants = (params: SquircleRevealParams = {}) =>
 // Default modal reveal. Still consumed directly by the
 // non-modal squircle surfaces (context card and context stack); the
 // modal shell reads a live, design-tunable variant from the modal-motion store.
-export const squircleSurfaceRevealVariants = makeSquircleRevealVariants()
+export const squircleSurfaceRevealVariants = /* @__PURE__ */ makeSquircleRevealVariants()
 
 // Shared-element identities. The card surface and its text roles each carry a
 // stable id so Motion morphs the *actual content* — not just an overlay shell —

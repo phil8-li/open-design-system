@@ -16,7 +16,7 @@ Some principles run under all of them:
 | | |
 | --- | --- |
 | Recipe | `.ui-action:active:not([aria-haspopup]) { transform: scale(0.98) }` |
-| Transition | `background-color, border-color, box-shadow, color, opacity, transform` at 150ms `ease`. Never `all`. |
+| Transition | `background-color, border-color, box-shadow, color, opacity, transform` at 150ms `--ease-strong-out`. Never `all`. |
 
 **Why:**
 - A 2% dip says "received" without moving layout.
@@ -61,7 +61,7 @@ Markup and CSS are in `interactions.css` under "List rows".
 - It reveals on:
   - row hover (fine pointer),
   - keyboard focus inside the cluster,
-  - an open menu inside it,
+  - an open menu or armed inline confirmation inside it,
   - dragging,
   - permanently on coarse pointers.
 - While revealed:
@@ -119,14 +119,14 @@ Markup and CSS are in `interactions.css` under "List rows".
 | | |
 | --- | --- |
 | Enter | Scale 0.96 → 1 over 250ms (`--ease-reveal`), opacity over 180ms, no delay |
-| Exit | Scale 1 → 0.98 and fade over 150ms (`--ease-exit`) |
+| Exit | Scale 1 → 0.98 and fade over 150ms (`--ease-exit`, fast ease-out `cubic-bezier(0.23, 1, 0.32, 1)`) |
 | Scrim | Static 70% near-black veil. No animated blur. |
 | Corner | `--modal-radius` (18) |
 | Transactions | For a multi-step selection that ends in one Save: the draft lives inside the modal. Save commits only on success. Cancel and Escape discard. Back preserves. Never stack dialogs. |
 
 **Why:**
 - Modals scale *in place*. They never slide, because a slide implies a location they came from.
-- The exit is shorter and quieter than the entrance: dismissal hands control back.
+- Exits are shorter than entrances and use a fast **ease-out**, never `ease-in`. An `ease-in` curve starts near zero velocity, making dismissal feel sticky for the first ~50ms after Escape or Cancel; fast ease-out responds on the first frame and hands control back immediately.
 
 ## 9. Selection is a fill
 
@@ -164,6 +164,7 @@ Markup and CSS are in `interactions.css` under "List rows".
 - Action success, failure and **Undo** feedback use a transient toast. Never an inline confirmation block. Never a notification-feed entry for the person's own action.
 - One sentence: what happened, then the recovery step if it failed.
 - The quiet volume is the norm ("Item added"). Undo sits in the toast.
+- Motion (`.ui-toast`): enters from `translateY(6px) scale(0.98)` to `none` over `180ms` (`--ease-reveal`), exits over `140ms` (`--ease-exit`); reduced motion uses an instant opacity swap with zero travel.
 - Notification toasts:
   - stay about 6s, long enough to read a title, source and timestamp;
   - stack to at most 3;
@@ -176,7 +177,7 @@ The track is always reserved, so nothing reflows. The thumb is transparent at re
 - while the element scrolls (`js/scroll-autohide.js` sets `data-scrolling`, cleared 700ms after the last scroll event), or
 - while the pointer is on the bar.
 
-The thumb is a 12px track with a 3px transparent border, so it reads as a slim floating pill. Fade 180ms.
+The thumb is a 12px track with a 3px transparent border, so it reads as a slim floating pill. Fade 180ms (`--ease-strong-out`).
 
 ## 14. Empty slots and drop targets
 
@@ -226,6 +227,21 @@ The thumb is a 12px track with a 3px transparent border, so it reads as a slim f
 - Completion callbacks must handle zero duration and stale events.
 - The CSS backstop sets transition duration **and delay** to 0. A tiny nonzero duration silently creates `transition-property: all` transitions everywhere.
 - Also honor `prefers-reduced-transparency`: glass gets a solid fallback (`base.css`).
+
+## 21. Contextual inline destructive
+
+| | |
+| --- | --- |
+| Recipe | `.ui-confirm-delete` on a `trash-2` button (uses built-in `[data-trash-part="lid"]` and `[data-trash-part="body"]` SVG paths) + `[data-removable]` on the target |
+| Fine-pointer hover | Lid hinges `12deg` around `transform-box: view-box; transform-origin: 19px 6px` (`160ms --ease-strong-out`) with a 10% destructive wash |
+| Armed (`data-armed="true"`) | First click or `Enter` keeps focus in place, tilts the lid `28deg` (`translateY(-1px)`), switches to filled `--destructive` / `--on-hue` revealing inline `<span data-confirm-label>` (`Confirm`), and tints `[data-removable][data-armed="true"]` at 5% destructive |
+| Disarm | Calmly on `Escape`, outside click, or blur — **never** a countdown timer |
+| Commit & recovery | Second click removes the item, moves focus cleanly, announces via `aria-live="polite"`, opens `.ui-toast` with `Undo`, and exposes a persistent `Restore` affordance so recovery does not expire with the toast |
+| Reduced motion | Drops all lid rotation and travel; swaps immediately to the filled `Confirm` label |
+
+**Why:**
+- Interrupting confirmation modals break spatial context and train automatic clicking; countdown timers pressure people who need a beat to read.
+- Two-step inline arming puts the friction directly on the target and pairs naturally with reversible Undo/Restore.
 
 ---
 

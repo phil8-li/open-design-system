@@ -58,10 +58,30 @@ const examples = {
   "left-panel/a1-collapse-state": SidebarExample,
 }
 
+export const INTERACTIVE_SPECIMENS = new Set([
+  "ui/collapsible",
+  "ui/sheet",
+  "ui/tooltip",
+  "ui/dropdown-menu",
+  "ui/tab-strip",
+  "left-panel/a1-collapse-state",
+])
+
+export const SPECIMEN_CSS_MODULES = new Set([
+  "ui/dropdown-menu",
+  "ui/tooltip",
+  "ui/tab-strip",
+  "left-panel/a1-collapse-state",
+])
+
 export function Specimen({ name }) {
   return h(AppMotionProvider, null, h(examples[name]))
 }
 
 export function hasSpecimen(name) {
   return Object.hasOwn(examples, name)
+}
+
+export function isInteractiveSpecimen(name) {
+  return INTERACTIVE_SPECIMENS.has(name)
 }
