@@ -16,7 +16,6 @@ const requireFromRoot = createRequire(join(ROOT, "package.json"))
 
 const CHROME_CANDIDATES = [
   process.env.CHROME_BIN,
-  "/usr/local/google/home/philhaoyang/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
   "/usr/bin/google-chrome",
   "/usr/bin/chromium",
   "/usr/bin/chromium-browser",
@@ -275,9 +274,15 @@ async function launchChrome(chromeBin) {
   return {
     wsUrl,
     stop: async () => {
-      proc.kill("SIGKILL")
-      await new Promise((r) => proc.once("exit", r))
-      await rm(userDataDir, { recursive: true, force: true })
+      // Browser helpers can still be flushing profile files after the parent exits.
+      if (proc.exitCode === null && proc.signalCode === null) {
+        const exited = new Promise((resolve) => proc.once("exit", resolve))
+        proc.kill("SIGTERM")
+        const fallback = setTimeout(() => proc.kill("SIGKILL"), 5000)
+        await exited
+        clearTimeout(fallback)
+      }
+      await rm(userDataDir, { recursive: true, force: true, maxRetries: 6, retryDelay: 150 })
     },
   }
 }
