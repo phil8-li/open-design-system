@@ -3,10 +3,6 @@ import { searchCatalog } from "../src/catalog/search.ts"
 const doc = document
 const root = doc.documentElement
 const appearance = [...doc.querySelectorAll("[data-appearance]")]
-const nav = doc.querySelector("[data-nav]")
-const navigation = doc.querySelector("#catalog-nav")
-const backdrop = doc.querySelector("[data-nav-backdrop]")
-const canvas = doc.querySelector(".catalog-canvas")
 const collapse = doc.querySelector("[data-collapse]")
 const systemAppearance = matchMedia("(prefers-color-scheme: dark)")
 
@@ -22,7 +18,7 @@ function renderAppearance(mode) {
   if (root.classList.contains("dark") !== isDark) root.classList.toggle("dark", isDark)
   for (const button of appearance) setAttr(button, "aria-pressed", String(button.dataset.appearance === mode))
 }
-let mode = store("open-ds-appearance") || "app"
+let mode = root.dataset.theme || store("open-ds-appearance") || "app"
 renderAppearance(mode)
 for (const button of appearance) button.addEventListener("click", () => {
   mode = button.dataset.appearance
@@ -43,19 +39,6 @@ if (collapse) {
     renderCollapsed(collapsed)
     store("open-ds-rail", collapsed ? "collapsed" : "expanded")
   })
-}
-
-function openMobile(open) {
-  navigation.toggleAttribute("data-open", open)
-  backdrop?.toggleAttribute("data-open", open)
-  if (canvas) canvas.inert = open
-  setAttr(nav, "aria-expanded", String(open))
-  if (open) navigation.querySelector("a")?.focus()
-  else nav.focus()
-}
-if (nav && navigation) {
-  nav.addEventListener("click", () => openMobile(!navigation.hasAttribute("data-open")))
-  backdrop?.addEventListener("click", () => openMobile(false))
 }
 
 for (const folder of doc.querySelectorAll("[data-folder]")) {
@@ -133,11 +116,9 @@ if (catalogSearch && searchResults) {
 }
 
 window.addEventListener("keydown", e => {
-  if (e.key === "Escape" && navigation?.hasAttribute("data-open") && !e.defaultPrevented) openMobile(false)
-  if (catalogSearch && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+  if (!root.dataset.mobile && catalogSearch && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
     e.preventDefault()
     if (root.hasAttribute("data-ds-collapsed")) renderCollapsed(false)
-    if (nav && innerWidth < 768 && !navigation.hasAttribute("data-open")) openMobile(true)
     catalogSearch.focus()
   }
 })

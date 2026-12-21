@@ -19,6 +19,14 @@ const NAV_ICON_IDS = [
   "folder-open", "chevron-down", "book-open", "git-fork",
 ]
 
+const MOBILE_ICON_IDS = [
+  "home", "layers", "blocks", "ellipsis", "search", "moon", "sun", "chevron-left", "chevron-right",
+  "chevron-down", "check", "x", "sliders-horizontal", "panel-left", "panel-right", "folder",
+  "message-circle", "palette", "flask-conical", "book-open", "hand", "square-pen", "file-text",
+  "panel-top-open", "rows-3", "spacing-gap", "corner-radius", "type-scale", "icon-keyline", "image",
+  "easing-curve", "viewport-resize", "content-quote", "overview-grid",
+]
+
 const FOUNDATION_ICONS = {
   "tokens-color": "palette",
   "tokens-theme": "theme-contrast",
@@ -812,8 +820,8 @@ async function buildCoreCss(root, cacheDir, preflightKey, requireTwCli, transfor
   return minified.code
 }
 
-function buildNavSprite(fullSpriteSvg) {
-  const symbols = NAV_ICON_IDS.map(id => {
+function buildNavSprite(fullSpriteSvg, ids) {
+  const symbols = ids.map(id => {
     const re = new RegExp(`<symbol\\b[^>]*\\bid="icon-${id}"[^>]*>[\\s\\S]*?<\\/symbol>`)
     const match = fullSpriteSvg.match(re)
     if (!match) throw new Error(`Missing required nav icon symbol "icon-${id}" in sprite.svg`)
@@ -1085,7 +1093,12 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
   for (const f of studyImages) addFile(posixRelative(root, f), f)
 
   // site.js & catalog metadata inputs
-  addFile("catalog/site.mjs", join(root, "catalog/site.mjs"))
+  const siteInputs = [
+    "catalog/site.mjs", "catalog/mobile.mjs", "catalog/mobile.css", "catalog/mobile-head.mjs",
+    "catalog/mobile-studio.html", "src/hooks/device-posture.ts", "css/liquid-glass.css",
+    "css/mobile-first.css", "css/mobile-primitives.css", "src/components/mobile/sheet-gesture.ts",
+  ]
+  for (const file of siteInputs) addFile(file, join(root, file))
   addFile("src/catalog/search.ts", join(root, "src/catalog/search.ts"))
   addFile("dist/catalog.js", join(root, "dist/catalog.js"))
   addFile("tokens/tokens.json", join(root, "tokens/tokens.json"))
@@ -1142,7 +1155,7 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
     cssCore: hashStageKeys([...CORE_CSS_FILES, "@pkg/tailwindcss/package.json", "@pkg/tailwindcss/preflight.css"], inputs),
     staticCopy: hashStageKeys([...cssKeys, ...brandKeys, "catalog/site.css", "dist/tailwind.css", "dist/react.css", ...studyKeys].sort(), inputs),
     studyList: sha256(studyKeys.join("\0")),
-    siteJs: hashStageKeys(["catalog/site.mjs", "src/catalog/search.ts", "dist/catalog.js"], inputs),
+    siteJs: hashStageKeys([...siteInputs, "src/catalog/search.ts", "dist/catalog.js"], inputs),
     specimens: hashStageKeys(["catalog/specimens.mjs", "catalog/hydrate.mjs", "catalog/hydrate-replay.mjs", ...specimenSubKeys, "dist/react.js", "dist/react.css", ...distReactKeys].sort(), inputs),
     specimenCss: hashStageKeys([
       ...SPECIMEN_CSS_SOURCE_FILES,
@@ -1378,10 +1391,11 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
     : undefined
 
   // Check reusable stage artifacts
-  const reuseSiteJs = canReusePrev
+  const siteOutputs = ["catalog/site.js", "catalog/mobile.js", "catalog/mobile.css"]
+  const reuseSiteJs = canReusePrev && prevCaches.mobileHead
     && prevManifest.stageKeys?.siteJs === stageKeys.siteJs
     && prevManifest.stageKeys?.scriptsAndPkg === stageKeys.scriptsAndPkg
-    && await verifyOutputEntry(output, "catalog/site.js", prevManifest.outputs?.["catalog/site.js"])
+    && (await Promise.all(siteOutputs.map(rel => verifyOutputEntry(output, rel, prevManifest.outputs[rel])))).every(Boolean)
 
   const prevHydrateRelPaths = Object.keys(prevManifest?.outputs ?? {})
     .filter(rel => rel === "catalog/hydrate.js" || rel.startsWith("catalog/chunks/"))
@@ -1433,8 +1447,9 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
 
   // Pipeline independent heavy jobs in PARALLEL (dispatch esbuild IPC before sync require("@tailwindcss/node"))!
   const siteJsPromise = reuseSiteJs ? Promise.resolve(null) : esbuild.build({
-    entryPoints: [join(root, "catalog/site.mjs")],
-    outfile: join(output, "catalog/site.js"),
+    entryPoints: ["site.mjs", "mobile.mjs", "mobile-head.mjs", "mobile.css"].map(file => join(root, "catalog", file)),
+    outdir: join(output, "catalog"),
+    external: ["/catalog/mobile.js"],
     bundle: true,
     format: "esm",
     minify: true,
@@ -1483,6 +1498,8 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
     coreCssPromise,
   ])
 
+  const siteAssets = new Map(siteJsBuild?.outputFiles.map(file => [posixRelative(output, file.path), file]))
+  const mobileHead = reuseSiteJs ? prevCaches.mobileHead : siteAssets.get("catalog/mobile-head.js").text
   const filledIllustrations = needSsrFilled ? ssrMod.renderFilled() : prevCaches.filledIllustrations
   const specimensRunner = needSsrSpecimens ? ssrMod : null
 
@@ -1572,9 +1589,10 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
       }
     }
     return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2f3f8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#101115" media="(prefers-color-scheme: dark)">
 <title>${esc(title)} · Open Design System</title><link rel="icon" href="/brand/icon.svg" type="image/svg+xml"><script>${RESET_APPEARANCE}</script>
-${stylesheets}<script type="module" src="/catalog/site.js"></script></head>
+${stylesheets}<script>(()=>{${mobileHead}})()</script><script type="module" src="/catalog/site.js"></script></head>
 <body><a class="skip-link" href="#main">Skip to content</a>
 <div class="ds-layout" style="${layoutStyle}">
 <aside id="catalog-nav" class="ds-sidebar" aria-label="Design system">
@@ -1589,8 +1607,7 @@ ${stylesheets}<script type="module" src="/catalog/site.js"></script></head>
   </div>
   <nav id="catalog-nav-tree" aria-label="Design system">${navigation(route)}</nav>
 </aside>
-<div class="catalog-nav-backdrop" data-nav-backdrop></div>
-<div class="catalog-canvas"><div class="catalog-mobile-bar"><button class="catalog-nav-button" type="button" data-nav aria-controls="catalog-nav" aria-expanded="false" aria-label="Open design system navigation">${glyph("panel-left")}</button><span>Open Design System</span></div>${paneStrip}
+<div class="catalog-canvas">${paneStrip}
 <div class="catalog-scrollport"><main id="main" class="ds-main">${heading}<div class="catalog-body${route === "/ds" ? " catalog-home" : ""}">${content}</div></main></div></div></div>
 </body></html>\n`
   }
@@ -1841,14 +1858,14 @@ ${stylesheets}<script type="module" src="/catalog/site.js"></script></head>
       ["icons/LICENSE-lucide.txt", iconsLicensePath, inputs["@pkg/icons/LICENSE-lucide.txt"]?.hash],
       ...svgFiles.map(f => ["icons/svg/" + posixRelative(iconsSvgDir, f), f, null]),
     ]
-    // Check nav-sprite.svg
-    const navSpriteMeta = prevManifest?.outputs?.["icons/nav-sprite.svg"]
-    const navSpriteIntact = iconsUnchanged && await verifyOutputEntry(output, "icons/nav-sprite.svg", navSpriteMeta)
-    if (navSpriteIntact) {
-      nextOutputs.set("icons/nav-sprite.svg", navSpriteMeta)
-    } else {
-      const fullSprite = await readFile(iconsSpritePath, "utf8")
-      await publishBytes("icons/nav-sprite.svg", buildNavSprite(fullSprite))
+    let fullSprite
+    for (const [rel, ids] of [["icons/nav-sprite.svg", NAV_ICON_IDS], ["icons/mobile-sprite.svg", MOBILE_ICON_IDS]]) {
+      const meta = prevManifest?.outputs?.[rel]
+      if (iconsUnchanged && await verifyOutputEntry(output, rel, meta)) nextOutputs.set(rel, meta)
+      else {
+        fullSprite ??= await readFile(iconsSpritePath, "utf8")
+        await publishBytes(rel, buildNavSprite(fullSprite, ids))
+      }
     }
 
     await runPool(iconCopyPairs, IO_CONCURRENCY, async ([rel, src, hash]) => {
@@ -1913,11 +1930,12 @@ ${stylesheets}<script type="module" src="/catalog/site.js"></script></head>
   // Phase 2: Entry JS & JSON (`catalog/site.js`, `catalog/hydrate.js`, `catalog/search.json`)
   const phase2Tasks = [
     publishBytes("catalog/search.json", JSON.stringify(searchEntries)),
+    publishCopy("mobile-studio/index.html", join(root, "catalog/mobile-studio.html"), inputs["catalog/mobile-studio.html"].hash),
   ]
   if (reuseSiteJs) {
-    nextOutputs.set("catalog/site.js", prevManifest.outputs["catalog/site.js"])
+    for (const rel of siteOutputs) nextOutputs.set(rel, prevManifest.outputs[rel])
   } else {
-    phase2Tasks.push(publishBytes("catalog/site.js", siteJsBuild.outputFiles[0].contents))
+    for (const rel of siteOutputs) phase2Tasks.push(publishBytes(rel, siteAssets.get(rel).contents))
   }
   if (reuseHydrate) {
     nextOutputs.set("catalog/hydrate.js", prevManifest.outputs["catalog/hydrate.js"])
@@ -2094,6 +2112,7 @@ ${stylesheets}<script type="module" src="/catalog/site.js"></script></head>
     inputs,
     outputs: Object.fromEntries([...nextOutputs.entries()].sort((a, b) => a[0].localeCompare(b[0]))),
     caches: {
+      mobileHead,
       sectionSpecimens: nextSectionSpecimens,
       pages: nextPagesCache,
       voice: result.voice,
