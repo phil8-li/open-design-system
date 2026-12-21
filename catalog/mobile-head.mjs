@@ -1,11 +1,11 @@
 // Inlined in the document head. Keep the catalog shell independent of React:
 // only the stylesheet blocks rendering; the runtime downloads asynchronously.
-import { detectDevicePosture } from "../src/hooks/device-posture.ts"
+import { detectDevicePosture, isDevicePosture } from "../src/hooks/device-posture.ts"
 
 const root = document.documentElement
 const params = new URLSearchParams(location.search)
 const posture = params.get("posture")
-if (posture) root.dataset.devicePosture = posture
+if (isDevicePosture(posture)) root.dataset.devicePosture = posture
 const theme = params.get("theme")
 if (theme === "dark" || theme === "light") {
   root.dataset.theme = theme

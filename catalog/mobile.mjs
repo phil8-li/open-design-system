@@ -1,4 +1,5 @@
 import { searchCatalog } from "../src/catalog/search.ts"
+import { isDevicePosture } from "../src/hooks/device-posture.ts"
 import { sheetGesture } from "../src/components/mobile/sheet-gesture.ts"
 
 function el(tag, className, ...children) {
@@ -62,7 +63,7 @@ function lens(group) {
   group.prepend(marker)
   group.classList.add("lg-segmented", "m-choices")
   const sync = () => {
-    const active = group.querySelector('[aria-pressed="true"], [aria-selected="true"]')
+    const active = group.querySelector('[aria-current="page"], [aria-pressed="true"], [aria-selected="true"]')
     if (!active?.offsetWidth) return
     marker.style.width = `${active.offsetWidth}px`
     marker.style.transform = `translate3d(${active.offsetLeft}px,0,0)`
@@ -105,7 +106,9 @@ function mount() {
   function contextual(href) {
     const url = new URL(href, location.href)
     const source = new URLSearchParams(location.search)
-    for (const key of ["posture", "theme", "sat", "sab"]) {
+    const preview = source.get("posture")
+    if (isDevicePosture(preview)) url.searchParams.set("posture", preview)
+    for (const key of ["theme", "sat", "sab"]) {
       if (source.has(key)) url.searchParams.set(key, source.get(key))
     }
     return url
@@ -169,7 +172,7 @@ function mount() {
   const searchButton = action("Search", "lg-circle", () => open("Search"), icon("search", 24))
   const bottom = add(canvas, el("nav", "m-dock", dock.bar, searchButton))
   bottom.setAttribute("aria-label", "Catalog navigation")
-  dock.highlight(current)
+  dock.bar.querySelector(`[aria-label="${current}"]`).setAttribute("aria-current", "page")
   const minimized = () => bottom.dataset.minimized === "true"
   let pivot = port.scrollTop
   function minimize(value) {
@@ -333,14 +336,12 @@ function mount() {
     } else {
       section = name
       body.replaceChildren(browser)
-      dock.highlight(name === "Search" ? current : name)
     }
     if (!sheet.open) sheet.showModal()
     if (!groups) render()
     if (name === "Search") query.focus()
   }
   function dismiss() { sheet.close() }
-  sheet.addEventListener("close", () => dock.highlight(current))
   sheet.addEventListener("click", e => {
     if (e.target !== sheet) return
     const r = sheet.getBoundingClientRect()
@@ -374,7 +375,9 @@ function mount() {
     if (next === "dismiss") dismiss()
     else if (next !== "stay") sheet.dataset.detent = next
   }
-  if (!home) {
+  // Safari owns the screen edge outside a standalone app or the device studio.
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true
+  if (!home && (standalone || window.frameElement?.hasAttribute("data-mobile-preview"))) {
     let start
     port.addEventListener("touchstart", e => {
       start = posture() && !split() && e.touches.length === 1 && e.touches[0].clientX <= 24 ? e.touches[0] : null

@@ -77,6 +77,7 @@ export function MobileSheet({ open, onOpenChange, title, children, defaultDetent
     <dialog ref={dialog} aria-labelledby={titleId} className="ods-mobile-sheet"
       data-detent={large ? "large" : "medium"} data-pane={posture === "duo-open" ? pane : undefined}
       onCancel={event => { event.preventDefault(); onOpenChange(false) }}
+      onClose={event => { if (open && !event.currentTarget.open) onOpenChange(false) }}
       onClick={event => { if (event.target === event.currentTarget) onOpenChange(false) }}>
       <div className="ods-mobile-panel">
         <header className="lg-sheet" onPointerDown={start} onPointerMove={move} onPointerUp={finish}

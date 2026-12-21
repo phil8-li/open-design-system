@@ -83,6 +83,8 @@ test("preview geometry and appearance are applied synchronously; invalid values 
   const unknown = boot("?posture=invalid&sat=-3&sab=1em&theme=other")
   assert.equal(unknown.props.size, 0)
   assert.equal(unknown.root.dataset.theme, undefined)
+  assert.equal(unknown.root.dataset.devicePosture, undefined)
+  assert.equal(boot("?posture=compact-phone").root.dataset.devicePosture, undefined)
   assert.equal(unknown.links.length, 0)
 })
 

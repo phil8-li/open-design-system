@@ -36,6 +36,9 @@ body, :root .ds-layout { background: var(--canvas); color: var(--m-ink); }
   position: relative;
   height: 100dvh;
   padding-inline: var(--mobile-safe-area-left) var(--mobile-safe-area-right);
+}
+/* Keep the live specimens on their original type scale and control sizes. */
+.catalog-page-title, .catalog-pane-strip, .catalog-home, .m-header, .m-dock, .m-master, .m-sheet {
   font: 16px/1.4 var(--m-font);
   letter-spacing: -.012em;
 }
@@ -49,14 +52,14 @@ body, :root .ds-layout { background: var(--canvas); color: var(--m-ink); }
   scroll-padding-top: var(--m-offset);
 }
 .catalog-scrollport { overflow-x: hidden; padding-bottom: var(--mobile-keyboard-inset); }
-:where(.ds-layout, .m-sheet) :is(button, a, input, summary, textarea) {
+:where(.ds-layout, .m-sheet) :is(button, a, input, summary, textarea):not(.ds-specimen *, .ds-states *) {
   min-height: 44px;
   min-width: 44px;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 .ds-main a { display: inline-flex; align-items: center; }
-:root :is(input, textarea, [contenteditable=true]) { font-size: 16px; }
+:root :is(input, textarea, [contenteditable=true]):not(.ds-specimen *, .ds-states *) { font-size: 16px; }
 :root .catalog-page-title { padding: var(--m-offset) var(--g) 16px; }
 :root .catalog-page-title .catalog-title { font-size: var(--m-title); font-weight: 730; line-height: 1.12; letter-spacing: -.045em; overflow-wrap: anywhere; }
 .catalog-lede { margin-top: 8px; line-height: 1.45; }
@@ -64,7 +67,6 @@ body, :root .ds-layout { background: var(--canvas); color: var(--m-ink); }
 .catalog-body:not(.catalog-home) section { margin: 24px 0; }
 .ds-specimen, .ds-states, .ds-kv, .ds-grid .ds-tile, .ds-source { background: var(--card); border: none; border-radius: 22px; }
 .ds-specimen { padding: 20px 16px; gap: 12px 8px; overflow: auto; }
-.ds-specimen :is(input, button, textarea, [role=tab]) { min-height: 44px; min-width: 44px; }
 .ds-specimen > *, .ds-grid > *, .ds-swatch-btn { max-width: 100%; min-width: 0; }
 .ds-main :is(code, dd, strong) { overflow-wrap: anywhere; }
 .ds-main pre { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -98,9 +100,9 @@ body, :root .ds-layout { background: var(--canvas); color: var(--m-ink); }
   content: "";
   position: absolute;
   z-index: -1;
-  inset: calc(-1 * var(--m-top)) 0 -16px;
+  inset: calc(-1 * var(--m-top)) 0 -24px;
   transform: rotate(180deg);
-  background: linear-gradient(to top, var(--canvas) 0 var(--m-top), color-mix(in srgb, var(--canvas) 90%, transparent) calc(100% - 24px), transparent), var(--lg-scrim-edge);
+  background: linear-gradient(to top, var(--canvas) calc(100% - 24px), transparent), var(--lg-scrim-edge);
 }
 .m-header button { width: 44px; height: 44px; }
 .m-brand { width: 28px; height: 28px; }
@@ -152,7 +154,7 @@ body:has(.m-sheet[open]) :is(.m-dock, .m-header, .catalog-pane-strip) { visibili
   border-radius: 9999px;
   corner-shape: round;
 }
-.m-choices button[aria-pressed=true], .catalog-pane-strip .m-choices button[aria-selected=true] { color: var(--m-accent); font-weight: 680; }
+.m-choices button:is([aria-current=page], [aria-pressed=true]), .catalog-pane-strip .m-choices button[aria-selected=true] { color: var(--m-accent); font-weight: 680; }
 .m-dock .m-choices {
   width: 100%;
   max-width: 350px;
@@ -167,7 +169,7 @@ body:has(.m-sheet[open]) :is(.m-dock, .m-header, .catalog-pane-strip) { visibili
 .m-dock[data-minimized=true] {
   &::before { opacity: .85; }
   & .m-choices { max-width: 146px; height: 50px; }
-  & .m-choices [aria-pressed=false], & .lg-lens { display: none; }
+  & .m-choices button:not([aria-current]), & .lg-lens { display: none; }
   & .m-choices button { flex: 1; flex-direction: row; font-size: 13px; gap: 7px; }
   & > button { width: 46px; height: 46px; }
 }
@@ -291,14 +293,15 @@ body:has(.m-sheet[open]) :is(.m-dock, .m-header, .catalog-pane-strip) { visibili
 }
 .catalog-show { display: block; margin-inline: auto; background: transparent; border: none; color: var(--m-accent); font-weight: 610; font-size: 15px; }
 
-/* Some rasterizers drop backdrop blur beyond 64 device pixels. Keep the
-   header legible even when a high-density preview sits over the page title. */
-@media (min-resolution: 3dppx) and (prefers-reduced-transparency: no-preference) {
-  .m-sheet .lg-sheet { --lg-filter: blur(20px) saturate(185%) brightness(1.04); }
-  .dark .m-sheet .lg-sheet { --lg-filter: blur(20px) saturate(165%) brightness(1.08); }
+/* Carry the canvas through the header even when backdrop blur is dropped. */
+.m-sheet .lg-sheet {
+  background: var(--canvas);
+  border: none;
+  box-shadow: inset 0 1px .5px var(--lg-specular-top);
 }
-
-/* Only the grabber and heading use the material; results are opaque. */
+@media (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
+  .m-sheet .lg-sheet { background: linear-gradient(color-mix(in srgb, var(--canvas) 95%, transparent), var(--canvas) 16px); }
+}
 .m-sheet {
   padding: 0;
   position: fixed;
@@ -310,7 +313,6 @@ body:has(.m-sheet[open]) :is(.m-dock, .m-header, .catalog-pane-strip) { visibili
   height: min(calc(var(--mobile-viewport-height) * .9), calc(var(--mobile-viewport-height) - var(--m-top)));
   background: transparent;
   color: var(--m-ink);
-  font: 16px/1.4 var(--m-font);
   border: 0;
   overflow: visible;
   transition: height .3s var(--lg-ease-out), transform .28s var(--lg-spring);
@@ -375,7 +377,7 @@ body:has(.m-sheet[open]) :is(.m-dock, .m-header, .catalog-pane-strip) { visibili
   & .catalog-canvas { grid-column: 3; mask-image: linear-gradient(transparent, black var(--mobile-safe-area-top) calc(100% - var(--mobile-safe-area-bottom)), transparent); }
   & .catalog-canvas:has(.catalog-pane-strip) { --m-offset: calc(var(--m-top) + 70px); }
   & .catalog-pane-strip .m-choices { width: 100%; }
-.catalog-pane-strip { top: var(--m-top); }
+  & .catalog-pane-strip { top: var(--m-top); }
   & .m-dock, & .m-header { display: none; }
   & .m-sheet { width: var(--duo-right-width); margin-right: 0; }
   & .m-feature { padding-block: 14px; margin-top: 14px; }

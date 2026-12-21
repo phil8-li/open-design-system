@@ -8,7 +8,7 @@ type ScrollRef = React.RefObject<HTMLElement | null>
 
 // Compare against the most recent turning point, not the last scroll event.
 // With 120 Hz trackpads many consecutive deltas are well below one pixel.
-function useScrollState(scrollRef?: ScrollRef, dock = false) {
+function useScrollState(scrollRef?: ScrollRef, dock?: ScrollRef) {
   const [active, setActive] = React.useState(false)
   const anchor = React.useRef(0)
   const expand = () => {
@@ -26,6 +26,8 @@ function useScrollState(scrollRef?: ScrollRef, dock = false) {
       }
       const delta = y - anchor.current
       if (y <= 0 || delta <= -16 || delta > 40) {
+        // Don't unmount a keyboard user's focused tab or expand button.
+        if (dock.current?.querySelector(":focus-visible")) return
         setActive(y > 0 && delta > 40)
         anchor.current = y
       } else {
@@ -93,12 +95,13 @@ export type FloatingTabBarProps = MobileSegmentedControlProps & {
 }
 
 export function FloatingTabBar({ label, companion, scrollRef, pane = "right", ...choices }: FloatingTabBarProps) {
-  const { active, expand } = useScrollState(scrollRef, true)
+  const dock = React.useRef<HTMLElement>(null)
+  const { active, expand } = useScrollState(scrollRef, dock)
   const current = choices.items.find(item => item.value === choices.value)
   const minimized = active && !!current
   const posture = useDevicePosture()
   return (
-    <nav aria-label={label} className="ods-mobile-dock" data-minimized={minimized}
+    <nav ref={dock} aria-label={label} className="ods-mobile-dock" data-minimized={minimized}
       data-pane={posture === "duo-open" ? pane : undefined} data-cover={posture === "duo-closed"}>
       <LiquidGlassBar>
         {minimized ? (

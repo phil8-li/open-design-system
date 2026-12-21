@@ -24,7 +24,7 @@ test("posture respects explicit overrides and real segments before the size heur
     matches.add("(horizontal-viewport-segments: 2)")
     assert.equal(getDevicePosture(), "duo-open")
     matches.clear()
-    matches.add("(min-width: 820px) and (max-width: 1020px) and (max-height: 700px) and (pointer: coarse)")
+    matches.add("(min-width: 820px) and (max-width: 1020px) and (min-height: 560px) and (max-height: 700px) and (pointer: coarse)")
     assert.equal(getDevicePosture(), "duo-open")
     for (const override of ["desktop", "iphone-18-pro", "duo-closed", "duo-open"]) {
       dataset.devicePosture = override
@@ -33,6 +33,27 @@ test("posture respects explicit overrides and real segments before the size heur
     dataset.devicePosture = "compact-phone"
     assert.equal(getDevicePosture(), "iphone-18-pro")
     dataset.devicePosture = "unknown"
+    assert.equal(getDevicePosture(), "duo-open")
+  } finally {
+    delete globalThis.window
+    delete globalThis.document
+  }
+})
+
+test("a coarse landscape phone (874×402) does not trigger the Duo split view", () => {
+  const viewport = { width: 874, height: 402 }
+  function matches(condition) {
+    if (condition === "(pointer: coarse)") return true
+    const size = /^\((min|max)-(width|height): (\d+)px\)$/.exec(condition)
+    if (!size) return false
+    const [, bound, axis, px] = size
+    return bound === "min" ? viewport[axis] >= Number(px) : viewport[axis] <= Number(px)
+  }
+  globalThis.document = { documentElement: { dataset: {} } }
+  globalThis.window = { matchMedia: query => ({ matches: query.split(" and ").every(matches) }) }
+  try {
+    assert.notEqual(getDevicePosture(), "duo-open")
+    viewport.height = 560
     assert.equal(getDevicePosture(), "duo-open")
   } finally {
     delete globalThis.window

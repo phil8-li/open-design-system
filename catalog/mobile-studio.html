@@ -224,7 +224,7 @@
     <figure>
       <div class="hardware">
         <div class="screen">
-          <iframe></iframe>
+          <iframe data-mobile-preview></iframe>
           <div class="status" aria-hidden="true">9:41
             <svg viewBox="0 0 79 14" fill="currentColor">
               <path stroke="none" fill="currentColor" d="M0 8h3v5H0zm5-2h3v7H5zm5-3h3v10h-3zm5-2h3v12h-3z"/>
@@ -312,9 +312,11 @@
       root.style.setProperty('--mobile-safe-area-top', `${top}px`)
       root.style.setProperty('--mobile-safe-area-bottom', `${bottom}px`)
       if (root.dataset.devicePosture !== posture) root.dataset.devicePosture = posture
-      if (root.classList.contains('dark') !== (theme === 'dark')) {
-        doc.querySelector(`[data-appearance="${theme}"]`)?.click()
-        root.classList.toggle('dark', theme === 'dark')
+      // Preview changes must not save an appearance preference for real visits.
+      root.dataset.theme = theme
+      root.classList.toggle('dark', theme === 'dark')
+      for (const button of doc.querySelectorAll('[data-appearance]')) {
+        button.setAttribute('aria-pressed', button.dataset.appearance === theme)
       }
     }
 

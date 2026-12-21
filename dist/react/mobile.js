@@ -13,13 +13,16 @@ import {
 import { useSyncExternalStore } from "react";
 
 // src/hooks/device-posture.ts
+function isDevicePosture(value) {
+  return value === "desktop" || value === "iphone-18-pro" || value === "duo-open" || value === "duo-closed";
+}
 function detectDevicePosture() {
   if (typeof window === "undefined") return "desktop";
   const override = document.documentElement.dataset.devicePosture;
   if (override === "compact-phone") return "iphone-18-pro";
-  if (override === "desktop" || override === "iphone-18-pro" || override === "duo-open" || override === "duo-closed") return override;
+  if (isDevicePosture(override)) return override;
   const matches = (query) => window.matchMedia(query).matches;
-  if (matches("(horizontal-viewport-segments: 2)") || matches("(min-width: 820px) and (max-width: 1020px) and (max-height: 700px) and (pointer: coarse)")) return "duo-open";
+  if (matches("(horizontal-viewport-segments: 2)") || matches("(min-width: 820px) and (max-width: 1020px) and (min-height: 560px) and (max-height: 700px) and (pointer: coarse)")) return "duo-open";
   if (matches("(min-width: 430px) and (max-width: 560px) and (max-height: 740px)")) return "duo-closed";
   return matches("(max-width: 767px)") ? "iphone-18-pro" : "desktop";
 }
@@ -71,7 +74,7 @@ function useDevicePosture() {
 // src/components/mobile/controls.tsx
 import * as React from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-function useScrollState(scrollRef, dock = false) {
+function useScrollState(scrollRef, dock) {
   const [active, setActive] = React.useState(false);
   const anchor = React.useRef(0);
   const expand = () => {
@@ -89,6 +92,7 @@ function useScrollState(scrollRef, dock = false) {
       }
       const delta = y - anchor.current;
       if (y <= 0 || delta <= -16 || delta > 40) {
+        if (dock.current?.querySelector(":focus-visible")) return;
         setActive(y > 0 && delta > 40);
         anchor.current = y;
       } else {
@@ -131,13 +135,15 @@ function ActionButton({ label, icon, onClick }) {
   return /* @__PURE__ */ jsx(LiquidGlassActionButton, { "aria-label": label, onClick, children: icon });
 }
 function FloatingTabBar({ label, companion, scrollRef, pane = "right", ...choices }) {
-  const { active, expand } = useScrollState(scrollRef, true);
+  const dock = React.useRef(null);
+  const { active, expand } = useScrollState(scrollRef, dock);
   const current2 = choices.items.find((item) => item.value === choices.value);
   const minimized = active && !!current2;
   const posture = useDevicePosture();
   return /* @__PURE__ */ jsxs(
     "nav",
     {
+      ref: dock,
       "aria-label": label,
       className: "ods-mobile-dock",
       "data-minimized": minimized,
@@ -251,6 +257,9 @@ function MobileSheet({ open, onOpenChange, title, children, defaultDetent = "med
       onCancel: (event) => {
         event.preventDefault();
         onOpenChange(false);
+      },
+      onClose: (event) => {
+        if (open && !event.currentTarget.open) onOpenChange(false);
       },
       onClick: (event) => {
         if (event.target === event.currentTarget) onOpenChange(false);
