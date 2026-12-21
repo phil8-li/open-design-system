@@ -11,6 +11,7 @@ const collapse = doc.querySelector("[data-collapse]")
 const systemAppearance = matchMedia("(prefers-color-scheme: dark)")
 
 const store = (key, value) => { try { return value == null ? localStorage.getItem(key) : localStorage.setItem(key, value) } catch { return null } }
+const raf = fn => typeof requestAnimationFrame === "function" ? requestAnimationFrame(fn) : fn()
 const setAttr = (el, name, value) => { if (el && el.getAttribute(name) !== value) el.setAttribute(name, value) }
 const setHidden = (el, next) => { if (el && el.hidden !== next) el.hidden = next }
 const setText = (el, next) => { const v = String(next); if (el && el.textContent !== v) el.textContent = v }
@@ -65,18 +66,20 @@ for (const folder of doc.querySelectorAll("[data-folder]")) {
 }
 const navTree = doc.getElementById("catalog-nav-tree")
 if (navTree && location.pathname.replace(/\/$/, "") !== "/ds") {
-  navTree.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" })
+  raf(() => navTree.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" }))
 }
 
 const catalogSearch = doc.querySelector("[data-catalog-search]")
 const searchResults = doc.getElementById("catalog-search-results")
 let catalogRequest
 let searchVersion = 0
+let lastSig = ""
 if (catalogSearch && searchResults) {
   catalogSearch.addEventListener("input", async () => {
     const version = ++searchVersion
     const query = catalogSearch.value.trim()
     if (!query) {
+      lastSig = ""
       if (searchResults.childNodes.length) searchResults.replaceChildren()
       setHidden(searchResults, true)
       return
@@ -85,30 +88,35 @@ if (catalogSearch && searchResults) {
       catalogRequest ??= fetch("/catalog/search.json").then(r => { if (!r.ok) throw 0; return r.json() })
       const matches = searchCatalog(await catalogRequest, query)
       if (version !== searchVersion) return
-      const fragment = doc.createDocumentFragment()
-      const status = doc.createElement("p")
-      status.setAttribute("role", "status")
-      status.className = "catalog-nav-row"
-      status.textContent = qty(matches.length, "result")
-      fragment.append(status)
-      for (let i = 0; i < Math.min(matches.length, 30); i++) {
-        const match = matches[i]
-        const link = doc.createElement("a")
-        link.className = "catalog-nav-row"
-        link.setAttribute("href", match.href)
-        link.textContent = match.label
-        if (match.group) {
-          const small = doc.createElement("small")
-          small.textContent = match.group
-          link.append(small)
+      const slice = matches.slice(0, 30)
+      const sig = matches.length + "\n" + slice.map(match => match.href).join("\n")
+      if (sig !== lastSig) {
+        lastSig = sig
+        const fragment = doc.createDocumentFragment()
+        const status = doc.createElement("p")
+        status.setAttribute("role", "status")
+        status.className = "catalog-nav-row"
+        status.textContent = qty(matches.length, "result")
+        fragment.append(status)
+        for (const match of slice) {
+          const link = doc.createElement("a")
+          link.className = "catalog-nav-row"
+          link.setAttribute("href", match.href)
+          link.textContent = match.label
+          if (match.group) {
+            const small = doc.createElement("small")
+            small.textContent = match.group
+            link.append(small)
+          }
+          fragment.append(link)
         }
-        fragment.append(link)
+        searchResults.replaceChildren(fragment)
       }
-      searchResults.replaceChildren(fragment)
       setHidden(searchResults, false)
     } catch {
       catalogRequest = undefined
       if (version === searchVersion) {
+        lastSig = ""
         searchResults.textContent = "Search unavailable"
         setHidden(searchResults, false)
       }
@@ -142,62 +150,66 @@ if (librarySearch) {
   const groupEls = [...doc.querySelectorAll("[data-library-group]")]
   const expandedGroups = new Set()
   let groups = null
+  let stamp = 0
+  let frame = 0
 
   const initGroups = () => {
     if (groups) return groups
     const raw = dataScript && JSON.parse(dataScript.textContent || "[]")
     const parsed = Array.isArray(raw) ? new Map(raw) : null
     groups = groupEls.map(group => {
-      const title = group.dataset.libraryGroup
       const list = group.querySelector("ul")
       const existing = list ? [...list.children] : [...group.querySelectorAll("[data-library-row]")]
-      const button = group.querySelector("[data-show-group]")
-      const groupCount = group.querySelector("[data-group-count]")
-      let rows
-      if (parsed && parsed.has(title)) {
-        const items = parsed.get(title)
-        rows = []
-        const fragment = items.length > existing.length ? doc.createDocumentFragment() : null
-        for (let i = 0; i < items.length; i++) {
-          const [label, href, summary, search] = items[i]
-          let row = existing[i]
-          if (!row) {
-            row = doc.createElement("li")
-            row.setAttribute("data-library-row", "")
-            const anchor = doc.createElement("a")
-            anchor.setAttribute("href", href)
-            anchor.textContent = label
-            row.append(anchor)
-            if (summary) {
-              const p = doc.createElement("p")
-              p.textContent = summary
-              row.append(p)
-            }
-            row.hidden = true
-            fragment.append(row)
-          }
-          rows.push({ row, label: label || "", search: search || "" })
-        }
-        if (fragment && list) list.append(fragment)
-      } else {
-        rows = existing.map(row => ({ row, label: row.dataset.label || "", search: row.dataset.terms || "" }))
-      }
-      return [group, rows, button, groupCount]
+      const items = parsed?.get(group.dataset.libraryGroup)
+      const rows = items
+        ? items.map(([label, href, summary, search], i) => ({
+          row: existing[i] || null, label: label || "", href, summary, search: search || "", seen: 0,
+        }))
+        : existing.map(row => ({ row, label: row.dataset.label || "", search: row.dataset.terms || "", seen: 0 }))
+      return [group, list, rows, group.querySelector("[data-show-group]"), group.querySelector("[data-group-count]")]
     })
     return groups
   }
 
   const refresh = () => {
+    frame = 0
     const entries = initGroups()
     const query = librarySearch.value.trim()
     const selectedGroup = groupFilter ? groupFilter.value : ""
+    const mark = ++stamp
     let total = 0
-    for (const [group, rows, button, groupCount] of entries) {
+    for (const [group, list, rows, button, groupCount] of entries) {
       const matches = !selectedGroup || selectedGroup === group.dataset.libraryGroup
         ? (query ? searchCatalog(rows, query) : rows) : []
       const expanded = expandedGroups.has(group)
-      const display = new Set(query || expanded ? matches : matches.slice(0, 5))
-      for (const row of rows) setHidden(row.row, !display.has(row))
+      const limit = query || expanded ? matches.length : Math.min(matches.length, 5)
+      for (let i = 0; i < limit; i++) matches[i].seen = mark
+      let next = null
+      let frag = null
+      for (let i = rows.length - 1; i >= 0; i--) {
+        const entry = rows[i]
+        const show = entry.seen === mark
+        if (entry.row) {
+          if (frag) { list.insertBefore(frag, next); frag = null }
+          setHidden(next = entry.row, !show)
+        } else if (show && list) {
+          const row = doc.createElement("li")
+          row.setAttribute("data-library-row", "")
+          const anchor = doc.createElement("a")
+          anchor.setAttribute("href", entry.href)
+          anchor.textContent = entry.label
+          row.append(anchor)
+          if (entry.summary) {
+            const p = doc.createElement("p")
+            p.textContent = entry.summary
+            row.append(p)
+          }
+          entry.row = row
+          frag ??= doc.createDocumentFragment()
+          frag.insertBefore(row, frag.firstChild)
+        }
+      }
+      if (frag) list.insertBefore(frag, next)
       setHidden(group, !matches.length)
       setText(groupCount, matches.length)
       if (button) {
@@ -210,7 +222,7 @@ if (librarySearch) {
     setText(count, qty(total, "component"))
   }
 
-  librarySearch.addEventListener("input", refresh)
+  librarySearch.addEventListener("input", () => { frame ||= raf(refresh) })
   groupFilter?.addEventListener("change", refresh)
   for (const group of groupEls) {
     group.querySelector("[data-show-group]")?.addEventListener("click", () => {
@@ -317,6 +329,7 @@ if (paneStrip) {
     }
   }
   function select(tab) {
+    setAttr(root, "data-pane", tab.dataset.paneTab)
     for (const candidate of tabs) {
       const active = candidate === tab
       setAttr(candidate, "aria-selected", String(active))

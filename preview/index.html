@@ -741,10 +741,14 @@
     }
   })
 
-  // Illustration (inline so it inherits currentColor; fetch fails on file://, so fall back to <img>)
+  // Illustration (inline once so it inherits currentColor and reuse via <use href="#ink">; fetch fails on file://, so fall back to <img>)
   illustrationReq.then((svg) => {
     const markup = svg.replace(/width="\d+" height="\d+"/, 'aria-hidden="true"')
-    ;["#illus-160", "#illus-64", "#illus-optical"].forEach((s) => ($(s).innerHTML = markup))
+    const vb = svg.match(/viewBox="([^"]+)"/)?.[1] ?? "0 0 1448 1086"
+    const ref = `<svg viewBox="${vb}" aria-hidden="true"><use href="#ink"></use></svg>`
+    $("#illus-160").innerHTML = markup
+    $("#illus-64").innerHTML = ref
+    $("#illus-optical").innerHTML = ref
     invalidateRailOffsets(true)
   }).catch(() => {
     const fallback = `<img src="./assets/add-note-micro-v1.svg" alt="" style="width:100%;height:100%">`

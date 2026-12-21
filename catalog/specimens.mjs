@@ -70,7 +70,6 @@ export const INTERACTIVE_SPECIMENS = new Set([
 export const SPECIMEN_CSS_MODULES = new Set([
   "ui/dropdown-menu",
   "ui/tooltip",
-  "ui/tab-strip",
   "left-panel/a1-collapse-state",
 ])
 
