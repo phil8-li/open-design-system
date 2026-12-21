@@ -12,6 +12,8 @@ const execFileAsync = promisify(execFile)
 
 const PRIMITIVES = ["button", "cell", "input", "separator", "skeleton", "textarea"]
 const INTERACTIVE_ENTRIES = {
+  "react/mobile": "src/components/mobile/index.ts",
+  "react/liquid-glass": "src/components/mobile/liquid-glass.tsx",
   "react/tab-strip": "src/components/ui/tab-strip-core.tsx",
   "react/browser-tab-strip": "src/components/ui/browser-tab-strip.tsx",
   "react/sidebar": "src/components/ui/sidebar.tsx",

@@ -556,6 +556,59 @@ test("useIsMobile binds matchMedia/addEventListener once across 100 renders and 
   assert.equal(mqlListeners.size, 0)
 })
 
+test("useDevicePosture shares subscriptions and reacts to a fold without render-time listener churn", async t => {
+  const harness = await createHookModule(join(root, "src/hooks/use-device-posture.ts"))
+  t.after(harness.cleanup)
+  const viewport = new EventTarget()
+  const segments = new EventTarget()
+  const dataset = {}
+  let notify, reads = 0, observers = 0
+  globalThis.document = { documentElement: { dataset } }
+  globalThis.window = Object.assign(new EventTarget(), {
+    visualViewport: viewport,
+    matchMedia(query) {
+      reads++
+      return query.includes("viewport-segments") ? segments : new EventTarget()
+    },
+  })
+  globalThis.MutationObserver = class {
+    constructor(fn) { notify = fn }
+    observe(target, options) {
+      assert.deepEqual(options.attributeFilter, ["data-device-posture"])
+      observers++
+    }
+    disconnect() { observers-- }
+  }
+  t.after(() => {
+    delete globalThis.window
+    delete globalThis.document
+    delete globalThis.MutationObserver
+  })
+  const slots = [{}, {}]
+  const render = slot => harness.shim.__withHookSlot(slot, harness.mod.useDevicePosture)
+  assert.deepEqual(slots.map(render), ["desktop", "desktop"])
+  const initialReads = reads
+  for (let i = 0; i < 100; i++) slots.forEach(render)
+  assert.equal(reads, initialReads)
+  assert.equal(observers, 1)
+  segments.matches = true
+  segments.dispatchEvent(new Event("change"))
+  assert.deepEqual(slots.map(slot => slot.snapshot), ["duo-open", "duo-open"])
+  slots[0].cleanup()
+  dataset.devicePosture = "duo-closed"
+  notify()
+  assert.equal(slots[1].snapshot, "duo-closed")
+  delete dataset.devicePosture
+  viewport.dispatchEvent(new Event("resize"))
+  assert.equal(slots[1].snapshot, "duo-open")
+  slots[1].cleanup()
+  assert.equal(observers, 0)
+  const finalReads = reads
+  viewport.dispatchEvent(new Event("resize"))
+  segments.dispatchEvent(new Event("change"))
+  assert.equal(reads, finalReads)
+})
+
 test("useResolvedAppearance shares one MutationObserver across 10 subscribers and disconnects cleanly", async t => {
   const harness = await createHookModule(join(root, "src/lib/use-appearance.ts"))
   t.after(harness.cleanup)

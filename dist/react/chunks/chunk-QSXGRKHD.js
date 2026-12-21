@@ -6,7 +6,13 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger
-} from "./chunk-PT5EOHVP.js";
+} from "./chunk-VRUQ7U6R.js";
+import {
+  useAppReducedMotion
+} from "./chunk-VFLZVBBY.js";
+import {
+  motionTokens
+} from "./chunk-M2AS4OCN.js";
 import {
   Button
 } from "./chunk-B4VNQUDW.js";
@@ -20,17 +26,14 @@ import {
   Skeleton
 } from "./chunk-IP7LPNCA.js";
 import {
-  motionTokens
-} from "./chunk-M2AS4OCN.js";
-import {
-  useAppReducedMotion
-} from "./chunk-VFLZVBBY.js";
-import {
   cn
 } from "./chunk-47LU6E6M.js";
+import {
+  useIsMobile
+} from "./chunk-RTHUXRJU.js";
 
 // src/components/ui/sidebar.tsx
-import * as React3 from "react";
+import * as React2 from "react";
 
 // src/lib/use-drag-activation.ts
 import { useCallback, useEffect, useRef } from "react";
@@ -132,24 +135,6 @@ import {
   useTransform as useTransform2
 } from "motion/react";
 
-// src/hooks/use-mobile.ts
-import * as React from "react";
-var MOBILE_BREAKPOINT = 768;
-function subscribe2(onStoreChange) {
-  const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
-  mql.addEventListener("change", onStoreChange);
-  return () => mql.removeEventListener("change", onStoreChange);
-}
-function getSnapshot() {
-  return window.innerWidth < MOBILE_BREAKPOINT;
-}
-function getServerSnapshot() {
-  return false;
-}
-function useIsMobile() {
-  return React.useSyncExternalStore(subscribe2, getSnapshot, getServerSnapshot);
-}
-
 // src/lib/keyboard-shortcuts.ts
 function isEditableShortcutTarget(target) {
   if (typeof HTMLElement === "undefined" || !(target instanceof HTMLElement)) {
@@ -197,7 +182,7 @@ function runAppCommand(id) {
 }
 
 // src/components/icons/panel-glyph.tsx
-import * as React2 from "react";
+import * as React from "react";
 import {
   useMotionValue,
   useSpring,
@@ -214,7 +199,7 @@ function usePaneProgress(open) {
   const reducedMotion = useAppReducedMotion();
   const target = useMotionValue(open ? 1 : 0);
   const spring = useSpring(target, motionTokens.snappy);
-  React2.useEffect(() => {
+  React.useEffect(() => {
     target.set(open ? 1 : 0);
   }, [open, target]);
   return reducedMotion ? target : spring;
@@ -222,14 +207,14 @@ function usePaneProgress(open) {
 function PaneClip({ id }) {
   return /* @__PURE__ */ jsx("defs", { children: /* @__PURE__ */ jsx("clipPath", { id, children: /* @__PURE__ */ jsx("path", { d: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" }) }) });
 }
-var useIsomorphicLayoutEffect = typeof window !== "undefined" ? React2.useLayoutEffect : React2.useEffect;
+var useIsomorphicLayoutEffect = typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
 function PanelLeftGlyph({
   open,
   ...props
 }) {
-  const clipId = `panel-left-pane-${React2.useId().replace(/:/g, "")}`;
+  const clipId = `panel-left-pane-${React.useId().replace(/:/g, "")}`;
   const progress = usePaneProgress(open);
-  const rectRef = React2.useRef(null);
+  const rectRef = React.useRef(null);
   const paneWidth = useTransform(
     progress,
     (p) => Math.max(0, (LEFT_DIVIDER_X - BOX_LEFT_X) * p)
@@ -327,19 +312,19 @@ var SIDEBAR_WIDTH_ICON = "3rem";
 var SIDEBAR_WIDTH_RAIL = "calc(3rem + var(--sidebar-pad-x, 2rem))";
 var SIDEBAR_KEYBOARD_SHORTCUT = "b";
 var SIDEBAR_GLASS_RADIUS = 18;
-var useIsomorphicLayoutEffect2 = typeof window !== "undefined" ? React3.useLayoutEffect : React3.useEffect;
+var useIsomorphicLayoutEffect2 = typeof window !== "undefined" ? React2.useLayoutEffect : React2.useEffect;
 var noopSubscribe = () => () => {
 };
 var getClientTrue = () => true;
 var getServerFalse = () => false;
 function useIsClient() {
-  return React3.useSyncExternalStore(noopSubscribe, getClientTrue, getServerFalse);
+  return React2.useSyncExternalStore(noopSubscribe, getClientTrue, getServerFalse);
 }
 var loadLiquidGlassSurface = () => import("./liquid-glass-surface-5S72MVXO.js");
-var LazyLiquidGlassSurface = /* @__PURE__ */ React3.lazy(loadLiquidGlassSurface);
+var LazyLiquidGlassSurface = /* @__PURE__ */ React2.lazy(loadLiquidGlassSurface);
 var loadSidebarMobileSheet = () => import("./sidebar-mobile-sheet-4ETFXJQS.js");
-var LazySidebarMobileSheet = /* @__PURE__ */ React3.lazy(loadSidebarMobileSheet);
-var SidebarGlassBackdrop = /* @__PURE__ */ React3.memo(
+var LazySidebarMobileSheet = /* @__PURE__ */ React2.lazy(loadSidebarMobileSheet);
+var SidebarGlassBackdrop = /* @__PURE__ */ React2.memo(
   function SidebarGlassBackdrop2({
     glassMaterial
   }) {
@@ -361,7 +346,7 @@ function SidebarGlassSurface({
   const isClient = useIsClient();
   const shellClass = className ? cn(sidebar_default.glassShell, className) : sidebar_default.glassShell;
   return /* @__PURE__ */ jsxs2("div", { "data-squircle": "", className: shellClass, children: [
-    /* @__PURE__ */ jsx2("div", { className: sidebar_default.glassClip, "aria-hidden": true, children: isClient ? /* @__PURE__ */ jsx2(React3.Suspense, { fallback: null, children: /* @__PURE__ */ jsx2(SidebarGlassBackdrop, { glassMaterial }) }) : null }),
+    /* @__PURE__ */ jsx2("div", { className: sidebar_default.glassClip, "aria-hidden": true, children: isClient ? /* @__PURE__ */ jsx2(React2.Suspense, { fallback: null, children: /* @__PURE__ */ jsx2(SidebarGlassBackdrop, { glassMaterial }) }) : null }),
     /* @__PURE__ */ jsx2("div", { className: sidebar_default.glassContent, children })
   ] });
 }
@@ -373,29 +358,29 @@ var SIDEBAR_COLLAPSE_REST = {
   restSpeed: 0.02,
   restDelta: 124e-5
 };
-var SidebarContext = React3.createContext(null);
-var SidebarActionsContext = React3.createContext(null);
+var SidebarContext = React2.createContext(null);
+var SidebarActionsContext = React2.createContext(null);
 function useSidebar() {
-  const context = React3.useContext(SidebarContext);
+  const context = React2.useContext(SidebarContext);
   if (!context) {
     throw new Error("useSidebar must be used within a SidebarProvider.");
   }
   return context;
 }
 function useSidebarActions() {
-  const context = React3.useContext(SidebarActionsContext);
+  const context = React2.useContext(SidebarActionsContext);
   if (!context) {
     throw new Error("useSidebar must be used within a SidebarProvider.");
   }
   return context;
 }
 function useOptionalSidebar() {
-  return React3.useContext(SidebarContext);
+  return React2.useContext(SidebarContext);
 }
 function useSidebarReflow() {
   const state = useOptionalSidebar()?.state;
-  const settled = React3.useRef(state);
-  React3.useEffect(() => {
+  const settled = React2.useRef(state);
+  React2.useEffect(() => {
     settled.current = state;
   });
   return settled.current !== state;
@@ -413,13 +398,13 @@ function SidebarProvider({
   ...props
 }) {
   const isMobile = useIsMobile();
-  const [openMobile, setOpenMobile] = React3.useState(false);
-  const [_open, _setOpen] = React3.useState(defaultOpen);
+  const [openMobile, setOpenMobile] = React2.useState(false);
+  const [_open, _setOpen] = React2.useState(defaultOpen);
   const open = panelAvailable && (openProp ?? _open);
   const state = open ? "expanded" : "collapsed";
-  const openRef = React3.useRef(open);
+  const openRef = React2.useRef(open);
   openRef.current = open;
-  const setOpen = React3.useCallback(
+  const setOpen = React2.useCallback(
     (value) => {
       if (!panelAvailable) return;
       const openState = typeof value === "function" ? value(openRef.current) : value;
@@ -432,19 +417,19 @@ function SidebarProvider({
     },
     [setOpenProp, panelAvailable]
   );
-  const toggleSidebar = React3.useCallback(() => {
+  const toggleSidebar = React2.useCallback(() => {
     if (!panelAvailable) return;
     return isMobile ? setOpenMobile((prev) => !prev) : setOpen((prev) => !prev);
   }, [isMobile, setOpen, panelAvailable]);
   const collapseTarget = useMotionValue2(state === "expanded" ? 1 : 0);
-  const springConfig = React3.useMemo(
+  const springConfig = React2.useMemo(
     () => ({ ...collapseSpring, ...SIDEBAR_COLLAPSE_REST }),
     [collapseSpring]
   );
   const progress = useSpring2(collapseTarget, springConfig);
-  const snapNextDesktopToggleRef = React3.useRef(false);
-  const previousNavigation = React3.useRef({ navigationKey, panelAvailable });
-  React3.useLayoutEffect(() => {
+  const snapNextDesktopToggleRef = React2.useRef(false);
+  const previousNavigation = React2.useRef({ navigationKey, panelAvailable });
+  React2.useLayoutEffect(() => {
     const target = state === "expanded" ? 1 : 0;
     const routeChanged = previousNavigation.current.navigationKey !== navigationKey || previousNavigation.current.panelAvailable !== panelAvailable;
     previousNavigation.current = { navigationKey, panelAvailable };
@@ -454,14 +439,14 @@ function SidebarProvider({
       progress.jump(target);
     }
   }, [state, collapseTarget, progress, navigationKey, panelAvailable]);
-  React3.useEffect(
+  React2.useEffect(
     () => registerAppCommand("toggle-sidebar", () => {
       if (!isMobile) snapNextDesktopToggleRef.current = true;
       toggleSidebar();
     }),
     [isMobile, toggleSidebar]
   );
-  React3.useEffect(() => {
+  React2.useEffect(() => {
     const handleKeyDown = (event) => {
       if (shouldIgnoreShortcut(event)) return;
       if (matchesRightPanelShortcut(event)) {
@@ -476,7 +461,7 @@ function SidebarProvider({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
-  const actionsValue = React3.useMemo(
+  const actionsValue = React2.useMemo(
     () => ({
       setOpen,
       setOpenMobile,
@@ -486,7 +471,7 @@ function SidebarProvider({
     }),
     [setOpen, isMobile, toggleSidebar, progress]
   );
-  const contextValue = React3.useMemo(
+  const contextValue = React2.useMemo(
     () => ({
       panelAvailable,
       state,
@@ -559,8 +544,8 @@ function Sidebar({
   );
   const gapWidth = useMotionTemplate`calc(var(--sidebar-width-rail) + (var(--sidebar-width) - var(--sidebar-width-rail)) * ${gapProgress})`;
   const containerWidth = useMotionTemplate`calc(var(--sidebar-width-rail) + (var(--sidebar-width) - var(--sidebar-width-rail)) * ${progress})`;
-  const gapRef = React3.useRef(null);
-  const containerRef = React3.useRef(null);
+  const gapRef = React2.useRef(null);
+  const containerRef = React2.useRef(null);
   useIsomorphicLayoutEffect2(() => {
     if (!useMotionCollapse || isMobile) return;
     if (gapRef.current) gapRef.current.style.width = gapWidth.get();
@@ -576,10 +561,10 @@ function Sidebar({
       unsubContainer();
     };
   }, [useMotionCollapse, collapsible, isMobile, gapWidth, containerWidth]);
-  React3.useEffect(() => {
+  React2.useEffect(() => {
     if (isMobile || openMobile) void loadSidebarMobileSheet();
   }, [isMobile, openMobile]);
-  const renderMobileFloating = React3.useCallback(
+  const renderMobileFloating = React2.useCallback(
     (content) => /* @__PURE__ */ jsx2(SidebarGlassSurface, { className: sidebar_default.mobileGlassShell, children: content }),
     []
   );
@@ -597,7 +582,7 @@ function Sidebar({
     );
   }
   if (isMobile) {
-    return /* @__PURE__ */ jsx2(React3.Suspense, { fallback: null, children: /* @__PURE__ */ jsx2(
+    return /* @__PURE__ */ jsx2(React2.Suspense, { fallback: null, children: /* @__PURE__ */ jsx2(
       LazySidebarMobileSheet,
       {
         open: panelAvailable && openMobile,
@@ -734,9 +719,9 @@ function SidebarResizeHandle({
   ...props
 }) {
   const { state, isMobile, toggleSidebar } = useSidebar();
-  const ref = React3.useRef(null);
-  const [reportedWidth, setReportedWidth] = React3.useState(null);
-  React3.useEffect(() => {
+  const ref = React2.useRef(null);
+  const [reportedWidth, setReportedWidth] = React2.useState(null);
+  React2.useEffect(() => {
     const wrapper = ref.current?.closest(
       '[data-slot="sidebar-wrapper"]'
     );
@@ -744,9 +729,9 @@ function SidebarResizeHandle({
     setReportedWidth(sidebarWidthPx(wrapper));
   }, [state]);
   const activateResize = useDragActivation();
-  const touchPress = React3.useRef(false);
-  const endDrag = React3.useRef(null);
-  React3.useEffect(() => () => endDrag.current?.(), []);
+  const touchPress = React2.useRef(false);
+  const endDrag = React2.useRef(null);
+  React2.useEffect(() => () => endDrag.current?.(), []);
   if (isMobile) return null;
   const expanded = state === "expanded";
   const handlePointerDown = (press) => {
@@ -1128,7 +1113,7 @@ function SidebarMenuSkeleton({
   showIcon = false,
   ...props
 }) {
-  const [width] = React3.useState(() => {
+  const [width] = React2.useState(() => {
     return `${Math.floor(Math.random() * 40) + 50}%`;
   });
   return /* @__PURE__ */ jsxs2(

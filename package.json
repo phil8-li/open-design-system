@@ -23,6 +23,8 @@
     "css-modules.d.ts"
   ],
   "exports": {
+    "./css/liquid-glass.css": "./css/liquid-glass.css",
+    "./css/mobile-first.css": "./css/mobile-first.css",
     "./css/*": "./css/*",
     "./brand/*": "./brand/*",
     "./tokens/*": "./tokens/*",
@@ -31,6 +33,14 @@
     "./react": {
       "types": "./dist/types/react.d.ts",
       "default": "./dist/react.js"
+    },
+    "./react/mobile": {
+      "types": "./dist/types/components/mobile/index.d.ts",
+      "default": "./dist/react/mobile.js"
+    },
+    "./react/liquid-glass": {
+      "types": "./dist/types/components/mobile/liquid-glass.d.ts",
+      "default": "./dist/react/liquid-glass.js"
     },
     "./react/button": {
       "types": "./dist/types/components/ui/button.d.ts",
