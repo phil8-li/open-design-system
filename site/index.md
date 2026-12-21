@@ -1,0 +1,124 @@
+# Open Design System
+
+> MIT-licensed open-source design system by Haoyang (Phil) Li with 81 semantic color roles, 12 React 19 primitive families, and a 207-route catalog.
+
+Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It ships portable three-tier CSS tokens, 12 React 19 primitive families (six with standalone portable subpaths), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog covering 187 components and 1,187 documented states.
+
+- **Package:** `@phil8-li/open-design-system` (v0.1.0, MIT license, installed via GitHub commit tarball)
+- **Owner:** Haoyang (Phil) Li (`phil8-li`)
+- **Website:** https://phil8-li.github.io/open-design-system/
+- **Static catalog (207 routes):** https://phil8-li.github.io/open-design-system/ds/
+- **Compact specimen sheet:** https://phil8-li.github.io/open-design-system/preview/
+- **Compare with peer tools:** https://phil8-li.github.io/open-design-system/compare/ ([Markdown](https://phil8-li.github.io/open-design-system/compare/index.md))
+- **Coding-agent setup guide:** https://phil8-li.github.io/open-design-system/setup.md
+- **LLM index:** https://phil8-li.github.io/open-design-system/llms.txt
+- **Source repository:** https://github.com/phil8-li/open-design-system
+- **Last updated:** 2026-12-21
+
+## Measured repository counts
+
+- **187** cataloged components across **6** surfaces
+- **1,187** documented states with usage guidance
+- **207** static HTML catalog routes (4 overview, 9 foundations, 187 components, 7 studies)
+- **12** exported React 19 primitive families (**72** runtime exports, including **2** providers) and **6** standalone portable subpaths
+- **112** base palette rungs, **81** semantic color roles (**74** dark overrides, **68** change value), and **210** alias CSS variables (**13** dark overrides)
+- **44** tests across **10** files (`node --test`)
+- Package tarball size: **152** files, **282 KiB** packed, **965 KiB** unpacked
+
+## Three-tier token architecture
+
+Base rungs stay mode-independent, semantic roles swap in dark mode, and components read only the alias layer.
+
+- **Tier 1 (base, `css/palette.css`):** 112 raw palette rungs
+- **Tier 2 (semantic, `css/palette.css`):** 81 semantic color roles with 74 `.dark` declarations
+- **Tier 3 (alias, `css/tokens.css`):** 210 alias variables across color, radius, spacing, typography, icons, elevation, motion, and chrome washes
+- **Spacing:** 11 steps on a 4px grid (`3xs` 2px through `5xl` 40px; 10px retired)
+- **Radius:** 13 ladder rungs (`xs` 4px through `9xl` 34px) plus `pill` (999px), concentric math (`inner = outer - inset`), and progressive `corner-shape: squircle` with `.corner-round` opt-out
+- **Typography:** 3 font stacks (system UI default, optional Inter Variable, optional Geist Mono Variable) and 12 scale rungs
+- **Icons:** 24px grid, 2px stroke (1.75px quiet), 6 semantic sizes (12, 14, 16, 18, 20, 24px)
+- **Motion:** 7 named springs across 3 tiers (Flat, Settle, Lively), 6 easing curves, 3 bounded tween durations (150ms exit, 250ms reveal, 320ms resize), and 21 micro-interaction recipes
+- **Near-white neutral ladder:** `--canvas` (#ffffff), `--row-hover` (#fbfbfb), `--muted` (#f8f9f9), `--glyph-plate` (#f3f5f7), `--secondary` (#f0f2f5), and `--secondary-hover` (#dce0e5)
+- **Brand chrome knob:** `--chrome` (#363c44 graphite default), `--chrome-foreground` (#ffffff), `--chrome-accent` (#a1bbff), and focus ring `--ring` (#3849da)
+
+## Interactive demos on the landing page
+
+1. **Hero workbench:** Graphite chrome rail framing an inset canvas with Light/Dark switch, five rail presets (graphite, indigo, forest, plum, mist), live WCAG contrast readout, and Color, Motion, and Primitives slices.
+2. **Tabs and focus:** Segmented control with arrow-key support, primary/secondary/outline/destructive button variants, and focus-ring plus inline error inputs.
+3. **Inline delete:** Two-step delete without a confirmation modal (hinging trash lid arms on first click, confirms on second click, resets on Escape) paired with a toast offering Undo and Restore removed.
+4. **Menu and dialog:** Keyboard tooltip, floating options menu, and native `<dialog>` rename form with validation.
+5. **Motion curves:** Side-by-side race of six curves (`exit` 150ms, `reveal` 250ms, `resize` 320ms, `emphasized` 320ms, `settle` 360ms, `lively` 300ms) and the three spring tiers (Flat, Settle, Lively).
+
+## Exported React 19 primitive families
+
+Only 12 families are exported as live React 19 primitives (plus `AppMotionProvider` and `NavSwapStaticProvider`). The other 175 cataloged components are documented Command Space reference specifications.
+
+| Family | Entry | Catalog specimen | Key exports |
+| --- | --- | --- | --- |
+| Button | `./react/button` | Static SSR specimen | Button, buttonVariants (12 variants, 11 sizes, multiline, asChild) |
+| Cell | `./react/cell` | Static SSR specimen | Cell, CellLeading, CellText, CellTrailing |
+| Collapsible | `./react` | Hydrated interactive | Collapsible, CollapsibleTrigger, CollapsibleContent |
+| DropdownMenu | `./react` | Hydrated interactive | 15 Radix-based menu exports with warm hover |
+| Input | `./react/input` | Static SSR specimen | Input |
+| Separator | `./react/separator` | Static SSR specimen | Separator plus optional separator.tailwind.css (Tailwind 4.1+) |
+| Sheet | `./react` | Hydrated interactive | 8 drawer exports (Sheet, SheetContent, SheetHeader, and peers) |
+| Sidebar | `./react` | Hydrated interactive | 27 exports including SidebarProvider, resize handle, and hooks |
+| Skeleton | `./react/skeleton` | Static SSR specimen | Skeleton, SKELETON_SHAPE_CLASS |
+| TabStrip | `./react` | Hydrated interactive | TabStrip, defaultTabStripColors (underline, pill, browser) |
+| Textarea | `./react/textarea` | Static SSR specimen | Textarea |
+| Tooltip | `./react` | Hydrated interactive | 4 exports with 0 ms delay and warm hover |
+
+## Static catalog and specimen routes
+
+- **Overview:** [Catalog home](https://phil8-li.github.io/open-design-system/ds/), [Component matrix (187)](https://phil8-li.github.io/open-design-system/ds/all/), [Content design (28 rules)](https://phil8-li.github.io/open-design-system/ds/content/), [Consolidation (5 clusters)](https://phil8-li.github.io/open-design-system/ds/consolidation/)
+- **Foundations (9):** Color, Theme, Spacing, Radius, Typography, Icons (175 linked), Illustrations (20 linked ink), Motion, Layout & responsive
+- **Surfaces (6):** Project details (63), UI primitives (31), Chat experience (31), Left panel (23), Right panel (21), Modals (18)
+- **Studies (7 routes):** Chat restyle (40 captures, plus frame), Team panel states (plus frame), Illustration study (ink and 4 filled), Memory study, Voice input (17 states)
+- **Compact specimen sheet:** [https://phil8-li.github.io/open-design-system/preview/](https://phil8-li.github.io/open-design-system/preview/)
+- **Figma JSON exports (no .fig binary):** [tokens.figma.json](https://github.com/phil8-li/open-design-system/blob/main/figma/tokens.figma.json) (3 collections) and [token-rgba.json](https://github.com/phil8-li/open-design-system/blob/main/figma/token-rgba.json) (63 sRGB entries)
+
+## Linked sibling libraries
+
+- **[Open Icon Library](https://phil8-li.github.io/open-icon-library/)** ([repo](https://github.com/phil8-li/open-icon-library)): SVGs, sprite, React glyphs, and icon provenance. Pinned here: 175 catalog icons (109 authored, 66 Lucide) (MIT and Lucide ISC).
+- **[Open Illustration](https://phil8-li.github.io/open-illustration/)** ([repo](https://github.com/phil8-li/open-illustration)): Illustration styles, drawings, masters, and creation skill. Pinned here: 20 ink SVGs and 4 filled SVGs (MIT).
+
+## Install and quick start
+
+Open Design System is installed from an immutable GitHub commit tarball (not published on npmjs.org). Requires Node.js 24 or later and React 19 for primitives (Tailwind CSS 4 is optional).
+
+### Install the pinned tarball
+
+```sh
+npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/7b7641060945956c226c61a782fcbc2a8b67152f
+```
+
+### React 19 usage
+
+```tsx
+import "@phil8-li/open-design-system/compiled-tailwind.css"
+import "@phil8-li/open-design-system/react.css"
+import { AppMotionProvider, Button } from "@phil8-li/open-design-system/react"
+
+export function Example() {
+  return <AppMotionProvider><Button>New project</Button></AppMotionProvider>
+}
+```
+
+### Clone and run the static catalog locally
+
+```sh
+git clone https://github.com/phil8-li/open-design-system.git
+cd open-design-system
+npm ci && npm run dev:ds
+```
+
+Open `http://localhost:8093/ds` for the 207-route catalog, or run `npm run preview` for the compact specimen at `http://localhost:8093/preview/`.
+
+For step-by-step coding-agent setup, see [setup.md](https://phil8-li.github.io/open-design-system/setup.md).
+
+## Contribute and licenses
+
+- [Report an issue](https://github.com/phil8-li/open-design-system/issues/new)
+- [Contributing guide](https://github.com/phil8-li/open-design-system/blob/main/CONTRIBUTING.md)
+- [Adoption guide](https://github.com/phil8-li/open-design-system/blob/main/docs/ADOPTION-GUIDE.md)
+- [Maintenance guide](https://github.com/phil8-li/open-design-system/blob/main/docs/MAINTENANCE.md)
+- [MIT license](https://github.com/phil8-li/open-design-system/blob/main/LICENSE) (Copyright 2026 Haoyang Li). Includes shadcn stylesheet (MIT), Inter, Instrument Sans, and Geist Mono (SIL OFL 1.1), and linked Lucide icons (ISC via Open Icon Library). Command Space name and mark identify the source project.

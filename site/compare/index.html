@@ -1,0 +1,1254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Compare Open Design System with peer UI kits and token libraries</title>
+  <meta name="description" content="Compare Open Design System by Haoyang (Phil) Li with shadcn/ui, Radix Themes, Chakra UI, Material UI, Open Props, and Tailwind CSS on tokens, licensing, and setup.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1012" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://phil8-li.github.io/open-design-system/compare/">
+  <link rel="alternate" type="text/markdown" href="index.md" title="Compare Open Design System (Markdown)">
+  <link rel="alternate" type="text/plain" href="../llms.txt" title="Open Design System for AI agents (llms.txt)">
+  <link rel="icon" href="../landing/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../brand/apple-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Open Design System">
+  <meta property="og:title" content="Compare Open Design System with peer UI kits and token libraries">
+  <meta property="og:description" content="Compare Open Design System by Haoyang (Phil) Li with shadcn/ui, Radix Themes, Chakra UI, Material UI, Open Props, and Tailwind CSS on tokens, licensing, and setup.">
+  <meta property="og:url" content="https://phil8-li.github.io/open-design-system/compare/">
+  <meta property="og:image" content="https://phil8-li.github.io/open-design-system/landing/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Open Design System landing header with the graphite chrome rail and inset canvas workbench">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Compare Open Design System with peer UI kits and token libraries">
+  <meta name="twitter:description" content="Compare Open Design System by Haoyang (Phil) Li with shadcn/ui, Radix Themes, Chakra UI, Material UI, Open Props, and Tailwind CSS on tokens, licensing, and setup.">
+  <meta name="twitter:image" content="https://phil8-li.github.io/open-design-system/landing/og.jpg">
+  <meta name="twitter:image:alt" content="Open Design System landing header with the graphite chrome rail and inset canvas workbench">
+  <link rel="preload" href="../landing/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../landing/fonts/InterVariable-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": "https://phil8-li.github.io/open-design-system/#author",
+      "name": "Haoyang (Phil) Li",
+      "alternateName": "phil8-li",
+      "url": "https://github.com/phil8-li",
+      "sameAs": [
+        "https://github.com/phil8-li"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://phil8-li.github.io/open-design-system/#website",
+      "url": "https://phil8-li.github.io/open-design-system/",
+      "name": "Open Design System",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "https://phil8-li.github.io/open-design-system/#author"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://phil8-li.github.io/open-design-system/#software",
+      "name": "Open Design System",
+      "description": "MIT-licensed open-source design system by Haoyang (Phil) Li with 81 semantic color roles, 12 React 19 primitive families, and a 207-route catalog.",
+      "disambiguatingDescription": "Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It ships portable three-tier CSS tokens, 12 React 19 primitive families (six with standalone portable subpaths), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog covering 187 components and 1,187 documented states.",
+      "applicationCategory": "DeveloperApplication",
+      "applicationSubCategory": "Design system and UI component library",
+      "operatingSystem": "macOS, Linux, Windows",
+      "softwareRequirements": "Node.js 24 or later; React 19 and React DOM 19 for React primitives; Tailwind CSS 4 optional",
+      "softwareVersion": "0.1.0",
+      "license": "https://opensource.org/licenses/MIT",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "url": "https://phil8-li.github.io/open-design-system/",
+      "downloadUrl": "https://codeload.github.com/phil8-li/open-design-system/tar.gz/7b7641060945956c226c61a782fcbc2a8b67152f",
+      "codeRepository": "https://github.com/phil8-li/open-design-system",
+      "featureList": [
+        "Three-tier CSS token pipeline: 112 base palette rungs, 81 semantic color roles (74 dark overrides), and 210 alias variables",
+        "12 exported React 19 primitive families (72 runtime exports) built with Radix UI, Motion, and class-variance-authority",
+        "6 standalone portable React subpaths (button, cell, input, separator, skeleton, textarea) plus TypeScript declarations",
+        "Framework-free portable CSS kit (7 files), optional Tailwind CSS v4 theme bridge, and scoped Tailwind 4.1+ Separator stylesheet",
+        "Motion system with 7 named springs across 3 tiers, 6 easing curves, 3 bounded tween durations (150, 250, 320 ms), and 21 interaction recipes",
+        "207-route static HTML catalog covering 187 components, 1,187 documented states, 9 foundations, 28 content rules, and 7 study routes",
+        "Compact standalone single-page specimen sheet (/preview/) with live chrome tint picker and WCAG contrast readout",
+        "Two vanilla JavaScript helpers (scroll-autohide and warm-hover), two Figma JSON token exports, and machine-readable JSON and TypeScript tokens",
+        "Bundled coding-agent instructions snippet (docs/AGENT-INSTRUCTIONS.md) and catalog search helper entry (@phil8-li/open-design-system/catalog)"
+      ],
+      "author": {
+        "@id": "https://phil8-li.github.io/open-design-system/#author"
+      },
+      "publisher": {
+        "@id": "https://phil8-li.github.io/open-design-system/#author"
+      },
+      "sameAs": [
+        "https://github.com/phil8-li/open-design-system",
+        "https://phil8-li.github.io/open-design-system/"
+      ],
+      "dateModified": "2026-12-21"
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://phil8-li.github.io/open-design-system/compare/#webpage",
+      "url": "https://phil8-li.github.io/open-design-system/compare/",
+      "name": "Compare Open Design System with peer UI kits and token libraries",
+      "description": "Compare Open Design System by Haoyang (Phil) Li with shadcn/ui, Radix Themes, Chakra UI, Material UI, Open Props, and Tailwind CSS on tokens, licensing, and setup.",
+      "isPartOf": {
+        "@id": "https://phil8-li.github.io/open-design-system/#website"
+      },
+      "about": {
+        "@id": "https://phil8-li.github.io/open-design-system/#software"
+      },
+      "inLanguage": "en",
+      "dateModified": "2026-12-21"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://phil8-li.github.io/open-design-system/compare/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Open Design System",
+          "item": "https://phil8-li.github.io/open-design-system/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Compare",
+          "item": "https://phil8-li.github.io/open-design-system/compare/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://phil8-li.github.io/open-design-system/compare/#faq",
+      "isPartOf": {
+        "@id": "https://phil8-li.github.io/open-design-system/compare/#webpage"
+      },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is Open Design System?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open Design System is an MIT-licensed open-source design system by Haoyang (Phil) Li (phil8-li), extracted from Command Space. It provides portable three-tier CSS tokens, 12 exported React 19 primitive families, a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Who maintains Open Design System and where did it come from?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Haoyang (Phil) Li maintains Open Design System in the public GitHub repository phil8-li/open-design-system. Its foundations, primitives, and reference catalog were extracted from the Command Space web workspace so tokens and core controls can be reused cleanly across applications."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What problems does Open Design System solve?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It solves token drift between CSS, TypeScript, Tailwind CSS v4, and Figma JSON, avoids forcing a Tailwind build on consumers who only want compiled styles, and pairs reusable primitives with a static catalog covering 187 components and 1,187 documented states."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Who is Open Design System built for?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It is built for frontend engineers, design engineers, product designers, and coding agents creating light and dark, keyboard-first web workspaces in React 19 with optional Tailwind CSS v4, or in framework-free HTML and CSS."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Are all 187 cataloged components exported as React components?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Open Design System exports 12 React 19 primitive families (72 runtime exports, including two providers) and renders 12 live React specimens in the catalog (six static SSR-only and six independently hydrated). The remaining 175 cataloged components are documented Command Space specifications with state lists, guidance, and reference source."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I use Open Design System without React or Tailwind CSS?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The seven stylesheets under css/ (starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind can also import compiled-tailwind.css and react.css directly."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I install Open Design System and is it on npmjs.org?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It is not published on npmjs.org. Install it from an immutable GitHub commit tarball using npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/7b7641060945956c226c61a782fcbc2a8b67152f and commit your package lockfile so local environments and CI match."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What runtime versions and dependencies does it require?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The package requires Node.js 24 or later and lists react ^19.0.0 and react-dom ^19.0.0 as peer dependencies, with tailwindcss ^4.0.0 optional (4.1 or later for the scoped Separator stylesheet). Runtime dependencies include radix-ui, motion, class-variance-authority, clsx, tailwind-merge, simple-liquid-glass, tw-animate-css, @fontsource-variable/inter, @fontsource-variable/geist-mono, and the pinned @phil8-li/open-icon-library tarball."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How are icons, illustrations, and Figma tokens handled?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Icons and illustrations live in two separate MIT-licensed sibling repositories: Open Icon Library (175 pinned catalog icons: 109 authored and 66 Lucide under ISC) and Open Illustration (20 ink SVGs and 4 filled SVGs). For Figma, the repo ships two JSON files (figma/tokens.figma.json and figma/token-rgba.json) and no binary .fig library."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I switch between light mode, dark mode, and optional fonts?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Add the dark class to the root html element to enable dark mode across the 74 semantic dark overrides and 13 alias overrides. The default font stack uses system UI sans (SF Pro where available); to load Inter and Geist Mono, import @phil8-li/open-design-system/css/fonts.css in your bundler and set data-interface-font=\"inter\" on html."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What licenses cover Open Design System and included assets?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Original code and documentation are licensed under the MIT License (Copyright 2026 Haoyang Li). Bundled notices cover the vendored shadcn stylesheet (MIT), Inter, Instrument Sans (used on the landing page), and Geist Mono (SIL OFL 1.1), and linked Lucide icons (ISC via Open Icon Library). The Command Space name and mark identify the source project."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How can I run the catalog locally or contribute changes?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run typecheck, npm run build:react, npm run build:css, npm run build:ds, and npm test (44 tests across 10 files), and commit any updated dist files alongside src edits."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+  <script>
+    (function () {
+      var r = document.documentElement;
+      try {
+        var mode = localStorage.getItem("open-ds-appearance") || "app";
+        var dark = mode === "dark" || (mode === "app" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        r.classList.toggle("dark", dark);
+        r.dataset.theme = dark ? "dark" : "light";
+        r.dataset.appearance = mode;
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    @font-face {
+      font-family: "Instrument Sans";
+      src: url("../landing/fonts/InstrumentSans-latin.woff2") format("woff2");
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Inter";
+      src: url("../landing/fonts/InterVariable-latin.woff2") format("woff2");
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+    :root {
+      color-scheme: light dark;
+      --bg: #ffffff;
+      --surface: #f8f9f9;
+      --surface-2: #f0f2f5;
+      --surface-3: #f3f5f7;
+      --surface-hover: #fbfbfb;
+      --text: #0c1014;
+      --text-2: #545b64;
+      --text-3: #616973;
+      --accent: #3849da;
+      --accent-text: #2f3ec7;
+      --btn-primary-bg: #0c1014;
+      --btn-primary-fg: #ffffff;
+      --btn-primary-hover: #25292e;
+      --line: rgb(12 16 20 / 0.08);
+      --line-strong: rgb(12 16 20 / 0.16);
+      --border: #e9edf0;
+      --nav-frost: rgb(255 255 255 / 0.84);
+      --col-highlight: #f3f5f7;
+      --col-line: rgb(56 73 218 / 0.22);
+      --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --display: "Instrument Sans", var(--font);
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+      --wrap: 1120px;
+      --wrap-wide: 1240px;
+      --gutter: clamp(16px, 4vw, 40px);
+      --radius-control: 10px;
+      --radius-shot: 14px;
+      --radius-frame: 20px;
+      --radius-sm: 6px;
+      --radius-pill: 999px;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-hover: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    :root.dark {
+      --bg: #0f1012;
+      --surface: #17181c;
+      --surface-2: #22252b;
+      --surface-3: #24272e;
+      --surface-hover: #1c1e24;
+      --text: #fafafa;
+      --text-2: #a2a8b2;
+      --text-3: #8c939e;
+      --accent: #8ca6ff;
+      --accent-text: #93acff;
+      --btn-primary-bg: #fafafa;
+      --btn-primary-fg: #0b0b0b;
+      --btn-primary-hover: #e5e7eb;
+      --line: rgb(255 255 255 / 0.10);
+      --line-strong: rgb(255 255 255 / 0.18);
+      --border: rgb(255 255 255 / 0.10);
+      --nav-frost: rgb(15 16 18 / 0.80);
+      --col-highlight: #1c1f26;
+      --col-line: rgb(140 166 255 / 0.28);
+    }
+    @media (prefers-contrast: more) {
+      :root {
+        --text-2: #2d333b;
+        --text-3: #373e47;
+        --line: rgb(12 16 20 / 0.28);
+        --line-strong: rgb(12 16 20 / 0.48);
+      }
+      :root.dark {
+        --text-2: #d0d5dd;
+        --text-3: #c1c7d0;
+        --line: rgb(255 255 255 / 0.30);
+        --line-strong: rgb(255 255 255 / 0.50);
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 16px;
+      line-height: 1.625;
+      font-feature-settings: "cv11", "ss01";
+      -webkit-font-smoothing: antialiased;
+      -webkit-text-size-adjust: 100%;
+      -webkit-tap-highlight-color: transparent;
+      scroll-behavior: smooth;
+      scroll-padding-block-start: 84px;
+    }
+    html.theme-switching *,
+    html.theme-switching *::before,
+    html.theme-switching *::after { transition: none !important; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    @supports (corner-shape: squircle) {
+      * { corner-shape: squircle; }
+      .corner-round { corner-shape: round; }
+    }
+    body { margin: 0; background: var(--bg); color: var(--text); overflow-x: clip; }
+    .svg-sprite { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    a {
+      color: var(--text);
+      text-decoration-color: var(--line-strong);
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+      transition: color 150ms var(--ease-hover), text-decoration-color 150ms var(--ease-hover);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      a:hover { text-decoration-color: currentColor; }
+    }
+    button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--radius-sm); }
+    main:focus { outline: none; }
+    .skip-link {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 100;
+      padding: 10px 16px;
+      border-radius: var(--radius-control);
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+      font-weight: 500;
+      text-decoration: none;
+      transform: translateY(-200%);
+      transition: transform 180ms var(--ease-out);
+    }
+    .skip-link:focus-visible { transform: none; }
+    .wrap {
+      width: 100%;
+      max-width: calc(var(--wrap-wide) + 2 * var(--gutter));
+      margin-inline: auto;
+      padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+      padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+    }
+    .wrap > * { min-width: 0; }
+    .site-nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--nav-frost);
+      -webkit-backdrop-filter: blur(18px) saturate(1.6);
+      backdrop-filter: blur(18px) saturate(1.6);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+      min-height: 64px;
+      padding-block: 10px;
+      flex-wrap: wrap;
+    }
+    .brand-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+      text-decoration: none;
+      font: 600 0.9375rem/1 var(--display);
+      letter-spacing: -0.02em;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .crumb-sep { color: var(--text-3); font-family: var(--mono); font-size: 0.8125rem; }
+    .crumb-cur { color: var(--text-2); font-size: 0.875rem; }
+    .nav-links { display: flex; align-items: center; gap: 8px 6px; flex-wrap: wrap; }
+    .nav-links a:not(.btn) {
+      text-decoration: none;
+      color: var(--text-2);
+      font-size: 0.875rem;
+      white-space: nowrap;
+      min-width: 36px;
+      min-height: 36px;
+      padding-inline: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-sm);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .nav-links a:not(.btn):hover { color: var(--text); }
+    }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--line-strong);
+      background: transparent;
+      color: var(--text);
+      font-size: 0.875rem;
+      transition: background-color 150ms var(--ease-hover);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .icon-btn:hover { background: var(--surface-2); }
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 18px;
+      border-radius: var(--radius-control);
+      font: 500 0.9375rem/1 var(--font);
+      letter-spacing: -0.01em;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 150ms var(--ease-hover), border-color 150ms var(--ease-hover);
+    }
+    .btn-sm { height: 36px; padding: 0 14px; font-size: 0.875rem; }
+    .btn-primary { background: var(--btn-primary-bg); color: var(--btn-primary-fg); border: 1px solid transparent; }
+    .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--line-strong); }
+    @media (hover: hover) and (pointer: fine) {
+      .btn-primary:hover { background: var(--btn-primary-hover); text-decoration: none; }
+      .btn-secondary:hover { background: var(--surface-2); text-decoration: none; }
+    }
+    .band { width: 100%; padding-block: clamp(48px, 6.5vw, 88px); border-bottom: 1px solid var(--line); }
+    .band-0 { background: var(--bg); }
+    .band-1 { background: var(--surface); }
+    .hero { padding-block: clamp(48px, 6.5vw, 84px) clamp(40px, 5vw, 64px); }
+    h1 {
+      margin: 0 0 18px;
+      font: 600 clamp(2rem, 4.4vw, 3.25rem)/1.12 var(--display);
+      letter-spacing: -0.035em;
+      color: var(--text);
+      text-wrap: balance;
+      max-width: 24ch;
+    }
+    .lead {
+      margin: 0 0 26px;
+      font-size: clamp(1rem, 1.25vw, 1.125rem);
+      line-height: 1.62;
+      color: var(--text-2);
+      max-width: 72ch;
+      text-wrap: pretty;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-bottom: 24px; }
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      font-size: 0.875rem;
+      color: var(--text-3);
+    }
+    .meta-strip a { color: var(--text-2); min-height: 32px; display: inline-flex; align-items: center; }
+    .section-head { margin-bottom: 28px; }
+    h2 {
+      margin: 0 0 10px;
+      font: 600 clamp(1.5rem, 2.8vw, 2.25rem)/1.16 var(--display);
+      letter-spacing: -0.03em;
+      color: var(--text);
+      text-wrap: balance;
+    }
+    .section-summary {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.6;
+      color: var(--text-2);
+      max-width: 72ch;
+      text-wrap: pretty;
+    }
+    h3 {
+      margin: 0 0 8px;
+      font: 600 1.0625rem/1.32 var(--display);
+      letter-spacing: -0.015em;
+      color: var(--text);
+    }
+    .scroll-hint { display: none; margin: 0 0 10px; font-family: var(--mono); font-size: 0.8125rem; color: var(--text-3); }
+    @media (max-width: 1220px) { .scroll-hint { display: block; } }
+    .scroll-hint-support { display: none; margin: 0 0 10px; font-family: var(--mono); font-size: 0.8125rem; color: var(--text-3); }
+    @media (max-width: 840px) { .scroll-hint-support { display: block; } }
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-shot);
+      background: var(--bg);
+    }
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      text-align: left;
+      font-size: 0.875rem;
+      line-height: 1.5;
+    }
+    caption {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+    .compare-table { min-width: 1120px; font-size: 0.84375rem; line-height: 1.48; }
+    .support-table { min-width: 760px; }
+    thead th {
+      padding: 14px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text);
+      border-bottom: 1px solid var(--line-strong);
+      vertical-align: bottom;
+      background: var(--bg);
+    }
+    tbody th, tbody td {
+      padding: 13px 14px;
+      vertical-align: top;
+      border-bottom: 1px solid var(--line);
+    }
+    tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+    tbody th { font-weight: 500; color: var(--text); width: 168px; }
+    tbody td { color: var(--text-2); }
+    .compare-table thead th:first-child,
+    .compare-table tbody th,
+    .support-table thead th:first-child,
+    .support-table tbody th {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: var(--bg);
+      border-right: 1px solid var(--line);
+    }
+    .compare-table .col-ods {
+      position: relative;
+      z-index: 1;
+      background: var(--col-highlight);
+      color: var(--text);
+      border-left: 1px solid var(--col-line);
+      border-right: 1px solid var(--col-line);
+      border-bottom-color: var(--col-line);
+    }
+    .compare-table thead .col-ods { box-shadow: inset 0 2px 0 0 var(--accent); }
+    .ods-tag { display: inline-flex; align-items: center; gap: 7px; color: var(--accent-text); white-space: nowrap; }
+    .ods-dot { width: 7px; height: 7px; border-radius: var(--radius-pill); background: var(--accent); flex: none; }
+    .table-note {
+      margin: 16px 0 0;
+      font-size: 0.875rem;
+      line-height: 1.55;
+      color: var(--text-3);
+      max-width: 82ch;
+      text-wrap: pretty;
+      overflow-wrap: anywhere;
+    }
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+    .fit-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-frame);
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .fit-cell { padding: 24px 26px; border-bottom: 1px solid var(--line); min-width: 0; }
+    .fit-cell:nth-child(odd) { border-right: 1px solid var(--line); }
+    .fit-cell:nth-last-child(-n+2) { border-bottom: 0; }
+    .fit-cell.span-2 { grid-column: 1 / -1; border-right: 0; border-bottom: 0; }
+    .fit-cell p { margin: 0; font-size: 0.9375rem; line-height: 1.6; color: var(--text-2); text-wrap: pretty; }
+    @media (max-width: 760px) {
+      .fit-grid { grid-template-columns: minmax(0, 1fr); }
+      .fit-cell { padding: 20px; }
+      .fit-cell:nth-child(odd) { border-right: 0; }
+      .fit-cell:nth-last-child(-n+2) { border-bottom: 1px solid var(--line); }
+      .fit-cell:last-child { border-bottom: 0; }
+      .fit-cell.span-2 { grid-column: auto; }
+    }
+    .alt-heading { margin-top: 48px; margin-bottom: 20px; }
+    .alt-list {
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-frame);
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .alt-row {
+      display: grid;
+      grid-template-columns: minmax(190px, 260px) minmax(0, 1fr);
+      gap: 8px 24px;
+      padding: 20px 26px;
+      border-bottom: 1px solid var(--line);
+    }
+    .alt-row:last-child { border-bottom: 0; }
+    .alt-name { margin: 0; font: 600 0.96875rem/1.4 var(--display); color: var(--text); min-width: 0; }
+    .alt-body { margin: 0; font-size: 0.9375rem; line-height: 1.6; color: var(--text-2); text-wrap: pretty; min-width: 0; overflow-wrap: break-word; }
+    @media (max-width: 680px) {
+      .alt-row { grid-template-columns: minmax(0, 1fr); padding: 18px 20px; }
+    }
+    .sub-heading { margin: 36px 0 14px; font-size: 1.125rem; }
+    .qa-list { border-top: 1px solid var(--line-strong); }
+    .qa-item { padding-block: 24px; border-bottom: 1px solid var(--line); }
+    .qa-item h3 { margin: 0 0 10px; font-size: 1.125rem; font-weight: 600; }
+    .qa-a { margin: 0; font-size: 0.96875rem; line-height: 1.65; color: var(--text-2); max-width: 78ch; text-wrap: pretty; overflow-wrap: anywhere; }
+    .site-footer { background: var(--surface); padding-block: clamp(40px, 5vw, 64px); }
+    .footer-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px 28px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    .footer-links {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      font-size: 0.875rem;
+    }
+    .footer-links a {
+      color: var(--text-2);
+      text-decoration: none;
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .footer-links a:hover { color: var(--text); text-decoration: underline; }
+    }
+    .footer-meta {
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px 18px;
+      font-size: 0.84375rem;
+      color: var(--text-3);
+    }
+    @media (max-width: 640px) {
+      .nav-inner { flex-wrap: nowrap; gap: 8px; }
+      .nav-links { display: none; }
+      .crumb-sep, .crumb-cur { display: none; }
+      .brand { font-size: 0.875rem; }
+      .nav-actions { gap: 8px; flex: none; }
+      .nav-actions .btn-sm { padding: 0 11px; font-size: 0.8125rem; }
+      .icon-btn-label { display: none; }
+      .icon-btn { width: 36px; padding: 0; }
+      .compare-table thead th:first-child,
+      .compare-table tbody th,
+      .support-table thead th:first-child,
+      .support-table tbody th {
+        width: 124px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="icon-mark" viewBox="0 0 1254 1254">
+      <path fill="currentColor" fill-rule="evenodd" d="M 855.500 253.637 C 853.850 253.823, 847.775 254.464, 842 255.062 C 823.962 256.928, 792.460 261.657, 779 264.518 C 763.023 267.915, 751.403 273.637, 743.795 281.854 C 737.307 288.863, 735 294.577, 735 303.641 C 735 318.423, 744.227 330.783, 759.863 336.946 C 767.709 340.039, 782.566 342.722, 804.500 345.008 C 841.016 348.814, 860.237 352.464, 870.750 357.588 C 877.700 360.976, 886.213 368.881, 889.956 375.424 C 893.916 382.344, 897.731 392.592, 899.527 401.130 C 900.321 404.903, 901.433 415.530, 901.999 424.745 C 904.423 464.215, 905.206 475.046, 906.571 487.900 C 913.056 549.010, 913.977 570.376, 913.990 660.023 C 913.997 714.086, 913.642 735.934, 912.534 749.523 C 908.012 804.990, 906.742 817.872, 904.456 831.414 C 903.072 839.617, 900.799 849.726, 899.405 853.878 C 894.670 867.984, 885.119 878.373, 869.782 886.101 C 854.589 893.757, 836.816 897.381, 809.201 898.455 C 782.025 899.513, 760.620 904.399, 748.909 912.219 C 741.649 917.067, 738.625 921.357, 736.442 929.901 C 734.353 938.078, 735.158 944.995, 739.121 952.926 C 744.711 964.112, 756.604 972.514, 773.500 977.213 C 780.900 979.271, 783.636 979.440, 810 979.457 C 837.382 979.475, 845.358 978.975, 875 975.382 C 905.827 971.645, 939.139 964.459, 952.790 958.600 C 975.506 948.850, 991.304 935.227, 1000.100 917.802 C 1005.154 907.789, 1008.038 898.948, 1012.102 881 C 1020.644 843.280, 1023.323 823.729, 1024.999 786.879 C 1025.559 774.570, 1026.485 758.200, 1027.057 750.500 C 1027.629 742.800, 1028.740 718.050, 1029.526 695.500 C 1030.312 672.950, 1031.638 642.800, 1032.471 628.500 C 1033.305 614.200, 1034.273 585.850, 1034.622 565.500 C 1035.191 532.307, 1035.041 526.339, 1033.161 507.500 C 1032.008 495.950, 1030.358 476.150, 1029.494 463.500 C 1026.967 426.502, 1025.264 409.789, 1021.487 384.908 C 1014.023 335.741, 1010.388 324.275, 996.155 305 C 985.299 290.299, 972.510 278.857, 957.646 270.545 C 943.643 262.714, 917.142 256.163, 890.500 253.947 C 880.014 253.075, 861.916 252.915, 855.500 253.637 M 438.500 255.524 C 437.400 255.740, 423.820 256.393, 408.323 256.976 C 375.514 258.210, 361.839 259.779, 342.346 264.548 C 308.714 272.776, 285.481 283.509, 272.846 296.657 C 259.336 310.715, 246.341 338.688, 239.703 368 C 234.299 391.864, 232.206 406.643, 229.079 443 C 225.112 489.127, 224.494 508.791, 224.650 584 C 224.848 679.925, 226.193 713.596, 232.018 768.336 C 235.552 801.548, 235.899 805.930, 236.978 831 C 239.196 882.503, 243.898 903.229, 258.414 925.499 C 264.843 935.362, 276.686 948.090, 285.949 955.089 C 293.852 961.062, 311.881 970.082, 321.500 972.877 C 333.062 976.236, 352.749 979.846, 365.500 980.945 C 381.063 982.286, 416.391 982.288, 432.696 980.948 C 439.738 980.369, 451.350 978.988, 458.500 977.880 C 496.085 972.054, 512.593 963.729, 521.191 946.263 C 523.966 940.626, 524.359 938.823, 524.315 931.938 C 524.274 925.503, 523.777 923.064, 521.602 918.620 C 517.008 909.229, 509.290 903.677, 495.823 900.075 C 486.086 897.471, 477.985 896.397, 450 894.002 C 412.584 890.800, 400.109 888.822, 386.818 883.985 C 369.736 877.768, 360.423 867.154, 355.633 848.442 C 352.848 837.561, 349.070 805.302, 347.034 775 C 344.012 730.050, 343.277 694.270, 343.470 601.500 C 343.635 522.065, 343.939 503.577, 345.324 488.658 C 347.043 470.138, 349.642 444.443, 350.500 437.500 C 350.771 435.300, 351.473 425.400, 352.059 415.500 C 353.837 385.464, 357.165 374.547, 367.667 364.294 C 374.162 357.953, 381.862 353.976, 393.319 351.046 C 406.106 347.776, 435.063 344.138, 457.500 342.984 C 486.676 341.482, 500.128 339.122, 510.716 333.647 C 516.840 330.480, 524.862 322.026, 528.226 315.194 C 531.265 309.022, 531.500 307.823, 531.500 298.522 C 531.500 289.988, 531.160 287.862, 529.207 284.205 C 521.970 270.651, 506.841 261.197, 486.500 257.516 C 478.156 256.007, 443.389 254.563, 438.500 255.524 M 619.500 501.487 C 573.361 511.089, 572.285 511.431, 559.500 520.577 C 535.210 537.953, 518.479 560.747, 508.427 590.161 L 504.551 601.500 504.542 620.500 C 504.534 636.071, 504.938 641.628, 506.782 651.292 C 509.379 664.906, 511.867 672.671, 516.779 682.500 C 522.822 694.593, 529.953 704.115, 541.919 716.071 C 554.474 728.614, 565.319 736.117, 579 741.724 C 592.327 747.187, 600.411 748.502, 620.500 748.479 C 640.308 748.457, 648.090 747.287, 665 741.791 C 688.716 734.082, 703.878 725.233, 718.529 710.549 C 732.988 696.059, 741.988 681.773, 747.370 664.770 C 750.886 653.663, 752.593 642.822, 754.028 622.500 C 755.427 602.696, 754.445 591.097, 750.349 579.032 C 743.319 558.323, 723.426 531.762, 706.247 520.149 C 695.492 512.878, 674.149 504.810, 657.140 501.585 C 647.286 499.717, 628.244 499.667, 619.500 501.487"/>
+    </symbol>
+    <symbol id="icon-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/>
+      <path fill="currentColor" stroke="none" d="M12 3a9 9 0 0 1 0 18Z"/>
+    </symbol>
+  </svg>
+
+  <header class="site-nav">
+    <div class="wrap nav-inner">
+      <div class="brand-group">
+        <a class="brand" href="../">
+          <svg width="22" height="22" aria-hidden="true"><use href="#icon-mark"/></svg>
+          <span>Open Design System</span>
+        </a>
+        <span class="crumb-sep" aria-hidden="true">/</span>
+        <span class="crumb-cur">Compare</span>
+      </div>
+      <nav class="nav-links" aria-label="Comparison sections">
+        <a href="#comparison">Matrix</a>
+        <a href="#fit">Fit</a>
+        <a href="#support">Support</a>
+        <a href="#faq">Questions</a>
+        <a href="../setup.md">Setup guide</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Appearance: system. Switch appearance">
+          <svg width="16" height="16" aria-hidden="true"><use href="#icon-theme"/></svg>
+          <span class="icon-btn-label" data-theme-label>System</span>
+        </button>
+        <a class="btn btn-primary btn-sm" href="../ds/">Browse catalog</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="band band-0 hero" aria-labelledby="page-title">
+      <div class="wrap">
+        <h1 id="page-title">Compare Open Design System with peer tools</h1>
+        <p class="lead">Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It pairs portable three-tier CSS tokens and 12 React 19 primitive families with a 207-route static catalog covering 187 components and 1,187 documented states.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="../ds/">Browse catalog</a>
+          <a class="btn btn-secondary" href="../preview/">Open specimen sheet</a>
+          <a class="btn btn-secondary" href="../setup.md">Setup for agents</a>
+          <a class="btn btn-secondary" href="https://github.com/phil8-li/open-design-system" target="_blank" rel="noopener">GitHub</a>
+        </div>
+        <div class="meta-strip">
+          <span>Updated <time datetime="2026-12-21">December 21, 2026</time></span>
+          <span class="tnum">MIT license · Version 0.1.0 · GitHub tarball</span>
+          <a href="index.md">Read as Markdown</a>
+          <a href="../llms.txt">llms.txt</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-1" id="comparison" aria-labelledby="h-comparison">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="h-comparison">How Open Design System compares with peer tools</h2>
+          <p class="section-summary">Compare distribution model, framework requirements, styling architecture, Tailwind CSS coupling, component scope, catalog tooling, and licensing side by side.</p>
+        </div>
+        <p class="scroll-hint" aria-hidden="true">Scroll horizontally to view all columns &rarr;</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Design system comparison matrix">
+          <table class="compare-table">
+            <caption>Side-by-side comparison of Open Design System, shadcn/ui, Radix Themes, Chakra UI, Material UI, Open Props, and Tailwind CSS</caption>
+            <thead>
+              <tr>
+                <th scope="col">Dimension</th>
+              <th scope="col" class="col-ods"><span class="ods-tag"><span class="ods-dot corner-round" aria-hidden="true"></span>Open Design System</span></th>
+              <th scope="col">shadcn/ui</th>
+              <th scope="col">Radix Themes</th>
+              <th scope="col">Chakra UI</th>
+              <th scope="col">Material UI (MUI)</th>
+              <th scope="col">Open Props</th>
+              <th scope="col">Tailwind CSS</th>
+              </tr>
+            </thead>
+            <tbody>
+            <tr>
+              <th scope="row">Distribution model</th>
+              <td class="col-ods">GitHub commit tarball (not on npmjs.org)</td>
+              <td>CLI copies source files into your repo</td>
+              <td>Versioned npm package</td>
+              <td>Versioned npm package</td>
+              <td>Versioned npm package</td>
+              <td>npm package or CDN</td>
+              <td>npm package (build-time CSS compiler)</td>
+            </tr>
+            <tr>
+              <th scope="row">Framework requirement</th>
+              <td class="col-ods">React 19 for primitives; CSS works anywhere</td>
+              <td>React (plus Tailwind CSS)</td>
+              <td>React with Theme provider</td>
+              <td>React</td>
+              <td>React</td>
+              <td>Framework-free CSS</td>
+              <td>Framework-free CSS</td>
+            </tr>
+            <tr>
+              <th scope="row">Styling architecture</th>
+              <td class="col-ods">3-tier CSS variables, compiled CSS, or Tailwind v4</td>
+              <td>Tailwind CSS utility classes and CSS vars</td>
+              <td>Prebuilt CSS stylesheets and custom properties</td>
+              <td>Style props, recipes, and token engine</td>
+              <td>Emotion CSS-in-JS (zero-runtime options exist)</td>
+              <td>Sub-atomic CSS custom properties</td>
+              <td>Utility classes and @theme tokens</td>
+            </tr>
+            <tr>
+              <th scope="row">Tailwind CSS required</th>
+              <td class="col-ods">Optional (compiled styles included)</td>
+              <td>Yes</td>
+              <td>No</td>
+              <td>No</td>
+              <td>No</td>
+              <td>No</td>
+              <td>Core tool itself</td>
+            </tr>
+            <tr>
+              <th scope="row">Component scope</th>
+              <td class="col-ods">12 React families; 175 documented specs</td>
+              <td>Dozens of copy-in UI components</td>
+              <td>Pre-styled suite on Radix Primitives</td>
+              <td>Large pre-styled React suite</td>
+              <td>Large Material Design React suite</td>
+              <td>Tokens only (no JS components)</td>
+              <td>Utilities only (no JS components)</td>
+            </tr>
+            <tr>
+              <th scope="row">Static catalog generator</th>
+              <td class="col-ods">Built-in (207 static routes plus /preview/)</td>
+              <td>Not built in</td>
+              <td>Not built in</td>
+              <td>Not built in</td>
+              <td>Not built in</td>
+              <td>Not built in</td>
+              <td>Not built in</td>
+            </tr>
+            <tr>
+              <th scope="row">Figma deliverables</th>
+              <td class="col-ods">2 JSON token exports (no .fig binary)</td>
+              <td>Community and third-party kits</td>
+              <td>Separate community Figma assets</td>
+              <td>Official kit maintained separately</td>
+              <td>Separate commercial Figma kit</td>
+              <td>Not bundled</td>
+              <td>Not bundled</td>
+            </tr>
+            <tr>
+              <th scope="row">License</th>
+              <td class="col-ods">MIT (shadcn MIT, fonts OFL 1.1)</td>
+              <td>MIT (core CLI and components)</td>
+              <td>MIT</td>
+              <td>MIT</td>
+              <td>MIT core (commercial MUI X add-ons)</td>
+              <td>MIT</td>
+              <td>MIT</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">This matrix compares public architecture, runtime requirements, and licensing. No commercial pricing is quoted because paid add-on and kit terms change upstream. Open Design System exports 12 React primitive families today; the other 175 entries in its 187-component catalog are documented Command Space reference specifications.</p>
+      </div>
+    </section>
+
+    <section class="band band-0" id="fit" aria-labelledby="h-fit">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="h-fit">When Open Design System fits well</h2>
+          <p class="section-summary">Choose this repository when its token structure, small primitive footprint, and static catalog match how your team ships web interfaces.</p>
+        </div>
+        <div class="fit-grid">
+          <article class="fit-cell">
+            <h3>You want one token contract across React and plain CSS</h3>
+            <p>The three-tier CSS pipeline (112 base rungs, 81 semantic roles, and 210 aliases) works in plain HTML, compiled React imports, or a host Tailwind CSS v4 build.</p>
+          </article>
+          <article class="fit-cell">
+            <h3>You are building a light and dark workspace shell</h3>
+            <p>Neutral cool-tinted surfaces, a single configurable graphite chrome rail, focus indigo outlines, and 74 dark overrides come wired for keyboard-first layouts.</p>
+          </article>
+          <article class="fit-cell">
+            <h3>You want portable primitives without a Tailwind build</h3>
+            <p>Six standalone React 19 subpaths (button, cell, input, separator, skeleton, and textarea) ship with compiled CSS and TypeScript declarations ready to import.</p>
+          </article>
+          <article class="fit-cell">
+            <h3>You need a lightweight static documentation catalog</h3>
+            <p>Running npm run build:ds builds 207 static HTML routes with six zero-JS SSR specimens, six independently hydrated specimens, and a single-page preview sheet.</p>
+          </article>
+          <article class="fit-cell">
+            <h3>You collaborate with coding agents on UI work</h3>
+            <p>Machine-readable tokens, setup.md, and docs/AGENT-INSTRUCTIONS.md spell out exact alias names, the 4px spacing ladder, concentric radii, and copy rules.</p>
+          </article>
+          <article class="fit-cell">
+            <h3>You prefer pinned immutable Git revisions under MIT</h3>
+            <p>Consumers pin an exact GitHub commit tarball and commit their lockfile, with original work licensed under MIT and bundled third-party notices kept beside source.</p>
+          </article>
+        </div>
+
+        <div class="section-head alt-heading">
+          <h2 id="h-alternatives">When another tool fits better</h2>
+          <p class="section-summary">Pick a peer project when you need a broader npm component suite, copy-in templates, or a framework other than React.</p>
+        </div>
+        <div class="alt-list">
+          <div class="alt-row">
+            <h3 class="alt-name">shadcn/ui</h3>
+            <p class="alt-body">Choose shadcn/ui when you want a CLI that copies dozens of component source files directly into your repository so you can modify every line with Tailwind CSS.</p>
+          </div>
+          <div class="alt-row">
+            <h3 class="alt-name">Radix Themes</h3>
+            <p class="alt-body">Choose Radix Themes when you want a broader pre-styled npm package on Radix Primitives with a single Theme provider and built-in multi-accent color scales.</p>
+          </div>
+          <div class="alt-row">
+            <h3 class="alt-name">Chakra UI or Material UI</h3>
+            <p class="alt-body">Choose Chakra UI or Material UI when your product needs a large, npm-published React suite with data tables, date pickers, form controls, and Material or style-prop APIs.</p>
+          </div>
+          <div class="alt-row">
+            <h3 class="alt-name">Open Props or Tailwind CSS alone</h3>
+            <p class="alt-body">Choose Open Props or Tailwind CSS alone when you want only CSS custom properties or utility classes and plan to build all interactive behavior yourself.</p>
+          </div>
+          <div class="alt-row">
+            <h3 class="alt-name">Headless primitive libraries</h3>
+            <p class="alt-body">Choose headless libraries such as React Aria, Radix Primitives directly, or Base UI when you need accessible behavior for many widgets with a completely custom visual system.</p>
+          </div>
+          <div class="alt-row">
+            <h3 class="alt-name">Non-React component suites</h3>
+            <p class="alt-body">Open Design System's exported CSS tokens work in any stack, while its 12 component primitives target React 19. Teams wanting native Vue, Svelte, or Angular components should pair those tokens with a framework-native library.</p>
+          </div>
+          <div class="alt-row">
+            <h3 class="alt-name">Teams needing npmjs.org publishing or binary .fig files</h3>
+            <p class="alt-body">Choose an npm-published kit or a vendor-maintained Figma library when your build policy forbids GitHub tarball dependencies or your designers expect a ready-made .fig component file.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-1" id="support" aria-labelledby="h-support">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="h-support">Supported runtimes, styling paths, and React primitives</h2>
+          <p class="section-summary">Open Design System separates framework-free CSS and JSON tokens from its 12 React 19 primitive families so teams can adopt only the layer they need.</p>
+        </div>
+
+        <h3 class="sub-heading">Integration paths and runtimes</h3>
+        <p class="scroll-hint-support" aria-hidden="true">Scroll horizontally to view all columns &rarr;</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Integration paths and runtimes">
+          <table class="support-table">
+            <caption>Integration paths, runtime requirements, and package entry points for Open Design System</caption>
+            <thead>
+              <tr>
+                <th scope="col">Path</th>
+                <th scope="col">Runtime</th>
+                <th scope="col">Tailwind CSS</th>
+                <th scope="col">Entry point</th>
+                <th scope="col">Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+            <tr>
+              <th scope="row">React 19 with compiled styles</th>
+              <td>React 19, React DOM 19</td>
+              <td>Not required</td>
+              <td><code>@phil8-li/open-design-system/react + compiled-tailwind.css + react.css</code></td>
+              <td>Full 12 primitive families and 2 providers with prebuilt CSS</td>
+            </tr>
+            <tr>
+              <th scope="row">React 19 with host Tailwind v4</th>
+              <td>React 19, React DOM 19</td>
+              <td>Tailwind CSS 4.0+ peer</td>
+              <td><code>@phil8-li/open-design-system/tailwind.css + react.css</code></td>
+              <td>Uses host Tailwind build and bundled MIT shadcn stylesheet</td>
+            </tr>
+            <tr>
+              <th scope="row">Standalone React subpath</th>
+              <td>React 19, React DOM 19</td>
+              <td>Optional (4.1+ for scoped Separator)</td>
+              <td><code>@phil8-li/open-design-system/react/&lt;name&gt;</code></td>
+              <td>button, cell, input, separator, skeleton, textarea</td>
+            </tr>
+            <tr>
+              <th scope="row">Plain HTML and CSS</th>
+              <td>Any browser or static server</td>
+              <td>Not required</td>
+              <td><code>css/index.css plus js/scroll-autohide.js and js/warm-hover.js</code></td>
+              <td>Framework-free tokens, base reset, and interaction recipes</td>
+            </tr>
+            <tr>
+              <th scope="row">Tokens and Figma data</th>
+              <td>Any TypeScript, JS, or token pipeline</td>
+              <td>Not required</td>
+              <td><code>tokens/tokens.json, tokens/tokens.ts, figma/tokens.figma.json</code></td>
+              <td>6 token categories; 63 sRGB entries in figma/token-rgba.json</td>
+            </tr>
+            <tr>
+              <th scope="row">Catalog metadata helper</th>
+              <td>JavaScript or TypeScript</td>
+              <td>Not required</td>
+              <td><code>@phil8-li/open-design-system/catalog</code></td>
+              <td>6 runtime exports including catalogHome and searchCatalog</td>
+            </tr>
+            <tr>
+              <th scope="row">Coding agents</th>
+              <td>Any editor or CLI agent reading Markdown</td>
+              <td>Depends on host app</td>
+              <td><code>setup.md and docs/AGENT-INSTRUCTIONS.md</code></td>
+              <td>Paste-in rules for token aliases, spacing, radii, and copy</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-heading">Exported React 19 primitive families</h3>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Exported React 19 primitive families">
+          <table class="support-table">
+            <caption>The 12 React 19 primitive families exported by Open Design System</caption>
+            <thead>
+              <tr>
+                <th scope="col">Family</th>
+                <th scope="col">Subpath</th>
+                <th scope="col">Catalog specimen</th>
+                <th scope="col">Exports and notes</th>
+              </tr>
+            </thead>
+            <tbody>
+            <tr>
+              <th scope="row">Button</th>
+              <td><code>./react/button</code></td>
+              <td>Static SSR specimen</td>
+              <td>Button, buttonVariants (12 variants, 11 sizes, multiline, asChild)</td>
+            </tr>
+            <tr>
+              <th scope="row">Cell</th>
+              <td><code>./react/cell</code></td>
+              <td>Static SSR specimen</td>
+              <td>Cell, CellLeading, CellText, CellTrailing</td>
+            </tr>
+            <tr>
+              <th scope="row">Collapsible</th>
+              <td><code>./react</code></td>
+              <td>Hydrated interactive</td>
+              <td>Collapsible, CollapsibleTrigger, CollapsibleContent</td>
+            </tr>
+            <tr>
+              <th scope="row">DropdownMenu</th>
+              <td><code>./react</code></td>
+              <td>Hydrated interactive</td>
+              <td>15 Radix-based menu exports with warm hover</td>
+            </tr>
+            <tr>
+              <th scope="row">Input</th>
+              <td><code>./react/input</code></td>
+              <td>Static SSR specimen</td>
+              <td>Input</td>
+            </tr>
+            <tr>
+              <th scope="row">Separator</th>
+              <td><code>./react/separator</code></td>
+              <td>Static SSR specimen</td>
+              <td>Separator plus optional separator.tailwind.css (Tailwind 4.1+)</td>
+            </tr>
+            <tr>
+              <th scope="row">Sheet</th>
+              <td><code>./react</code></td>
+              <td>Hydrated interactive</td>
+              <td>8 drawer exports (Sheet, SheetContent, SheetHeader, and peers)</td>
+            </tr>
+            <tr>
+              <th scope="row">Sidebar</th>
+              <td><code>./react</code></td>
+              <td>Hydrated interactive</td>
+              <td>27 exports including SidebarProvider, resize handle, and hooks</td>
+            </tr>
+            <tr>
+              <th scope="row">Skeleton</th>
+              <td><code>./react/skeleton</code></td>
+              <td>Static SSR specimen</td>
+              <td>Skeleton, SKELETON_SHAPE_CLASS</td>
+            </tr>
+            <tr>
+              <th scope="row">TabStrip</th>
+              <td><code>./react</code></td>
+              <td>Hydrated interactive</td>
+              <td>TabStrip, defaultTabStripColors (underline, pill, browser)</td>
+            </tr>
+            <tr>
+              <th scope="row">Textarea</th>
+              <td><code>./react/textarea</code></td>
+              <td>Static SSR specimen</td>
+              <td>Textarea</td>
+            </tr>
+            <tr>
+              <th scope="row">Tooltip</th>
+              <td><code>./react</code></td>
+              <td>Hydrated interactive</td>
+              <td>4 exports with 0 ms delay and warm hover</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">The full React entry also exports <code>AppMotionProvider</code> and <code>NavSwapStaticProvider</code> (72 runtime exports total). Linked assets come from <a href="https://github.com/phil8-li/open-icon-library" target="_blank" rel="noopener">Open Icon Library</a> (175 pinned icons) and <a href="https://github.com/phil8-li/open-illustration" target="_blank" rel="noopener">Open Illustration</a> (20 ink and 4 filled SVGs).</p>
+      </div>
+    </section>
+
+    <section class="band band-0" id="faq" aria-labelledby="h-faq">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="h-faq">Questions about Open Design System</h2>
+          <p class="section-summary">Direct answers about scope, installation, dependencies, theming, licensing, and local development.</p>
+        </div>
+        <div class="qa-list">
+          <article class="qa-item">
+            <h3>What is Open Design System?</h3>
+            <p class="qa-a">Open Design System is an MIT-licensed open-source design system by Haoyang (Phil) Li (phil8-li), extracted from Command Space. It provides portable three-tier CSS tokens, 12 exported React 19 primitive families, a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog.</p>
+          </article>
+          <article class="qa-item">
+            <h3>Who maintains Open Design System and where did it come from?</h3>
+            <p class="qa-a">Haoyang (Phil) Li maintains Open Design System in the public GitHub repository phil8-li/open-design-system. Its foundations, primitives, and reference catalog were extracted from the Command Space web workspace so tokens and core controls can be reused cleanly across applications.</p>
+          </article>
+          <article class="qa-item">
+            <h3>What problems does Open Design System solve?</h3>
+            <p class="qa-a">It solves token drift between CSS, TypeScript, Tailwind CSS v4, and Figma JSON, avoids forcing a Tailwind build on consumers who only want compiled styles, and pairs reusable primitives with a static catalog covering 187 components and 1,187 documented states.</p>
+          </article>
+          <article class="qa-item">
+            <h3>Who is Open Design System built for?</h3>
+            <p class="qa-a">It is built for frontend engineers, design engineers, product designers, and coding agents creating light and dark, keyboard-first web workspaces in React 19 with optional Tailwind CSS v4, or in framework-free HTML and CSS.</p>
+          </article>
+          <article class="qa-item">
+            <h3>Are all 187 cataloged components exported as React components?</h3>
+            <p class="qa-a">No. Open Design System exports 12 React 19 primitive families (72 runtime exports, including two providers) and renders 12 live React specimens in the catalog (six static SSR-only and six independently hydrated). The remaining 175 cataloged components are documented Command Space specifications with state lists, guidance, and reference source.</p>
+          </article>
+          <article class="qa-item">
+            <h3>Can I use Open Design System without React or Tailwind CSS?</h3>
+            <p class="qa-a">Yes. The seven stylesheets under css/ (starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind can also import compiled-tailwind.css and react.css directly.</p>
+          </article>
+          <article class="qa-item">
+            <h3>How do I install Open Design System and is it on npmjs.org?</h3>
+            <p class="qa-a">It is not published on npmjs.org. Install it from an immutable GitHub commit tarball using npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/7b7641060945956c226c61a782fcbc2a8b67152f and commit your package lockfile so local environments and CI match.</p>
+          </article>
+          <article class="qa-item">
+            <h3>What runtime versions and dependencies does it require?</h3>
+            <p class="qa-a">The package requires Node.js 24 or later and lists react ^19.0.0 and react-dom ^19.0.0 as peer dependencies, with tailwindcss ^4.0.0 optional (4.1 or later for the scoped Separator stylesheet). Runtime dependencies include radix-ui, motion, class-variance-authority, clsx, tailwind-merge, simple-liquid-glass, tw-animate-css, @fontsource-variable/inter, @fontsource-variable/geist-mono, and the pinned @phil8-li/open-icon-library tarball.</p>
+          </article>
+          <article class="qa-item">
+            <h3>How are icons, illustrations, and Figma tokens handled?</h3>
+            <p class="qa-a">Icons and illustrations live in two separate MIT-licensed sibling repositories: Open Icon Library (175 pinned catalog icons: 109 authored and 66 Lucide under ISC) and Open Illustration (20 ink SVGs and 4 filled SVGs). For Figma, the repo ships two JSON files (figma/tokens.figma.json and figma/token-rgba.json) and no binary .fig library.</p>
+          </article>
+          <article class="qa-item">
+            <h3>How do I switch between light mode, dark mode, and optional fonts?</h3>
+            <p class="qa-a">Add the dark class to the root html element to enable dark mode across the 74 semantic dark overrides and 13 alias overrides. The default font stack uses system UI sans (SF Pro where available); to load Inter and Geist Mono, import @phil8-li/open-design-system/css/fonts.css in your bundler and set data-interface-font=&quot;inter&quot; on html.</p>
+          </article>
+          <article class="qa-item">
+            <h3>What licenses cover Open Design System and included assets?</h3>
+            <p class="qa-a">Original code and documentation are licensed under the MIT License (Copyright 2026 Haoyang Li). Bundled notices cover the vendored shadcn stylesheet (MIT), Inter, Instrument Sans (used on the landing page), and Geist Mono (SIL OFL 1.1), and linked Lucide icons (ISC via Open Icon Library). The Command Space name and mark identify the source project.</p>
+          </article>
+          <article class="qa-item">
+            <h3>How can I run the catalog locally or contribute changes?</h3>
+            <p class="qa-a">Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run typecheck, npm run build:react, npm run build:css, npm run build:ds, and npm test (44 tests across 10 files), and commit any updated dist files alongside src edits.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-row">
+        <a class="brand" href="../">
+          <svg width="22" height="22" aria-hidden="true"><use href="#icon-mark"/></svg>
+          <span>Open Design System</span>
+        </a>
+        <ul class="footer-links">
+          <li><a href="../">Home</a></li>
+          <li><a href="../ds/">Catalog</a></li>
+          <li><a href="../preview/">Specimen sheet</a></li>
+          <li><a href="../#start">Get started</a></li>
+          <li><a href="../setup.md">Setup for agents</a></li>
+          <li><a href="index.md">Compare as Markdown</a></li>
+          <li><a href="../llms.txt">llms.txt</a></li>
+          <li><a href="https://github.com/phil8-li/open-design-system" target="_blank" rel="noopener">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="footer-meta">
+        <span>Open Design System by Haoyang (Phil) Li · MIT license · <span class="tnum">44 tests across 10 files</span></span>
+        <span>Updated <time datetime="2026-12-21">December 21, 2026</time></span>
+      </div>
+    </div>
+  </footer>
+  <script>
+    (function () {
+      var btn = document.getElementById("theme-toggle");
+      var label = btn && btn.querySelector("[data-theme-label]");
+      if (!btn || !label) return;
+      var order = ["app", "light", "dark"];
+      var names = { app: "System", light: "Light", dark: "Dark" };
+      var mq = window.matchMedia("(prefers-color-scheme: dark)");
+      function apply(mode, persist) {
+        var r = document.documentElement;
+        var dark = mode === "dark" || (mode === "app" && mq.matches);
+        r.classList.add("theme-switching");
+        r.classList.toggle("dark", dark);
+        r.dataset.theme = dark ? "dark" : "light";
+        r.dataset.appearance = mode;
+        var bg = dark ? "#0f1012" : "#ffffff";
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.setAttribute("content", bg); });
+        label.textContent = names[mode] || "System";
+        btn.setAttribute("aria-label", "Appearance: " + (names[mode] || "System").toLowerCase() + ". Switch appearance");
+        if (persist) { try { localStorage.setItem("open-ds-appearance", mode); } catch (e) {} }
+        requestAnimationFrame(function () { r.classList.remove("theme-switching"); });
+      }
+      var cur = document.documentElement.dataset.appearance || "app";
+      apply(cur, false);
+      btn.addEventListener("click", function () {
+        cur = order[(order.indexOf(cur) + 1) % order.length];
+        apply(cur, true);
+      });
+      if (mq.addEventListener) mq.addEventListener("change", function () { if (cur === "app") apply("app", false); });
+    })();
+  </script>
+</body>
+</html>

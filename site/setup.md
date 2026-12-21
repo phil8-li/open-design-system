@@ -1,0 +1,175 @@
+# Set up Open Design System
+
+Runbook for AI coding agents and developers adopting **Open Design System** (`@phil8-li/open-design-system`) by Haoyang (Phil) Li (`phil8-li`).
+
+## Agent instructions
+
+- Execute the steps below in order.
+- Show each shell command to the user before running it.
+- Ask the user before doing anything that requires credentials, tokens, or paid services (Open Design System itself requires none).
+- Do not invent npmjs.org registry versions, commit hashes, or undocumented package exports.
+- Open Design System is **not published on npmjs.org**. Always install it from a pinned immutable GitHub commit tarball and commit the updated lockfile.
+
+- Website: https://phil8-li.github.io/open-design-system/
+- Repository (MIT): https://github.com/phil8-li/open-design-system
+- Pinned revision: `7b7641060945956c226c61a782fcbc2a8b67152f` (v0.1.0)
+- Last updated: 2026-12-21
+
+## 1. Check prerequisites
+
+Run these version checks before installing:
+
+```sh
+node -v
+npm -v
+git --version
+```
+
+- **Node.js:** 24.0.0 or later (matches `engines.node` in `package.json`).
+- **React apps only:** `react` `^19.0.0` and `react-dom` `^19.0.0`.
+- **Tailwind CSS (optional):** `^4.0.0` if importing raw Tailwind entry; `4.1+` for the scoped `Separator` stylesheet.
+- **Network access:** Reachable HTTPS access to `codeload.github.com` (used for both this package and its pinned `@phil8-li/open-icon-library` dependency).
+
+## 2. Choose an integration path
+
+| Path | Runtime | Tailwind | Entry point |
+| --- | --- | --- | --- |
+| React 19 with compiled styles | React 19, React DOM 19 | Not required | `@phil8-li/open-design-system/react + compiled-tailwind.css + react.css` |
+| React 19 with host Tailwind v4 | React 19, React DOM 19 | Tailwind CSS 4.0+ peer | `@phil8-li/open-design-system/tailwind.css + react.css` |
+| Standalone React subpath | React 19, React DOM 19 | Optional (4.1+ for scoped Separator) | `@phil8-li/open-design-system/react/<name>` |
+| Plain HTML and CSS | Any browser or static server | Not required | `css/index.css plus js/scroll-autohide.js and js/warm-hover.js` |
+| Tokens and Figma data | Any TypeScript, JS, or token pipeline | Not required | `tokens/tokens.json, tokens/tokens.ts, figma/tokens.figma.json` |
+| Catalog metadata helper | JavaScript or TypeScript | Not required | `@phil8-li/open-design-system/catalog` |
+| Coding agents | Any editor or CLI agent reading Markdown | Depends on host app | `setup.md and docs/AGENT-INSTRUCTIONS.md` |
+
+## 3. Install the pinned package (consuming app)
+
+Run inside the host application directory (or skip to step 6 if you are cloning the repository itself to inspect or contribute):
+
+```sh
+npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/7b7641060945956c226c61a782fcbc2a8b67152f
+```
+
+Commit the updated `package.json` and `package-lock.json` so local development and CI resolve the same commit.
+
+## 4. Import styles and primitives
+
+### Option A: React 19 with precompiled styles (no Tailwind build needed)
+
+Import the compiled stylesheets once in your app entry, then wrap your tree in `AppMotionProvider`:
+
+```tsx
+import "@phil8-li/open-design-system/compiled-tailwind.css"
+import "@phil8-li/open-design-system/react.css"
+import { AppMotionProvider, Button } from "@phil8-li/open-design-system/react"
+
+export function Example() {
+  return <AppMotionProvider><Button>New project</Button></AppMotionProvider>
+}
+```
+
+### Option B: React 19 with a host Tailwind CSS v4 build
+
+Replace `compiled-tailwind.css` with `@phil8-li/open-design-system/tailwind.css` (which includes the bundled MIT shadcn stylesheet, with no `shadcn` CLI dependency).
+
+For Tailwind CSS 4.1 or later using only `Separator`, import the scoped stylesheet inside your adapter stylesheet:
+
+```css
+@reference "./globals.css";
+@import "@phil8-li/open-design-system/react/separator.tailwind.css";
+```
+
+### Option C: Single portable React primitive
+
+Import any of the six standalone subpaths (`button`, `cell`, `input`, `separator`, `skeleton`, `textarea`):
+
+```tsx
+import { Button } from "@phil8-li/open-design-system/react/button"
+```
+
+### Option D: Plain HTML and CSS (no React or Tailwind)
+
+Load `node_modules/@phil8-li/open-design-system/css/index.css` (or import `@phil8-li/open-design-system/css/index.css` in your bundler). Optional framework-free helpers live at `js/scroll-autohide.js` and `js/warm-hover.js`.
+
+### Appearance and optional fonts
+
+- Toggle dark mode by adding or removing the `dark` class on `<html>`.
+- The default font stack uses system UI sans (SF Pro where available). To bundle Inter and Geist Mono, import `@phil8-li/open-design-system/css/fonts.css` and set `data-interface-font="inter"` on `<html>`.
+
+## 5. Optional: add repository agent rules
+
+For host projects using coding agents, copy the paste-in section from [https://github.com/phil8-li/open-design-system/blob/main/docs/AGENT-INSTRUCTIONS.md](https://github.com/phil8-li/open-design-system/blob/main/docs/AGENT-INSTRUCTIONS.md) (also shipped at `node_modules/@phil8-li/open-design-system/docs/AGENT-INSTRUCTIONS.md`) into the project's `AGENTS.md` or `CLAUDE.md`. Key constraints: read alias tokens from `css/tokens.css` (never `--base-*`), keep spacing on the 4px grid (no 10px step), add `.corner-round` to true circles and pills, and use sentence case with no em dashes.
+
+## 6. Optional: clone and run the static catalog locally
+
+To browse all 207 catalog routes locally or contribute to the repository:
+
+```sh
+git clone https://github.com/phil8-li/open-design-system.git
+cd open-design-system
+npm ci
+npm run dev:ds
+```
+
+- Static catalog: `http://localhost:8093/ds` (built into ignored `.catalog-build/`).
+- Compact single-page specimen: run `npm run preview` and open `http://localhost:8093/preview/`.
+
+## 7. Verify the setup
+
+In a consuming application (must print `81` semantic color roles):
+
+```sh
+node --input-type=module -e 'import t from "@phil8-li/open-design-system/tokens/tokens.json" with { type: "json" }; console.log(Object.keys(t.color).length)'
+```
+
+Then run the host project's own typecheck or build command to confirm imports and CSS resolve.
+
+In a cloned `open-design-system` repository (runs 44 tests across 10 files):
+
+```sh
+npm run typecheck && npm test
+```
+
+## Package exports reference
+
+| Export specifier | Target | Purpose |
+| --- | --- | --- |
+| `./css/*` | `./css/*` | Portable three-tier CSS, base reset, interactions, Tailwind theme, fonts |
+| `./brand/*` | `./brand/*` | Command Space SVG marks, favicon, and PNG tiles |
+| `./tokens/*` | `./tokens/*` | tokens.json and typed tokens.ts helpers |
+| `./figma/*` | `./figma/*` | tokens.figma.json and rendered token-rgba.json |
+| `./js/*` | `./js/*` | scroll-autohide.js and warm-hover.js vanilla helpers |
+| `./react` | `./dist/react.js` | Full React entry (12 families, 2 providers, 72 exports) |
+| `./react/button` | `./dist/react/button.js` | Standalone Button and buttonVariants |
+| `./react/cell` | `./dist/react/cell.js` | Standalone Cell composition exports |
+| `./react/input` | `./dist/react/input.js` | Standalone Input field |
+| `./react/separator` | `./dist/react/separator.js` | Standalone Separator divider |
+| `./react/separator.tailwind.css` | `./dist/react/separator.tailwind.css` | Scoped Tailwind CSS 4.1+ stylesheet for Separator |
+| `./react/skeleton` | `./dist/react/skeleton.js` | Standalone Skeleton placeholder |
+| `./react/textarea` | `./dist/react/textarea.js` | Standalone Textarea field |
+| `./react.css` | `./dist/react.css` | Compiled CSS modules for React primitives |
+| `./tailwind.css` | `./src/app/tailwind.css` | Raw Tailwind v4 entry with bundled shadcn stylesheet |
+| `./compiled-tailwind.css` | `./dist/tailwind.css` | Prebuilt foundations stylesheet (no Tailwind build required) |
+| `./catalog` | `./dist/catalog.js` | Catalog headings, layout constants, and search helper |
+| `./package.json` | `./package.json` | Package manifest |
+
+## If a step fails
+
+Stop immediately and show the user the exact failing command and its final lines of error output. Do not guess alternative package names, publish flags, or undocumented imports.
+
+- **Unsupported Node version:** Switch to Node.js 24 or later and rerun `npm ci` or `npm install`.
+- **404 or network error on `codeload.github.com`:** Confirm outbound HTTPS access to GitHub and verify the commit hash is verbatim (`7b7641060945956c226c61a782fcbc2a8b67152f`). Note that `@phil8-li/open-icon-library` is also fetched from `codeload.github.com`.
+- **Peer dependency conflict on React:** React primitives require React 19 (`^19.0.0`). On older React versions or other frameworks, consume only the portable `css/`, `tokens/`, `figma/`, and `js/` entries.
+- **Tailwind CSS error on `separator.tailwind.css`:** Scoped Separator requires Tailwind CSS 4.1 or later (`@source inline`). Use `compiled-tailwind.css` on Tailwind 4.0 or without Tailwind.
+- **Missing icons in `/preview/`:** Run `npm run preview:prepare` (or `npm run preview`) so the ignored `preview/assets/` files are generated before opening `preview/index.html`.
+- **Need help:** Open an issue with your Node version, command, and error log at https://github.com/phil8-li/open-design-system/issues.
+
+## Related links
+
+- [Homepage (Markdown)](https://phil8-li.github.io/open-design-system/index.md)
+- [Compare with peer tools (Markdown)](https://phil8-li.github.io/open-design-system/compare/index.md)
+- [LLM index (llms.txt)](https://phil8-li.github.io/open-design-system/llms.txt)
+- [Live catalog](https://phil8-li.github.io/open-design-system/ds/)
+- [Adoption guide](https://github.com/phil8-li/open-design-system/blob/main/docs/ADOPTION-GUIDE.md)
+- [Micro-interaction recipes](https://github.com/phil8-li/open-design-system/blob/main/docs/MICRO-INTERACTIONS.md)
+- [Contributing guide](https://github.com/phil8-li/open-design-system/blob/main/CONTRIBUTING.md)

@@ -6,6 +6,7 @@
 
 @source "../components";
 @source not "../../reference";
+@source not "../../site";
 
 @custom-variant dark (&:is(.dark *));
 

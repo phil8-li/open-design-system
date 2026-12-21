@@ -1,0 +1,38 @@
+# Open Design System
+
+> MIT-licensed open-source design system by Haoyang (Phil) Li with 81 semantic color roles, 12 React 19 primitive families, and a 207-route catalog.
+
+Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It ships portable three-tier CSS tokens, 12 React 19 primitive families (six with standalone portable subpaths), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog covering 187 components and 1,187 documented states.
+
+## Start here
+
+- [Coding-agent setup guide (setup.md)](https://phil8-li.github.io/open-design-system/setup.md): Prerequisites, pinned GitHub tarball install, React 19 and plain CSS integration, exports table, verification command, and failure fallbacks.
+- [Homepage (index.md)](https://phil8-li.github.io/open-design-system/index.md): Full Markdown mirror of the landing page, token counts, interactive demo descriptions, primitive table, and catalog directory.
+- [Compare with peer tools (compare/index.md)](https://phil8-li.github.io/open-design-system/compare/index.md): Side-by-side matrix against shadcn/ui, Radix Themes, Chakra UI, Material UI, Open Props, and Tailwind CSS, plus fit guidance and 12 FAQs.
+- [Static catalog (/ds/)](https://phil8-li.github.io/open-design-system/ds/): 207 static HTML routes covering 187 components, 9 foundations, 28 content rules, and 7 studies.
+- [Compact specimen sheet (/preview/)](https://phil8-li.github.io/open-design-system/preview/): Single-page specimen with live chrome tint picker, WCAG contrast readout, and interaction recipes.
+
+## Core verified facts
+
+- **Package & license:** `@phil8-li/open-design-system` v0.1.0, MIT license, maintained by Haoyang (Phil) Li (`phil8-li`). Not published on npmjs.org.
+- **Install command:** `npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/7b7641060945956c226c61a782fcbc2a8b67152f`
+- **Requirements:** Node.js 24+, React 19 peer dependency for primitives, Tailwind CSS 4 optional (4.1+ for `react/separator.tailwind.css`).
+- **Tokens:** 112 base palette rungs, 81 semantic color roles (74 dark overrides, 68 change value), 210 alias CSS variables (13 dark overrides), 11 spacing steps (4px grid), 13 radius rungs + pill, 12 type rungs, 7 springs, 6 easing curves, 3 tween durations (150/250/320 ms).
+- **React primitives:** 12 exported families (72 runtime exports incl. 2 providers); 6 standalone portable subpaths (`button`, `cell`, `input`, `separator`, `skeleton`, `textarea`). Remaining 175 cataloged components are documented Command Space specs.
+- **Framework-free assets:** 7 CSS files under `css/`, 2 vanilla JS helpers under `js/`, `tokens/tokens.json`, `tokens/tokens.ts`, and 2 Figma JSON exports (no `.fig` binary).
+- **Linked sibling libraries:** [Open Icon Library](https://github.com/phil8-li/open-icon-library) (175 pinned icons, MIT + Lucide ISC) and [Open Illustration](https://github.com/phil8-li/open-illustration) (20 ink + 4 filled SVGs, MIT).
+- **Tests:** 44 tests across 10 files (`npm test`).
+
+## Repository documentation
+
+- [GitHub repository](https://github.com/phil8-li/open-design-system)
+- [README.md](https://github.com/phil8-li/open-design-system/blob/main/README.md)
+- [Adoption guide](https://github.com/phil8-li/open-design-system/blob/main/docs/ADOPTION-GUIDE.md)
+- [Agent instructions snippet](https://github.com/phil8-li/open-design-system/blob/main/docs/AGENT-INSTRUCTIONS.md)
+- [Micro-interaction recipes](https://github.com/phil8-li/open-design-system/blob/main/docs/MICRO-INTERACTIONS.md)
+- [Maintenance guide](https://github.com/phil8-li/open-design-system/blob/main/docs/MAINTENANCE.md)
+- [Contributing guide](https://github.com/phil8-li/open-design-system/blob/main/CONTRIBUTING.md)
+- [Landing design contract (DESIGN.md)](https://github.com/phil8-li/open-design-system/blob/main/DESIGN.md)
+- [Machine-readable tokens (tokens.json)](https://github.com/phil8-li/open-design-system/blob/main/tokens/tokens.json)
+- [Figma tokens (tokens.figma.json)](https://github.com/phil8-li/open-design-system/blob/main/figma/tokens.figma.json)
+- [LICENSE](https://github.com/phil8-li/open-design-system/blob/main/LICENSE)

@@ -64,7 +64,8 @@ for (const folder of doc.querySelectorAll("[data-folder]")) {
   folder.addEventListener("toggle", () => store(key, folder.open ? "open" : "closed"))
 }
 const navTree = doc.getElementById("catalog-nav-tree")
-if (navTree && location.pathname.replace(/\/$/, "") !== "/ds") {
+const homePath = (doc.querySelector(".catalog-brand")?.getAttribute("href") || "/ds").replace(/\/$/, "")
+if (navTree && location.pathname.replace(/\/$/, "") !== homePath) {
   navTree.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" })
 }
 
@@ -82,7 +83,7 @@ if (catalogSearch && searchResults) {
       return
     }
     try {
-      catalogRequest ??= fetch("/catalog/search.json").then(r => { if (!r.ok) throw 0; return r.json() })
+      catalogRequest ??= fetch(import.meta.url ? new URL("./search.json", import.meta.url) : "/catalog/search.json").then(r => { if (!r.ok) throw 0; return r.json() })
       const matches = searchCatalog(await catalogRequest, query)
       if (version !== searchVersion) return
       const fragment = doc.createDocumentFragment()
