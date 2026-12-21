@@ -61,6 +61,9 @@
   .rail-appearance button[aria-pressed="true"] { background: var(--rail-fg); color: var(--rail-pill-ink); font-weight: 600; }
   .rail-appearance button:focus-visible { outline: 2px solid var(--rail-ring); outline-offset: 2px; }
   .rail nav { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 0 2px 12px; }
+  .rail-footer { display: flex; gap: 14px; padding: 10px 12px 2px; border-top: 1px solid var(--rail-border); font-size: 12px; color: var(--rail-muted); }
+  .rail-footer a:focus-visible { outline: 2px solid var(--rail-ring); outline-offset: 2px; border-radius: 4px; }
+  @media (hover: hover) and (pointer: fine) { .rail-footer a:hover { color: var(--rail-fg); } }
   .rail a { text-decoration: none; color: inherit; }
   .rail .eyebrow { color: var(--rail-muted); font-family: var(--font-mono); font-size: 11px; line-height: 16px; letter-spacing: 0.12em; margin: 18px 12px 6px; display: block; }
   .rail nav > .eyebrow:first-child { margin-top: 8px; }
@@ -240,6 +243,10 @@
     <span class="eyebrow">Treatment</span>
     <a data-row href="#interactions"><span data-row-content>Micro-interactions</span></a>
   </nav>
+  <div class="rail-footer">
+    <a href="../">Home</a>
+    <a href="../ds/">Catalog</a>
+  </div>
 </aside>
 
 <div class="canvas" id="scroller">
@@ -975,7 +982,7 @@
   let modalReturnFocus = null
   const setModalBackgroundInert = (inert) => {
     scroller.inert = inert
-    rail.inert = inert
+    railEl.inert = inert
     const skip = $(".skip-link")
     if (skip) skip.inert = inert
   }

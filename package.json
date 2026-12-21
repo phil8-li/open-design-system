@@ -1,9 +1,28 @@
 {
   "name": "@phil8-li/open-design-system",
   "version": "0.1.0",
+  "description": "Open Design System: MIT-licensed open-source design system with three-tier CSS tokens, 12 React 19 primitive families, a Tailwind v4 bridge, Figma JSON, and a 207-route static catalog.",
+  "homepage": "https://phil8-li.github.io/open-design-system/",
   "license": "MIT",
   "type": "module",
   "repository": "git+https://github.com/phil8-li/open-design-system.git",
+  "keywords": [
+    "design-system",
+    "design-tokens",
+    "css-variables",
+    "react",
+    "react-19",
+    "tailwindcss",
+    "radix-ui",
+    "ui-components",
+    "component-library",
+    "motion",
+    "micro-interactions",
+    "dark-mode",
+    "accessibility",
+    "figma-tokens",
+    "typescript"
+  ],
   "engines": {
     "node": ">=24"
   },

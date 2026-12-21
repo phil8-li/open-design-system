@@ -10,6 +10,11 @@ import { buildReact } from "./build-react.mjs"
 const CACHE_SCHEMA_VERSION = 2
 const IO_CONCURRENCY = 48
 
+function normalizeBasePath(raw) {
+  const trimmed = String(raw ?? "").trim().replace(/^\/+|\/+$/g, "")
+  return trimmed ? "/" + trimmed : ""
+}
+
 const ICONS_PACKAGE = "@phil8-li/open-icon-library/"
 const ART_PACKAGE = "@phil8-li/open-illustration/styles/"
 
@@ -73,8 +78,13 @@ const safeJsonForHtml = value => JSON.stringify(value)
 const pretty = value => value.replaceAll("-", " ").replace(/^./u, first => first.toUpperCase())
 const prose = text => esc(text).replace(/`([^`]+)`/g, '<code class="ds-code">$1</code>')
 const dedupeTerms = raw => [...new Set(String(raw ?? "").toLowerCase().split(/\s+/).filter(Boolean))].join(" ")
-const link = (route, label, active) => `<a href="${esc(route)}"${active === route ? ' aria-current="page"' : ""}>${esc(label)}</a>`
-const actionLink = (route, label) => `<a class="ui-action" data-variant="secondary" data-size="sm" href="${esc(route)}">${esc(label)}</a>`
+const makeLinkHelpers = withBase => {
+  const link = (route, label, active) => `<a href="${esc(withBase(route))}"${active === route ? ' aria-current="page"' : ""}>${esc(label)}</a>`
+  const actionLink = (route, label) => `<a class="ui-action" data-variant="secondary" data-size="sm" href="${esc(withBase(route))}">${esc(label)}</a>`
+  const glyph = name => `<svg width="16" height="16" aria-hidden="true"><use href="${esc(withBase("/icons/nav-sprite.svg"))}#icon-${name}"></use></svg>`
+  const sourceLink = (file, line, label = "View original specimen source") => link(sourceUrl(file, line), label)
+  return { link, actionLink, glyph, sourceLink }
+}
 const paragraph = text => text ? `<p>${prose(text)}</p>` : ""
 const section = (title, content, id = "") => content ? `<section${id ? ` id="${esc(id)}"` : ""}><h2 class="type-h4">${esc(title)}</h2>${content}</section>` : ""
 const subSection = (label, content, cls = "") => content
@@ -92,11 +102,9 @@ const pairs = (entries = [], keyField, valField, { kbd = false, hrefField = null
   }).join("")}</dl>`
   : ""
 const sourceUrl = (file, line) => `https://github.com/phil8-li/open-design-system/blob/main/reference/command-space/src/app/ds/${file.split("/").map(encodeURIComponent).join("/")}${line ? "#L" + line : ""}`
-const sourceLink = (file, line, label = "View original specimen source") => link(sourceUrl(file, line), label)
 const details = (label, content, open, cls = "ds-source") => `<details${cls ? ` class="${cls}"` : ""}${open ? " open" : ""}><summary>${esc(label)}</summary>${content}</details>`
 const search = (label, id, placeholder = "") => `<div class="ds-controls"><label for="search-${id}">${esc(label)}</label><input class="ui-field" id="search-${id}" type="search" data-filter="${id}"${placeholder ? ` placeholder="${esc(placeholder)}"` : ""}><output aria-live="polite" class="ds-count" data-result-count="${id}"></output></div>`
 const titleFor = page => page.title ?? pretty(page.route.split("/").at(-2) ?? "Study") + " frame"
-const glyph = name => `<svg width="16" height="16" aria-hidden="true"><use href="/icons/nav-sprite.svg#icon-${name}"></use></svg>`
 
 function renderPageTitle(route, title, lede) {
   const isHome = route === "/ds"
@@ -516,7 +524,7 @@ async function buildSsrBundleInProduction(root, { needSpecimens, needFilled, bro
   return evalCjsBuffer(bundled.outputFiles[0].text, join(root, "__catalog_ssr__.cjs"))
 }
 
-function buildNavPrecomputed(groups, foundations, byKey) {
+function buildNavPrecomputed(groups, foundations, byKey, withBase, glyph) {
   const navOffsets = new Map()
   const parts = []
   let cursor = 0
@@ -526,7 +534,7 @@ function buildNavPrecomputed(groups, foundations, byKey) {
   }
   const pushRow = (route, label, icon) => {
     const cls = "catalog-nav-row"
-    push(`<a class="${cls}" href="${esc(route)}"`)
+    push(`<a class="${cls}" href="${esc(withBase(route))}"`)
     let listOffsets = navOffsets.get(route)
     if (!listOffsets) {
       listOffsets = []
@@ -609,7 +617,10 @@ function hashStageKeys(keys, inputMap, extra = "") {
   return h.digest("hex")
 }
 
-export async function buildDs({ root = ROOT, force = false, skipUpstream = false } = {}) {
+export async function buildDs({ root = ROOT, force = false, skipUpstream = false, basePath = "" } = {}) {
+  const base = normalizeBasePath(basePath)
+  const withBase = p => (base && typeof p === "string" && p.startsWith("/") && !p.startsWith("//") && p !== base && !p.startsWith(base + "/")) ? base + p : p
+  const { link, actionLink, glyph, sourceLink } = makeLinkHelpers(withBase)
   const noCache = force || process.env.ODS_NO_CACHE === "1"
   const output = join(root, ".catalog-build")
   const cacheDir = join(root, ".catalog-cache")
@@ -759,7 +770,7 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
 
   const inputs = await fingerprintEntries([...inputEntryMap.entries()], prevManifest?.inputs)
 
-  const scriptsAndPkg = hashStageKeys(scriptKeys, inputs, `schema:${CACHE_SCHEMA_VERSION}|node:${process.version}`)
+  const scriptsAndPkg = hashStageKeys(scriptKeys, inputs, `schema:${CACHE_SCHEMA_VERSION}|node:${process.version}|base:${base}`)
   const stageKeys = {
     scriptsAndPkg,
     // Keys for caches stored outside the manifest also carry the generator identity.
@@ -1127,32 +1138,32 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
   const isInteractiveSpecimen = name => interactiveSpecimens.has(name)
 
   // Precompute sidebar nav once with exact character offsets (Astra P0-04 — zero regex!)
-  const navigation = buildNavPrecomputed(result.groups, foundations, byKey)
+  const navigation = buildNavPrecomputed(result.groups, foundations, byKey, withBase, glyph)
 
   const primaryStudies = studies.filter(page => !page.route.endsWith("/frame"))
   const searchEntries = [
     ...components.map(item => ({
       label: item.label,
-      href: item.route,
+      href: withBase(item.route),
       group: item.group,
       search: dedupeTerms(`${item.label} ${item.title} ${item.component} ${item.group}`),
     })),
     ...foundations.map(item => ({
       label: item.title,
-      href: item.route,
+      href: withBase(item.route),
       group: "Foundations",
       search: dedupeTerms(`${item.title} ${item.description} foundations`),
     })),
-    { label: "Getting started", href: "/ds", group: "Overview", search: dedupeTerms("getting started home components tokens overview") },
-    { label: "Component matrix", href: "/ds/all", group: "Overview", search: dedupeTerms("component matrix all components index overview") },
-    { label: "Content design", href: "/ds/content", group: "Foundations", search: dedupeTerms("content design writing copy style voice rules") },
-    { label: "Consolidation", href: "/ds/consolidation", group: "Overview", search: dedupeTerms("consolidation design reviews overlap candidates") },
+    { label: "Getting started", href: withBase("/ds"), group: "Overview", search: dedupeTerms("getting started home components tokens overview") },
+    { label: "Component matrix", href: withBase("/ds/all"), group: "Overview", search: dedupeTerms("component matrix all components index overview") },
+    { label: "Content design", href: withBase("/ds/content"), group: "Foundations", search: dedupeTerms("content design writing copy style voice rules") },
+    { label: "Consolidation", href: withBase("/ds/consolidation"), group: "Overview", search: dedupeTerms("consolidation design reviews overlap candidates") },
     ...primaryStudies.map(page => {
       const label = titleFor(page)
       const slug = page.route.replace("/ds/studies/", "").replaceAll("/", " ").replaceAll("-", " ")
       return {
         label,
-        href: page.route,
+        href: withBase(page.route),
         group: "Studies",
         search: dedupeTerms(`${label} ${slug} studies`),
       }
@@ -1167,21 +1178,25 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
   function renderDocument(route, title, content, lede, specimenName = null) {
     const heading = renderPageTitle(route, title, lede)
     const paneStrip = route.startsWith("/ds/components/") ? paneStripTemplate : ""
-    let stylesheets = '<link rel="stylesheet" href="/catalog/core.css">'
+    const homeHref = base ? base + "/" : "../".repeat(route.split("/").filter(Boolean).length)
+    const siteLinks = base
+      ? `<a href="${esc(homeHref)}">Home</a><a href="${esc(base + "/preview/")}">Specimen</a>`
+      : `<a href="${esc(homeHref)}">Home</a>`
+    let stylesheets = `<link rel="stylesheet" href="${esc(withBase("/catalog/core.css"))}">`
     if (specimenName && hasSpecimen(specimenName)) {
-      stylesheets += '<link rel="stylesheet" href="/compiled-tailwind.css">'
+      stylesheets += `<link rel="stylesheet" href="${esc(withBase("/compiled-tailwind.css"))}">`
       if (specimenCssModules.has(specimenName)) {
-        stylesheets += '<link rel="stylesheet" href="/react.css">'
+        stylesheets += `<link rel="stylesheet" href="${esc(withBase("/react.css"))}">`
       }
     }
     return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)} · Open Design System</title><link rel="icon" href="/brand/icon.svg" type="image/svg+xml"><script>${RESET_APPEARANCE}</script>
-${stylesheets}<script type="module" src="/catalog/site.js"></script></head>
+<title>${esc(title)} · Open Design System</title><link rel="icon" href="${esc(withBase("/brand/icon.svg"))}" type="image/svg+xml"><script>${RESET_APPEARANCE}</script>
+${stylesheets}<script type="module" src="${esc(withBase("/catalog/site.js"))}"></script></head>
 <body><a class="skip-link" href="#main">Skip to content</a>
 <div class="ds-layout" style="${layoutStyle}">
 <aside id="catalog-nav" class="ds-sidebar" aria-label="Design system">
-  <header class="catalog-sidebar-header"><a class="catalog-brand" href="/ds">Open Design System</a>
+  <header class="catalog-sidebar-header"><a class="catalog-brand" href="${esc(withBase("/ds"))}">Open Design System</a>
   <button class="catalog-nav-button" type="button" data-collapse aria-controls="catalog-nav-tree" aria-expanded="true" aria-label="Collapse panel">${glyph("panel-left")}</button></header>
   <div class="catalog-sidebar-tools">
     <div role="search" aria-label="Design system"><input class="ui-field" data-catalog-search type="search" placeholder="Search (⌘K)" aria-label="Search the design system" aria-controls="catalog-search-results">
@@ -1191,6 +1206,7 @@ ${stylesheets}<script type="module" src="/catalog/site.js"></script></head>
     </div>
   </div>
   <nav id="catalog-nav-tree" aria-label="Design system">${navigation(route)}</nav>
+  <div class="catalog-site-links">${siteLinks}</div>
 </aside>
 <div class="catalog-nav-backdrop" data-nav-backdrop></div>
 <div class="catalog-canvas"><div class="catalog-mobile-bar"><button class="catalog-nav-button" type="button" data-nav aria-controls="catalog-nav" aria-expanded="false" aria-label="Open design system navigation">${glyph("panel-left")}</button><span>Open Design System</span></div>${paneStrip}
@@ -1199,7 +1215,7 @@ ${stylesheets}<script type="module" src="/catalog/site.js"></script></head>
   }
 
   function card(route, title, description = "") {
-    return `<a href="${esc(route)}"><strong>${esc(title)}</strong>${description ? `<span>${esc(description)}</span>` : ""}</a>`
+    return `<a href="${esc(withBase(route))}"><strong>${esc(title)}</strong>${description ? `<span>${esc(description)}</span>` : ""}</a>`
   }
 
   function matrix() {
@@ -1247,7 +1263,7 @@ ${stylesheets}<script type="module" src="/catalog/site.js"></script></head>
     const specimenName = item.surface + "/" + item.component
     const example = hasSpecimen(specimenName)
       ? `<div class="ds-specimen ds-controls" data-react-specimen="${esc(specimenName)}">${specimenHtmlMap[specimenName]}</div>`
-        + (isInteractiveSpecimen(specimenName) ? `\n       <script type="module" src="/catalog/hydrate.js"></script>` : "")
+        + (isInteractiveSpecimen(specimenName) ? `\n       <script type="module" src="${esc(withBase("/catalog/hydrate.js"))}"></script>` : "")
       : ""
     const relationships = keys => keys?.length ? `<ul class="ds-chips">${keys.map(key => {
       const target = byKey.get(key.replace("--", "/"))
@@ -1287,22 +1303,22 @@ ${stylesheets}<script type="module" src="/catalog/site.js"></script></head>
   function gallery() {
     return `<div class="ds-grid">${Object.values(ink).map(asset => {
       const name = asset.src.split("/").at(-1)
-      return `<figure class="ds-tile"><svg class="ds-art" viewBox="0 0 ${asset.width} ${asset.height}" aria-hidden="true"><use href="/artwork/${esc(name)}#ink"></use></svg><figcaption><strong>${esc(asset.title)}</strong>${paragraph(asset.description)}<a href="/artwork/${esc(name)}" aria-label="Open ${esc(asset.title)} SVG">Open SVG</a></figcaption></figure>`
+      return `<figure class="ds-tile"><svg class="ds-art" viewBox="0 0 ${asset.width} ${asset.height}" aria-hidden="true"><use href="${esc(withBase("/artwork/" + name))}#ink"></use></svg><figcaption><strong>${esc(asset.title)}</strong>${paragraph(asset.description)}<a href="${esc(withBase("/artwork/" + name))}" aria-label="Open ${esc(asset.title)} SVG">Open SVG</a></figcaption></figure>`
     }).join("")}</div>`
   }
 
   function illustrationStudy() {
     return section("Ink", gallery()) + section("Filled", `<div class="ds-grid">${filledIllustrations.html}</div>`) + section("Banner in context",
-      '<img class="ds-study-image" src="/artwork/banner-in-context.svg" alt="Illustration in a sample banner">')
+      `<img class="ds-study-image" src="${esc(withBase("/artwork/banner-in-context.svg"))}" alt="Illustration in a sample banner">`)
   }
 
   function iconGallery() {
-    const sizes = result.tokens.DS_ICON_SCALE.map(size => `<li class="ds-tile"><svg aria-hidden="true" width="${size.value}" height="${size.value}"><use href="/icons/sprite.svg#icon-search"></use></svg><strong>${esc(pretty(size.name))} · <span class="tnum">${size.value} px</span></strong><p class="ds-muted" style="margin:0;font-size:13px">${esc(size.usage)}</p></li>`).join("")
+    const sizes = result.tokens.DS_ICON_SCALE.map(size => `<li class="ds-tile"><svg aria-hidden="true" width="${size.value}" height="${size.value}"><use href="${esc(withBase("/icons/sprite.svg"))}#icon-search"></use></svg><strong>${esc(pretty(size.name))} · <span class="tnum">${size.value} px</span></strong><p class="ds-muted" style="margin:0;font-size:13px">${esc(size.usage)}</p></li>`).join("")
     return section("Icon sizes", `<ul class="ds-grid ds-icon-sizes">${sizes}</ul>`)
       + search("Filter icons", "icon-library", `Filter ${icons.length} icons by name or alias`)
       + `<ul class="ds-grid ds-icons" id="icon-library">${icons.map(icon =>
         `<li class="ds-tile" data-search-item="${esc([icon.name, ...icon.aliases].join(" ").toLowerCase())}">
-      <svg class="ds-symbol" aria-hidden="true"><use href="/icons/sprite.svg#icon-${esc(icon.name)}"></use></svg>${link("/icons/svg/" + icon.name + ".svg", pretty(icon.name))}<code class="ds-code">${esc(icon.name)}</code></li>`).join("")}</ul>`
+      <svg class="ds-symbol" aria-hidden="true"><use href="${esc(withBase("/icons/sprite.svg"))}#icon-${esc(icon.name)}"></use></svg>${link("/icons/svg/" + icon.name + ".svg", pretty(icon.name))}<code class="ds-code">${esc(icon.name)}</code></li>`).join("")}</ul>`
       + '<p class="ds-muted" data-empty-state="icon-library" hidden>No matching icons.</p>'
   }
 
@@ -1518,7 +1534,7 @@ ${stylesheets}<script type="module" src="/catalog/site.js"></script></head>
       const comp = byKey.get(item.surface + "/" + item.component)
       return [
         comp.label,
-        comp.route,
+        withBase(comp.route),
         comp.guidance?.summary ?? "",
         dedupeTerms(`${comp.label} ${comp.title} ${comp.component} ${comp.group}`),
       ]
@@ -1601,7 +1617,7 @@ ${stylesheets}<script type="module" src="/catalog/site.js"></script></head>
     const renderPhotoGrid = paths => `<div class="ds-grid">${paths.map(path => {
       const cleanName = pretty(path.split("/").at(-1).replace(".png", "")).replace(/\s{2,}/g, " · ")
       const phase = path.split("/")[1]
-      return `<figure class="ds-tile"><img class="ds-study-image" loading="lazy" src="/studies/${esc(path)}" alt="${esc(cleanName)}"><figcaption class="ds-muted" style="margin-top:8px;font-size:13px">${esc(pretty(phase))} · ${esc(cleanName)}</figcaption></figure>`
+      return `<figure class="ds-tile"><img class="ds-study-image" loading="lazy" src="${esc(withBase("/studies/" + path))}" alt="${esc(cleanName)}"><figcaption class="ds-muted" style="margin-top:8px;font-size:13px">${esc(pretty(phase))} · ${esc(cleanName)}</figcaption></figure>`
     }).join("")}</div>`
     let assets
     let lede
@@ -1693,9 +1709,15 @@ ${stylesheets}<script type="module" src="/catalog/site.js"></script></head>
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const args = new Set(process.argv.slice(2))
+  const argv = process.argv.slice(2)
+  const args = new Set(argv)
   const force = args.has("--force") || process.env.ODS_NO_CACHE === "1"
   const skipUpstream = args.has("--skip-upstream")
-  const summary = await buildDs({ root: ROOT, force, skipUpstream })
+  let basePath = process.env.ODS_BASE_PATH ?? ""
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--base-path" && argv[i + 1] !== undefined) basePath = argv[++i]
+    else if (argv[i].startsWith("--base-path=")) basePath = argv[i].slice("--base-path=".length)
+  }
+  const summary = await buildDs({ root: ROOT, force, skipUpstream, basePath })
   console.log(summary.message)
 }

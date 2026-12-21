@@ -3,3 +3,5 @@ preview/assets/
 .DS_Store
 .catalog-build/
 .catalog-cache/
+.pages-build/
+.site/

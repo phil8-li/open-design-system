@@ -1,0 +1,509 @@
+{
+  "schemaVersion": 1,
+  "updatedDate": "2026-12-21",
+  "name": "Open Design System",
+  "packageName": "@phil8-li/open-design-system",
+  "siteName": "Open Design System",
+  "url": "https://phil8-li.github.io/open-design-system/",
+  "compareUrl": "https://phil8-li.github.io/open-design-system/compare/",
+  "catalogUrl": "https://phil8-li.github.io/open-design-system/ds/",
+  "previewUrl": "https://phil8-li.github.io/open-design-system/preview/",
+  "ogImage": "https://phil8-li.github.io/open-design-system/landing/og.jpg",
+  "ogImageAlt": "Open Design System landing header with the graphite chrome rail and inset canvas workbench",
+  "title": "Open Design System: CSS tokens and React 19 primitives",
+  "description": "MIT-licensed open-source design system by Haoyang (Phil) Li with 81 semantic color roles, 12 React 19 primitive families, and a 207-route catalog.",
+  "disambiguatingDescription": "Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It ships portable three-tier CSS tokens, 12 React 19 primitive families (six with standalone portable subpaths), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog covering 187 components and 1,187 documented states.",
+  "applicationCategory": "DeveloperApplication",
+  "applicationSubCategory": "Design system and UI component library",
+  "operatingSystem": "macOS, Linux, Windows",
+  "softwareRequirements": "Node.js 24 or later; React 19 and React DOM 19 for React primitives; Tailwind CSS 4 optional",
+  "softwareVersion": "0.1.0",
+  "license": "https://opensource.org/licenses/MIT",
+  "licenseName": "MIT",
+  "codeRepository": "https://github.com/phil8-li/open-design-system",
+  "issuesUrl": "https://github.com/phil8-li/open-design-system/issues",
+  "pinnedCommit": "e237164ec7b8c5953aaf2fb047713c5d58e29606",
+  "pinnedCommitShort": "e237164",
+  "downloadUrl": "https://codeload.github.com/phil8-li/open-design-system/tar.gz/e237164ec7b8c5953aaf2fb047713c5d58e29606",
+  "installCommand": "npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/e237164ec7b8c5953aaf2fb047713c5d58e29606",
+  "owner": {
+    "type": "Person",
+    "name": "Haoyang (Phil) Li",
+    "alternateName": "phil8-li",
+    "url": "https://github.com/phil8-li",
+    "sameAs": [
+      "https://github.com/phil8-li"
+    ]
+  },
+  "sameAs": [
+    "https://github.com/phil8-li/open-design-system",
+    "https://phil8-li.github.io/open-design-system/"
+  ],
+  "counts": {
+    "basePaletteRungs": 112,
+    "semanticColorRoles": 81,
+    "semanticDarkOverrides": 74,
+    "semanticDarkChanged": 68,
+    "aliasCssVariables": 210,
+    "aliasDarkOverrides": 13,
+    "spacingSteps": 11,
+    "radiusRungs": 13,
+    "typeScaleRungs": 12,
+    "iconSizes": 6,
+    "motionSprings": 7,
+    "motionCurves": 6,
+    "motionDurations": 3,
+    "microInteractionRecipes": 21,
+    "reactFamilies": 12,
+    "reactRuntimeExports": 72,
+    "reactProviders": 2,
+    "portableSubpaths": 6,
+    "catalogRuntimeExports": 6,
+    "packageExports": 18,
+    "portableCssFiles": 7,
+    "vanillaJsHelpers": 2,
+    "figmaJsonFiles": 2,
+    "figmaRgbaEntries": 63,
+    "brandAssetFiles": 5,
+    "catalogRoutes": 207,
+    "catalogOverviewRoutes": 4,
+    "foundationRoutes": 9,
+    "catalogComponents": 187,
+    "catalogSurfaces": 6,
+    "catalogStates": 1187,
+    "liveReactSpecimens": 12,
+    "staticSsrSpecimens": 6,
+    "hydratedSpecimens": 6,
+    "studyRoutes": 7,
+    "chatStudyCaptures": 40,
+    "contentRules": 28,
+    "consolidationClusters": 5,
+    "linkedIcons": 175,
+    "linkedIconsAuthored": 109,
+    "linkedIconsLucide": 66,
+    "linkedInkIllustrations": 20,
+    "linkedFilledIllustrations": 4,
+    "testFiles": 12,
+    "testCases": 47,
+    "packedFiles": 159,
+    "packedKib": 289,
+    "unpackedKib": 1009
+  },
+  "siblingLibraries": [
+    {
+      "name": "Open Icon Library",
+      "packageName": "@phil8-li/open-icon-library",
+      "repo": "https://github.com/phil8-li/open-icon-library",
+      "site": "https://phil8-li.github.io/open-icon-library/",
+      "ownership": "SVGs, sprite, React glyphs, and icon provenance",
+      "pinnedCount": "175 catalog icons (109 authored, 66 Lucide)",
+      "license": "MIT and Lucide ISC"
+    },
+    {
+      "name": "Open Illustration",
+      "packageName": "@phil8-li/open-illustration",
+      "repo": "https://github.com/phil8-li/open-illustration",
+      "site": "https://phil8-li.github.io/open-illustration/",
+      "ownership": "Illustration styles, drawings, masters, and creation skill",
+      "pinnedCount": "20 ink SVGs and 4 filled SVGs",
+      "license": "MIT"
+    }
+  ],
+  "featureList": [
+    "Three-tier CSS token pipeline: 112 base palette rungs, 81 semantic color roles (74 dark overrides), and 210 alias variables",
+    "12 exported React 19 primitive families (72 runtime exports) built with Radix UI, Motion, and class-variance-authority",
+    "6 standalone portable React subpaths (button, cell, input, separator, skeleton, textarea) plus TypeScript declarations",
+    "Framework-free portable CSS kit (7 files), optional Tailwind CSS v4 theme bridge, and scoped Tailwind 4.1+ Separator stylesheet",
+    "Motion system with 7 named springs across 3 tiers, 6 easing curves, 3 bounded tween durations (150, 250, 320 ms), and 21 interaction recipes",
+    "207-route static HTML catalog covering 187 components, 1,187 documented states, 9 foundations, 28 content rules, and 7 study routes",
+    "Compact standalone single-page specimen sheet (/preview/) with live chrome tint picker and WCAG contrast readout",
+    "Two vanilla JavaScript helpers (scroll-autohide and a typed warm-hover with windowMs, duration, and easing options), two Figma JSON token exports, machine-readable JSON and TypeScript tokens, and generated Swift foundations (tokens/DesignTokens.swift)",
+    "Bundled coding-agent instructions snippet (docs/AGENT-INSTRUCTIONS.md) and catalog search helper entry (@phil8-li/open-design-system/catalog)"
+  ],
+  "integrationPaths": [
+    {
+      "path": "React 19 with compiled styles",
+      "runtime": "React 19, React DOM 19",
+      "tailwind": "Not required",
+      "entry": "@phil8-li/open-design-system/react + compiled-tailwind.css + react.css",
+      "notes": "Full 12 primitive families and 2 providers with prebuilt CSS"
+    },
+    {
+      "path": "React 19 with host Tailwind v4",
+      "runtime": "React 19, React DOM 19",
+      "tailwind": "Tailwind CSS 4.0+ peer",
+      "entry": "@phil8-li/open-design-system/tailwind.css + react.css",
+      "notes": "Uses host Tailwind build and bundled MIT shadcn stylesheet"
+    },
+    {
+      "path": "Standalone React subpath",
+      "runtime": "React 19, React DOM 19",
+      "tailwind": "Optional (4.1+ for scoped Separator)",
+      "entry": "@phil8-li/open-design-system/react/<name>",
+      "notes": "button, cell, input, separator, skeleton, textarea"
+    },
+    {
+      "path": "Plain HTML and CSS",
+      "runtime": "Any browser or static server",
+      "tailwind": "Not required",
+      "entry": "css/index.css plus js/scroll-autohide.js and js/warm-hover.js",
+      "notes": "Framework-free tokens, base reset, and interaction recipes"
+    },
+    {
+      "path": "Tokens and Figma data",
+      "runtime": "Any TypeScript, JS, or token pipeline",
+      "tailwind": "Not required",
+      "entry": "tokens/tokens.json, tokens/tokens.ts, figma/tokens.figma.json",
+      "notes": "6 token categories; 63 sRGB entries in figma/token-rgba.json"
+    },
+    {
+      "path": "Catalog metadata helper",
+      "runtime": "JavaScript or TypeScript",
+      "tailwind": "Not required",
+      "entry": "@phil8-li/open-design-system/catalog",
+      "notes": "6 runtime exports including catalogHome and searchCatalog"
+    },
+    {
+      "path": "Coding agents",
+      "runtime": "Any editor or CLI agent reading Markdown",
+      "tailwind": "Depends on host app",
+      "entry": "setup.md and docs/AGENT-INSTRUCTIONS.md",
+      "notes": "Paste-in rules for token aliases, spacing, radii, and copy"
+    }
+  ],
+  "reactPrimitives": [
+    {
+      "name": "Button",
+      "subpath": "./react/button",
+      "catalogMode": "Static SSR specimen",
+      "exports": "Button, buttonVariants (12 variants, 11 sizes, multiline, asChild)"
+    },
+    {
+      "name": "Cell",
+      "subpath": "./react/cell",
+      "catalogMode": "Static SSR specimen",
+      "exports": "Cell, CellLeading, CellText, CellTrailing"
+    },
+    {
+      "name": "Collapsible",
+      "subpath": "./react",
+      "catalogMode": "Hydrated interactive",
+      "exports": "Collapsible, CollapsibleTrigger, CollapsibleContent"
+    },
+    {
+      "name": "DropdownMenu",
+      "subpath": "./react",
+      "catalogMode": "Hydrated interactive",
+      "exports": "15 Radix-based menu exports with warm hover"
+    },
+    {
+      "name": "Input",
+      "subpath": "./react/input",
+      "catalogMode": "Static SSR specimen",
+      "exports": "Input"
+    },
+    {
+      "name": "Separator",
+      "subpath": "./react/separator",
+      "catalogMode": "Static SSR specimen",
+      "exports": "Separator plus optional separator.tailwind.css (Tailwind 4.1+)"
+    },
+    {
+      "name": "Sheet",
+      "subpath": "./react",
+      "catalogMode": "Hydrated interactive",
+      "exports": "8 drawer exports (Sheet, SheetContent, SheetHeader, and peers)"
+    },
+    {
+      "name": "Sidebar",
+      "subpath": "./react",
+      "catalogMode": "Hydrated interactive",
+      "exports": "27 exports including SidebarProvider, resize handle, and hooks"
+    },
+    {
+      "name": "Skeleton",
+      "subpath": "./react/skeleton",
+      "catalogMode": "Static SSR specimen",
+      "exports": "Skeleton, SKELETON_SHAPE_CLASS"
+    },
+    {
+      "name": "TabStrip",
+      "subpath": "./react",
+      "catalogMode": "Hydrated interactive",
+      "exports": "TabStrip, defaultTabStripColors (underline, pill, browser)"
+    },
+    {
+      "name": "Textarea",
+      "subpath": "./react/textarea",
+      "catalogMode": "Static SSR specimen",
+      "exports": "Textarea"
+    },
+    {
+      "name": "Tooltip",
+      "subpath": "./react",
+      "catalogMode": "Hydrated interactive",
+      "exports": "4 exports with 0 ms delay and warm hover"
+    }
+  ],
+  "packageExportsList": [
+    { "specifier": "./css/*", "target": "./css/*", "purpose": "Portable three-tier CSS, base reset, interactions, Tailwind theme, fonts" },
+    { "specifier": "./brand/*", "target": "./brand/*", "purpose": "Command Space SVG marks, favicon, and PNG tiles" },
+    { "specifier": "./tokens/*", "target": "./tokens/*", "purpose": "tokens.json and typed tokens.ts helpers" },
+    { "specifier": "./figma/*", "target": "./figma/*", "purpose": "tokens.figma.json and rendered token-rgba.json" },
+    { "specifier": "./js/*", "target": "./js/*", "purpose": "scroll-autohide.js and warm-hover.js vanilla helpers" },
+    { "specifier": "./react", "target": "./dist/react.js", "purpose": "Full React entry (12 families, 2 providers, 72 exports)" },
+    { "specifier": "./react/button", "target": "./dist/react/button.js", "purpose": "Standalone Button and buttonVariants" },
+    { "specifier": "./react/cell", "target": "./dist/react/cell.js", "purpose": "Standalone Cell composition exports" },
+    { "specifier": "./react/input", "target": "./dist/react/input.js", "purpose": "Standalone Input field" },
+    { "specifier": "./react/separator", "target": "./dist/react/separator.js", "purpose": "Standalone Separator divider" },
+    { "specifier": "./react/separator.tailwind.css", "target": "./dist/react/separator.tailwind.css", "purpose": "Scoped Tailwind CSS 4.1+ stylesheet for Separator" },
+    { "specifier": "./react/skeleton", "target": "./dist/react/skeleton.js", "purpose": "Standalone Skeleton placeholder" },
+    { "specifier": "./react/textarea", "target": "./dist/react/textarea.js", "purpose": "Standalone Textarea field" },
+    { "specifier": "./react.css", "target": "./dist/react.css", "purpose": "Compiled CSS modules for React primitives" },
+    { "specifier": "./tailwind.css", "target": "./src/app/tailwind.css", "purpose": "Raw Tailwind v4 entry with bundled shadcn stylesheet" },
+    { "specifier": "./compiled-tailwind.css", "target": "./dist/tailwind.css", "purpose": "Prebuilt foundations stylesheet (no Tailwind build required)" },
+    { "specifier": "./catalog", "target": "./dist/catalog.js", "purpose": "Catalog headings, layout constants, and search helper" },
+    { "specifier": "./package.json", "target": "./package.json", "purpose": "Package manifest" }
+  ],
+  "catalogSurfaces": [
+    { "name": "Project details", "slug": "project-details", "count": 63 },
+    { "name": "UI primitives", "slug": "ui", "count": 31 },
+    { "name": "Chat experience", "slug": "chat", "count": 31 },
+    { "name": "Left panel", "slug": "left-panel", "count": 23 },
+    { "name": "Right panel", "slug": "right-panel", "count": 21 },
+    { "name": "Modals", "slug": "modals", "count": 18 }
+  ],
+  "sitemapSubpages": [
+    { "path": "ds/", "src": "scripts/build-ds.mjs" },
+    { "path": "ds/all/", "src": "scripts/build-ds.mjs" },
+    { "path": "ds/content/", "src": "scripts/build-ds.mjs" },
+    { "path": "ds/consolidation/", "src": "scripts/build-ds.mjs" },
+    { "path": "ds/foundations/tokens-color/", "src": "css/palette.css" },
+    { "path": "ds/foundations/tokens-theme/", "src": "css/tokens.css" },
+    { "path": "ds/foundations/tokens-spacing/", "src": "tokens/tokens.json" },
+    { "path": "ds/foundations/tokens-radius/", "src": "tokens/tokens.json" },
+    { "path": "ds/foundations/tokens-typography/", "src": "tokens/tokens.json" },
+    { "path": "ds/foundations/tokens-icons/", "src": "scripts/build-ds.mjs" },
+    { "path": "ds/foundations/illustrations/", "src": "scripts/build-ds.mjs" },
+    { "path": "ds/foundations/tokens-motion/", "src": "tokens/tokens.ts" },
+    { "path": "ds/foundations/layout-responsive/", "src": "scripts/build-ds.mjs" },
+    { "path": "ds/components/ui/button/", "src": "src/components/ui/button.tsx" },
+    { "path": "ds/components/ui/input/", "src": "src/components/ui/input.tsx" },
+    { "path": "ds/components/ui/textarea/", "src": "src/components/ui/textarea.tsx" },
+    { "path": "ds/components/ui/cell/", "src": "src/components/ui/cell.tsx" },
+    { "path": "ds/components/ui/separator/", "src": "src/components/ui/separator.tsx" },
+    { "path": "ds/components/ui/skeleton/", "src": "src/components/ui/skeleton.tsx" },
+    { "path": "ds/components/ui/tab-strip/", "src": "src/components/ui/tab-strip.tsx" },
+    { "path": "ds/components/ui/sheet/", "src": "src/components/ui/sheet.tsx" },
+    { "path": "ds/components/ui/collapsible/", "src": "src/components/ui/collapsible.tsx" },
+    { "path": "ds/components/ui/dropdown-menu/", "src": "src/components/ui/dropdown-menu.tsx" },
+    { "path": "ds/components/ui/tooltip/", "src": "src/components/ui/tooltip.tsx" },
+    { "path": "ds/components/left-panel/a1-collapse-state/", "src": "src/components/ui/sidebar.tsx" },
+    { "path": "ds/studies/chat-bubbles/", "src": "reference/command-space/snapshot.json" },
+    { "path": "ds/studies/team-states/", "src": "reference/command-space/snapshot.json" },
+    { "path": "ds/studies/illustrations/preview/", "src": "reference/command-space/snapshot.json" },
+    { "path": "ds/studies/qm-memory/", "src": "reference/command-space/snapshot.json" },
+    { "path": "ds/studies/voice-input/", "src": "reference/command-space/snapshot.json" },
+    { "path": "preview/", "src": "preview/index.html" }
+  ],
+  "comparison": {
+    "columns": [
+      { "key": "ods", "label": "Open Design System", "highlight": true },
+      { "key": "shadcn", "label": "shadcn/ui" },
+      { "key": "radix", "label": "Radix Themes" },
+      { "key": "chakra", "label": "Chakra UI" },
+      { "key": "mui", "label": "Material UI (MUI)" },
+      { "key": "openprops", "label": "Open Props" },
+      { "key": "tailwind", "label": "Tailwind CSS" }
+    ],
+    "rows": [
+      {
+        "label": "Distribution model",
+        "ods": "GitHub commit tarball (not on npmjs.org)",
+        "shadcn": "CLI copies source files into your repo",
+        "radix": "Versioned npm package",
+        "chakra": "Versioned npm package",
+        "mui": "Versioned npm package",
+        "openprops": "npm package or CDN",
+        "tailwind": "npm package (build-time CSS compiler)"
+      },
+      {
+        "label": "Framework requirement",
+        "ods": "React 19 for primitives; CSS works anywhere",
+        "shadcn": "React (plus Tailwind CSS)",
+        "radix": "React with Theme provider",
+        "chakra": "React",
+        "mui": "React",
+        "openprops": "Framework-free CSS",
+        "tailwind": "Framework-free CSS"
+      },
+      {
+        "label": "Styling architecture",
+        "ods": "3-tier CSS variables, compiled CSS, or Tailwind v4",
+        "shadcn": "Tailwind CSS utility classes and CSS vars",
+        "radix": "Prebuilt CSS stylesheets and custom properties",
+        "chakra": "Style props, recipes, and token engine",
+        "mui": "Emotion CSS-in-JS (zero-runtime options exist)",
+        "openprops": "Sub-atomic CSS custom properties",
+        "tailwind": "Utility classes and @theme tokens"
+      },
+      {
+        "label": "Tailwind CSS required",
+        "ods": "Optional (compiled styles included)",
+        "shadcn": "Yes",
+        "radix": "No",
+        "chakra": "No",
+        "mui": "No",
+        "openprops": "No",
+        "tailwind": "Core tool itself"
+      },
+      {
+        "label": "Component scope",
+        "ods": "12 React families; 175 documented specs",
+        "shadcn": "Dozens of copy-in UI components",
+        "radix": "Pre-styled suite on Radix Primitives",
+        "chakra": "Large pre-styled React suite",
+        "mui": "Large Material Design React suite",
+        "openprops": "Tokens only (no JS components)",
+        "tailwind": "Utilities only (no JS components)"
+      },
+      {
+        "label": "Static catalog generator",
+        "ods": "Built-in (207 static routes plus /preview/)",
+        "shadcn": "Not built in",
+        "radix": "Not built in",
+        "chakra": "Not built in",
+        "mui": "Not built in",
+        "openprops": "Not built in",
+        "tailwind": "Not built in"
+      },
+      {
+        "label": "Figma deliverables",
+        "ods": "2 JSON token exports (no .fig binary)",
+        "shadcn": "Community and third-party kits",
+        "radix": "Separate community Figma assets",
+        "chakra": "Official kit maintained separately",
+        "mui": "Separate commercial Figma kit",
+        "openprops": "Not bundled",
+        "tailwind": "Not bundled"
+      },
+      {
+        "label": "License",
+        "ods": "MIT (shadcn MIT, fonts OFL 1.1)",
+        "shadcn": "MIT (core CLI and components)",
+        "radix": "MIT",
+        "chakra": "MIT",
+        "mui": "MIT core (commercial MUI X add-ons)",
+        "openprops": "MIT",
+        "tailwind": "MIT"
+      }
+    ],
+    "note": "This matrix compares public architecture, runtime requirements, and licensing. No commercial pricing is quoted because paid add-on and kit terms change upstream. Open Design System exports 12 React primitive families today; the other 175 entries in its 187-component catalog are documented Command Space reference specifications."
+  },
+  "whenItFits": [
+    {
+      "title": "You want one token contract across React and plain CSS",
+      "body": "The three-tier CSS pipeline (112 base rungs, 81 semantic roles, and 210 aliases) works in plain HTML, compiled React imports, or a host Tailwind CSS v4 build."
+    },
+    {
+      "title": "You are building a light and dark workspace shell",
+      "body": "Neutral cool-tinted surfaces, a single configurable graphite chrome rail, focus indigo outlines, and 74 dark overrides come wired for keyboard-first layouts."
+    },
+    {
+      "title": "You want portable primitives without a Tailwind build",
+      "body": "Six standalone React 19 subpaths (button, cell, input, separator, skeleton, and textarea) ship with compiled CSS and TypeScript declarations ready to import."
+    },
+    {
+      "title": "You need a lightweight static documentation catalog",
+      "body": "Running npm run build:ds builds 207 static HTML routes with six zero-JS SSR specimens, six independently hydrated specimens, and a single-page preview sheet."
+    },
+    {
+      "title": "You collaborate with coding agents on UI work",
+      "body": "Machine-readable tokens, setup.md, and docs/AGENT-INSTRUCTIONS.md spell out exact alias names, the 4px spacing ladder, concentric radii, and copy rules."
+    },
+    {
+      "title": "You prefer pinned immutable Git revisions under MIT",
+      "body": "Consumers pin an exact GitHub commit tarball and commit their lockfile, with original work licensed under MIT and bundled third-party notices kept beside source."
+    }
+  ],
+  "whenAnotherFits": [
+    {
+      "name": "shadcn/ui",
+      "body": "Choose shadcn/ui when you want a CLI that copies dozens of component source files directly into your repository so you can modify every line with Tailwind CSS."
+    },
+    {
+      "name": "Radix Themes",
+      "body": "Choose Radix Themes when you want a broader pre-styled npm package on Radix Primitives with a single Theme provider and built-in multi-accent color scales."
+    },
+    {
+      "name": "Chakra UI or Material UI",
+      "body": "Choose Chakra UI or Material UI when your product needs a large, npm-published React suite with data tables, date pickers, form controls, and Material or style-prop APIs."
+    },
+    {
+      "name": "Open Props or Tailwind CSS alone",
+      "body": "Choose Open Props or Tailwind CSS alone when you want only CSS custom properties or utility classes and plan to build all interactive behavior yourself."
+    },
+    {
+      "name": "Headless primitive libraries",
+      "body": "Choose headless libraries such as React Aria, Radix Primitives directly, or Base UI when you need accessible behavior for many widgets with a completely custom visual system."
+    },
+    {
+      "name": "Non-React component suites",
+      "body": "Open Design System's exported CSS tokens work in any stack, while its 12 component primitives target React 19. Teams wanting native Vue, Svelte, or Angular components should pair those tokens with a framework-native library."
+    },
+    {
+      "name": "Teams needing npmjs.org publishing or binary .fig files",
+      "body": "Choose an npm-published kit or a vendor-maintained Figma library when your build policy forbids GitHub tarball dependencies or your designers expect a ready-made .fig component file."
+    }
+  ],
+  "faq": [
+    {
+      "q": "What is Open Design System?",
+      "a": "Open Design System is an MIT-licensed open-source design system by Haoyang (Phil) Li (phil8-li), extracted from Command Space. It provides portable three-tier CSS tokens, 12 exported React 19 primitive families, a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog."
+    },
+    {
+      "q": "Who maintains Open Design System and where did it come from?",
+      "a": "Haoyang (Phil) Li maintains Open Design System in the public GitHub repository phil8-li/open-design-system. Its foundations, primitives, and reference catalog were extracted from the Command Space web workspace so tokens and core controls can be reused cleanly across applications."
+    },
+    {
+      "q": "What problems does Open Design System solve?",
+      "a": "It solves token drift between CSS, TypeScript, Tailwind CSS v4, and Figma JSON, avoids forcing a Tailwind build on consumers who only want compiled styles, and pairs reusable primitives with a static catalog covering 187 components and 1,187 documented states."
+    },
+    {
+      "q": "Who is Open Design System built for?",
+      "a": "It is built for frontend engineers, design engineers, product designers, and coding agents creating light and dark, keyboard-first web workspaces in React 19 with optional Tailwind CSS v4, or in framework-free HTML and CSS."
+    },
+    {
+      "q": "Are all 187 cataloged components exported as React components?",
+      "a": "No. Open Design System exports 12 React 19 primitive families (72 runtime exports, including two providers) and renders 12 live React specimens in the catalog (six static SSR-only and six independently hydrated). The remaining 175 cataloged components are documented Command Space specifications with state lists, guidance, and reference source."
+    },
+    {
+      "q": "Can I use Open Design System without React or Tailwind CSS?",
+      "a": "Yes. The seven stylesheets under css/ (starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind can also import compiled-tailwind.css and react.css directly."
+    },
+    {
+      "q": "How do I install Open Design System and is it on npmjs.org?",
+      "a": "It is not published on npmjs.org. Install it from an immutable GitHub commit tarball using npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/e237164ec7b8c5953aaf2fb047713c5d58e29606 and commit your package lockfile so local environments and CI match."
+    },
+    {
+      "q": "What runtime versions and dependencies does it require?",
+      "a": "The package requires Node.js 24 or later and lists react ^19.0.0 and react-dom ^19.0.0 as peer dependencies, with tailwindcss ^4.0.0 optional (4.1 or later for the scoped Separator stylesheet). Runtime dependencies include radix-ui, motion, class-variance-authority, clsx, tailwind-merge, simple-liquid-glass, tw-animate-css, @fontsource-variable/inter, @fontsource-variable/geist-mono, and the pinned @phil8-li/open-icon-library tarball."
+    },
+    {
+      "q": "How are icons, illustrations, and Figma tokens handled?",
+      "a": "Icons and illustrations live in two separate MIT-licensed sibling repositories: Open Icon Library (175 pinned catalog icons: 109 authored and 66 Lucide under ISC) and Open Illustration (20 ink SVGs and 4 filled SVGs). For Figma, the repo ships two JSON files (figma/tokens.figma.json and figma/token-rgba.json) and no binary .fig library."
+    },
+    {
+      "q": "How do I switch between light mode, dark mode, and optional fonts?",
+      "a": "Add the dark class to the root html element to enable dark mode across the 74 semantic dark overrides and 13 alias overrides. The default font stack uses system UI sans (SF Pro where available); to load Inter and Geist Mono, import @phil8-li/open-design-system/css/fonts.css in your bundler and set data-interface-font=\"inter\" on html."
+    },
+    {
+      "q": "What licenses cover Open Design System and included assets?",
+      "a": "Original code and documentation are licensed under the MIT License (Copyright 2026 Haoyang Li). Bundled notices cover the vendored shadcn stylesheet (MIT), Inter, Instrument Sans (used on the landing page), and Geist Mono (SIL OFL 1.1), and linked Lucide icons (ISC via Open Icon Library). The Command Space name and mark identify the source project."
+    },
+    {
+      "q": "How can I run the catalog locally or contribute changes?",
+      "a": "Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run typecheck, npm run build:react, npm run build:css, npm run build:ds, and npm test (47 tests across 12 files), and commit any updated dist files alongside src edits."
+    }
+  ]
+}

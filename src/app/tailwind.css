@@ -6,6 +6,15 @@
 
 @source "../components";
 @source not "../../reference";
+@source not "../../site";
+@source not "../../scripts/aeo-gen.mjs";
+@source not "../../scripts/aeo-audit.mjs";
+@source not "../../scripts/check-site.mjs";
+@source not "../../scripts/entity.json";
+@source not "../../scripts/stage-pages.mjs";
+@source not "../../scripts/serve-site.mjs";
+@source not "../../DESIGN.md";
+@source not "../../CONTRIBUTING.md";
 
 @custom-variant dark (&:is(.dark *));
 

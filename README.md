@@ -1,22 +1,41 @@
 # Open Design System
 
-The reusable foundations and UI primitives from Command Space. The system owns typography, color and theme roles, spacing, radius, elevation, brand assets, and interaction treatments. The two asset libraries own the illustrations and glyph geometry.
+MIT-licensed open-source design system by Haoyang (Phil) Li (`phil8-li`) with three-tier CSS tokens, 12 React 19 primitive families, a Tailwind v4 bridge, Figma JSON exports, and a 207-route static catalog.
+
+[Landing page](https://phil8-li.github.io/open-design-system/) · [Live catalog (`/ds/`)](https://phil8-li.github.io/open-design-system/ds/) · [Specimen sheet (`/preview/`)](https://phil8-li.github.io/open-design-system/preview/) · [Compare with peer tools](https://phil8-li.github.io/open-design-system/compare/) · [Agent setup guide (`setup.md`)](https://phil8-li.github.io/open-design-system/setup.md) · [`llms.txt`](https://phil8-li.github.io/open-design-system/llms.txt)
+
+## What it is
+
+Open Design System extracts the reusable foundations and UI primitives from Command Space into a single package (`@phil8-li/open-design-system`). It owns typography, color and theme roles, spacing, radius, elevation, brand assets, motion, and interaction treatments. Two sibling repositories own the illustrations and glyph geometry.
 
 | Library | Owned here |
 | --- | --- |
-| **Open Design System** | Foundations, 12 React primitive families, typography, branding, motion and micro-interactions |
-| [Open Illustration](https://github.com/phil8-li/open-illustration) | Illustration styles, drawings, masters and creation skill |
-| [Open Icon Library](https://github.com/phil8-li/open-icon-library) | SVGs, sprite, React glyphs and icon provenance |
+| **Open Design System** | Foundations, 12 React primitive families, typography, branding, motion, and micro-interactions |
+| [Open Illustration](https://github.com/phil8-li/open-illustration) | Illustration styles, drawings, masters, and creation skill (20 ink and 4 filled SVGs pinned here) |
+| [Open Icon Library](https://github.com/phil8-li/open-icon-library) | SVGs, sprite, React glyphs, and icon provenance (175 catalog icons pinned here) |
+
+## Who it is for
+
+Frontend engineers, design engineers, product designers, and coding agents building light and dark, keyboard-first web workspaces. React consumers can use React 19 with compiled CSS or a host Tailwind CSS v4 build; non-React projects can load the framework-free CSS and JavaScript helpers directly.
+
+## Core capabilities and counts
+
+- **Three-tier CSS tokens:** 112 base palette rungs, 81 semantic color roles (74 `.dark` overrides; 68 change value), and 210 alias CSS variables (13 `.dark` overrides)
+- **Scales and motion:** 11 spacing steps on a 4px grid (10px retired), 13 radius rungs plus `pill` with concentric squircle rules, 12 type scale rungs, 6 icon sizes (24px grid, 2px stroke), 7 named springs across 3 tiers, 6 easing curves, 3 bounded tween durations (150, 250, and 320 ms), and 21 micro-interaction recipes
+- **React 19 primitives:** 12 exported primitive families (`Button`, `Cell`, `Collapsible`, `DropdownMenu`, `Input`, `Separator`, `Sheet`, `Sidebar`, `Skeleton`, `TabStrip`, `Textarea`, `Tooltip`) plus `AppMotionProvider` and `NavSwapStaticProvider` (72 runtime exports total), with 6 standalone portable subpaths
+- **Framework-free files:** 7 portable CSS files under `css/`, 2 vanilla JS helpers (`scroll-autohide.js`, `warm-hover.js`), `tokens/tokens.json`, `tokens/tokens.ts`, and 2 Figma JSON exports (`figma/tokens.figma.json`, `figma/token-rgba.json`; no `.fig` binary file is shipped)
+- **Static catalog:** 207 static HTML routes covering 187 cataloged components across 6 surfaces (1,187 documented states), 9 foundations, 28 content design rules, 5 consolidation clusters, and 7 study routes (40 chat captures). Twelve cataloged components render live React specimens (6 static SSR-only and 6 independently hydrated); the remaining 175 are documented Command Space specifications
+- **Package scope:** `@phil8-li/open-design-system` v0.1.0 is distributed as an immutable GitHub commit tarball (not published on npmjs.org) and requires Node.js 24 or later
 
 ## Use it
 
-Install the catalog and primitives at the verified revision. Commit your lockfile so your app and CI use the same package.
+Install the catalog and primitives at the verified revision. Commit your lockfile so your app and CI use the same package. For coding-agent setup steps, see [setup.md](https://phil8-li.github.io/open-design-system/setup.md).
 
 ```sh
-npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/3b6464fab28d8c2971aeb7da9e6139444cf63deb
+npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/e237164ec7b8c5953aaf2fb047713c5d58e29606
 ```
 
-For plain HTML or your own components, use the [portable CSS](css/index.css). The [adoption guide](docs/ADOPTION-GUIDE.md) shows the token roles and styling recipes.
+For plain HTML or your own components, use the [portable CSS](css/index.css). The [adoption guide](docs/ADOPTION-GUIDE.md) shows the token roles and styling recipes. For coding agents working in a host repo, paste the rules from [docs/AGENT-INSTRUCTIONS.md](docs/AGENT-INSTRUCTIONS.md) into `AGENTS.md` or `CLAUDE.md`.
 
 For the React components, load the compiled foundations and component styles once.
 
@@ -38,15 +57,11 @@ To use a portable primitive on its own, import it from its matching React subpat
 import { Button } from "@phil8-li/open-design-system/react/button"
 ```
 
-The portable subpaths are `button`, `cell`, `input`, `separator`, `skeleton` and `textarea` under `@phil8-li/open-design-system/react/`. They use the same components, types and CSS as the full React entry.
+The portable subpaths are `button`, `cell`, `input`, `separator`, `skeleton`, and `textarea` under `@phil8-li/open-design-system/react/`. They use the same components, types, and CSS as the full React entry.
 
-Tailwind CSS 4.1 or later can compile the scoped Separator stylesheet.
-Install a revision that exports `react/separator.tailwind.css` and import it
-in the stylesheet for your Separator adapter. Reference your host theme so
-the divider uses the same spacing, border and muted colors.
+Tailwind CSS 4.1 or later can compile the scoped Separator stylesheet. Install a revision that exports `react/separator.tailwind.css` (included in `e237164` above) and import it in the stylesheet for your Separator adapter. Reference your host theme so the divider uses the same spacing, border, and muted colors.
 
-The compiled package styles already include Separator. For Tailwind 4.0
-or a host without Tailwind, use the compiled styles shown above.
+The compiled package styles already include Separator. For Tailwind 4.0 or a host without Tailwind, use the compiled styles shown above.
 
 ```css
 @reference "./globals.css";
@@ -57,22 +72,20 @@ Apply `dark` to the root document element to switch appearance. The system font 
 
 ## Explore and maintain
 
+- [Interactive catalog (`/ds/`)](https://phil8-li.github.io/open-design-system/ds/) and [compact specimen sheet (`/preview/`)](https://phil8-li.github.io/open-design-system/preview/)
 - [Brand assets](brand/) and [Figma token data](figma/tokens.figma.json)
 - [Machine-readable foundations](tokens/tokens.json) and [numeric TypeScript tokens](tokens/tokens.ts)
 - [Component families and CSS](src/components/ui/index.ts)
 - [Motion and interaction recipes](docs/MICRO-INTERACTIONS.md)
+- [Coding-agent instructions snippet](docs/AGENT-INSTRUCTIONS.md)
 
 ## Run the /ds catalog
 
-Use Node.js 24 and run `npm ci`, then `npm run dev:ds`. Open [the design system](http://localhost:8093/ds).
+Use Node.js 24 and run `npm ci`, then `npm run dev:ds`. Open `http://localhost:8093/ds`.
 
-The catalog preserves Command Space's route structure under `/ds`. It includes the 187-component matrix, nine foundations, content guidance, consolidation reviews and seven study routes. It uses the React package for 12 live primitive specimens and the asset packages for the icon and illustration galleries. Study pages use local fixtures and 40 original chat study captures. Product-backed specimens have their original source, states and usage guidance in the [Command Space reference](reference/command-space/README.md).
+The catalog preserves Command Space's route structure under `/ds`. It includes the 187-component matrix, nine foundations, content guidance, consolidation reviews, and seven study routes. It uses the React package for 12 live primitive specimens and the asset packages for the icon and illustration galleries. Study pages use local fixtures and 40 original chat study captures. Product-backed specimens have their original source, states, and usage guidance in the [Command Space reference](reference/command-space/README.md).
 
-Run `npm run build:ds` to generate a static site in `.catalog-build/`. Serve that directory at the site root with directory indexes enabled. `npm run preview` still serves the compact specimen at `http://localhost:8093/preview/`.
-
-Run `npm run typecheck`, `npm run build:react`, `npm run build:css`, `npm run build:ds`, and `npm test` before tagging a release. Commit the built React bundle, React declarations, and Tailwind output with source changes. Update the two asset commit pins and lockfile to adopt a new asset release. See the [maintenance guide](docs/MAINTENANCE.md).
-
-[MIT license](LICENSE) for original work. The [shadcn](licenses/shadcn.txt) MIT notice and the [Inter](licenses/inter.txt) and [Geist Mono](licenses/geist-mono.txt) font licenses accompany their respective sources. Icon attribution follows Open Icon Library's license notices.
+Run `npm run build:ds` to generate a static site in `.catalog-build/`. Serve that directory at the site root with directory indexes enabled (or stage the full landing page, `/ds/`, and `/preview/` with `node scripts/stage-pages.mjs --out .pages-build --base-path /open-design-system`). `npm run preview` serves the compact specimen at `http://localhost:8093/preview/`.
 
 ## Use the catalog in an app
 
@@ -103,3 +116,21 @@ Read the [handoff](docs/HANDOFF.md), [requirements](docs/REQUIREMENTS.md) and [t
 ### Swift foundations
 
 Run `npm run build:swift` after editing `tokens/tokens.json`. Add the shipped `tokens/DesignTokens.swift` to a Swift target. Use `DesignTokens.motion.durationS.reveal` for seconds or `DesignTokens.spacing.scale.x2xl` for a source dimension. Hyphenated keys become camel case and numeric keys gain an x prefix. Color roles such as `DesignTokens.color.textIconPrimary.dark` retain CSS expressions. The host supplies color conversion, platform scaling and accessibility preferences.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [maintenance guide](docs/MAINTENANCE.md) for local setup, repository conventions, and asset pin updates. Run the checks below before tagging a release or opening a pull request (`npm test` runs 47 tests across 12 files):
+
+```sh
+npm run typecheck
+npm run build:react
+npm run build:css
+npm run build:ds
+npm test
+```
+
+Commit the built React bundle, React declarations, and Tailwind output with source changes. Update the two asset commit pins and lockfile to adopt a new asset release. If you change `site/` or `scripts/entity.json`, regenerate AEO files with `node scripts/aeo-gen.mjs` and verify with `node scripts/aeo-audit.mjs`.
+
+## License and attributions
+
+[MIT license](LICENSE) for original work (Copyright 2026 Haoyang Li). The [shadcn](licenses/shadcn.txt) MIT notice and the [Inter](licenses/inter.txt) and [Geist Mono](licenses/geist-mono.txt) SIL OFL 1.1 font licenses accompany their respective sources (the landing page also self-hosts Instrument Sans under SIL OFL 1.1). Icon attribution follows [Open Icon Library](https://github.com/phil8-li/open-icon-library)'s MIT and Lucide ISC notices. The Command Space name and mark identify the source project.
