@@ -40,10 +40,10 @@ test("posture respects explicit overrides and real segments before the size heur
   }
 })
 
-test("a coarse landscape phone (874×402) does not trigger the Duo split view", () => {
-  const viewport = { width: 874, height: 402 }
+test("landscape phones keep the single-pane mobile layout without affecting fine pointers or Duo", () => {
+  const viewport = { width: 874, height: 402, coarse: true }
   function matches(condition) {
-    if (condition === "(pointer: coarse)") return true
+    if (condition === "(pointer: coarse)") return viewport.coarse
     const size = /^\((min|max)-(width|height): (\d+)px\)$/.exec(condition)
     if (!size) return false
     const [, bound, axis, px] = size
@@ -52,7 +52,13 @@ test("a coarse landscape phone (874×402) does not trigger the Duo split view", 
   globalThis.document = { documentElement: { dataset: {} } }
   globalThis.window = { matchMedia: query => ({ matches: query.split(" and ").every(matches) }) }
   try {
-    assert.notEqual(getDevicePosture(), "duo-open")
+    assert.equal(getDevicePosture(), "iphone-18-pro")
+    viewport.width = 956
+    viewport.height = 440
+    assert.equal(getDevicePosture(), "iphone-18-pro")
+    viewport.coarse = false
+    assert.equal(getDevicePosture(), "desktop")
+    viewport.coarse = true
     viewport.height = 560
     assert.equal(getDevicePosture(), "duo-open")
   } finally {

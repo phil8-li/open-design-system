@@ -15,5 +15,6 @@ export function detectDevicePosture(): DevicePosture {
   if (matches("(horizontal-viewport-segments: 2)") ||
       matches("(min-width: 820px) and (max-width: 1020px) and (min-height: 560px) and (max-height: 700px) and (pointer: coarse)")) return "duo-open"
   if (matches("(min-width: 430px) and (max-width: 560px) and (max-height: 740px)")) return "duo-closed"
+  if (matches("(pointer: coarse) and (max-width: 1020px) and (max-height: 559px)")) return "iphone-18-pro"
   return matches("(max-width: 767px)") ? "iphone-18-pro" : "desktop"
 }
