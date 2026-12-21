@@ -1,8 +1,8 @@
 "use client";
 import {
   Textarea
-} from "./chunks/chunk-UM7PP2FF.js";
-import "./chunks/chunk-52R7IPE3.js";
+} from "./chunks/chunk-VMBSFR2V.js";
+import "./chunks/chunk-UF2V4ZEX.js";
 export {
   Textarea
 };

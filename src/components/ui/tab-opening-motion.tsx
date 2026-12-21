@@ -13,6 +13,29 @@ export function tabOpeningDestination(box: { left: number; top: number; width: n
 type Origin = { id: string; box: DOMRect; image: HTMLElement; boundary: Element }
 const origins = new Set<Origin>()
 
+const COPIED_VAR_PREFIXES = [
+  "--tab-",
+  "--header-crumb-size",
+  "--spacing",
+  "--radius-",
+  "--workspace-card-hairline",
+  "--workspace-theme-surface-texture-",
+  "--content-canvas-bg",
+  "--background",
+  "--foreground",
+  "--muted",
+  "--border",
+  "--ring",
+  "--sem-",
+] as const
+
+function isCopiedVar(name: string) {
+  for (let i = 0; i < COPIED_VAR_PREFIXES.length; i++) {
+    if (name.startsWith(COPIED_VAR_PREFIXES[i])) return true
+  }
+  return false
+}
+
 /** Capture before React removes an opening shortcut, including panel-toggle
  * opens. Closing only mounts a fading source; it never captures a tab. */
 export class TabOpeningSource extends React.Component<{
@@ -68,20 +91,26 @@ export function useTabOpeningMotion(panel: React.RefObject<HTMLElement | null>, 
       layer.dataset.tabOpeningFlight = id
       Object.assign(layer.style, { position: "fixed", inset: "0", pointerEvents: "none", zIndex: "170" })
       const computed = getComputedStyle(target)
-      for (const name of Array.from(computed)) {
-        if (name.startsWith("--")) layer.style.setProperty(name, computed.getPropertyValue(name))
+      for (let i = 0; i < computed.length; i++) {
+        const name = computed[i]
+        if (name.charCodeAt(0) === 45 && name.charCodeAt(1) === 45 && isCopiedVar(name)) {
+          layer.style.setProperty(name, computed.getPropertyValue(name))
+        }
       }
       const arriving = target.cloneNode(true) as HTMLElement
       arriving.style.backgroundColor = computed.backgroundColor
       arriving.style.color = computed.color
       arriving.style.fontFamily = computed.fontFamily
+      arriving.style.maxWidth = "none"
       const liveLabel = target.querySelector<HTMLElement>("[role=tab] span")
       const copiedLabel = arriving.querySelector<HTMLElement>("[role=tab] span")
       const label = liveLabel?.cloneNode(true) as HTMLElement | undefined
       if (liveLabel && copiedLabel && label) {
         const textStyle = getComputedStyle(liveLabel)
+        const textInit = liveLabel.getBoundingClientRect()
         Object.assign(label.style, {
-          position: "absolute", margin: "0", whiteSpace: "nowrap",
+          position: "absolute", left: "0", top: "0", margin: "0", whiteSpace: "nowrap",
+          width: `${textInit.width}px`, height: `${textInit.height}px`,
           fontFamily: textStyle.fontFamily, fontSize: textStyle.fontSize,
           fontWeight: textStyle.fontWeight, lineHeight: textStyle.lineHeight,
           letterSpacing: textStyle.letterSpacing, color: textStyle.color,
@@ -94,39 +123,52 @@ export function useTabOpeningMotion(panel: React.RefObject<HTMLElement | null>, 
       for (const copy of [source, arriving]) {
         copy.removeAttribute("id")
         copy.querySelectorAll("[id]").forEach(node => node.removeAttribute("id"))
-        Object.assign(copy.style, { position: "absolute", margin: "0", transformOrigin: "0 0", pointerEvents: "none", animation: "none", transition: "none" })
+        Object.assign(copy.style, { position: "absolute", left: "0", top: "0", margin: "0", transformOrigin: "0 0", pointerEvents: "none", animation: "none", transition: "none" })
         layer.append(copy)
       }
+      source.style.width = `${origin.box.width}px`
+      source.style.height = `${origin.box.height}px`
       if (label) layer.append(label)
+      const panelEl = panel.current
+      const aside = panelEl?.closest("aside") ?? null
+      const glyphEl = target.querySelector("[role=tab] svg")
+      let lastArrivingW = -1
+      let lastArrivingH = -1
       const cleanup = () => { target.style.removeProperty("opacity"); layer.remove() }
       const paint = (progress: number) => {
         if (!target.isConnected) { cleanup(); return }
+        // Batch all geometry reads strictly before any style write.
         const box = target.getBoundingClientRect()
-        // The reveal keeps a full-width inner track inside a growing aside.
-        // Its raw right edge is temporarily beyond the canvas; anchor the
-        // destination to the aside's fixed right edge instead of chasing that
-        // clipped track offscreen and snapping back when the reveal settles.
-        const aside = panel.current?.closest("aside")
-        const overflow = aside && panel.current ? Math.max(0, panel.current.getBoundingClientRect().right - aside.getBoundingClientRect().right) : 0
+        const curPanel = panel.current
+        const panelBox = aside && curPanel ? curPanel.getBoundingClientRect() : null
+        const asideBox = aside && curPanel ? aside.getBoundingClientRect() : null
+        const textBox = label && liveLabel ? liveLabel.getBoundingClientRect() : null
+        const glyphBox = glyphEl ? glyphEl.getBoundingClientRect() : null
+
+        const overflow = panelBox && asideBox ? Math.max(0, panelBox.right - asideBox.right) : 0
         const end = tabOpeningDestination({ left: box.left, top: box.top, width: box.width, height: box.height }, overflow, 0)
         const left = origin.box.left + (end.left - origin.box.left) * progress
         const top = origin.box.top + (end.top - origin.box.top) * progress
         const width = origin.box.width + (end.width - origin.box.width) * progress
         const height = origin.box.height + (end.height - origin.box.height) * progress
-        if (label && liveLabel) {
-          const textBox = liveLabel.getBoundingClientRect()
-          // Text keeps its final glyph geometry and ink; only opacity changes.
-          Object.assign(label.style, {
-            left: `${textBox.left - overflow}px`, top: `${textBox.top}px`,
-            width: `${textBox.width}px`, height: `${textBox.height}px`,
-            opacity: String(progress),
-          })
+        if (label && textBox) {
+          label.style.transform = `translate3d(${textBox.left - overflow}px, ${textBox.top}px, 0)`
+          label.style.opacity = String(progress)
         }
-        const glyph = target.querySelector("[role=tab] svg")?.getBoundingClientRect()
-        const sourceLeft = origin.box.left + ((glyph ? glyph.left - overflow : end.left) - origin.box.left) * progress
-        const sourceTop = origin.box.top + ((glyph ? glyph.top + glyph.height / 2 - origin.box.height / 2 : end.top) - origin.box.top) * progress
-        Object.assign(source.style, { left: `${sourceLeft}px`, top: `${sourceTop}px`, width: `${origin.box.width}px`, height: `${origin.box.height}px`, opacity: String(1 - progress), transform: "none" })
-        Object.assign(arriving.style, { left: `${left}px`, top: `${top}px`, width: `${end.width}px`, maxWidth: "none", height: `${end.height}px`, opacity: String(progress), transform: `scale(${width / Math.max(1, end.width)}, ${height / Math.max(1, end.height)})` })
+        const sourceLeft = origin.box.left + ((glyphBox ? glyphBox.left - overflow : end.left) - origin.box.left) * progress
+        const sourceTop = origin.box.top + ((glyphBox ? glyphBox.top + glyphBox.height / 2 - origin.box.height / 2 : end.top) - origin.box.top) * progress
+        source.style.transform = `translate3d(${sourceLeft}px, ${sourceTop}px, 0)`
+        source.style.opacity = String(1 - progress)
+        if (end.width !== lastArrivingW) {
+          lastArrivingW = end.width
+          arriving.style.width = `${end.width}px`
+        }
+        if (end.height !== lastArrivingH) {
+          lastArrivingH = end.height
+          arriving.style.height = `${end.height}px`
+        }
+        arriving.style.opacity = String(progress)
+        arriving.style.transform = `translate3d(${left}px, ${top}px, 0) scale(${width / Math.max(1, end.width)}, ${height / Math.max(1, end.height)})`
       }
       document.body.append(layer)
       target.style.opacity = "0"

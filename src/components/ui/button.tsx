@@ -70,6 +70,25 @@ const buttonVariants = /* @__PURE__ */ cva(
 
 const buttonBaseClassCache = /* @__PURE__ */ new Map<string, string>()
 const MAX_BUTTON_BASE_CACHE = 512
+const NON_CONFLICTING_BUTTON_VARIANTS = /* @__PURE__ */ new Set([
+  "default",
+  "secondary",
+  "ghost",
+  "inset-ghost",
+  "quiet",
+  "unpainted",
+  "link",
+])
+const NON_CONFLICTING_BUTTON_SIZES = /* @__PURE__ */ new Set([
+  "default",
+  "sm",
+  "lg",
+  "xl",
+  "icon",
+  "icon-sm",
+  "icon-lg",
+  "icon-xl",
+])
 
 function getButtonBaseClass(
   variant: VariantProps<typeof buttonVariants>["variant"],
@@ -79,7 +98,15 @@ function getButtonBaseClass(
   const key = `${variant === null ? "\x01" : (variant ?? "default")}\0${size === null ? "\x01" : (size ?? "default")}\0${multiline === null ? 2 : multiline ? 1 : 0}`
   let cached = buttonBaseClassCache.get(key)
   if (cached === undefined) {
-    cached = cn(buttonVariants({ variant, size, multiline }))
+    const raw = buttonVariants({ variant, size, multiline })
+    const v = variant === undefined ? "default" : variant
+    const s = size === undefined ? "default" : size
+    cached =
+      !multiline &&
+      (v === null || NON_CONFLICTING_BUTTON_VARIANTS.has(v)) &&
+      (s === null || NON_CONFLICTING_BUTTON_SIZES.has(s))
+        ? raw
+        : cn(raw)
     if (buttonBaseClassCache.size < MAX_BUTTON_BASE_CACHE) {
       buttonBaseClassCache.set(key, cached)
     }

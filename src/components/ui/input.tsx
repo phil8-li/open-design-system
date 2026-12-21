@@ -44,6 +44,21 @@ function getInputBaseClass(
   controlSize: VariantProps<typeof inputVariants>["controlSize"],
   adornment: VariantProps<typeof inputVariants>["adornment"]
 ) {
+  if (
+    (variant === undefined || variant === null || variant === "default") &&
+    (controlSize === undefined || controlSize === null || controlSize === "default")
+  ) {
+    if (adornment === undefined || adornment === null || adornment === "none") {
+      return INPUT_BASE_CLASS
+    }
+    return adornment === "start"
+      ? `${INPUT_BASE_CLASS} pl-9`
+      : adornment === "end"
+        ? `${INPUT_BASE_CLASS} pr-9`
+        : adornment === "both"
+          ? `${INPUT_BASE_CLASS} pl-9 pr-9`
+          : cn(INPUT_BASE_CLASS, inputVariants({ variant, controlSize, adornment }))
+  }
   const key = `${variant === null ? "\x01" : (variant ?? "default")}\0${controlSize === null ? "\x01" : (controlSize ?? "default")}\0${adornment === null ? "\x01" : (adornment ?? "none")}`
   let cached = inputBaseClassCache.get(key)
   if (cached === undefined) {

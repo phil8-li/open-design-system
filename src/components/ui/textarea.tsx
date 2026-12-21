@@ -34,6 +34,12 @@ function getTextareaBaseClass(
   variant: VariantProps<typeof textareaVariants>["variant"],
   size: VariantProps<typeof textareaVariants>["size"]
 ) {
+  if (
+    (variant === undefined || variant === null || variant === "default") &&
+    (size === undefined || size === null || size === "default")
+  ) {
+    return TEXTAREA_BASE_CLASS
+  }
   const key = `${variant === null ? "\x01" : (variant ?? "default")}\0${size === null ? "\x01" : (size ?? "default")}`
   let cached = textareaBaseClassCache.get(key)
   if (cached === undefined) {

@@ -1,7 +1,7 @@
 "use client";
 import {
   cn
-} from "./chunk-52R7IPE3.js";
+} from "./chunk-UF2V4ZEX.js";
 
 // src/components/ui/input.tsx
 import { cva } from "class-variance-authority";
@@ -36,6 +36,12 @@ var INPUT_BASE_CLASS = "h-9 w-full min-w-0 rounded-3xl border border-transparent
 var inputBaseClassCache = /* @__PURE__ */ new Map();
 var MAX_INPUT_BASE_CACHE = 256;
 function getInputBaseClass(variant, controlSize, adornment) {
+  if ((variant === void 0 || variant === null || variant === "default") && (controlSize === void 0 || controlSize === null || controlSize === "default")) {
+    if (adornment === void 0 || adornment === null || adornment === "none") {
+      return INPUT_BASE_CLASS;
+    }
+    return adornment === "start" ? `${INPUT_BASE_CLASS} pl-9` : adornment === "end" ? `${INPUT_BASE_CLASS} pr-9` : adornment === "both" ? `${INPUT_BASE_CLASS} pl-9 pr-9` : cn(INPUT_BASE_CLASS, inputVariants({ variant, controlSize, adornment }));
+  }
   const key = `${variant === null ? "" : variant ?? "default"}\0${controlSize === null ? "" : controlSize ?? "default"}\0${adornment === null ? "" : adornment ?? "none"}`;
   let cached = inputBaseClassCache.get(key);
   if (cached === void 0) {

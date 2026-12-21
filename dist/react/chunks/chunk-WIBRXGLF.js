@@ -1,73 +1,25 @@
 "use client";
 import {
-  surfaceMotionStyle,
+  radiusTokens
+} from "./chunk-BVCOOCSD.js";
+import {
   surface_motion_default
-} from "./chunk-7VRRT6O7.js";
+} from "./chunk-I3N3M3JN.js";
 import {
   usePortalContainer
 } from "./chunk-D7WNIMY6.js";
 import {
+  iconSize
+} from "./chunk-HEI6F6VE.js";
+import {
+  surfaceMotionStyle
+} from "./chunk-M2AS4OCN.js";
+import {
   cn
-} from "./chunk-52R7IPE3.js";
+} from "./chunk-UF2V4ZEX.js";
 
 // src/components/ui/dropdown-menu.tsx
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
-
-// src/lib/radius-tokens.ts
-var radiusTokens = {
-  "xs": {
-    "css": "var(--radius-xs)",
-    "px": 4
-  },
-  "sm": {
-    "css": "var(--radius-sm)",
-    "px": 8
-  },
-  "md": {
-    "css": "var(--radius-md)",
-    "px": 10
-  },
-  "lg": {
-    "css": "var(--radius-lg)",
-    "px": 12
-  },
-  "xl": {
-    "css": "var(--radius-xl)",
-    "px": 12
-  },
-  "2xl": {
-    "css": "var(--radius-2xl)",
-    "px": 14
-  },
-  "3xl": {
-    "css": "var(--radius-3xl)",
-    "px": 16
-  },
-  "4xl": {
-    "css": "var(--radius-4xl)",
-    "px": 16
-  },
-  "5xl": {
-    "css": "var(--radius-5xl)",
-    "px": 18
-  },
-  "6xl": {
-    "css": "var(--radius-6xl)",
-    "px": 22
-  },
-  "7xl": {
-    "css": "var(--radius-7xl)",
-    "px": 26
-  },
-  "8xl": {
-    "css": "var(--radius-8xl)",
-    "px": 30
-  },
-  "9xl": {
-    "css": "var(--radius-9xl)",
-    "px": 34
-  }
-};
 
 // src/lib/surface-radius.ts
 var CHAT_RADIUS_SCALE = 2 / 3;
@@ -81,47 +33,6 @@ var WORKSPACE_MARK_RADIUS_PX = radiusTokens[WORKSPACE_MARK_RADIUS_RUNG].px;
 var OVERLAY_GAP = 4;
 var MENU_SURFACE_INSET = 7;
 var SUBMENU_SIDE_OFFSET = MENU_SURFACE_INSET + OVERLAY_GAP;
-
-// src/lib/icon-tokens.ts
-var iconSize = {
-  marker: {
-    px: 12,
-    class: "size-3",
-    usage: "Passive status markers, dense inline pills."
-  },
-  inline: {
-    px: 14,
-    class: "size-3.5",
-    usage: "Secondary / inline chrome, breadcrumb, small tags."
-  },
-  action: {
-    px: 16,
-    class: "size-4",
-    usage: "Default action icons \u2014 rows, toolbars, menus, closes."
-  },
-  chrome: {
-    px: 18,
-    class: "size-4.5",
-    // 18px, on the 4px grid (Tailwind v4 dynamic spacing)
-    usage: "Primary floating chrome \u2014 create, search fields, reader header."
-  },
-  header: {
-    px: 20,
-    class: "size-5",
-    usage: "Details-view header controls \u2014 back arrow, right-panel toggle."
-  },
-  feature: {
-    px: 24,
-    class: "size-6",
-    usage: "Feature moments \u2014 empty states, success confirmation."
-  }
-};
-var HEADER_ICON_CLASS = "size-[var(--header-icon-size,20px)]";
-var CARD_BAND_ICON_SIZE_VAR = "--card-band-icon-size";
-var cardBandIconStyle = {
-  width: `var(${CARD_BAND_ICON_SIZE_VAR}, ${iconSize.action.px}px)`,
-  height: `var(${CARD_BAND_ICON_SIZE_VAR}, ${iconSize.action.px}px)`
-};
 
 // src/components/ui/dropdown-menu.tsx
 import { CheckIcon, ChevronRightIcon } from "@phil8-li/open-icon-library/react";
@@ -376,9 +287,6 @@ function DropdownMenuSubContent({
 }
 
 export {
-  radiusTokens,
-  iconSize,
-  HEADER_ICON_CLASS,
   DropdownMenu,
   DropdownMenuPortal,
   DropdownMenuTrigger,

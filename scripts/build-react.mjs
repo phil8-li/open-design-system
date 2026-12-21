@@ -11,16 +11,21 @@ const CACHE_SCHEMA_VERSION = 1
 const execFileAsync = promisify(execFile)
 
 const PRIMITIVES = ["button", "cell", "input", "separator", "skeleton", "textarea"]
+const INTERACTIVE_ENTRIES = {
+  "react/tab-strip": "src/components/ui/tab-strip-core.tsx",
+  "react/browser-tab-strip": "src/components/ui/browser-tab-strip.tsx",
+  "react/sidebar": "src/components/ui/sidebar.tsx",
+  "react/tooltip": "src/components/ui/tooltip.tsx",
+  "react/dropdown-menu": "src/components/ui/dropdown-menu.tsx",
+  "react/sheet": "src/components/ui/sheet.tsx",
+  "react/collapsible": "src/components/ui/collapsible.tsx",
+}
 const INTERNAL_SPLIT_ENTRIES = {
-  "react/chunks/_collapsible": "src/components/ui/collapsible.tsx",
-  "react/chunks/_dropdown-menu": "src/components/ui/dropdown-menu.tsx",
-  "react/chunks/_sheet": "src/components/ui/sheet.tsx",
-  "react/chunks/_sidebar": "src/components/ui/sidebar.tsx",
-  "react/chunks/_tab-strip": "src/components/ui/tab-strip.tsx",
-  "react/chunks/_browser-tab-strip": "src/components/ui/browser-tab-strip.tsx",
-  "react/chunks/_tooltip": "src/components/ui/tooltip.tsx",
+  "react/chunks/_tab-strip-full": "src/components/ui/tab-strip.tsx",
   "react/chunks/_motion-preferences": "src/components/motion-preferences.tsx",
   "react/chunks/_nav-swap-static": "src/components/workspace/layout/nav-swap-static.tsx",
+  "react/chunks/_icon-tokens": "src/lib/icon-tokens.ts",
+  "react/chunks/_radius-tokens": "src/lib/radius-tokens.ts",
 }
 
 async function listFilesOptional(dir) {
@@ -220,13 +225,13 @@ async function runTypesEmit(root, force) {
 
   // Remove declarations whose source module no longer exists (renamed or deleted sources).
   const declarationFiles = await listFilesOptional(typesDir)
-  const kept = []
-  for (const file of declarationFiles) {
+  const kept = (await Promise.all(declarationFiles.map(async file => {
     const base = join(root, "src", relative(typesDir, file)).replace(/\.d\.ts$/, "")
     const exists = await Promise.all([".ts", ".tsx"].map(ext => stat(base + ext).then(() => true, () => false)))
-    if (exists.some(Boolean)) kept.push(file)
-    else await rm(file, { force: true })
-  }
+    if (exists.some(Boolean)) return file
+    await rm(file, { force: true })
+    return null
+  }))).filter(Boolean)
   if (kept.length === 0) {
     throw new Error("tsc emitted no declaration files under dist/types")
   }
@@ -279,7 +284,18 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
   let browserTabStripChunk = prevCache?.browserTabStripChunk ?? null
   let cssModuleInputs = prevCache?.cssModuleInputs ?? []
 
-  if (!runtimeFresh) {
+  // Overlap tsc type emission with esbuild bundling (disjoint outputs: dist/types vs dist/react*).
+  const typesPromise = (withTypes && !typesFresh)
+    ? (async () => {
+      const prevTypesIntact = !noCache
+        && prevCache?.schemaVersion === CACHE_SCHEMA_VERSION
+        && prevCache.typeOutputs
+        && await verifyOutputs(root, prevCache.typeOutputs)
+      return runTypesEmit(root, !prevTypesIntact)
+    })()
+    : Promise.resolve(null)
+
+  const runtimePromise = !runtimeFresh ? (async () => {
     const { build, transform } = await import("esbuild")
     const reqCli = createRequire(import.meta.resolve("@tailwindcss/cli/package.json"))
     const { Scanner } = reqCli("@tailwindcss/oxide")
@@ -301,6 +317,7 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
         entryPoints: {
           react: "src/react.ts",
           ...Object.fromEntries(PRIMITIVES.map(name => [`react/${name}`, `src/components/ui/${name}.tsx`])),
+          ...INTERACTIVE_ENTRIES,
           ...INTERNAL_SPLIT_ENTRIES,
         },
         outdir: "dist",
@@ -367,11 +384,15 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
     // Identify the dedicated BrowserTabStrip chunk for catalog-only pruning (Astra P1-02).
     browserTabStripChunk = null
     for (const file of keptJsFiles) {
+      if (dirname(file.path) !== chunkDirectory) continue
       const rel = relative(root, file.path)
       const meta = reactBuild.metafile.outputs[rel]
       if (!meta) continue
       const ins = Object.keys(meta.inputs)
-      if (ins.some(i => i.endsWith("/browser-tab-strip.tsx")) && !ins.some(i => i.endsWith("/tab-strip.tsx"))) {
+      if (
+        ins.some(i => i.endsWith("/browser-tab-strip.tsx"))
+        && !ins.some(i => i.endsWith("/tab-strip.tsx") || i.endsWith("/tab-strip-core.tsx"))
+      ) {
         browserTabStripChunk = rel
         break
       }
@@ -398,7 +419,7 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
       if (error.code !== "ENOENT") throw error
     }
     await Promise.all(existingChunkNames.map(async name => {
-      if (!/^(?:chunk-[A-Z0-9]+\.js|_.*\.js|.*\.css)$/u.test(name)) return
+      if (!/^(?:[a-z0-9-]+-[A-Z0-9]+\.js|_.*\.js|.*\.css)$/u.test(name)) return
       const full = join(chunkDirectory, name)
       if (!currentChunks.has(full)) await rm(full, { force: true })
     }))
@@ -411,19 +432,11 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
       "dist/react/separator.tailwind.css",
     ].sort()
     runtimeOutputs = await recordOutputStats(root, allRuntimeRelPaths)
-  }
+  })() : Promise.resolve()
 
-  let typeOutputs = prevCache?.typeOutputs ?? null
-  let savedTypesKey = prevCache?.typesKey ?? null
-  if (withTypes && !typesFresh) {
-    // Incremental tsc is only trusted when the previously recorded declarations are all intact.
-    const prevTypesIntact = !noCache
-      && prevCache?.schemaVersion === CACHE_SCHEMA_VERSION
-      && prevCache.typeOutputs
-      && await verifyOutputs(root, prevCache.typeOutputs)
-    typeOutputs = await runTypesEmit(root, !prevTypesIntact)
-    savedTypesKey = typesKey
-  }
+  const [, emittedTypes] = await Promise.all([runtimePromise, typesPromise])
+  const typeOutputs = emittedTypes ?? prevCache?.typeOutputs ?? null
+  const savedTypesKey = emittedTypes ? typesKey : (prevCache?.typesKey ?? null)
 
   await atomicWriteFile(cachePath, JSON.stringify({
     schemaVersion: CACHE_SCHEMA_VERSION,
