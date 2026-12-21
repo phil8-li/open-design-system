@@ -83,9 +83,9 @@ test("the public Separator stylesheet emits only its utilities with the host the
 `),
   ])
   const run = promisify(execFile)
-  for (const entry of ["public", "direct"]) {
-    await run(process.execPath, [cli, "-i", `${entry}.css`, "-o", `${entry}.out.css`], { cwd: fixture })
-  }
+  await Promise.all(["public", "direct"].map(entry =>
+    run(process.execPath, [cli, "-i", `${entry}.css`, "-o", `${entry}.out.css`], { cwd: fixture }),
+  ))
   const scoped = await readFile(join(fixture, "public.out.css"), "utf8")
   assert.equal(scoped, await readFile(join(fixture, "direct.out.css"), "utf8"))
   assert.match(scoped, /background-color: var\(--divider-ink\)/u)

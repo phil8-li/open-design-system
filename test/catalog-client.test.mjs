@@ -136,11 +136,10 @@ test("installScrollAutohide sets data-scrolling once across rapid scroll events,
 test("catalog/specimens.mjs exports complete registry, interactive split, CSS-module set, and exact SSR parity with per-specimen client modules", async () => {
   assert.equal(INTERACTIVE_SPECIMENS.size, 6)
   assert.deepEqual([...INTERACTIVE_SPECIMENS].sort(), [...INTERACTIVE_LIST].sort())
-  assert.equal(SPECIMEN_CSS_MODULES.size, 4)
+  assert.equal(SPECIMEN_CSS_MODULES.size, 3)
   assert.deepEqual([...SPECIMEN_CSS_MODULES].sort(), [
     "left-panel/a1-collapse-state",
     "ui/dropdown-menu",
-    "ui/tab-strip",
     "ui/tooltip",
   ])
 
@@ -302,6 +301,7 @@ test("catalog/site.mjs uses src/catalog/search.ts, avoids innerHTML, and handles
       }
     }
     get childNodes() { return this.children }
+    get firstChild() { return this.children[0] ?? null }
     get hidden() { return this._hidden }
     set hidden(v) { mutations.push(["hidden", this, v]); this._hidden = Boolean(v) }
     get textContent() { return this._text }
@@ -311,10 +311,25 @@ test("catalog/site.mjs uses src/catalog/search.ts, avoids innerHTML, and handles
     getAttribute(k) { return this._attrs.has(k) ? this._attrs.get(k) : null }
     hasAttribute(k) { return this._attrs.has(k) }
     setAttribute(k, v) { mutations.push(["attr", this, k, String(v)]); this._attrs.set(k, String(v)) }
+    removeAttribute(k) { mutations.push(["removeAttr", this, k]); this._attrs.delete(k) }
     toggleAttribute(k, force) {
       const next = force === undefined ? !this._attrs.has(k) : Boolean(force)
       if (next) this.setAttribute(k, ""); else this._attrs.delete(k)
       return next
+    }
+    insertBefore(node, ref) {
+      const idx = ref == null ? this.children.length : this.children.indexOf(ref)
+      const pos = idx === -1 ? this.children.length : idx
+      if (node instanceof FragmentStub) {
+        mutations.push(["insertFragment", this, node.children.length])
+        for (const child of node.children) child.parentElement = this
+        this.children.splice(pos, 0, ...node.children)
+        node.children = []
+      } else {
+        node.parentElement = this
+        this.children.splice(pos, 0, node)
+      }
+      return node
     }
     append(...nodes) {
       for (const n of nodes) {
@@ -357,7 +372,13 @@ test("catalog/site.mjs uses src/catalog/search.ts, avoids innerHTML, and handles
   }
   class FragmentStub {
     constructor() { this.children = [] }
+    get firstChild() { return this.children[0] ?? null }
     append(...nodes) { this.children.push(...nodes) }
+    insertBefore(node, ref) {
+      const idx = ref == null ? this.children.length : this.children.indexOf(ref)
+      this.children.splice(idx === -1 ? this.children.length : idx, 0, node)
+      return node
+    }
   }
   function matches(el, sel) {
     if (sel.startsWith("#")) return el.id === sel.slice(1)
@@ -454,9 +475,14 @@ test("catalog/site.mjs uses src/catalog/search.ts, avoids innerHTML, and handles
     createDocumentFragment: () => new FragmentStub(),
   }
   const winListeners = new Map()
+  const rafQueue = []
+  const flushRaf = () => {
+    while (rafQueue.length) rafQueue.shift()()
+  }
   const context = vm.createContext({
     document: fakeDoc,
     window: { addEventListener: (t, fn) => winListeners.set(t, fn) },
+    requestAnimationFrame: fn => { rafQueue.push(fn); return rafQueue.length },
     location: { pathname: "/ds", href: "http://localhost/ds" },
     history: { pushState() {} },
     localStorage: { getItem: () => null, setItem() {} },
@@ -494,22 +520,25 @@ test("catalog/site.mjs uses src/catalog/search.ts, avoids innerHTML, and handles
   assert.equal(showBtn.getAttribute("aria-expanded"), "true")
   assert.ok(libUl.children.every(li => li.hidden === false))
 
-  // 3. Search "input" -> matches "Zebra Input" (idx 0) and exact "Input" (idx 5), preserving EXACT DOM order (idx 0 before idx 5)!
+  // 3. Search "input" -> rAF-coalesced, matches "Zebra Input" (idx 0) and exact "Input" (idx 5) in DOM order!
+  libSearch.value = "in"
+  libSearch.dispatchEvent({ type: "input" })
   libSearch.value = "input"
   libSearch.dispatchEvent({ type: "input" })
+  assert.equal(rafQueue.length, 1, "rapid library input events must coalesce into one rAF")
+  flushRaf()
   assert.equal(jsonParseCount, 1, "subsequent searches must NOT re-parse JSON")
-  assert.equal(libUl.children[0].children[0].textContent, "Zebra Input")
-  assert.equal(libUl.children[5].children[0].textContent, "Input")
-  assert.equal(libUl.children[0].hidden, false)
-  assert.equal(libUl.children[5].hidden, false)
-  assert.equal(libUl.children[1].hidden, true)
+  const visibleInput = libUl.children.filter(li => !li.hidden)
+  assert.deepEqual(visibleInput.map(li => li.children[0].textContent), ["Zebra Input", "Input"])
   assert.equal(libCount.textContent, "2 components")
   assert.equal(showBtn.hidden, true)
 
   // Singular count check ("1 component")
   libSearch.value = "omega"
   libSearch.dispatchEvent({ type: "input" })
+  flushRaf()
   assert.equal(libCount.textContent, "1 component")
+  assert.deepEqual(libUl.children.filter(li => !li.hidden).map(li => li.children[0].textContent), ["Omega Tooltip"])
 
   // 4. Batched play-motion reads: ALL reads occur strictly before ALL writes!
   opLog.length = 0
@@ -528,6 +557,7 @@ test("catalog/site.mjs uses src/catalog/search.ts, avoids innerHTML, and handles
   assert.equal(roleWritesOnSwitch.length, 0, "tab switch must not re-set role or aria-labelledby")
   assert.equal(panelDesign.hidden, true)
   assert.equal(panelCode.hidden, false)
+  assert.equal(docRoot.getAttribute("data-pane"), "code")
 
   // 6. Restored non-empty librarySearch.value (back/forward navigation) immediately materializes & filters on load.
   {
@@ -567,10 +597,18 @@ test("catalog/site.mjs uses src/catalog/search.ts, avoids innerHTML, and handles
       fetch: async () => ({ ok: true, json: async () => [] }),
     })
     vm.runInContext(bundledCode, ctx2)
-    assert.equal(ul2.children.length, 7, "restored search query must immediately materialize rows")
+    assert.equal(ul2.children.length, 6, "restored search must materialize only matching deferred row (leave idx 5 unmaterialized)")
     assert.equal(c2.textContent, "1 component")
-    assert.equal(ul2.children[6].hidden, false)
+    assert.deepEqual(ul2.children.filter(li => !li.hidden).map(li => li.children[0].textContent), ["Omega Tooltip"])
+    assert.equal(ul2.children[5].hidden, false)
     assert.equal(ul2.children[0].hidden, true)
+
+    // Searching "input" later materializes idx 5 BEFORE idx 6, preserving exact DOM order.
+    s2.value = "input"
+    s2.dispatchEvent({ type: "input" })
+    assert.equal(ul2.children.length, 7)
+    assert.deepEqual(ul2.children.map(li => li.children[0].textContent), items.map(it => it[0]))
+    assert.deepEqual(ul2.children.filter(li => !li.hidden).map(li => li.children[0].textContent), ["Zebra Input", "Input"])
   }
 
   // 7. Graceful fallback without #catalog-library-data + sidebar search single replaceChildren(fragment).
@@ -633,5 +671,137 @@ test("catalog/site.mjs uses src/catalog/search.ts, avoids innerHTML, and handles
     assert.equal(fragCalls.length, 1, "sidebar search must append a single DocumentFragment")
     assert.equal(sideResults.children.length, 3, "status + 2 matching links")
     assert.equal(sideResults.hidden, false)
+
+    // Unchanged sidebar search result set skips replaceChildren.
+    sideInput.value = "UI "
+    sideInput.dispatchEvent({ type: "input" })
+    await new Promise(r => setTimeout(r, 20))
+    const rcAfterSame = mutations.filter(([kind, target]) => kind === "replaceChildren" && target === sideResults)
+    assert.equal(rcAfterSame.length, 1, "identical result set must skip replaceChildren")
+  }
+})
+
+test("catalog/hydrate.mjs defers hydration until intent and replays pointerdown, hover, and Alt+Mod+B", async () => {
+  const [replayRaw, raw] = await Promise.all([
+    readFile(join(ROOT, "catalog/hydrate-replay.mjs"), "utf8"),
+    readFile(join(ROOT, "catalog/hydrate.mjs"), "utf8"),
+  ])
+  const replaySrc = replayRaw.replace(/^export\s+/m, "")
+  const src = replaySrc + "\n" + raw
+    .replace(/import\("\.\/vendor\.mjs"\)/g, "globalThis.__loadVendor()")
+    .replace(/import\("(\.\/specimens\/[^"]+\.mjs)"\)/g, 'globalThis.__loadSpec("$1")')
+
+  const makeTarget = (hovered = false) => {
+    const dispatched = []
+    const listeners = []
+    return {
+      isConnected: true,
+      dispatched,
+      listeners,
+      dataset: {},
+      firstElementChild: null,
+      matches: sel => sel === ":hover" && hovered,
+      contains: () => false,
+      addEventListener(type, fn, opts) { listeners.push({ type, fn, opts }) },
+      removeEventListener(type, fn, opts) {
+        const cap = typeof opts === "boolean" ? opts : Boolean(opts?.capture)
+        const idx = listeners.findIndex(l => l.type === type && l.fn === fn && (typeof l.opts === "boolean" ? l.opts : Boolean(l.opts?.capture)) === cap)
+        if (idx !== -1) listeners.splice(idx, 1)
+      },
+      dispatchEvent(ev) {
+        dispatched.push(ev)
+        for (const l of [...listeners]) if (l.type === ev.type) l.fn(ev)
+      },
+    }
+  }
+  class FakeEvent {
+    constructor(type, init = {}) { Object.assign(this, init, { type }) }
+    preventDefault() { this.defaultPrevented = true }
+    stopImmediatePropagation() { this.stopped = true }
+  }
+
+  const runCase = async (specimenName, { hovered = false } = {}) => {
+    const mount = makeTarget(hovered)
+    mount.dataset = { reactSpecimen: specimenName }
+    const trigger = makeTarget(hovered)
+    mount.firstElementChild = trigger
+    const win = makeTarget(false)
+    let vendorLoads = 0, specLoads = [], hydrateCalls = 0
+    let resolveSpec
+    const ctx = vm.createContext({
+      document: { querySelector: sel => (sel === "[data-react-specimen]" ? mount : null), activeElement: null },
+      window: win,
+      PointerEvent: FakeEvent,
+      MouseEvent: FakeEvent,
+      KeyboardEvent: FakeEvent,
+      FocusEvent: FakeEvent,
+      Event: FakeEvent,
+      __loadVendor: async () => { vendorLoads++; return { replay: ctx.replay } },
+      __loadSpec: spec => { specLoads.push(spec); return new Promise(r => { resolveSpec = () => r({ hydrate: () => { hydrateCalls++ } }) }) },
+    })
+    vm.runInContext(src, ctx)
+    return { mount, trigger, win, stats: () => ({ vendorLoads, specLoads, hydrateCalls }), finish: async () => { resolveSpec(); await new Promise(r => setTimeout(r, 10)) } }
+  }
+
+  // 1. DropdownMenu: zero eager loads; right-click ignored; primary pointerdown replays after hydrate.
+  {
+    const c = await runCase("ui/dropdown-menu")
+    assert.deepEqual(c.stats(), { vendorLoads: 0, specLoads: [], hydrateCalls: 0 })
+    const rightClick = new FakeEvent("pointerdown", { target: c.trigger, button: 2, pointerType: "mouse" })
+    c.mount.dispatchEvent(rightClick)
+    assert.equal(c.stats().specLoads.length, 0)
+    assert.ok(!rightClick.defaultPrevented)
+
+    const leftDown = new FakeEvent("pointerdown", { target: c.trigger, button: 0, pointerType: "mouse", clientX: 12, clientY: 34 })
+    c.mount.dispatchEvent(leftDown)
+    assert.equal(leftDown.defaultPrevented, true)
+    assert.equal(leftDown.stopped, true)
+    assert.equal(c.stats().vendorLoads, 1)
+    assert.deepEqual(c.stats().specLoads, ["./specimens/ui-dropdown-menu.mjs"])
+    await c.finish()
+    assert.equal(c.stats().hydrateCalls, 1)
+    assert.equal(c.mount.listeners.length, 0, "capture listeners must be detached after hydration")
+    assert.equal(c.trigger.dispatched.length, 1)
+    assert.equal(c.trigger.dispatched[0].type, "pointerdown")
+    assert.equal(c.trigger.dispatched[0].clientX, 12)
+  }
+
+  // 2. Tooltip: pointerenter boots and replays pointerenter + pointermove when still hovered.
+  {
+    const c = await runCase("ui/tooltip", { hovered: true })
+    c.mount.dispatchEvent(new FakeEvent("pointerenter", { target: c.trigger }))
+    assert.equal(c.stats().vendorLoads, 1)
+    await c.finish()
+    assert.deepEqual(c.trigger.dispatched.map(e => e.type), ["pointerenter", "pointermove"])
+    assert.equal(c.trigger.dispatched[1].bubbles, true)
+  }
+
+  // 3. Tooltip: does not replay hover if pointer left before hydration finished.
+  {
+    const c = await runCase("ui/tooltip", { hovered: false })
+    c.mount.dispatchEvent(new FakeEvent("pointerenter", { target: c.trigger }))
+    await c.finish()
+    assert.equal(c.trigger.dispatched.length, 0)
+  }
+
+  // 4. Left-panel: Tab is not swallowed; Alt+Ctrl+B and Alt+Meta+B hydrate and replay.
+  for (const mod of ["ctrlKey", "metaKey"]) {
+    const c = await runCase("left-panel/a1-collapse-state")
+    const tab = new FakeEvent("keydown", { target: c.trigger, key: "Tab" })
+    c.mount.dispatchEvent(tab)
+    assert.ok(!tab.defaultPrevented)
+    assert.equal(c.stats().specLoads.length, 0)
+
+    const shortcut = new FakeEvent("keydown", { target: c.win, key: "b", altKey: true, [mod]: true, shiftKey: false })
+    c.win.dispatchEvent(shortcut)
+    assert.equal(shortcut.defaultPrevented, true)
+    assert.equal(c.stats().specLoads.length, 1)
+    await c.finish()
+    assert.equal(c.win.listeners.length, 0)
+    const replayed = c.win.dispatched.at(-1)
+    assert.equal(replayed.type, "keydown")
+    assert.equal(replayed.key, "b")
+    assert.equal(replayed.altKey, true)
+    assert.equal(replayed[mod], true)
   }
 })

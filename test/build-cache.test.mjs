@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
-import { cp, mkdtemp, readdir, readFile, rm, stat, symlink, utimes, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, utimes, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, relative, resolve } from "node:path"
-import test from "node:test"
+import test, { after, describe } from "node:test"
 import { build as esbuild } from "esbuild"
 import ts from "typescript"
 import { ROOT, SOURCE, extractSpecimens, filesUnder, loadCatalogSource, readLiteralList } from "../scripts/ds-source-index.mjs"
@@ -73,35 +73,122 @@ function tsReadLiteralListOracle(path, source, listName) {
   throw new Error("Missing fixture array in " + path)
 }
 
-async function createIsolatedWorkspace(t, { includeReference = false, includePreview = false } = {}) {
+const WORKSPACE_DIRS = ["src", "catalog", "css", "brand", "tokens", "scripts"]
+const WORKSPACE_FILES = ["package.json", ".gitignore", "package-lock.json", "tsconfig.json", "tsconfig.types.json", "css-modules.d.ts"]
+
+async function linkNodeModules(dir, { ownIconPkg = false } = {}) {
+  if (!ownIconPkg) {
+    await symlink(join(ROOT, "node_modules"), join(dir, "node_modules"))
+    return
+  }
+  await mkdir(join(dir, "node_modules/@phil8-li"), { recursive: true })
+  const entries = await readdir(join(ROOT, "node_modules"))
+  await Promise.all([
+    ...entries.filter(name => name !== "@phil8-li").map(name =>
+      symlink(join(ROOT, "node_modules", name), join(dir, "node_modules", name))),
+    symlink(join(ROOT, "node_modules/@phil8-li/open-illustration"), join(dir, "node_modules/@phil8-li/open-illustration")),
+    cp(join(ROOT, "node_modules/@phil8-li/open-icon-library"), join(dir, "node_modules/@phil8-li/open-icon-library"), { recursive: true }),
+  ])
+}
+
+// Copy reference/ with public/ (42 PNGs) symlinked so tests mutating a section file stay fast & isolated.
+async function copyReferenceSources(dir) {
+  const refRoot = join(dir, "reference/command-space")
+  await mkdir(refRoot, { recursive: true })
+  const entries = await readdir(join(ROOT, "reference/command-space"))
+  await Promise.all(entries.map(name => {
+    const src = join(ROOT, "reference/command-space", name)
+    const dst = join(refRoot, name)
+    return name === "public" ? symlink(src, dst) : cp(src, dst, { recursive: true })
+  }))
+}
+
+async function createIsolatedWorkspace(t, { includeReference = false, includePreview = false, ownDirs = WORKSPACE_DIRS, ownIconPkg = false } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "ods-cache-test-"))
   t.after(() => rm(dir, { recursive: true, force: true }))
-  const copies = [
-    cp(join(ROOT, "src"), join(dir, "src"), { recursive: true }),
-    cp(join(ROOT, "catalog"), join(dir, "catalog"), { recursive: true }),
-    cp(join(ROOT, "css"), join(dir, "css"), { recursive: true }),
-    cp(join(ROOT, "brand"), join(dir, "brand"), { recursive: true }),
-    cp(join(ROOT, "tokens"), join(dir, "tokens"), { recursive: true }),
-    cp(join(ROOT, "scripts"), join(dir, "scripts"), { recursive: true }),
-    cp(join(ROOT, "package.json"), join(dir, "package.json")),
-    // Tailwind source discovery honours .gitignore exactly like the real checkout.
-    cp(join(ROOT, ".gitignore"), join(dir, ".gitignore")),
-    cp(join(ROOT, "package-lock.json"), join(dir, "package-lock.json")),
-    cp(join(ROOT, "tsconfig.json"), join(dir, "tsconfig.json")),
-    cp(join(ROOT, "tsconfig.types.json"), join(dir, "tsconfig.types.json")),
-    cp(join(ROOT, "css-modules.d.ts"), join(dir, "css-modules.d.ts")),
-    symlink(join(ROOT, "node_modules"), join(dir, "node_modules")),
+  const ownSet = new Set(ownDirs)
+  const ops = [
+    ...WORKSPACE_DIRS.map(name => ownSet.has(name)
+      ? cp(join(ROOT, name), join(dir, name), { recursive: true })
+      : symlink(join(ROOT, name), join(dir, name))),
+    ...WORKSPACE_FILES.map(name => cp(join(ROOT, name), join(dir, name))),
+    linkNodeModules(dir, { ownIconPkg }),
   ]
   if (includeReference) {
-    copies.push(cp(join(ROOT, "reference"), join(dir, "reference"), { recursive: true }))
+    ops.push(ownSet.has("reference") ? copyReferenceSources(dir) : symlink(join(ROOT, "reference"), join(dir, "reference")))
   }
   if (includePreview) {
-    copies.push(cp(join(ROOT, "preview/index.html"), join(dir, "preview/index.html")))
+    ops.push(cp(join(ROOT, "preview/index.html"), join(dir, "preview/index.html")))
   }
-  await Promise.all(copies)
+  await Promise.all(ops)
   return dir
 }
 
+// Incremental output must equal a clean rebuild after every kind of edit (a broken cache would
+// otherwise produce fast-but-wrong builds).
+async function outputTreeHashes(out) {
+  const { createHash } = await import("node:crypto")
+  const files = await filesUnder(out)
+  const entries = await Promise.all(files.map(async file => [relative(out, file), createHash("sha256").update(await readFile(file)).digest("hex")]))
+  return Object.fromEntries(entries.sort((a, b) => a[0].localeCompare(b[0])))
+}
+
+// One shared lazy golden workspace (cold dist/ + .catalog-build/ + .catalog-cache/ + dist/types/),
+// cloned per test with private copies of every mutated directory/output so tests never share writes.
+let goldenPromise
+after(async () => {
+  if (goldenPromise) {
+    const g = await goldenPromise.catch(() => null)
+    if (g) await rm(g.dir, { recursive: true, force: true })
+  }
+})
+function getGoldenWorkspace() {
+  goldenPromise ??= (async () => {
+    const dir = await mkdtemp(join(tmpdir(), "ods-cache-golden-"))
+    await Promise.all([
+      ...WORKSPACE_DIRS.map(name => (name === "catalog"
+        ? cp(join(ROOT, name), join(dir, name), { recursive: true })
+        : symlink(join(ROOT, name), join(dir, name)))),
+      ...WORKSPACE_FILES.map(name => cp(join(ROOT, name), join(dir, name))),
+      symlink(join(ROOT, "reference"), join(dir, "reference")),
+      symlink(join(ROOT, "node_modules"), join(dir, "node_modules")),
+    ])
+    const [coldTypes, , ] = await Promise.all([
+      buildReact({ root: dir, withTypes: true }),
+      buildCss({ root: dir }),
+    ])
+    const coldDs = await buildDs({ root: dir, skipUpstream: true })
+    const cleanHashes = await outputTreeHashes(join(dir, ".catalog-build"))
+    return { dir, coldDs, coldTypes, cleanHashes }
+  })()
+  return goldenPromise
+}
+
+async function cloneGolden(t, { ownDirs = [], ownIconPkg = false, copyCatalog = true } = {}) {
+  const golden = await getGoldenWorkspace()
+  const dir = await mkdtemp(join(tmpdir(), "ods-cache-clone-"))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  // Always keep a private copy of `catalog` (tiny, ~15 KB) so relative imports like
+  // `../dist/react.js` and esbuild entryPoint realpaths stay inside the cloned workspace.
+  const ownSet = new Set(["catalog", ...ownDirs])
+  const ops = [
+    ...WORKSPACE_DIRS.map(name => ownSet.has(name)
+      ? cp(join(ROOT, name), join(dir, name), { recursive: true })
+      : symlink(join(ROOT, name), join(dir, name))),
+    ...WORKSPACE_FILES.map(name => cp(join(ROOT, name), join(dir, name))),
+    ownSet.has("reference") ? copyReferenceSources(dir) : symlink(join(ROOT, "reference"), join(dir, "reference")),
+    linkNodeModules(dir, { ownIconPkg }),
+    cp(join(golden.dir, "dist"), join(dir, "dist"), { recursive: true }),
+    cp(join(golden.dir, ".catalog-cache"), join(dir, ".catalog-cache"), { recursive: true }),
+  ]
+  if (copyCatalog) {
+    ops.push(cp(join(golden.dir, ".catalog-build"), join(dir, ".catalog-build"), { recursive: true }))
+  }
+  await Promise.all(ops)
+  return { dir, golden }
+}
+
+describe("build-cache", { concurrency: true }, () => {
 test("ds-source-index zero-TS scanner matches TypeScript AST oracle across all 56 section files and voice states", async () => {
   const indexSource = await readFile(join(ROOT, "scripts/ds-source-index.mjs"), "utf8")
   assert.doesNotMatch(indexSource, /from\s+["']typescript["']/, "ds-source-index.mjs must not import typescript")
@@ -173,7 +260,7 @@ test("ds-source-index scanners fail closed on malformed or unsupported syntax", 
 })
 
 test("build-css caches, invalidates on edit, and repairs missing dist/tailwind.css", async t => {
-  const dir = await createIsolatedWorkspace(t)
+  const dir = await createIsolatedWorkspace(t, { ownDirs: ["src"] })
 
   const cold = await buildCss({ root: dir })
   assert.equal(cold.skipped, false)
@@ -204,6 +291,17 @@ test("build-css caches, invalidates on edit, and repairs missing dist/tailwind.c
   assert.equal(edited.skipped, false)
   assert.match(await readFile(twPath, "utf8"), /#123456/)
 
+  // New file addition and deletion invalidate the stat-stamp fast path via dir entriesHash
+  const probePath = join(dir, "src/components/ui/__ods-css-cache-probe.tsx")
+  await writeFile(probePath, `// ${["bg", "[#654321]"].join("-")}\n`)
+  const added = await buildCss({ root: dir })
+  assert.equal(added.skipped, false)
+  assert.match(await readFile(twPath, "utf8"), /#654321/)
+  await rm(probePath)
+  const removed = await buildCss({ root: dir })
+  assert.equal(removed.skipped, false)
+  assert.doesNotMatch(await readFile(twPath, "utf8"), /#654321/)
+
   // Delete output -> repaired
   await rm(twPath)
   const repaired = await buildCss({ root: dir })
@@ -212,9 +310,8 @@ test("build-css caches, invalidates on edit, and repairs missing dist/tailwind.c
 })
 
 test("build-react caches, deduplicates CSS modules, preserves identity & tree-shaking, and repairs missing outputs", async t => {
-  const dir = await createIsolatedWorkspace(t)
-
-  const cold = await buildReact({ root: dir, withTypes: false })
+  const { dir, golden } = await cloneGolden(t, { ownDirs: ["src"], copyCatalog: false })
+  const cold = golden.coldTypes
   assert.equal(cold.skipped, false)
   assert.ok(cold.browserTabStripChunk, "should identify dedicated BrowserTabStrip chunk")
   assert.equal(cold.cssModuleInputs.length, new Set(cold.cssModuleInputs).size, "CSS modules deduplicated")
@@ -280,6 +377,7 @@ test("build-react caches, deduplicates CSS modules, preserves identity & tree-sh
   assert.ok((await stat(join(dir, "dist/react/button.js"))).isFile())
 
   // Types emit skips already-fresh runtime, caches types, and repairs deleted .d.ts
+  await rm(join(dir, "dist/types"), { recursive: true, force: true })
   const typesCold = await buildReact({ root: dir, withTypes: true })
   assert.equal(typesCold.skipped, true, "runtime should stay skipped when adding --types")
   assert.equal(typesCold.typesSkipped, false)
@@ -296,11 +394,11 @@ test("build-react caches, deduplicates CSS modules, preserves identity & tree-sh
 })
 
 test("build-ds incremental invalidation matrix, contracts, pruning guard, and exhaustive aria-current parity", async t => {
-  const dir = await createIsolatedWorkspace(t, { includeReference: true })
+  const { dir, golden } = await cloneGolden(t, { ownDirs: ["catalog", "css", "reference"] })
   const out = join(dir, ".catalog-build")
 
-  // 1. Cold build (also ensures upstream dist/ automatically)
-  const cold = await buildDs({ root: dir })
+  // 1. Cold build (from the shared lazy golden build, which ensured upstream dist/ automatically)
+  const cold = golden.coldDs
   assert.equal(cold.skipped, false)
   assert.equal(cold.mode, "cold")
   assert.ok(cold.writes > 400)
@@ -330,7 +428,7 @@ test("build-ds incremental invalidation matrix, contracts, pruning guard, and ex
 
   const staticSpecimens = ["ui/button", "ui/input", "ui/textarea", "ui/cell", "ui/separator", "ui/skeleton"]
   const interactiveSpecimens = ["ui/collapsible", "ui/sheet", "ui/tooltip", "ui/dropdown-menu", "ui/tab-strip", "left-panel/a1-collapse-state"]
-  const cssModuleSpecimens = new Set(["ui/dropdown-menu", "ui/tooltip", "ui/tab-strip", "left-panel/a1-collapse-state"])
+  const cssModuleSpecimens = new Set(["ui/dropdown-menu", "ui/tooltip", "left-panel/a1-collapse-state"])
   for (const name of staticSpecimens) {
     const html = await readFile(join(out, "ds/components", name, "index.html"), "utf8")
     assert.ok(html.includes(`data-react-specimen="${name}"`))
@@ -444,7 +542,7 @@ test("build-ds incremental invalidation matrix, contracts, pruning guard, and ex
 })
 
 test("prepare-preview generates kit.min.css without @import, skips when fresh, and repairs missing/edited assets", async t => {
-  const dir = await createIsolatedWorkspace(t, { includePreview: true })
+  const dir = await createIsolatedWorkspace(t, { includePreview: true, ownDirs: ["css"] })
   const assetsDir = join(dir, "preview/assets")
 
   const cold = await preparePreview({ root: dir })
@@ -486,26 +584,9 @@ test("prepare-preview generates kit.min.css without @import, skips when fresh, a
 // Regression tests for the Stage 7 audit fixes (exact invalidation, no stale artifacts).
 // ---------------------------------------------------------------------------
 
-// Workspace whose icon package is a private copy (every other dependency stays a symlink), so a
-// test can edit an installed asset without touching the shared node_modules.
-async function createWorkspaceWithOwnIconPackage(t) {
-  const dir = await createIsolatedWorkspace(t, { includeReference: true })
-  await rm(join(dir, "node_modules"))
-  const { mkdir } = await import("node:fs/promises")
-  await mkdir(join(dir, "node_modules/@phil8-li"), { recursive: true })
-  for (const name of await readdir(join(ROOT, "node_modules"))) {
-    if (name === "@phil8-li") continue
-    await symlink(join(ROOT, "node_modules", name), join(dir, "node_modules", name))
-  }
-  await symlink(join(ROOT, "node_modules/@phil8-li/open-illustration"), join(dir, "node_modules/@phil8-li/open-illustration"))
-  await cp(join(ROOT, "node_modules/@phil8-li/open-icon-library"), join(dir, "node_modules/@phil8-li/open-icon-library"), { recursive: true })
-  return dir
-}
-
 test("build-ds: in-place icon edits invalidate, --force ignores corrupt caches and removes obsolete outputs", async t => {
-  const dir = await createWorkspaceWithOwnIconPackage(t)
+  const { dir } = await cloneGolden(t, { ownDirs: ["css"], ownIconPkg: true })
   const out = join(dir, ".catalog-build")
-  await buildDs({ root: dir })
 
   // 1. Same-name, in-place edit of one installed icon SVG (no metadata or sprite change).
   const iconSrc = join(dir, "node_modules/@phil8-li/open-icon-library/svg/search.svg")
@@ -539,8 +620,7 @@ test("build-ds: in-place icon edits invalidate, --force ignores corrupt caches a
 })
 
 test("build-react: a missing declaration plus an unrelated source edit is repaired, not recorded", async t => {
-  const dir = await createIsolatedWorkspace(t)
-  await buildReact({ root: dir, withTypes: true })
+  const { dir } = await cloneGolden(t, { ownDirs: ["src"], copyCatalog: false })
   const buttonTypes = join(dir, "dist/types/components/ui/button.d.ts")
   const original = await readFile(buttonTypes, "utf8")
   await rm(buttonTypes)
@@ -555,45 +635,82 @@ test("build-react: a missing declaration plus an unrelated source edit is repair
   assert.ok((await stat(buttonTypes)).isFile())
 })
 
-// Incremental output must equal a clean rebuild after every kind of edit (a broken cache would
-// otherwise produce fast-but-wrong builds).
-async function outputTreeHashes(out) {
-  const { createHash } = await import("node:crypto")
-  const files = await filesUnder(out)
-  const entries = await Promise.all(files.map(async file => [relative(out, file), createHash("sha256").update(await readFile(file)).digest("hex")]))
-  return Object.fromEntries(entries.sort((a, b) => a[0].localeCompare(b[0])))
-}
-
 test("build-ds: incremental output is byte-identical to a clean rebuild after each mutation", async t => {
-  const dir = await createWorkspaceWithOwnIconPackage(t)
-  const out = join(dir, ".catalog-build")
-  await buildDs({ root: dir })
-  const mutations = [
-    ["CSS edit", async () => {
-      const p = join(dir, "css/tokens.css")
-      await writeFile(p, (await readFile(p, "utf8")).replace("--radius-xs: 0.25rem;", "--radius-xs: 0.3rem;"))
-    }],
-    ["section note edit", async () => {
-      const p = join(dir, "reference/command-space/src/app/ds/sections/ui-primitives.tsx")
-      await writeFile(p, (await readFile(p, "utf8")).replace('note="', 'note="EQ_CHECK '))
-    }],
-    ["component edit (upstream dist)", async () => {
-      const p = join(dir, "src/components/ui/cell.tsx")
-      await writeFile(p, (await readFile(p, "utf8")) + "\n// equivalence edit\n")
-    }],
-    ["icon asset edit", async () => {
-      const p = join(dir, "node_modules/@phil8-li/open-icon-library/svg/search.svg")
-      await writeFile(p, (await readFile(p, "utf8")).replace("<svg", "<svg data-eq=\"1\""))
-    }],
-    ["file addition", async () => writeFile(join(dir, "brand/eq-added.txt"), "added\n")],
-    ["file deletion", async () => rm(join(dir, "brand/eq-added.txt"))],
-    ["deleted output", async () => rm(join(out, "ds/all/index.html"))],
+  const cases = [
+    {
+      name: "CSS edit",
+      ownDirs: ["css"],
+      skipUpstream: true,
+      mutate: async dir => {
+        const p = join(dir, "css/tokens.css")
+        await writeFile(p, (await readFile(p, "utf8")).replace("--radius-xs: 0.25rem;", "--radius-xs: 0.3rem;"))
+      },
+    },
+    {
+      name: "section note edit",
+      ownDirs: ["reference"],
+      skipUpstream: true,
+      mutate: async dir => {
+        const p = join(dir, "reference/command-space/src/app/ds/sections/ui-primitives.tsx")
+        await writeFile(p, (await readFile(p, "utf8")).replace('note="', 'note="EQ_CHECK '))
+      },
+    },
+    {
+      name: "component edit (upstream dist)",
+      ownDirs: ["src"],
+      skipUpstream: false,
+      mutate: async dir => {
+        const p = join(dir, "src/components/ui/cell.tsx")
+        await writeFile(p, (await readFile(p, "utf8")) + "\n// equivalence edit\n")
+      },
+    },
+    {
+      name: "icon asset edit",
+      ownIconPkg: true,
+      skipUpstream: true,
+      mutate: async dir => {
+        const p = join(dir, "node_modules/@phil8-li/open-icon-library/svg/search.svg")
+        await writeFile(p, (await readFile(p, "utf8")).replace("<svg", "<svg data-eq=\"1\""))
+      },
+    },
+    {
+      name: "file addition",
+      ownDirs: ["brand"],
+      skipUpstream: true,
+      mutate: async dir => writeFile(join(dir, "brand/eq-added.txt"), "added\n"),
+    },
+    {
+      name: "file deletion",
+      ownDirs: ["brand"],
+      skipUpstream: true,
+      reuseCleanHashes: true,
+      mutate: async dir => {
+        const p = join(dir, "brand/eq-added.txt")
+        await writeFile(p, "added\n")
+        await buildDs({ root: dir, skipUpstream: true })
+        await rm(p)
+      },
+    },
+    {
+      name: "deleted output",
+      skipUpstream: true,
+      reuseCleanHashes: true,
+      mutate: async dir => rm(join(dir, ".catalog-build/ds/all/index.html")),
+    },
   ]
-  for (const [name, mutate] of mutations) {
-    await mutate()
-    await buildDs({ root: dir })
+
+  await Promise.all(cases.map(async spec => {
+    const { dir, golden } = await cloneGolden(t, { ownDirs: spec.ownDirs, ownIconPkg: spec.ownIconPkg })
+    const out = join(dir, ".catalog-build")
+    await spec.mutate(dir)
+    await buildDs({ root: dir, skipUpstream: spec.skipUpstream })
     const incremental = await outputTreeHashes(out)
-    await buildDs({ root: dir, force: true })
-    assert.deepEqual(incremental, await outputTreeHashes(out), `incremental != clean after ${name}`)
-  }
+    let expected = golden.cleanHashes
+    if (!spec.reuseCleanHashes) {
+      await buildDs({ root: dir, force: true, skipUpstream: spec.skipUpstream })
+      expected = await outputTreeHashes(out)
+    }
+    assert.deepEqual(incremental, expected, `incremental != clean after ${spec.name}`)
+  }))
+})
 })
