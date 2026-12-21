@@ -54,9 +54,10 @@ const SPECIMEN_CSS_MODULE_OUT = {
 
 const SPECIMEN_CSS_MODULE_SOURCES = {
   "catalog/specimens/surface-motion.css": ["src/components/ui/surface-motion.module.css"],
+  // The left-panel specimen never renders the panel resize handle (tree-shaken from its chunk),
+  // so only sidebar.module.css is needed; perf-budgets asserts every class here exists in the JS.
   "catalog/specimens/sidebar.css": [
     "src/components/ui/sidebar.module.css",
-    "src/components/ui/panel-resize-handle.module.css",
   ],
 }
 
@@ -739,13 +740,16 @@ async function buildSpecimenStylesheets(root, specimenHtmlMap, requireTwCli, esb
           loader: "js",
         },
         bundle: true,
-        minify: true,
+        // Never minify identifiers here: CSS-module class names must stay exactly what the
+        // bundled dist/react.js emits (e.g. `surface_motion_menu`, `sidebar_glassShell`).
+        minify: false,
         write: false,
         absWorkingDir: root,
         outdir: join(root, "__mem__"),
       })
       const cssFile = built.outputFiles.find(f => f.path.endsWith(".css"))
-      outputs.set(relOut, cssFile ? cssFile.text : "")
+      const css = cssFile ? (await esbuild.transform(cssFile.text, { loader: "css", minify: true })).code : ""
+      outputs.set(relOut, css)
     }),
   ])
   return outputs

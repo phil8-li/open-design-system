@@ -23,7 +23,7 @@ export async function replay(mount, unbind, state) {
       : t.startsWith("pointer") && PE
         ? PE
         : MouseEvent
-    target.dispatchEvent(new Ctor(t, {
+    const ev = new Ctor(t, {
       bubbles: true,
       cancelable: true,
       composed: true,
@@ -39,7 +39,15 @@ export async function replay(mount, unbind, state) {
       clientY: e.clientY,
       pointerType: e.pointerType,
       isPrimary: e.isPrimary,
-    }))
+    })
+    target.dispatchEvent(ev)
+    // An untrusted keydown never triggers native activation, so mirror the browser default action:
+    // Enter/Space on an activatable control clicks it unless a handler (e.g. Radix
+    // DropdownMenuTrigger, which opens on keydown) cancelled the event.
+    if (t === "keydown" && (e.key === "Enter" || e.key === " ") && !ev.defaultPrevented
+      && target.matches?.("button:not(:disabled),[role=button],[role=tab],a[href],summary,input[type=button],input[type=submit]")) {
+      target.click()
+    }
   }
   if (!events.length) {
     const hover = state.hover
@@ -48,7 +56,8 @@ export async function replay(mount, unbind, state) {
       hover.dispatchEvent(new Ctor("pointerenter", { bubbles: false, pointerType: "mouse" }))
       hover.dispatchEvent(new Ctor("pointermove", { bubbles: true, pointerType: "mouse" }))
     } else if (state.focused && mount.contains?.(document.activeElement)) {
-      document.activeElement.dispatchEvent(new FocusEvent("focus", { bubbles: false }))
+      // React delegates onFocus through the bubbling focusin event, not focus.
+      document.activeElement.dispatchEvent(new FocusEvent("focusin", { bubbles: true, composed: true }))
     }
   }
 }

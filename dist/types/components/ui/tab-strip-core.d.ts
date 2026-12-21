@@ -18,13 +18,14 @@ export type TabStripColors = {
 };
 export declare const defaultTabStripColors: TabStripColors;
 export type TabStripSize = "sm" | "md";
-export type TabStripIndicator = "underline" | "pill" | "browser";
+/** Indicators the lean `./react/tab-strip` entry renders (no browser tab strip). */
+export type TabStripIndicator = "underline" | "pill";
 export type TabStripCoreProps = {
     items: TabStripItem[];
     activeIndex: number;
     onSelect: (index: number) => void;
     size?: TabStripSize;
-    indicator?: "underline" | "pill";
+    indicator?: TabStripIndicator;
     colors?: TabStripColors;
     layoutIdScope: string;
     ariaLabel?: string;
@@ -33,9 +34,6 @@ export type TabStripCoreProps = {
     closeVisibility?: "reveal" | "always";
     focusActiveTab?: boolean;
 };
-export type TabStripProps = Omit<TabStripCoreProps, "indicator"> & {
-    indicator?: TabStripIndicator;
-    /** Fill available space, retain content widths, or grow from the right with compression. */
-    browserSizing?: "fill" | "end";
-};
+/** Props accepted by the lean `./react/tab-strip` `TabStrip` (exactly what it consumes). */
+export type TabStripProps = TabStripCoreProps;
 export declare function TabStrip({ items, activeIndex, onSelect, size, indicator, colors, layoutIdScope, ariaLabel, className, keepFocusOnMouseDown, closeVisibility, focusActiveTab, }: TabStripCoreProps): React.JSX.Element;

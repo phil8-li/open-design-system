@@ -13,7 +13,7 @@ import {
 } from "./chunk-VFLZVBBY.js";
 import {
   cn
-} from "./chunk-UF2V4ZEX.js";
+} from "./chunk-47LU6E6M.js";
 
 // src/components/ui/tab-strip-core.tsx
 import * as React from "react";

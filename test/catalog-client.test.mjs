@@ -691,7 +691,7 @@ test("catalog/hydrate.mjs defers hydration until intent and replays pointerdown,
     .replace(/import\("\.\/vendor\.mjs"\)/g, "globalThis.__loadVendor()")
     .replace(/import\("(\.\/specimens\/[^"]+\.mjs)"\)/g, 'globalThis.__loadSpec("$1")')
 
-  const makeTarget = (hovered = false) => {
+  const makeTarget = (hovered = false, { button = false, contains = false } = {}) => {
     const dispatched = []
     const listeners = []
     return {
@@ -700,8 +700,9 @@ test("catalog/hydrate.mjs defers hydration until intent and replays pointerdown,
       listeners,
       dataset: {},
       firstElementChild: null,
-      matches: sel => sel === ":hover" && hovered,
-      contains: () => false,
+      matches: sel => (sel === ":hover" ? hovered : button && sel.includes("button")),
+      contains: () => contains,
+      click() { this.dispatchEvent(new FakeEvent("click", { bubbles: true, target: this })) },
       addEventListener(type, fn, opts) { listeners.push({ type, fn, opts }) },
       removeEventListener(type, fn, opts) {
         const cap = typeof opts === "boolean" ? opts : Boolean(opts?.capture)
@@ -721,15 +722,16 @@ test("catalog/hydrate.mjs defers hydration until intent and replays pointerdown,
   }
 
   const runCase = async (specimenName, { hovered = false } = {}) => {
-    const mount = makeTarget(hovered)
+    const mount = makeTarget(hovered, { contains: true })
     mount.dataset = { reactSpecimen: specimenName }
-    const trigger = makeTarget(hovered)
+    const trigger = makeTarget(hovered, { button: true })
     mount.firstElementChild = trigger
     const win = makeTarget(false)
     let vendorLoads = 0, specLoads = [], hydrateCalls = 0
     let resolveSpec
+    const doc = { querySelector: sel => (sel === "[data-react-specimen]" ? mount : null), activeElement: null }
     const ctx = vm.createContext({
-      document: { querySelector: sel => (sel === "[data-react-specimen]" ? mount : null), activeElement: null },
+      document: doc,
       window: win,
       PointerEvent: FakeEvent,
       MouseEvent: FakeEvent,
@@ -740,7 +742,7 @@ test("catalog/hydrate.mjs defers hydration until intent and replays pointerdown,
       __loadSpec: spec => { specLoads.push(spec); return new Promise(r => { resolveSpec = () => r({ hydrate: () => { hydrateCalls++ } }) }) },
     })
     vm.runInContext(src, ctx)
-    return { mount, trigger, win, stats: () => ({ vendorLoads, specLoads, hydrateCalls }), finish: async () => { resolveSpec(); await new Promise(r => setTimeout(r, 10)) } }
+    return { mount, trigger, win, doc, stats: () => ({ vendorLoads, specLoads, hydrateCalls }), finish: async () => { resolveSpec(); await new Promise(r => setTimeout(r, 10)) } }
   }
 
   // 1. DropdownMenu: zero eager loads; right-click ignored; primary pointerdown replays after hydrate.
@@ -803,5 +805,38 @@ test("catalog/hydrate.mjs defers hydration until intent and replays pointerdown,
     assert.equal(replayed.key, "b")
     assert.equal(replayed.altKey, true)
     assert.equal(replayed[mod], true)
+  }
+
+  // 5. Cold Enter/Space on click-activated native triggers (Collapsible, Sheet) activate on the FIRST
+  //    keypress: the untrusted replayed keydown is followed by the browser default action (click).
+  for (const [name, key] of [["ui/collapsible", "Enter"], ["ui/sheet", "Enter"], ["ui/collapsible", " "], ["ui/sheet", " "]]) {
+    const c = await runCase(name)
+    const down = new FakeEvent("keydown", { target: c.trigger, key })
+    c.mount.dispatchEvent(down)
+    assert.equal(down.defaultPrevented, true, `${name} ${JSON.stringify(key)} must be held until hydration`)
+    await c.finish()
+    assert.deepEqual(c.trigger.dispatched.map(e => e.type), ["keydown", "click"], `${name} ${JSON.stringify(key)} must activate once`)
+  }
+
+  // 6. DropdownMenu keeps Radix keyboard semantics: its keydown handler cancels the event, so no extra click.
+  for (const key of ["Enter", " ", "ArrowDown"]) {
+    const c = await runCase("ui/dropdown-menu")
+    let opened = 0
+    c.trigger.addEventListener("keydown", e => { opened++; e.preventDefault() })
+    c.mount.dispatchEvent(new FakeEvent("keydown", { target: c.trigger, key }))
+    await c.finish()
+    assert.equal(opened, 1)
+    assert.deepEqual(c.trigger.dispatched.map(e => e.type), ["keydown"], `dropdown ${JSON.stringify(key)} must not double-activate`)
+  }
+
+  // 7. Tooltip keyboard focus: replays a bubbling focusin (React's onFocus) when focus is still inside.
+  {
+    const c = await runCase("ui/tooltip")
+    c.doc.activeElement = c.trigger
+    c.mount.dispatchEvent(new FakeEvent("focusin", { target: c.trigger }))
+    assert.equal(c.stats().vendorLoads, 1)
+    await c.finish()
+    assert.deepEqual(c.trigger.dispatched.map(e => e.type), ["focusin"])
+    assert.equal(c.trigger.dispatched[0].bubbles, true)
   }
 })

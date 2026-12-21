@@ -4,17 +4,22 @@ import { BrowserTabStrip } from "./browser-tab-strip.js"
 import {
   TabStrip as TabStripCore,
   type TabStripCoreProps,
-  type TabStripProps,
 } from "./tab-strip-core.js"
 
 export {
   defaultTabStripColors,
   type TabStripColors,
-  type TabStripIndicator,
   type TabStripItem,
-  type TabStripProps,
   type TabStripSize,
 } from "./tab-strip-core.js"
+
+export type TabStripIndicator = "underline" | "pill" | "browser"
+
+export type TabStripProps = Omit<TabStripCoreProps, "indicator"> & {
+  indicator?: TabStripIndicator
+  /** Fill available space, retain content widths, or grow from the right with compression. */
+  browserSizing?: "fill" | "end"
+}
 
 export function TabStrip({
   indicator = "underline",
@@ -34,5 +39,5 @@ export function TabStrip({
       />
     )
   }
-  return <TabStripCore {...(props as TabStripCoreProps)} indicator={indicator} />
+  return <TabStripCore {...props} indicator={indicator} />
 }

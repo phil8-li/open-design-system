@@ -113,6 +113,24 @@ test("catalog first-load budgets: site.js, hydration, CSS, sprite and HTML", asy
     assert.ok(css.length <= ceiling, `catalog/specimens/${file} ${css.length} B raw > ${ceiling}`)
   }
 
+  // CSS-module class names in the exact module sheets must match what the hydrated JS emits.
+  const moduleSheets = {
+    "surface-motion.css": { pages: ["ui/dropdown-menu", "ui/tooltip"], expect: ["surface_motion_menu", "surface_motion_tooltip"] },
+    "sidebar.css": { pages: ["left-panel/a1-collapse-state"], expect: ["sidebar_glassShell", "sidebar_menuItem", "sidebar_mobileGlassShell"] },
+  }
+  for (const [file, { pages, expect }] of Object.entries(moduleSheets)) {
+    const css = (await read(`catalog/specimens/${file}`)).toString()
+    const classes = [...new Set([...css.matchAll(/\.([A-Za-z_][\w-]*)/g)].map(m => m[1]))]
+    for (const name of expect) assert.ok(classes.includes(name), `${file} must keep un-mangled .${name}`)
+    for (const page of pages) {
+      const html = (await read(`ds/components/${page}/index.html`)).toString()
+      assert.ok(html.includes(`href="/catalog/specimens/${file}"`), `${page} must link ${file}`)
+      const chunk = chunkNames.find(n => n.startsWith(page.replaceAll("/", "-") + "-"))
+      const js = (await read(`catalog/chunks/${chunk}`)).toString()
+      for (const name of classes) assert.ok(js.includes(`"${name}"`), `${file} .${name} has no matching class in ${chunk}`)
+    }
+  }
+
   // Nav sprite — baseline 64,051 B full sprite on every page.
   const navSprite = await read("icons/nav-sprite.svg")
   assert.ok(navSprite.length <= 7_500, `nav-sprite ${navSprite.length} B`)

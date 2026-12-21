@@ -929,6 +929,8 @@ test("scoped cn() matches extendTailwindMerge across all ODS UI utility tokens a
     j("transition", "none"), j("duration", "200"), j("ease", "linear"),
     j("translate", "x", "2"), j("scale", "95"), j("rotate", "90"),
     j("cursor", "pointer"), j("pointer", "events", "none"), j("select", "none"), j("resize", "y"),
+    j("bg", "blend", "multiply"), j("bg", "blend", "normal"), j("mix", "blend", "multiply"), j("mix", "blend", "plus", "lighter"),
+    j("font", "stretch", "normal"), j("font", "stretch", "condensed"), j("font", "stretch", "75%"),
   ]
   let checked = 0
   for (const base of tokens) {
