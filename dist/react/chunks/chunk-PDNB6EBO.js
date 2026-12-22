@@ -1,10 +1,10 @@
 "use client";
 import {
   useLongPress
-} from "./chunk-NOSSDGF7.js";
+} from "./chunk-53FOPQWU.js";
 import {
   MobileTextField
-} from "./chunk-44SY2WS4.js";
+} from "./chunk-LSEJKUBS.js";
 
 // src/components/mobile/voice-recorder.tsx
 import * as React from "react";
@@ -47,7 +47,7 @@ function MobileVoiceConfirmationPanel({
   }, [problem, submitting]);
   return /* @__PURE__ */ jsxs("div", { className: "ods-mobile-voice", "aria-busy": submitting, children: [
     problem ? /* @__PURE__ */ jsxs(Fragment, { children: [
-      /* @__PURE__ */ jsx("p", { role: "alert", children: messages[problem] }),
+      /* @__PURE__ */ jsx("p", { role: "alert", children: Object.hasOwn(messages, problem) ? messages[problem] : messages["transcription-failed"] }),
       /* @__PURE__ */ jsx("button", { type: "button", disabled: submitting, ref: retry, onClick: onRetry ?? onReRecord, children: "Retry" }),
       /* @__PURE__ */ jsx("button", { type: "button", disabled: submitting, onClick: () => {
         setTyping(true);
@@ -104,6 +104,7 @@ function MobileVoiceRecorder({
   const session = React.useRef(null);
   const startTime = React.useRef(0);
   const started = React.useRef(void 0);
+  const pendingAction = React.useRef(null);
   const recording = state === "recording" || state === "canceling";
   const reviewing = state === "review" || state === "error" || state === "submitting";
   const callbacks = React.useRef({ onStateChange, onCancel });
@@ -118,12 +119,14 @@ function MobileVoiceRecorder({
     if (signal.aborted) return;
     press.reset();
     session.current?.abort();
+    pendingAction.current = null;
     const code = reason instanceof Error ? reason.name === "NotAllowedError" ? "permission-denied" : reason.message : reason;
     setError(typeof code === "string" && Object.hasOwn(messages, code) ? code : "transcription-failed");
     setState("error");
   }
   function start() {
     held.current = false;
+    pendingAction.current = null;
     session.current?.abort();
     session.current = new AbortController();
     const { signal } = session.current;
@@ -141,7 +144,11 @@ function MobileVoiceRecorder({
   }
   function cancel() {
     press.reset();
+    held.current = false;
+    pendingAction.current = null;
     session.current?.abort();
+    setResult({ transcript: "" });
+    setError(void 0);
     setState("canceled");
     setHint("Recording canceled.");
     callbacks.current.onCancel?.();
@@ -150,6 +157,8 @@ function MobileVoiceRecorder({
     const signal = session.current?.signal;
     if (!signal || signal.aborted) return;
     press.reset();
+    held.current = false;
+    pendingAction.current = "stop";
     const durationMs = performance.now() - startTime.current;
     setState("submitting");
     try {
@@ -158,6 +167,7 @@ function MobileVoiceRecorder({
       if (!onStop) return fail("unavailable", signal);
       const next = await onStop(signal);
       if (signal.aborted) return;
+      pendingAction.current = null;
       if (!next.transcript.trim()) return fail("no-speech", signal);
       setResult({ ...next, durationMs: next.durationMs ?? durationMs });
       setState("review");
@@ -169,11 +179,15 @@ function MobileVoiceRecorder({
     session.current?.abort();
     session.current = new AbortController();
     const { signal } = session.current;
+    pendingAction.current = "confirm";
     setResult((previous) => ({ ...previous, transcript: text }));
     setState("submitting");
     try {
       await onConfirm?.(text, signal);
       if (signal.aborted) return;
+      pendingAction.current = null;
+      setResult({ transcript: "" });
+      setError(void 0);
       setHint("Confirmed.");
       setState("idle");
     } catch (reason) {
@@ -208,13 +222,16 @@ function MobileVoiceRecorder({
   });
   const interrupt = React.useCallback(cancel, [press.reset]);
   React.useLayoutEffect(() => {
-    if (!recording && state !== "arming" && state !== "submitting") return;
+    if (state === "idle" || state === "canceled") return;
     const dialog = container.current?.closest("dialog");
-    const observer = dialog && new MutationObserver(() => {
-      if (!dialog.open) interrupt();
-    });
+    const onDialogClose = () => {
+      if (!dialog || dialog.open || pendingAction.current === "confirm") return;
+      interrupt();
+    };
+    const observer = dialog && new MutationObserver(onDialogClose);
     if (dialog) observer?.observe(dialog, { attributeFilter: ["open"] });
-    if (recording && !held.current) {
+    const watchWindow = recording && !held.current || state === "submitting" && pendingAction.current === "stop";
+    if (watchWindow) {
       window.addEventListener("blur", interrupt);
       window.addEventListener("orientationchange", interrupt);
     }

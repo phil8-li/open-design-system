@@ -1,7 +1,7 @@
 "use client";
 import {
   useLongPress
-} from "./chunk-NOSSDGF7.js";
+} from "./chunk-53FOPQWU.js";
 
 // src/components/mobile/list.tsx
 import * as React from "react";
@@ -71,7 +71,10 @@ function MobileListItem({
         "aria-current": active,
         ...handlers,
         onClick: (event) => {
-          if (!event.detail || !suppressClick.current) (onClick ?? onLongPress)?.();
+          const suppressed = suppressClick.current;
+          suppressClick.current = false;
+          if (!event.detail) (onClick ?? onLongPress)?.();
+          else if (!suppressed) onClick?.();
         },
         onContextMenu: (event) => {
           if (onLongPress) event.preventDefault();

@@ -50,7 +50,7 @@ export function MobileVoiceConfirmationPanel({
     <div className="ods-mobile-voice" aria-busy={submitting}>
       {problem ? (
         <>
-          <p role="alert">{messages[problem]}</p>
+          <p role="alert">{Object.hasOwn(messages, problem) ? messages[problem] : messages["transcription-failed"]}</p>
           <button type="button" disabled={submitting} ref={retry} onClick={onRetry ?? onReRecord}>Retry</button>
           <button type="button" disabled={submitting} onClick={() => { setTyping(true); onTypeInstead?.() }}>Type instead</button>
         </>
@@ -96,6 +96,7 @@ export function MobileVoiceRecorder({
   const session = React.useRef<AbortController | null>(null)
   const startTime = React.useRef(0)
   const started = React.useRef<Promise<void> | undefined>(undefined)
+  const pendingAction = React.useRef<"stop" | "confirm" | null>(null)
   const recording = state === "recording" || state === "canceling"
   const reviewing = state === "review" || state === "error" || state === "submitting"
   const callbacks = React.useRef({ onStateChange, onCancel })
@@ -107,6 +108,7 @@ export function MobileVoiceRecorder({
     if (signal.aborted) return
     press.reset()
     session.current?.abort()
+    pendingAction.current = null
     const code = reason instanceof Error
       ? reason.name === "NotAllowedError" ? "permission-denied" : reason.message
       : reason
@@ -115,6 +117,7 @@ export function MobileVoiceRecorder({
   }
   function start() {
     held.current = false
+    pendingAction.current = null
     session.current?.abort()
     session.current = new AbortController()
     const { signal } = session.current
@@ -130,7 +133,11 @@ export function MobileVoiceRecorder({
   }
   function cancel() {
     press.reset()
+    held.current = false
+    pendingAction.current = null
     session.current?.abort()
+    setResult({ transcript: "" })
+    setError(undefined)
     setState("canceled")
     setHint("Recording canceled.")
     callbacks.current.onCancel?.()
@@ -139,6 +146,8 @@ export function MobileVoiceRecorder({
     const signal = session.current?.signal
     if (!signal || signal.aborted) return
     press.reset()
+    held.current = false
+    pendingAction.current = "stop"
     const durationMs = performance.now() - startTime.current
     setState("submitting")
     try {
@@ -147,6 +156,7 @@ export function MobileVoiceRecorder({
       if (!onStop) return fail("unavailable", signal)
       const next = await onStop(signal)
       if (signal.aborted) return
+      pendingAction.current = null
       if (!next.transcript.trim()) return fail("no-speech", signal)
       setResult({ ...next, durationMs: next.durationMs ?? durationMs })
       setState("review")
@@ -156,11 +166,15 @@ export function MobileVoiceRecorder({
     session.current?.abort()
     session.current = new AbortController()
     const { signal } = session.current
+    pendingAction.current = "confirm"
     setResult(previous => ({ ...previous, transcript: text }))
     setState("submitting")
     try {
       await onConfirm?.(text, signal)
       if (signal.aborted) return
+      pendingAction.current = null
+      setResult({ transcript: "" })
+      setError(undefined)
       setHint("Confirmed.")
       setState("idle")
     } catch (reason) { fail(reason, signal) }
@@ -177,16 +191,22 @@ export function MobileVoiceRecorder({
     onRelease() { if (sliding.current) cancel(); else void stop() },
     onShortPress() { setState("idle"); setHint("Hold to record."); onShortPress?.() },
   })
-  // Pointer holds already own the window listeners. Keyboard/Retry sessions
-  // need the same lifecycle, including when a parent sheet stays mounted.
+  // Pointer holds already own the window listeners. Keyboard/Retry sessions,
+  // pending stop/transcription, and mounted review/error states inside a dialog
+  // need matching cleanup (without aborting an intentional post-confirm close).
   const interrupt = React.useCallback(cancel, [press.reset])
   React.useLayoutEffect(() => {
-    if (!recording && state !== "arming" && state !== "submitting") return
+    if (state === "idle" || state === "canceled") return
     const dialog = container.current?.closest("dialog")
+    const onDialogClose = () => {
+      if (!dialog || dialog.open || pendingAction.current === "confirm") return
+      interrupt()
+    }
     // The native close event can wait for a later frame (or a background tab).
-    const observer = dialog && new MutationObserver(() => { if (!dialog.open) interrupt() })
+    const observer = dialog && new MutationObserver(onDialogClose)
     if (dialog) observer?.observe(dialog, { attributeFilter: ["open"] })
-    if (recording && !held.current) {
+    const watchWindow = (recording && !held.current) || (state === "submitting" && pendingAction.current === "stop")
+    if (watchWindow) {
       window.addEventListener("blur", interrupt)
       window.addEventListener("orientationchange", interrupt)
     }

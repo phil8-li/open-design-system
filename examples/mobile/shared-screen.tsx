@@ -382,8 +382,9 @@ export function SharedMobileScreen(props: SharedMobileScreenProps) {
 
   function addNote(raw: string, source: "typed" | "voice"): boolean {
     const text = raw.trim()
-    if (text.length < 2) {
-      setFieldError("Enter at least 2 characters.")
+    const minLen = source === "voice" ? 1 : 2
+    if (text.length < minLen) {
+      setFieldError(minLen === 1 ? "Enter a note before saving." : "Enter at least 2 characters.")
       setFieldStatus(undefined)
       return false
     }
@@ -580,8 +581,7 @@ export function SharedMobileScreen(props: SharedMobileScreenProps) {
             onStop={handleVoiceStop}
             onStateChange={setVoiceState}
             onConfirm={(transcript) => {
-              addNote(transcript, "voice")
-              setVoiceOpen(false)
+              if (addNote(transcript, "voice")) setVoiceOpen(false)
             }}
           />
         </div>

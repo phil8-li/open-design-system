@@ -199,6 +199,10 @@ test("field descriptions, disabled controls, recorder and recoverable voice erro
   for (const error of ["permission-denied", "no-speech", "too-short", "transcription-failed", "unavailable"]) {
     assert.match(panel({ error }), /role="alert">[^<]+.*Retry.*Type instead.*Cancel/)
   }
+  // Untyped runtime callers passing prototype keys or unknown codes safely fall back to transcription-failed.
+  for (const error of ["__proto__", "toString", "bogus-code"]) {
+    assert.match(panel({ error }), /role="alert">Could not transcribe the recording\.<\/p>/)
+  }
 })
 
 const root = join(import.meta.dirname, "..")
@@ -409,11 +413,31 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   key(get("textarea"), "Enter", { ctrlKey: true })
   await tick()
   check(confirmed === "Draft" && state() === "idle", "confirm transcript")
+  // Long-press-only list row: short pointer tap must NOT trigger onLongPress, while keyboard (detail=0) does.
+  let longOnlyCount = 0
+  render(h(MobileList, { label: "Long only" }, h(MobileListItem, { title: "Hold row", onLongPress: () => longOnlyCount++ })))
+  const holdRow = get(".ods-mobile-list button")
+  flushSync(() => holdRow.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })))
+  check(longOnlyCount === 0, "short pointer tap must not fire onLongPress-only row")
+  flushSync(() => holdRow.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 })))
+  check(longOnlyCount === 1, "keyboard/AT click (detail=0) activates onLongPress-only row")
+
   render(h(MobileSheet, { title: "Voice", open: true, onOpenChange() {} }, voice))
   key(hold(), "Enter")
   render(h(MobileSheet, { title: "Voice", open: false, onOpenChange() {} }, voice))
   await tick()
   check(signal.aborted && state() === "canceled", "closing a mounted sheet stops recording")
+  // Closing a mounted sheet while in review must also abort/clear stale transcript before reopen.
+  render(h(MobileSheet, { title: "Voice", open: true, onOpenChange() {} }, voice))
+  key(hold(), "Enter")
+  key(hold(), " ")
+  await tick()
+  check(state() === "review" && get("textarea").value === "Draft", "entered review inside mounted sheet")
+  render(h(MobileSheet, { title: "Voice", open: false, onOpenChange() {} }, voice))
+  await tick()
+  check(state() === "canceled" && signal.aborted, "closing mounted sheet in review clears stale session")
+  render(h(MobileSheet, { title: "Voice", open: true, onOpenChange() {} }, voice))
+  check(state() === "canceled" && !document.querySelector("textarea"), "reopened sheet starts clean without stale transcript")
   render(h(MobileVoiceRecorder, { onStart() { throw new DOMException("Denied", "NotAllowedError") } }))
   key(hold(), "Enter")
   check(state() === "error" && document.activeElement.textContent === "Retry", "denial recovery")
@@ -425,10 +449,10 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   key(hold(), "Enter")
   await tick()
   check(state() === "submitting" && document.activeElement.textContent === "Cancel", "cancel pending stop")
-  key(document.activeElement, "Escape")
+  window.dispatchEvent(new Event("blur"))
   resolveStop({ transcript: "Stale" })
   await tick()
-  check(state() === "canceled", "ignore canceled results")
+  check(state() === "canceled", "blur aborts pending stop and ignores stale results")
   render(voice)
   for (const [x, y] of [[10, 100], [100, 10]]) {
     pointer(hold(), "pointerdown")

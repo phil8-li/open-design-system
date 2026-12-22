@@ -871,19 +871,26 @@ test("contrast >= 4.5:1 in Light and Dark modes, keyboard inset occlusion, focus
     })()`)
     assert.deepEqual(focusCheck, { opened: true, restoredAfterClose: true, restoredAfterCancel: true })
 
-    // 4. Simulated keyboard inset (--mobile-keyboard-inset: 300px) — zero occlusion on input & sheet panel.
+    // 4. Simulated keyboard inset (--mobile-keyboard-inset: 300px) — zero occlusion on low focused input & sheet panel without manual scroll.
     const standaloneKb = await standalone.evalJs(`(async () => {
       const waitFrames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+      const port = document.querySelector(".ods-duo > div:not([hidden])")
+      const input = document.querySelector(".ods-mobile-field input")
+      // Position the field low in the viewport (inside the 300px keyboard band) before opening the keyboard.
+      if (port) port.scrollTop = 0
+      const lowMargin = Math.max(0, window.innerHeight - 220 - input.getBoundingClientRect().top)
+      input.closest(".ods-mobile-field").style.marginTop = lowMargin + "px"
+      await waitFrames()
+      const beforeTop = input.getBoundingClientRect().top
+      input.focus({ preventScroll: true })
       document.documentElement.style.setProperty("--mobile-keyboard-inset", "300px")
       await waitFrames()
-      const input = document.querySelector(".ods-mobile-field input")
-      input.focus()
-      input.scrollIntoView({ block: "center", behavior: "instant" })
       await waitFrames()
       const ir = input.getBoundingClientRect()
       const hitInput = document.elementFromPoint(ir.left + ir.width / 2, ir.top + ir.height / 2)
       const dockBar = document.querySelector(".ods-mobile-dock > .ods-glass-bar")
-      const dockTop = dockBar ? dockBar.getBoundingClientRect().top : window.innerHeight
+      const dockVisible = Boolean(dockBar && dockBar.offsetParent !== null)
+      const dockTop = dockVisible ? dockBar.getBoundingClientRect().top : window.innerHeight
 
       document.querySelector(".ods-demo-btn-primary").click()
       await waitFrames()
@@ -892,8 +899,10 @@ test("contrast >= 4.5:1 in Light and Dark modes, keyboard inset occlusion, focus
       const closeBtn = [...panel.querySelectorAll("header button")].find(b => b.textContent.trim() === "Close")
       closeBtn.click()
       document.documentElement.style.removeProperty("--mobile-keyboard-inset")
+      input.closest(".ods-mobile-field").style.marginTop = ""
       await waitFrames()
       return {
+        beforeTop,
         innerHeight: window.innerHeight,
         inputBottom: ir.bottom,
         inputHitsSelf: hitInput === input,
@@ -902,23 +911,27 @@ test("contrast >= 4.5:1 in Light and Dark modes, keyboard inset occlusion, focus
         panelBottom: pr.bottom,
       }
     })()`)
+    assert.ok(standaloneKb.beforeTop >= standaloneKb.innerHeight - 300, `expected input initially inside keyboard band: ${JSON.stringify(standaloneKb)}`)
     assert.ok(standaloneKb.inputBottom <= standaloneKb.innerHeight - 299, `input occluded by keyboard: ${JSON.stringify(standaloneKb)}`)
     assert.ok(standaloneKb.inputBottom <= standaloneKb.dockTop + 0.5, `input occluded by dock: ${JSON.stringify(standaloneKb)}`)
     assert.equal(standaloneKb.inputHitsSelf, true, "focused input must remain hit-testable above keyboard")
     assert.ok(standaloneKb.panelTop >= 0 && standaloneKb.panelBottom <= standaloneKb.innerHeight - 299, `sheet occluded by keyboard: ${JSON.stringify(standaloneKb)}`)
 
-    // Native-container MobileHostProvider keyboardInset={300}: zero focus loss and zero sheet/input occlusion.
+    // Native-container MobileHostProvider keyboardInset={300}: zero focus loss and automatic clearance without manual scroll.
     const nativeKb = await native.evalJs(`(async () => {
       const waitFrames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
       const input = document.querySelector(".ods-mobile-field input")
-      input.focus()
+      const lowMargin = Math.max(0, window.innerHeight - 220 - input.getBoundingClientRect().top)
+      input.closest(".ods-mobile-field").style.marginTop = lowMargin + "px"
+      await waitFrames()
+      const beforeTop = input.getBoundingClientRect().top
+      input.focus({ preventScroll: true })
       const kbBtn = [...document.querySelectorAll('[data-native-host-bar="top"] button')].find(b => b.textContent.includes("Keyboard"))
       kbBtn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }))
       kbBtn.click()
       await waitFrames()
-      const keptFocus = document.activeElement === input
-      input.scrollIntoView({ block: "center", behavior: "instant" })
       await waitFrames()
+      const keptFocus = document.activeElement === input
       const ir = input.getBoundingClientRect()
       const hostBottomHidden = !document.querySelector('[data-native-host-bar="bottom"]')
 
@@ -928,9 +941,11 @@ test("contrast >= 4.5:1 in Light and Dark modes, keyboard inset occlusion, focus
       const closeBtn = [...document.querySelectorAll(".ods-mobile-sheet header button")].find(b => b.textContent.trim() === "Close")
       closeBtn.click()
       kbBtn.click()
+      input.closest(".ods-mobile-field").style.marginTop = ""
       await waitFrames()
-      return { keptFocus, hostBottomHidden, innerHeight: window.innerHeight, inputBottom: ir.bottom, panelBottom: pr.bottom }
+      return { beforeTop, keptFocus, hostBottomHidden, innerHeight: window.innerHeight, inputBottom: ir.bottom, panelBottom: pr.bottom }
     })()`)
+    assert.ok(nativeKb.beforeTop >= nativeKb.innerHeight - 300, `expected native input initially inside keyboard band: ${JSON.stringify(nativeKb)}`)
     assert.equal(nativeKb.keptFocus, true, "native keyboard toggle must not drop focus from webview input")
     assert.equal(nativeKb.hostBottomHidden, true, "native host bottom bar hides while keyboard is open")
     assert.ok(nativeKb.inputBottom <= nativeKb.innerHeight - 299, `native input occluded: ${JSON.stringify(nativeKb)}`)
