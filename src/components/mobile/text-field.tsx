@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useMobileViewport } from "./viewport.js"
 
 type Field = HTMLInputElement | HTMLTextAreaElement
 export type MobileTextFieldProps = {
@@ -39,6 +40,16 @@ export function MobileTextField({
   const ref = inputRef ?? local
   const composing = React.useRef(false)
   const [draft, setDraft] = React.useState(defaultValue)
+  const { keyboardInset } = useMobileViewport()
+  function keepVisible() {
+    const el = ref.current
+    if (!el || keyboardInset <= 0) return
+    try { el.scrollIntoView({ block: "center", behavior: "instant" }) }
+    catch { el.scrollIntoView?.() }
+  }
+  React.useEffect(() => {
+    if (keyboardInset > 0 && ref.current && document.activeElement === ref.current) keepVisible()
+  }, [keyboardInset])
   function change(next: string) {
     if (value === undefined) setDraft(next)
     onValueChange?.(next)
@@ -49,6 +60,7 @@ export function MobileTextField({
     ...props, id: fieldId, value: value ?? draft,
     "aria-invalid": error ? true : undefined,
     "aria-describedby": describedBy || undefined,
+    onFocus() { keepVisible() },
     onChange(event: React.ChangeEvent<Field>) { change(event.currentTarget.value) },
     onCompositionStart() { composing.current = true },
     onCompositionEnd() { composing.current = false },

@@ -69,7 +69,8 @@ function Choices({ items, value, onValueChange, error, status, navigation = fals
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) return
     event.preventDefault()
     const buttons = Array.from(currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>("button:enabled"))
-    const step = (key === "ArrowRight") !== currentTarget.matches(":dir(rtl)") ? 1 : -1
+    const rtl = typeof getComputedStyle === "function" && getComputedStyle(currentTarget).direction === "rtl"
+    const step = (key === "ArrowRight") !== rtl ? 1 : -1
     const next = key === "Home" ? 0 : key === "End" ? buttons.length - 1
       : (buttons.indexOf(currentTarget) + step + buttons.length) % buttons.length
     buttons[next].focus()
@@ -118,23 +119,34 @@ export type FloatingTabBarProps = MobileSegmentedControlProps & {
 }
 
 export function FloatingTabBar(props: FloatingTabBarProps) {
-  return useMobileHost().tabBar === "native" ? null : <WebTabBar {...props} />
+  return useMobileHost().tabBar === "native" ? <></> : <WebTabBar {...props} />
 }
 
 function WebTabBar({ label, companion, scrollRef, pane = "right", hideOnKeyboard = true, ...choices }: FloatingTabBarProps) {
   const { isKeyboardOpen } = useMobileViewport()
   const dock = React.useRef<HTMLElement>(null)
+  const restoreExpandFocus = React.useRef(false)
   const { active, expand } = useScrollState(scrollRef, dock)
   const current = choices.items.find(item => item.value === choices.value)
   const minimized = active && !!current
   const posture = useDevicePosture()
+  React.useLayoutEffect(() => {
+    if (minimized || !restoreExpandFocus.current) return
+    restoreExpandFocus.current = false
+    const target = dock.current?.querySelector<HTMLButtonElement>('[aria-current="page"], button:enabled')
+    target?.focus({ preventScroll: true })
+  }, [minimized])
+  function handleExpand() {
+    restoreExpandFocus.current = dock.current?.contains(document.activeElement) ?? false
+    expand()
+  }
   return (
     <nav ref={dock} aria-label={label} className="ods-mobile-dock" data-minimized={minimized}
       data-keyboard-open={isKeyboardOpen} hidden={hideOnKeyboard && isKeyboardOpen}
       data-pane={posture === "duo-open" ? pane : undefined} data-cover={posture === "duo-closed"}>
       <GlassBar>
         {minimized ? (
-          <button type="button" aria-label={`Expand ${label}: ${current.label}`} onClick={expand}>
+          <button type="button" aria-label={`Expand ${label}: ${current.label}`} onClick={handleExpand}>
             <span aria-hidden="true">{current.icon}</span><span>{current.label}</span>
           </button>
         ) : <Choices {...choices} navigation />}

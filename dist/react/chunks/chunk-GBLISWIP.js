@@ -1,7 +1,7 @@
 "use client";
 import {
   useMobileViewport
-} from "./chunk-H3DY4ZR5.js";
+} from "./chunk-VIMKGHWB.js";
 import {
   useDevicePosture
 } from "./chunk-4TKCZUDQ.js";

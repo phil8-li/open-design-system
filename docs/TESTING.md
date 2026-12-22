@@ -21,10 +21,10 @@ What the key commands cover:
 - `npm test`: runs all `test/*.test.mjs` suites via `node --test`, including:
   - `test/mobile-react.test.mjs`: posture detection, SSR snapshots, native-container host mode, list/text-field/voice accessibility, shared subpath identity, desktop isolation, mobile controls gzip ceiling, and headless Chromium interaction checks (auto-skips if Chrome is absent).
   - `test/mobile-catalog.test.mjs`: pre-paint desktop isolation, lazy `catalog/mobile-sheet.js` split, desktop return cleanup, sprite deduplication, gzip ceilings, incremental cache invalidation, and `--base-path` propagation.
-  - `test/mobile-visual-a11y.test.mjs`: headless Chromium geometry, overflow, contrast, reduced-motion, reduced-transparency, RTL, `200%` text scaling, and standalone vs native-container semantic checks against `examples/mobile/` (added with the companion examples/benchmark branch; auto-skips if Chrome is absent).
+  - `test/mobile-visual-a11y.test.mjs`: headless Chromium geometry, overflow, contrast, reduced-motion, reduced-transparency, RTL, `200%` text scaling, and standalone vs native-container semantic checks against `examples/mobile/` (auto-skips if Chrome is absent).
   - `test/swift-tokens.test.mjs`: byte-identical `tokens/DesignTokens.swift` output, verbatim legacy declarations, fail-closed `loadBasePalette` and `parseColorToRGBA` checks, all 81 color roles (162 light/dark entries) against Chromium `getComputedStyle` (auto-skips if Chrome is absent), `figma/token-rgba.json` parity, Dynamic Type / unit / radius / motion mappings, structural Swift syntax invariants, and `css/interactions.css` contrast rules.
   - `test/perf-budgets.test.mjs`, `test/public-package.test.mjs`, `test/public-types.test.mjs`, `test/portable-react.test.mjs`, `test/react-runtime.test.mjs`, `test/catalog.test.mjs`, `test/catalog-client.test.mjs`, `test/build-cache.test.mjs`, `test/preview-page.test.mjs`, `test/serve-ds.test.mjs`, and `test/hover-motion.test.mjs`.
-- `npm run build:css`: compiles `dist/tailwind.css`. Note that `src/app/tailwind.css` excludes `docs/` and `test/` (and `examples/` once added) via `@source not` so documentation and fixtures do not emit utility classes into `dist/tailwind.css`.
+- `npm run build:css`: compiles `dist/tailwind.css`. Note that `src/app/tailwind.css` excludes `docs/`, `test/`, and `examples/` via `@source not` so documentation and fixtures do not emit utility classes into `dist/tailwind.css`.
 - `npm run build:swift`: regenerates `tokens/DesignTokens.swift` from `tokens/tokens.json` and `css/palette.css`.
 
 Set `CHROME_BIN` (or put `google-chrome` / `chromium` on `PATH`) so the headless Chromium tests run instead of skipping.
@@ -39,7 +39,7 @@ npm run bench:mobile -- --out /tmp/ods-bench
 npm run bench:mobile -- --baseline /path/to/baseline-checkout --out /tmp/ods-bench --screenshots /tmp/ods-shots
 ```
 
-`scripts/bench-mobile.mjs` (added with the companion examples/benchmark branch) measures per-entry bundle sizes (raw, gzip level 9, brotli quality 11), sheet open-to-first-paint latency, 60 Hz scroll frame-drop rate, and 100 sheet open/close cycles plus 50 viewport/posture rotations in simulated headless Chromium.
+`scripts/bench-mobile.mjs` measures per-entry bundle sizes (raw, gzip level 9, brotli quality 11), sheet open-to-first-paint latency, 60 Hz scroll frame-drop rate, and 100 sheet open/close cycles plus 50 viewport/posture rotations in simulated headless Chromium.
 
 ## Acceptance scenario
 

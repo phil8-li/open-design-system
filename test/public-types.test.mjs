@@ -15,7 +15,7 @@ test("the React entry exposes typed primitives to strict NodeNext consumers", ()
   const host = ts.createCompilerHost(options)
   const readFile = host.readFile
   host.readFile = (name) => name === fixture ? `
-    import { createElement, type ComponentProps } from "react"
+    import { createElement, type ComponentProps, type JSX } from "react"
     import { AppMotionProvider, Button, NavSwapStaticProvider, TabStrip } from "@phil8-li/open-design-system/react"
     const button = createElement(Button, { variant: "ghost" }, "New note")
     export const wrapped = createElement(AppMotionProvider, {
@@ -49,7 +49,7 @@ test("mobile and liquid-glass entries expose strict NodeNext types", () => {
   const host = ts.createCompilerHost(options)
   const readFile = host.readFile
   host.readFile = (name) => name === fixture ? `
-    import { createElement, type ComponentProps } from "react"
+    import { createElement, type ComponentProps, type JSX } from "react"
     import {
       DuoSplitView,
       FloatingTabBar,
@@ -148,6 +148,8 @@ test("mobile and liquid-glass entries expose strict NodeNext types", () => {
       LeanTabBar, LeanSegmented, LeanSheet, LeanList, LeanListItem, LeanTextField, LeanVoice, LeanHost,
       useLongPress, useLeanHost, getLeanPosture, useLeanPosture, useDevicePosture, useIsMobile, useMobileHost, useMobileViewport,
     }
+    // Backwards compatibility: FloatingTabBar must stay assignable to JSX.Element (non-null).
+    export const legacyTabBarElement: JSX.Element = FloatingTabBar({ label: "Primary", items, value: "a", onValueChange: () => {} })
 
     const badHost: ComponentProps<typeof MobileHostProvider> = {
       // @ts-expect-error Only "browser" and "native-container" are valid host modes.

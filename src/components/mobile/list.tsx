@@ -59,7 +59,12 @@ export function MobileListItem({
     <li data-selected={selected}>
       {onClick || onLongPress ? (
         <button type="button" disabled={disabled} aria-current={active} {...handlers}
-          onClick={event => { if (!event.detail || !suppressClick.current) (onClick ?? onLongPress)?.() }}
+          onClick={event => {
+            const suppressed = suppressClick.current
+            suppressClick.current = false
+            if (!event.detail) (onClick ?? onLongPress)?.()
+            else if (!suppressed) onClick?.()
+          }}
           onContextMenu={event => { if (onLongPress) event.preventDefault() }}
           onKeyDown={event => {
             if (onLongPress && (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))) {

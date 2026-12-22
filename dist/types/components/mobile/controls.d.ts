@@ -26,7 +26,7 @@ export type FloatingTabBarProps = MobileSegmentedControlProps & {
     scrollRef?: ScrollRef;
     pane?: "left" | "right";
 };
-export declare function FloatingTabBar(props: FloatingTabBarProps): React.JSX.Element | null;
+export declare function FloatingTabBar(props: FloatingTabBarProps): React.JSX.Element;
 export type MobileNavHeaderProps = {
     title: string;
     back?: Action;

@@ -27,7 +27,7 @@
 
 .ods-mobile-segmented { display: flex; padding: 3px; }
 .ods-mobile-choice { position: relative; display: flex; width: 100%; min-width: 0; align-self: stretch; overflow-x: auto; }
-.ods-mobile-choice:dir(rtl) { --ods-direction: -1; }
+.ods-mobile-choice:dir(rtl), [dir="rtl"] .ods-mobile-choice { --ods-direction: -1; }
 .ods-mobile-choice > .lg-lens {
   min-width: 44px;
   box-sizing: border-box;

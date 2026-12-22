@@ -84,7 +84,7 @@ If a view uses only `MobileSegmentedControl`, `FloatingTabBar`, `MobileNavHeader
   - `"duo-open"`: `(horizontal-viewport-segments: 2)` or a coarse-pointer display `820px` to `1020px` wide and `560px` to `700px` tall.
   - `"desktop"`: all other viewports.
 - Use `getDevicePosture()` outside React. `useIsMobile()` remains a width-only check (`< 768px`, SSR snapshot `false`).
-- Override `--duo-hinge-width`, `--mobile-safe-area-top`, `--mobile-safe-area-bottom`, and `--mobile-keyboard-inset` on `:root` for hardware previews, or pass `keyboardInset` / `safeAreaInsets` to `MobileHostProvider` for a scoped subtree.
+- Override `--duo-hinge-width`, `--mobile-safe-area-top`, `--mobile-safe-area-bottom`, and `--mobile-keyboard-inset` on `:root` for hardware previews (preserved by `useMobileViewport()` when `visualViewport` reports `0`), or pass `keyboardInset` / `safeAreaInsets` to `MobileHostProvider` for a scoped subtree.
 
 ## Interactive control state matrix
 
@@ -122,7 +122,7 @@ If a view uses only `MobileSegmentedControl`, `FloatingTabBar`, `MobileNavHeader
 | Keyboard-open (hidden / inset) | `data-keyboard-open={isKeyboardOpen}`. With default `hideOnKeyboard={true}`, sets `hidden` (`display: none`) while the keyboard is open. With `hideOnKeyboard={false}`, remains visible anchored at `bottom: var(--mobile-keyboard-inset, 0px)` |
 | Cover posture | On `duo-closed`, sets `data-cover="true"` (bar `min-height: 50px`, companion 48x48 px) |
 | Duo pane | On `duo-open`, sets `data-pane={pane}` (`"right"` default, or `"left"`) to stay within one display segment |
-| Native-container suppressed | Returns `null` when `useMobileHost().tabBar === "native"` (also skipping viewport/scroll listener attachment inside `WebTabBar`) |
+| Native-container suppressed | Returns an empty fragment (`<></>`) when `useMobileHost().tabBar === "native"`, preserving a non-null `JSX.Element` return type while omitting web dock DOM and skipping viewport/scroll listener attachment inside `WebTabBar` |
 
 ### `MobileNavHeader`
 
@@ -197,7 +197,7 @@ The recorder has zero cloud lock-in, zero network requests, and zero bundled aud
 | `error` | Supports `permission-denied` (also auto-mapped from `Error.name === "NotAllowedError"`), `no-speech` (also auto-triggered on blank transcripts), `too-short`, `transcription-failed` (also fallback for unrecognized errors), and `unavailable` (also triggered when `onStop` is omitted). Renders `<p role="alert">` with **Retry** (focused, falls back to `onReRecord`), **Type instead** (switches to the editable transcript field), and **Cancel** |
 | `canceled` | `data-state="canceled"`. Aborts the active `AbortController`, resets timers/listeners, calls `onCancel`, announces `"Recording canceled."`, and returns focus to the hold button |
 | Keyboard parity | `Space` or `Enter` (non-repeat) toggles start/stop on the hold button; `Escape` (when not `isComposing`) cancels from any active or reviewing state |
-| Interruption cleanup | `pointercancel`, `lostpointercapture`, `window` `blur`, `orientationchange`, unmount, and closing an enclosing `<dialog>` (observed via `MutationObserver` on `open`) all cancel and abort cleanly with zero leaked timers or listeners |
+| Interruption cleanup | `pointercancel`, `lostpointercapture`, `window` `blur`, `orientationchange`, unmount, and closing an enclosing `<dialog>` (observed via `MutationObserver` on `open` across active, pending stop, review, and error states, while allowing intentional post-confirm closes) all cancel, clear stale transcript/error state, and abort cleanly with zero leaked timers or listeners |
 
 `MobileVoiceConfirmationPanel` can also be mounted standalone or directly inside a `MobileSheet` when your app manages capture outside `MobileVoiceRecorder`.
 

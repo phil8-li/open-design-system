@@ -1,4 +1,7 @@
 "use client";
+import {
+  useMobileViewport
+} from "./chunk-VIMKGHWB.js";
 
 // src/components/mobile/text-field.tsx
 import * as React from "react";
@@ -27,6 +30,19 @@ function MobileTextField({
   const ref = inputRef ?? local;
   const composing = React.useRef(false);
   const [draft, setDraft] = React.useState(defaultValue);
+  const { keyboardInset } = useMobileViewport();
+  function keepVisible() {
+    const el = ref.current;
+    if (!el || keyboardInset <= 0) return;
+    try {
+      el.scrollIntoView({ block: "center", behavior: "instant" });
+    } catch {
+      el.scrollIntoView?.();
+    }
+  }
+  React.useEffect(() => {
+    if (keyboardInset > 0 && ref.current && document.activeElement === ref.current) keepVisible();
+  }, [keyboardInset]);
   function change(next) {
     if (value === void 0) setDraft(next);
     onValueChange?.(next);
@@ -38,6 +54,9 @@ function MobileTextField({
     value: value ?? draft,
     "aria-invalid": error ? true : void 0,
     "aria-describedby": describedBy || void 0,
+    onFocus() {
+      keepVisible();
+    },
     onChange(event) {
       change(event.currentTarget.value);
     },

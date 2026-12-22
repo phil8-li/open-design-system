@@ -253,9 +253,21 @@ function mount() {
     }
   }
 
+  const loadAlert = el("div", "m-load-error")
+  loadAlert.setAttribute("role", "alert")
+  loadAlert.hidden = true
+  canvas.append(loadAlert)
+  function clearLoadError() { loadAlert.hidden = true; loadAlert.replaceChildren() }
+  function showLoadError(retry) {
+    if (!posture()) return
+    const btn = action("Try again", "m-row", () => { clearLoadError(); retry() }, "Catalog sheet unavailable. Try again")
+    loadAlert.replaceChildren(btn)
+    loadAlert.hidden = false
+  }
   function loadSheet() {
     if (!sheetPromise) {
       sheetPromise = import("./mobile-sheet.mjs").then(mod => {
+        clearLoadError()
         sheetApi = mod.createSheetBrowser({
           route, current, posture, split, el, icon, action, badge, choices, navIcons,
           byGroup, byLabel, minimize, setAppearance, getSelectedAppearance, filter, filterLabel, layout,
@@ -273,7 +285,9 @@ function mount() {
     const token = ++pendingToken
     loadSheet().then(api => {
       if (token === pendingToken && posture()) fn(api)
-    }, () => {})
+    }, () => {
+      if (token === pendingToken && posture()) showLoadError(() => withSheet(fn))
+    })
   }
   function open(name) {
     if (!posture() || (split() && name !== "Groups")) return
@@ -357,6 +371,7 @@ function mount() {
     setActive(on)
     if (!on) {
       pendingToken++
+      clearLoadError()
       sheetApi?.deactivate()
       return
     }

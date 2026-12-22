@@ -1,7 +1,7 @@
 "use client";
 import {
   useMobileViewport
-} from "./chunk-H3DY4ZR5.js";
+} from "./chunk-VIMKGHWB.js";
 import {
   useMobileHost
 } from "./chunk-B5E5MOLY.js";
@@ -60,7 +60,8 @@ function Choices({ items, value, onValueChange, error, status, navigation = fals
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) return;
     event.preventDefault();
     const buttons = Array.from(currentTarget.parentElement.querySelectorAll("button:enabled"));
-    const step = key === "ArrowRight" !== currentTarget.matches(":dir(rtl)") ? 1 : -1;
+    const rtl = typeof getComputedStyle === "function" && getComputedStyle(currentTarget).direction === "rtl";
+    const step = key === "ArrowRight" !== rtl ? 1 : -1;
     const next = key === "Home" ? 0 : key === "End" ? buttons.length - 1 : (buttons.indexOf(currentTarget) + step + buttons.length) % buttons.length;
     buttons[next].focus();
     if (buttons[next] !== currentTarget) buttons[next].click();
@@ -97,15 +98,26 @@ function ActionButton({ label, icon, onClick }) {
   return /* @__PURE__ */ jsx(LiquidGlassActionButton, { "aria-label": label, onClick, children: icon });
 }
 function FloatingTabBar(props) {
-  return useMobileHost().tabBar === "native" ? null : /* @__PURE__ */ jsx(WebTabBar, { ...props });
+  return useMobileHost().tabBar === "native" ? /* @__PURE__ */ jsx(Fragment, {}) : /* @__PURE__ */ jsx(WebTabBar, { ...props });
 }
 function WebTabBar({ label, companion, scrollRef, pane = "right", hideOnKeyboard = true, ...choices }) {
   const { isKeyboardOpen } = useMobileViewport();
   const dock = React.useRef(null);
+  const restoreExpandFocus = React.useRef(false);
   const { active, expand } = useScrollState(scrollRef, dock);
   const current = choices.items.find((item) => item.value === choices.value);
   const minimized = active && !!current;
   const posture = useDevicePosture();
+  React.useLayoutEffect(() => {
+    if (minimized || !restoreExpandFocus.current) return;
+    restoreExpandFocus.current = false;
+    const target = dock.current?.querySelector('[aria-current="page"], button:enabled');
+    target?.focus({ preventScroll: true });
+  }, [minimized]);
+  function handleExpand() {
+    restoreExpandFocus.current = dock.current?.contains(document.activeElement) ?? false;
+    expand();
+  }
   return /* @__PURE__ */ jsxs(
     "nav",
     {
@@ -118,7 +130,7 @@ function WebTabBar({ label, companion, scrollRef, pane = "right", hideOnKeyboard
       "data-pane": posture === "duo-open" ? pane : void 0,
       "data-cover": posture === "duo-closed",
       children: [
-        /* @__PURE__ */ jsx(GlassBar, { children: minimized ? /* @__PURE__ */ jsxs("button", { type: "button", "aria-label": `Expand ${label}: ${current.label}`, onClick: expand, children: [
+        /* @__PURE__ */ jsx(GlassBar, { children: minimized ? /* @__PURE__ */ jsxs("button", { type: "button", "aria-label": `Expand ${label}: ${current.label}`, onClick: handleExpand, children: [
           /* @__PURE__ */ jsx("span", { "aria-hidden": "true", children: current.icon }),
           /* @__PURE__ */ jsx("span", { children: current.label })
         ] }) : /* @__PURE__ */ jsx(Choices, { ...choices, navigation: true }) }),

@@ -39,6 +39,7 @@ export function useLongPress(options: LongPressOptions) {
   function onPointerDown(event: Pointer) {
     if (options.disabled || active.current || !event.isPrimary || event.button !== 0) return
     const { currentTarget: target, pointerId: id, clientX: x, clientY: y } = event
+    const direction = typeof getComputedStyle === "function" && getComputedStyle(target).direction === "rtl" ? -1 : 1
     target.setPointerCapture(id)
     const timer = window.setTimeout(() => {
       if (!active.current) return
@@ -48,7 +49,7 @@ export function useLongPress(options: LongPressOptions) {
     window.addEventListener("blur", cancel)
     window.addEventListener("orientationchange", cancel)
     active.current = {
-      id, x, y, direction: target.matches(":dir(rtl)") ? -1 : 1, held: false,
+      id, x, y, direction, held: false,
       cleanup() {
         window.clearTimeout(timer)
         window.removeEventListener("blur", cancel)
