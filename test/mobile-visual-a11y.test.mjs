@@ -1008,7 +1008,7 @@ test("contrast >= 4.5:1 in Light and Dark modes, keyboard inset occlusion, focus
         if (code === "no-speech") {
           const typeBtn = [...document.querySelectorAll(".ods-mobile-voice button")].find(b => b.textContent.trim() === "Type instead")
           typeBtn.click()
-          const ta = await waitFor(() => document.querySelector(".ods-mobile-voice textarea"))
+          const ta = await waitFor(() => document.querySelector('.ods-mobile-voice[data-state="review"] textarea'))
           results[code].typeInsteadFocusedTextarea = Boolean(ta && document.activeElement === ta)
         }
         const cancelBtn = [...document.querySelectorAll(".ods-mobile-voice button")].find(b => b.textContent.trim() === "Cancel")
@@ -1022,14 +1022,13 @@ test("contrast >= 4.5:1 in Light and Dark modes, keyboard inset occlusion, focus
       const hold = await waitFor(() => document.querySelector(".ods-mobile-hold"))
       hold.focus()
       pressKey(hold, "Enter")
-      await waitFrames()
-      pressKey(hold, " ")
-      const textarea = await waitFor(() => document.querySelector(".ods-mobile-voice textarea"))
+      const stopBtn = await waitFor(() => document.querySelector('[data-state="recording"] .ods-mobile-hold'))
+      pressKey(stopBtn, " ")
+      const textarea = await waitFor(() => document.querySelector('.ods-mobile-voice[data-state="review"] textarea'))
       const transcript = textarea?.value ?? ""
       const confirmBtn = [...document.querySelectorAll(".ods-mobile-voice button")].find(b => b.textContent.trim() === "Confirm")
       confirmBtn.click()
-      await waitFrames()
-      const sheetClosedAfterConfirm = !document.querySelector("dialog.ods-mobile-sheet").open
+      const sheetClosedAfterConfirm = Boolean(await waitFor(() => !document.querySelector("dialog.ods-mobile-sheet")?.open))
       const firstRow = document.querySelector(".ods-mobile-list li button")?.textContent ?? ""
       return { results, transcript, sheetClosedAfterConfirm, firstRow }
     })()`)

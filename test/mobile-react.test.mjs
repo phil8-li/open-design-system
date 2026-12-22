@@ -498,6 +498,11 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
     pointer(hold(), "pointerup", x, y)
     check(state() === "canceled" && signal.aborted, "release to cancel")
   }
+  // Render-time prop sync prevents an empty-textarea flash when transcript arrives after submitting.
+  render(h(mobile.MobileVoiceConfirmationPanel, { transcript: "", submitting: true, onConfirm() {}, onReRecord() {}, onCancel() {} }))
+  render(h(mobile.MobileVoiceConfirmationPanel, { transcript: "Synced on first paint", submitting: false, onConfirm() {}, onReRecord() {}, onCancel() {} }))
+  check(get("textarea").value === "Synced on first paint", "transcript syncs without stale paint")
+  render(voice)
   key(hold(), "Enter")
   app.unmount()
   check(signal.aborted && !count(), "abort on unmount")

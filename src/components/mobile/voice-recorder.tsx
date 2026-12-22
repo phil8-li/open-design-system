@@ -35,13 +35,17 @@ export function MobileVoiceConfirmationPanel({
 }: MobileVoiceConfirmationPanelProps) {
   const [draft, setDraft] = React.useState(transcript)
   const [typing, setTyping] = React.useState(false)
+  const [prev, setPrev] = React.useState<readonly [string, MobileVoiceError | undefined]>([transcript, error])
+  if (prev[0] !== transcript || prev[1] !== error) {
+    setPrev([transcript, error])
+    if (prev[0] !== transcript) setDraft(transcript)
+    if (prev[1] !== error) setTyping(false)
+  }
   const input = React.useRef<HTMLInputElement | HTMLTextAreaElement>(null)
   const retry = React.useRef<HTMLButtonElement>(null)
   const cancel = React.useRef<HTMLButtonElement>(null)
   const problem = !typing && error
   const seconds = Math.max(0, Math.floor((durationMs ?? 0) / 1000))
-  React.useEffect(() => { setDraft(transcript) }, [transcript])
-  React.useEffect(() => { setTyping(false) }, [error])
   React.useLayoutEffect(() => {
     const target = submitting ? cancel : problem ? retry : input
     target.current?.focus()
