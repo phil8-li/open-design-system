@@ -438,6 +438,41 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   check(state() === "canceled" && signal.aborted, "closing mounted sheet in review clears stale session")
   render(h(MobileSheet, { title: "Voice", open: true, onOpenChange() {} }, voice))
   check(state() === "canceled" && !document.querySelector("textarea"), "reopened sheet starts clean without stale transcript")
+  // Synchronous onConfirm closing its parent sheet must settle as idle without firing onCancel.
+  let syncCancels = 0, syncConfirmed = ""
+  const syncSheet = open => render(h(MobileSheet, { title: "Sync", open, onOpenChange() {} }, h(MobileVoiceRecorder, {
+    key: "sync-confirm",
+    onStop: () => ({ transcript: "Saved" }),
+    onCancel: () => syncCancels++,
+    onConfirm: text => { syncConfirmed = text; syncSheet(false) },
+  })))
+  syncSheet(true)
+  key(hold(), "Enter")
+  key(hold(), " ")
+  await tick()
+  flushSync(() => [...document.querySelectorAll("button")].find(b => b.textContent === "Confirm").click())
+  await tick()
+  check(syncConfirmed === "Saved" && syncCancels === 0 && state() === "idle", "sync confirm closing sheet stays idle")
+  // Closing a sheet while an async onConfirm is still pending must abort it and ignore late rejection.
+  let pendingConfirmSignal, rejectConfirm, asyncCancels = 0
+  const asyncSheet = open => render(h(MobileSheet, { title: "Async", open, onOpenChange() {} }, h(MobileVoiceRecorder, {
+    key: "async-confirm",
+    onStop: () => ({ transcript: "Pending" }),
+    onCancel: () => asyncCancels++,
+    onConfirm: (_, s) => { pendingConfirmSignal = s; return new Promise((_, rej) => { rejectConfirm = rej }) },
+  })))
+  asyncSheet(true)
+  key(hold(), "Enter")
+  key(hold(), " ")
+  await tick()
+  flushSync(() => [...document.querySelectorAll("button")].find(b => b.textContent === "Confirm").click())
+  await tick()
+  check(state() === "submitting", "entered async confirm submitting")
+  asyncSheet(false)
+  await tick()
+  rejectConfirm(new Error("transcription-failed"))
+  await tick()
+  check(pendingConfirmSignal.aborted && asyncCancels === 1 && state() === "canceled", "closing sheet during unresolved confirm aborts and ignores late rejection")
   render(h(MobileVoiceRecorder, { onStart() { throw new DOMException("Denied", "NotAllowedError") } }))
   key(hold(), "Enter")
   check(state() === "error" && document.activeElement.textContent === "Retry", "denial recovery")

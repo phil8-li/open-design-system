@@ -84,7 +84,7 @@ If a view uses only `MobileSegmentedControl`, `FloatingTabBar`, `MobileNavHeader
   - `"duo-open"`: `(horizontal-viewport-segments: 2)` or a coarse-pointer display `820px` to `1020px` wide and `560px` to `700px` tall.
   - `"desktop"`: all other viewports.
 - Use `getDevicePosture()` outside React. `useIsMobile()` remains a width-only check (`< 768px`, SSR snapshot `false`).
-- Override `--duo-hinge-width`, `--mobile-safe-area-top`, `--mobile-safe-area-bottom`, and `--mobile-keyboard-inset` on `:root` for hardware previews (preserved by `useMobileViewport()` when `visualViewport` reports `0`), or pass `keyboardInset` / `safeAreaInsets` to `MobileHostProvider` for a scoped subtree.
+- Override `--duo-hinge-width`, `--mobile-safe-area-top`, `--mobile-safe-area-bottom`, and `--mobile-keyboard-inset` as inline pixel styles on `:root` (`document.documentElement.style.setProperty(...)`) for hardware previews (preserved by `useMobileViewport()` when `visualViewport` reports `0`), or pass `keyboardInset` / `safeAreaInsets` to `MobileHostProvider` for a scoped subtree.
 
 ## Interactive control state matrix
 
