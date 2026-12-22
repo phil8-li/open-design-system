@@ -24,13 +24,12 @@ const NAV_ICON_IDS = [
   "folder-open", "chevron-down", "book-open", "git-fork",
 ]
 
+const NAV_ICON_SET = new Set(NAV_ICON_IDS)
 const MOBILE_ICON_IDS = [
   "home", "layers", "blocks", "ellipsis", "search", "moon", "sun", "chevron-left", "chevron-right",
-  "chevron-down", "check", "x", "sliders-horizontal", "panel-left", "panel-right", "folder",
-  "message-circle", "palette", "flask-conical", "book-open", "hand", "square-pen", "file-text",
-  "panel-top-open", "rows-3", "spacing-gap", "corner-radius", "type-scale", "icon-keyline", "image",
-  "easing-curve", "viewport-resize", "content-quote", "overview-grid",
-]
+  "check", "x", "sliders-horizontal", "panel-right", "folder", "message-circle", "flask-conical",
+  "hand", "square-pen", "file-text", "panel-top-open", "rows-3", "image", "overview-grid",
+].filter(id => !NAV_ICON_SET.has(id))
 
 const FOUNDATION_ICONS = {
   "tokens-color": "palette",
@@ -1493,14 +1492,19 @@ async function buildCoreCss(root, cacheDir, preflightKey, requireTwCli, transfor
   return minified.code
 }
 
-function buildNavSprite(fullSpriteSvg, ids) {
+function buildNavSprite(fullSpriteSvg, ids, { compact = false } = {}) {
   const symbols = ids.map(id => {
     const re = new RegExp(`<symbol\\b[^>]*\\bid="icon-${id}"[^>]*>[\\s\\S]*?<\\/symbol>`)
     const match = fullSpriteSvg.match(re)
     if (!match) throw new Error(`Missing required nav icon symbol "icon-${id}" in sprite.svg`)
-    return "  " + match[0]
+    if (!compact) return "  " + match[0]
+    return match[0]
+      .replace(/<(path|circle|rect|line|polyline|polygon)\b([^>]*)><\/\1>/g, "<$1$2/>")
+      .replace(/>\s+</g, "><")
   })
-  return `<svg xmlns="http://www.w3.org/2000/svg">\n${symbols.join("\n")}\n</svg>\n`
+  return compact
+    ? `<svg xmlns="http://www.w3.org/2000/svg">${symbols.join("")}</svg>\n`
+    : `<svg xmlns="http://www.w3.org/2000/svg">\n${symbols.join("\n")}\n</svg>\n`
 }
 
 function evalCjsBuffer(code, filename) {
@@ -1770,9 +1774,9 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
 
   // site.js & catalog metadata inputs
   const siteInputs = [
-    "catalog/site.mjs", "catalog/mobile.mjs", "catalog/mobile.css", "catalog/mobile-head.mjs",
-    "catalog/mobile-studio.html", "src/hooks/device-posture.ts", "css/liquid-glass.css",
-    "css/mobile-first.css", "css/mobile-primitives.css", "src/components/mobile/sheet-gesture.ts",
+    "catalog/site.mjs", "catalog/mobile.mjs", "catalog/mobile-sheet.mjs", "catalog/mobile.css",
+    "catalog/mobile-head.mjs", "catalog/mobile-studio.html", "src/hooks/device-posture.ts",
+    "css/liquid-glass.css", "src/components/mobile/sheet-gesture.ts",
   ]
   for (const file of siteInputs) addFile(file, join(root, file))
   addFile("src/catalog/search.ts", join(root, "src/catalog/search.ts"))
@@ -2070,7 +2074,7 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
     : undefined
 
   // Check reusable stage artifacts
-  const siteOutputs = ["catalog/site.js", "catalog/mobile.js", "catalog/mobile.css"]
+  const siteOutputs = ["catalog/site.js", "catalog/mobile.js", "catalog/mobile-sheet.js", "catalog/mobile.css"]
   const reuseSiteJs = canReusePrev && prevCaches.mobileHead
     && prevManifest.stageKeys?.siteJs === stageKeys.siteJs
     && prevManifest.stageKeys?.scriptsAndPkg === stageKeys.scriptsAndPkg
@@ -2131,15 +2135,45 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
 
   // Pipeline independent heavy jobs in PARALLEL (dispatch esbuild IPC before sync require("@tailwindcss/node"))!
   const siteJsPromise = reuseSiteJs ? Promise.resolve(null) : esbuild.build({
-    entryPoints: ["site.mjs", "mobile.mjs", "mobile-head.mjs", "mobile.css"].map(file => join(root, "catalog", file)),
+    entryPoints: [
+      { in: join(root, "catalog/site.mjs"), out: "site" },
+      { in: "ods-mobile-entry", out: "mobile" },
+      { in: join(root, "catalog/mobile-sheet.mjs"), out: "mobile-sheet" },
+      { in: join(root, "catalog/mobile-head.mjs"), out: "mobile-head" },
+      { in: join(root, "catalog/mobile.css"), out: "mobile" },
+    ],
     outdir: join(output, "catalog"),
     plugins: [{
       name: "ods-mobile-base-path",
       setup(buildApi) {
+        // Side-effect-only entry drops the `browse` re-export so the browser keeps
+        // `catalog/mobile-sheet.js` strictly lazy-loaded via dynamic import().
+        buildApi.onResolve({ filter: /^ods-mobile-entry$/ }, () => ({
+          path: "ods-mobile-entry",
+          namespace: "ods-mobile",
+        }))
+        buildApi.onLoad({ filter: /.*/, namespace: "ods-mobile" }, () => ({
+          contents: 'import "./mobile.mjs";',
+          resolveDir: join(root, "catalog"),
+          loader: "js",
+        }))
+        buildApi.onResolve({ filter: /^\.\/mobile\.mjs$/ }, args => (
+          args.namespace === "ods-mobile" ? {
+            path: join(root, "catalog/mobile.mjs"),
+            sideEffects: true,
+          } : null
+        ))
         buildApi.onResolve({ filter: /^\/catalog\/mobile\.js$/ }, () => ({
           path: withBase("/catalog/mobile.js"),
           external: true,
         }))
+        buildApi.onResolve({ filter: /^\.\/mobile-sheet\.mjs$/ }, args => (
+          args.kind === "entry-point" ? null : {
+            path: withBase("/catalog/mobile-sheet.js"),
+            external: true,
+            sideEffects: false,
+          }
+        ))
       },
     }],
     define: { __ODS_BASE__: JSON.stringify(base) },
@@ -2583,12 +2617,15 @@ ${stylesheets}<script>(()=>{${mobileHead}})()</script><script type="module" src=
       ...svgFiles.map(f => ["icons/svg/" + posixRelative(iconsSvgDir, f), f, null]),
     ]
     let fullSprite
-    for (const [rel, ids] of [["icons/nav-sprite.svg", NAV_ICON_IDS], ["icons/mobile-sprite.svg", MOBILE_ICON_IDS]]) {
+    for (const [rel, ids, compact] of [
+      ["icons/nav-sprite.svg", NAV_ICON_IDS, false],
+      ["icons/mobile-sprite.svg", MOBILE_ICON_IDS, true],
+    ]) {
       const meta = prevManifest?.outputs?.[rel]
       if (iconsUnchanged && await verifyOutputEntry(output, rel, meta)) nextOutputs.set(rel, meta)
       else {
         fullSprite ??= await readFile(iconsSpritePath, "utf8")
-        await publishBytes(rel, buildNavSprite(fullSprite, ids))
+        await publishBytes(rel, buildNavSprite(fullSprite, ids, { compact }))
       }
     }
 
