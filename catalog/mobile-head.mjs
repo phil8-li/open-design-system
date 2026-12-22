@@ -19,10 +19,8 @@ let sheet
 function apply() {
   const next = detectDevicePosture()
   if (next === "desktop") {
-    if (sheet) {
-      sheet.disabled = true
-      delete root.dataset.mobile
-    }
+    if (sheet) sheet.disabled = true
+    if (root.dataset.mobile) delete root.dataset.mobile
     return
   }
   if (next === root.dataset.mobile) return

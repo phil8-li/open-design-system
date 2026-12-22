@@ -1,0 +1,14 @@
+:root {
+  --mobile-safe-area-top: env(safe-area-inset-top, 0px);
+  --mobile-safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --mobile-safe-area-left: env(safe-area-inset-left, 0px);
+  --mobile-safe-area-right: env(safe-area-inset-right, 0px);
+  --mobile-viewport-top: 0px;
+  --mobile-viewport-left: 0px;
+  --mobile-viewport-width: 100vw;
+  --mobile-viewport-height: 100dvh;
+  --mobile-keyboard-inset: 0px;
+  --duo-hinge-width: 16px;
+  --duo-left-width: env(viewport-segment-width 0 0, calc(50% - var(--duo-hinge-width) / 2));
+  --duo-right-width: env(viewport-segment-width 1 0, calc(50% - var(--duo-hinge-width) / 2));
+}

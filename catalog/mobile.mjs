@@ -1,11 +1,14 @@
-import { searchCatalog } from "../src/catalog/search.ts"
 import { isDevicePosture } from "../src/hooks/device-posture.ts"
-import { sheetGesture } from "../src/components/mobile/sheet-gesture.ts"
+export { browse } from "./mobile-sheet.mjs"
 
 const base = typeof __ODS_BASE__ === "string" ? __ODS_BASE__ : ""
 const stripBase = href => base && href.startsWith(base + "/") ? href.slice(base.length) : href
 const dsPrefix = `${base}/ds`
 const isDsPath = pathname => pathname === dsPrefix || pathname.startsWith(dsPrefix + "/")
+
+// Icons shared with icons/nav-sprite.svg (omitted from icons/mobile-sprite.svg).
+// Sheet-only entries are registered lazily when catalog/mobile-sheet.mjs loads.
+const navIcons = new Set(["panel-left"])
 
 function el(tag, className, ...children) {
   const node = document.createElement(tag)
@@ -20,7 +23,7 @@ function icon(name, size = 21) {
   svg.setAttribute("height", size)
   svg.setAttribute("aria-hidden", "true")
   const use = document.createElementNS(ns, "use")
-  use.setAttribute("href", `${base}/icons/mobile-sprite.svg#icon-${name}`)
+  use.setAttribute("href", `${base}/icons/${navIcons.has(name) ? "nav" : "mobile"}-sprite.svg#icon-${name}`)
   svg.append(use)
   return svg
 }
@@ -34,14 +37,10 @@ function action(label, className, fn, ...children) {
 const byGroup = {
   "UI primitives": "blocks", "Left panel": "panel-left", "Right panel": "panel-right",
   "Project details": "folder", "Chat experience": "message-circle", Modals: "layers",
-  Foundations: "palette", Studies: "flask-conical", Overview: "book-open",
 }
 const byLabel = {
   Button: "hand", Input: "square-pen", Textarea: "file-text", "Tab switcher": "panel-top-open",
-  Cell: "rows-3", Color: "palette", Theme: "moon", Spacing: "spacing-gap", Radius: "corner-radius",
-  Typography: "type-scale", Icons: "icon-keyline", Illustrations: "image", Motion: "easing-curve",
-  "Layout & responsive": "viewport-resize", "Content design": "content-quote",
-  "Getting started": "home", "Component matrix": "overview-grid", Consolidation: "layers",
+  Cell: "rows-3",
 }
 const badge = (label, group) => el("span", "m-badge", icon(byLabel[label] || byGroup[group] || "blocks", 18))
 const category = href => {
@@ -50,53 +49,16 @@ const category = href => {
     : path.startsWith("/ds/foundations/") || path === "/ds/content" ? "Foundations" : "More"
 }
 
-// Keep exact matches first while searching; otherwise put the active group first.
-export function browse(items, kind, text, route) {
-  const list = text ? searchCatalog(items, text) : items
-  const groups = new Map()
-  for (const item of list) {
-    const type = category(item.href)
-    if (kind === "Explore" ? type === "Components" : kind !== "All" && kind !== type) continue
-    if (!groups.has(item.group)) groups.set(item.group, [])
-    groups.get(item.group).push(item)
-  }
-  const priority = ([name, entries]) => entries.some(item => item.href === route) ? 0 : name === "Overview" ? 1 : 2
-  return text ? [...groups] : [...groups].sort((a, b) => priority(a) - priority(b))
-}
-
-// Use the existing SSR tab buttons (including their keyboard navigation and URL
-// history). The lens is paint, not a second glass surface or a scaled circle.
-function lens(group) {
-  const marker = el("span", "lg-lens")
-  group.prepend(marker)
-  group.classList.add("lg-segmented", "m-choices")
-  const sync = () => {
-    const active = group.querySelector('[aria-current="page"], [aria-pressed="true"], [aria-selected="true"]')
-    if (!active?.offsetWidth) return
-    marker.style.width = `${active.offsetWidth}px`
-    marker.style.transform = `translate3d(${active.offsetLeft}px,0,0)`
-  }
-  new ResizeObserver(sync).observe(group)
-  new MutationObserver(sync).observe(group, { subtree: true, attributeFilter: ["aria-pressed", "aria-selected"] })
-}
-function choices(label, names, select, symbols = [], segmented = true) {
-  const buttons = names.map((name, i) => action(name, "", () => select(name),
-    ...(symbols[i] ? [icon(symbols[i])] : []), el("span", "", name)))
-  const bar = el("div", "", ...buttons)
-  bar.setAttribute("role", "group")
-  bar.setAttribute("aria-label", label)
-  if (segmented) lens(bar)
-  const highlight = name => buttons.forEach((btn, i) => btn.setAttribute("aria-pressed", names[i] === name))
-  return { bar, highlight }
-}
-
 function mount() {
   const root = document.documentElement
   const $ = selector => document.querySelector(selector)
+  const layout = $(".ds-layout")
   const canvas = $(".catalog-canvas")
   const port = $(".catalog-scrollport")
   const heading = $(".catalog-page-title")
-  const title = $(".catalog-title").textContent
+  const titleEl = $(".catalog-title")
+  if (!layout || !canvas || !port || !titleEl) return
+  const title = titleEl.textContent
   const route = location.pathname.replace(/\/$/, "")
   const home = stripBase(route) === "/ds"
   const current = home ? "Home" : category(route)
@@ -104,10 +66,68 @@ function mount() {
   const split = () => posture() === "duo-open"
   const reduced = matchMedia("(prefers-reduced-motion: reduce)")
   const mobileOnly = []
+  const bindings = []
+  const lenses = []
+  let active = false
+  let pendingToken = 0
+  let sheetPromise, sheetApi
+
   function add(parent, child) {
     mobileOnly.push(child)
     parent.append(child)
     return child
+  }
+  function listen(target, type, fn, opts) {
+    bindings.push([target, type, fn, opts])
+    if (active) target?.addEventListener(type, fn, opts)
+  }
+
+  // Use the existing SSR tab buttons (including their keyboard navigation and URL
+  // history). The lens is paint, not a second glass surface or a scaled circle.
+  function lens(group) {
+    const marker = el("span", "lg-lens")
+    group.prepend(marker)
+    const sync = () => {
+      if (!active) return
+      const currentItem = group.querySelector('[aria-current="page"], [aria-pressed="true"], [aria-selected="true"]')
+      if (!currentItem?.offsetWidth) return
+      marker.style.width = `${currentItem.offsetWidth}px`
+      marker.style.transform = `translate3d(${currentItem.offsetLeft}px,0,0)`
+    }
+    const resize = new ResizeObserver(sync)
+    const mutations = new MutationObserver(sync)
+    const controller = {
+      marker,
+      connect() {
+        group.classList.add("lg-segmented", "m-choices")
+        marker.hidden = false
+        resize.observe(group)
+        mutations.observe(group, { subtree: true, attributeFilter: ["aria-pressed", "aria-selected"] })
+        sync()
+      },
+      disconnect() {
+        resize.disconnect()
+        mutations.disconnect()
+        marker.hidden = true
+      },
+    }
+    lenses.push(controller)
+    if (active) controller.connect()
+    else {
+      group.classList.add("lg-segmented", "m-choices")
+      marker.hidden = true
+    }
+    return controller
+  }
+  function choices(label, names, select, symbols = [], segmented = true) {
+    const buttons = names.map((name, i) => action(name, "", () => select(name),
+      ...(symbols[i] ? [icon(symbols[i])] : []), el("span", "", name)))
+    const bar = el("div", "", ...buttons)
+    bar.setAttribute("role", "group")
+    bar.setAttribute("aria-label", label)
+    if (segmented) lens(bar)
+    const highlight = name => buttons.forEach((btn, i) => btn.setAttribute("aria-pressed", names[i] === name))
+    return { bar, highlight }
   }
 
   // Keep preview settings on navigation, without touching links outside /ds.
@@ -121,8 +141,8 @@ function mount() {
     }
     return url
   }
-  document.addEventListener("click", event => {
-    const a = event.target.closest("a[href]")
+  listen(document, "click", event => {
+    const a = event.target?.closest?.("a[href]")
     if (!posture() || !a || a.origin !== location.origin || !isDsPath(a.pathname)) return
     a.href = contextual(a.href)
   }, true)
@@ -146,20 +166,21 @@ function mount() {
   const header = add(canvas, el("div", "m-header", leading, compact, theme))
   const tabs = $(".catalog-pane-strip [role=tablist]")
   const a11y = $('[data-pane-tab="a11y"]')
-  if (tabs) lens(tabs)
+  const tabsLens = tabs ? lens(tabs) : null
 
   function setAppearance(name) {
     const key = name === "System" ? "app" : name.toLowerCase()
-    $(`[data-appearance="${key}"]`).click()
+    $(`[data-appearance="${key}"]`)?.click()
   }
-  const appearance = choices("Appearance", ["System", "Light", "Dark"], setAppearance)
+  const getSelectedAppearance = () => $('[data-appearance][aria-pressed="true"]')?.textContent
   function syncAppearance(updateURL = false) {
+    if (!posture()) return
     const dark = root.classList.contains("dark")
-    const selected = $('[data-appearance][aria-pressed="true"]')?.textContent
-    appearance.highlight(selected)
+    const selected = getSelectedAppearance()
+    sheetApi?.syncAppearance(selected)
     theme.replaceChildren(icon(dark ? "sun" : "moon", 22))
     theme.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode")
-    if (!posture() || !updateURL) return
+    if (!updateURL) return
     const url = new URL(location.href)
     if (url.searchParams.has("theme")) {
       if (selected === "System") url.searchParams.delete("theme")
@@ -167,9 +188,8 @@ function mount() {
       if (url.href !== location.href) history.replaceState(history.state, "", url)
     }
   }
+  const appearanceGroup = $(".catalog-appearance")
   const appearanceObserver = new MutationObserver(() => syncAppearance(true))
-  appearanceObserver.observe($(".catalog-appearance"), { subtree: true, attributeFilter: ["aria-pressed"] })
-  appearanceObserver.observe(root, { attributeFilter: ["class"] })
 
   const dock = choices("Catalog", ["Home", "Foundations", "Components", "More"], name => {
     if (minimized()) return minimize(false)
@@ -188,242 +208,179 @@ function mount() {
     pivot = port.scrollTop
   }
   function onScroll() {
+    if (!posture()) return
     const y = Math.max(0, port.scrollTop)
     header.toggleAttribute("data-compact", y >= 36)
     if (y < 16 || (minimized() && pivot - y > 16)) minimize(false)
     else if (!minimized() && y - pivot > 40 && !bottom.querySelector(":focus-visible")) minimize(true)
     else pivot = minimized() ? Math.max(pivot, y) : Math.min(pivot, y)
   }
-  port.addEventListener("scroll", onScroll, { passive: true })
-  bottom.addEventListener("focusin", e => { if (e.target.matches(":focus-visible")) minimize(false) })
-
-  // One live browser moves between a native modal and the persistent pane. The
-  // document, its scrollport, hydrated specimens and home filters never move.
-  const query = el("input", "")
-  query.type = "search"
-  query.placeholder = "Search the catalog"
-  query.setAttribute("aria-label", query.placeholder)
-  const field = el("label", "m-field", icon("search", 19), query)
-  const results = el("div", "m-results")
-  const categories = ["Explore", "Foundations", "Components"]
-  const switcher = choices("Browse", categories, name => {
-    section = name
-    query.value = ""
-    render()
-  })
-  const chips = choices("Search in", ["All", "Components", "Foundations"], name => {
-    scope = name
-    render()
-  }, [], false)
-  // Chips are opaque inside the sheet, not a second glass layer.
-  chips.bar.className = "m-chips"
-  const browser = el("div", "m-browser", switcher.bar, field, chips.bar, results, appearance.bar)
-  const master = add($(".ds-layout"), el("aside", "m-master", browser))
-  master.setAttribute("aria-label", "Catalog browser")
-  const sheetTitle = el("h2", "")
-  sheetTitle.id = "mobile-sheet-title"
-  const close = action("Close", "m-close", dismiss, icon("x"))
-  const handle = el("header", "lg-sheet", sheetTitle, close)
-  const body = el("div", "m-sheet-body")
-  const sheet = el("dialog", "m-sheet", handle, body)
-  sheet.setAttribute("aria-labelledby", sheetTitle.id)
-  document.body.append(sheet)
-  let section = categories.includes(current) ? current : "Explore"
-  let scope = "All"
-  let items, request
-  function load() {
-    if (request) return
-    request = fetch(`${base}/catalog/search.json`).then(response => {
-      if (!response.ok) throw Error()
-      return response.json()
-    }).then(entries => {
-      items = entries
-      render()
-    }).catch(() => {
-      request = null
-      results.replaceChildren(action("Try again", "m-row", load, "Search unavailable. Try again"))
-    })
-  }
-  function row(entry) {
-    const active = entry.href === route
-    const a = el("a", "m-row", badge(entry.label, entry.group), el("span", "", entry.label), icon(active ? "check" : "chevron-right", 17))
-    a.href = entry.href
-    if (active) a.setAttribute("aria-current", "page")
-    return a
-  }
-  function render() {
-    if (!split() && !sheet.open) return
-    const search = split() || section === "Search"
-    switcher.highlight(section === "Search" ? "Explore" : section)
-    field.hidden = !search
-    chips.bar.hidden = split() || !search
-    chips.highlight(scope)
-    if (!items) return load()
-    const text = search && query.value.trim()
-    const kind = split() && text ? "All" : section === "Search" ? scope : section
-    const blocks = []
-    for (const [name, entries] of browse(items, kind, text, route)) {
-      const h = el("h3", "", name, el("span", "", String(entries.length)))
-      const rows = () => el("div", "m-list", ...entries.map(row))
-      if (kind === "Components" && !text) {
-        const details = el("details", "", el("summary", "", badge(name, name), h, icon("chevron-down", 16)))
-        details.open = entries.some(item => item.href === route) || (split() && !blocks.length)
-        // A collapsed group costs a single button, not hundreds of SVG nodes.
-        if (details.open) details.append(rows())
-        else details.addEventListener("toggle", () => details.append(rows()), { once: true })
-        blocks.push(details)
-      } else blocks.push(el("section", "", h, rows()))
-    }
-    if (!blocks.length) {
-      const empty = el("p", "m-empty", "No matches. Try a different name or group.")
-      empty.setAttribute("role", "status")
-      blocks.push(empty)
-    }
-    results.replaceChildren(...blocks)
-    results.scrollTop = 0
-  }
-  query.addEventListener("input", render)
-  window.addEventListener("keydown", e => {
-    if (posture() && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-      e.preventDefault()
-      if (!split()) open("Search")
-      query.focus()
-    }
-  })
+  listen(port, "scroll", onScroll, { passive: true })
+  listen(bottom, "focusin", e => { if (posture() && e.target.matches(":focus-visible")) minimize(false) })
 
   const filter = $("[data-library-filter]")
-  const filterList = el("div", "m-list m-filter-options")
-  if (filter) {
-    const label = el("span", "", filter.value || "Groups")
-    const button = action("Filter by group", "m-filter", () => open("Groups"), icon("sliders-horizontal", 18), label)
-    add($(".catalog-library-filters"), button)
-    for (const option of filter.options) {
-      const choose = action(option.text, "m-row", () => {
-        filter.value = option.value
-        filter.dispatchEvent(new Event("change"))
-        label.textContent = option.value || "Groups"
-        dismiss()
-      }, badge(option.text, option.text), el("span", "", option.text), icon("check", 18))
-      filterList.append(choose)
+  let filterLabel = null
+  let library = null
+  let libraryObserver = null
+  const decorated = new WeakSet()
+  function decorate(li) {
+    if (decorated.has(li)) return
+    const anchor = li.querySelector("a")
+    if (anchor) {
+      decorated.add(li)
+      const mark = add(li, badge(anchor.textContent, li.closest("section").dataset.libraryGroup))
+      mark.hidden = !posture()
     }
+  }
+  if (filter) {
+    filterLabel = el("span", "", filter.value || "Groups")
+    const button = action("Filter by group", "m-filter", () => open("Groups"), icon("sliders-horizontal", 18), filterLabel)
+    add($(".catalog-library-filters"), button)
     const hero = action("Explore foundations", "m-feature", () => {
-      if (split()) {
-        section = "Foundations"
-        query.value = ""
-        render()
-      } else open("Foundations")
+      if (split()) withSheet(api => api.showSection("Foundations"))
+      else open("Foundations")
     }, el("strong", "", "Foundations", icon("chevron-right", 16)), el("span", "", "Color, type, spacing & more"))
     const art = el("div", "m-art", el("span", ""), el("span", ""), el("span", "", "Aa"))
     art.setAttribute("aria-hidden", "true")
     hero.append(art)
     add(heading, hero)
-    const library = $(".catalog-library")
-    function decorate(li) {
-      const anchor = li.querySelector("a")
-      if (anchor) {
-        const mark = add(li, badge(anchor.textContent, li.closest("section").dataset.libraryGroup))
-        mark.hidden = !posture()
-      }
+    library = $(".catalog-library")
+    if (library) {
+      libraryObserver = new MutationObserver(records => {
+        if (!posture()) return
+        for (const record of records) for (const node of record.addedNodes) if (node.nodeName === "LI") decorate(node)
+      })
     }
-    library.querySelectorAll("li").forEach(decorate)
-    new MutationObserver(records => {
-      for (const record of records) for (const node of record.addedNodes) if (node.nodeName === "LI") decorate(node)
-    }).observe(library, { childList: true, subtree: true })
   }
 
-  function open(name) {
-    if (split() && name !== "Groups") return
-    minimize(false)
-    const groups = name === "Groups"
-    sheetTitle.textContent = name
-    sheet.dataset.detent = posture() === "duo-closed" || name === "Search" || groups ? "large" : "medium"
-    sheet.dataset.kind = name
-    if (groups) {
-      Array.from(filterList.children).forEach((btn, i) => btn.setAttribute("aria-pressed", filter.selectedIndex === i))
-      body.replaceChildren(filterList)
-    } else {
-      section = name
-      body.replaceChildren(browser)
+  const loadAlert = el("div", "m-load-error")
+  loadAlert.setAttribute("role", "alert")
+  loadAlert.hidden = true
+  canvas.append(loadAlert)
+  function clearLoadError() { loadAlert.hidden = true; loadAlert.replaceChildren() }
+  function showLoadError(retry) {
+    if (!posture()) return
+    const btn = action("Try again", "m-row", () => { clearLoadError(); retry() }, "Catalog sheet unavailable. Try again")
+    loadAlert.replaceChildren(btn)
+    loadAlert.hidden = false
+  }
+  function loadSheet() {
+    if (!sheetPromise) {
+      sheetPromise = import("./mobile-sheet.mjs").then(mod => {
+        clearLoadError()
+        sheetApi = mod.createSheetBrowser({
+          route, current, posture, split, el, icon, action, badge, choices, navIcons,
+          byGroup, byLabel, minimize, setAppearance, getSelectedAppearance, filter, filterLabel, layout,
+        })
+        return sheetApi
+      }, err => {
+        sheetPromise = null
+        throw err
+      })
     }
-    if (!sheet.open) sheet.showModal()
-    if (!groups) render()
-    if (name === "Search") query.focus()
+    return sheetPromise
   }
-  function dismiss() { sheet.close() }
-  sheet.addEventListener("click", e => {
-    if (e.target !== sheet) return
-    const r = sheet.getBoundingClientRect()
-    if (e.clientY < r.top || e.clientX < r.left || e.clientX > r.right) dismiss()
+  function withSheet(fn) {
+    if (sheetApi) return fn(sheetApi)
+    const token = ++pendingToken
+    loadSheet().then(api => {
+      if (token === pendingToken && posture()) fn(api)
+    }, () => {
+      if (token === pendingToken && posture()) showLoadError(() => withSheet(fn))
+    })
+  }
+  function open(name) {
+    if (!posture() || (split() && name !== "Groups")) return
+    withSheet(api => api.open(name))
+  }
+  listen(window, "keydown", e => {
+    if (!posture() || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "k") return
+    e.preventDefault()
+    withSheet(api => {
+      if (!split()) api.open("Search")
+      api.focusQuery()
+    })
   })
-  let drag
-  handle.onpointerdown = e => {
-    if (!e.isPrimary || e.target.closest("button") || e.button !== 0) return
-    handle.setPointerCapture(e.pointerId)
-    drag = { id: e.pointerId, start: e.clientY, y: e.clientY, time: e.timeStamp, speed: 0 }
-  }
-  handle.onpointermove = e => {
-    if (!drag || drag.id !== e.pointerId) return
-    const dy = e.clientY - drag.start
-    const dt = e.timeStamp - drag.time
-    if (dt > 0) drag.speed = (e.clientY - drag.y) / dt
-    drag.y = e.clientY
-    drag.time = e.timeStamp
-    sheet.style.transition = "none"
-    sheet.style.transform = `translate3d(0,${dy < 0 && sheet.dataset.detent === "large" ? dy * .15 : dy}px,0)`
-  }
-  handle.onpointercancel = handle.onpointerup = e => {
-    if (!drag || drag.id !== e.pointerId) return
-    const dy = e.clientY - drag.start
-    const speed = e.timeStamp - drag.time < 80 ? drag.speed : 0
-    drag = null
-    sheet.style.removeProperty("transition")
-    sheet.style.removeProperty("transform")
-    if (e.type === "pointercancel") return
-    const next = sheetGesture(dy, speed, posture() !== "iphone-18-pro")
-    if (next === "dismiss") dismiss()
-    else if (next !== "stay") sheet.dataset.detent = next
-  }
+
   // Safari owns the screen edge outside a standalone app or the device studio.
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true
   if (!home && (standalone || window.frameElement?.hasAttribute("data-mobile-preview"))) {
     let start
-    port.addEventListener("touchstart", e => {
+    listen(port, "touchstart", e => {
       start = posture() && !split() && e.touches.length === 1 && e.touches[0].clientX <= 24 ? e.touches[0] : null
     }, { passive: true })
-    port.addEventListener("touchend", e => {
+    listen(port, "touchend", e => {
       const t = e.changedTouches[0]
-      if (start && t.clientX - start.clientX > 80 && Math.abs(t.clientY - start.clientY) < 60) back()
+      if (posture() && start && t.clientX - start.clientX > 80 && Math.abs(t.clientY - start.clientY) < 60) back()
       start = null
     })
   }
   function shine(e) {
     if (!posture() || reduced.matches || !e.buttons) return
-    const bar = e.target.closest(".lg-circle, .lg-segmented, .lg-capsule")
+    const bar = e.target?.closest?.(".lg-circle, .lg-segmented, .lg-capsule")
     if (!bar) return
     const box = bar.getBoundingClientRect()
     bar.style.setProperty("--lg-px", `${e.clientX - box.left}px`)
     bar.style.setProperty("--lg-py", `${e.clientY - box.top}px`)
   }
-  document.addEventListener("pointerdown", shine, { passive: true })
-  document.addEventListener("pointermove", shine, { passive: true })
+  listen(document, "pointerdown", shine, { passive: true })
+  listen(document, "pointermove", shine, { passive: true })
+  const viewportProps = ["--mobile-viewport-height", "--mobile-viewport-top", "--mobile-keyboard-inset"]
   function viewport() {
+    if (!posture()) return
     const vv = window.visualViewport
     if (!vv || vv.scale !== 1) return
-    root.style.setProperty("--mobile-viewport-height", `${vv.height}px`)
-    root.style.setProperty("--mobile-viewport-top", `${vv.offsetTop}px`)
-    root.style.setProperty("--mobile-keyboard-inset", `${Math.max(0, innerHeight - vv.height - vv.offsetTop)}px`)
+    const values = [vv.height, vv.offsetTop, Math.max(0, window.innerHeight - vv.height - vv.offsetTop)]
+    viewportProps.forEach((prop, i) => root.style.setProperty(prop, `${values[i]}px`))
+  }
+  listen(window.visualViewport, "resize", viewport)
+  listen(window.visualViewport, "scroll", viewport)
+
+  function setActive(next) {
+    if (next === active) return
+    active = next
+    for (const [target, type, fn, opts] of bindings) {
+      target?.[active ? "addEventListener" : "removeEventListener"](type, fn, opts)
+    }
+    if (active) {
+      for (const controller of lenses) controller.connect()
+      if (appearanceGroup) appearanceObserver.observe(appearanceGroup, { subtree: true, attributeFilter: ["aria-pressed"] })
+      appearanceObserver.observe(root, { attributeFilter: ["class"] })
+      if (library) {
+        library.querySelectorAll("li").forEach(decorate)
+        libraryObserver.observe(library, { childList: true, subtree: true })
+      }
+    } else {
+      for (const controller of lenses) controller.disconnect()
+      appearanceObserver.disconnect()
+      libraryObserver?.disconnect()
+      for (const prop of viewportProps) root.style.removeProperty(prop)
+      header.removeAttribute("data-compact")
+      delete bottom.dataset.minimized
+    }
   }
   function adapt() {
-    for (const element of mobileOnly) element.hidden = !posture()
-    if (a11y) {
-      a11y.textContent = split() ? "A11y" : "Accessibility"
-      tabs.firstElementChild.hidden = !posture()
+    const on = Boolean(posture())
+    for (const element of mobileOnly) element.hidden = !on
+    if (tabs) {
+      tabs.classList.toggle("lg-segmented", on)
+      tabs.classList.toggle("m-choices", on)
+      tabsLens.marker.hidden = !on
     }
-    if (sheet.open) dismiss()
+    if (a11y) a11y.textContent = on && split() ? "A11y" : "Accessibility"
+    setActive(on)
+    if (!on) {
+      pendingToken++
+      clearLoadError()
+      sheetApi?.deactivate()
+      return
+    }
     if (split()) {
-      if (section === "More") section = "Explore"
-      master.append(browser)
-      render()
+      if (sheetApi) sheetApi.adapt()
+      else withSheet(api => api.adapt())
+    } else {
+      pendingToken++
+      sheetApi?.adapt()
     }
     syncAppearance()
     minimize(false)
@@ -431,13 +388,21 @@ function mount() {
     viewport()
   }
   new MutationObserver(adapt).observe(root, { attributeFilter: ["data-mobile"] })
-  window.visualViewport?.addEventListener("resize", viewport)
-  window.visualViewport?.addEventListener("scroll", viewport)
   adapt()
+}
+
+function boot() {
+  if (document.documentElement.dataset.mobile) return mount()
+  const wait = new MutationObserver(() => {
+    if (!document.documentElement.dataset.mobile) return
+    wait.disconnect()
+    mount()
+  })
+  wait.observe(document.documentElement, { attributeFilter: ["data-mobile"] })
 }
 
 // The head can start fetching the module before the SSR shell is parsed.
 if (typeof document !== "undefined") {
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, { once: true })
-  else mount()
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true })
+  else boot()
 }

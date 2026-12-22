@@ -44,6 +44,7 @@
   "exports": {
     "./css/liquid-glass.css": "./css/liquid-glass.css",
     "./css/mobile-first.css": "./css/mobile-first.css",
+    "./css/mobile-tokens.css": "./css/mobile-tokens.css",
     "./css/*": "./css/*",
     "./brand/*": "./brand/*",
     "./tokens/*": "./tokens/*",
@@ -56,6 +57,34 @@
     "./react/mobile": {
       "types": "./dist/types/components/mobile/index.d.ts",
       "default": "./dist/react/mobile.js"
+    },
+    "./react/mobile-sheet": {
+      "types": "./dist/types/components/mobile/sheet.d.ts",
+      "default": "./dist/react/mobile-sheet.js"
+    },
+    "./react/mobile-controls": {
+      "types": "./dist/types/components/mobile/controls.d.ts",
+      "default": "./dist/react/mobile-controls.js"
+    },
+    "./react/mobile-list": {
+      "types": "./dist/types/components/mobile/list.d.ts",
+      "default": "./dist/react/mobile-list.js"
+    },
+    "./react/mobile-text-field": {
+      "types": "./dist/types/components/mobile/text-field.d.ts",
+      "default": "./dist/react/mobile-text-field.js"
+    },
+    "./react/mobile-voice": {
+      "types": "./dist/types/components/mobile/voice-recorder.d.ts",
+      "default": "./dist/react/mobile-voice.js"
+    },
+    "./react/mobile-host": {
+      "types": "./dist/types/components/mobile/host.d.ts",
+      "default": "./dist/react/mobile-host.js"
+    },
+    "./react/device-posture": {
+      "types": "./dist/types/hooks/use-device-posture.d.ts",
+      "default": "./dist/react/device-posture.js"
     },
     "./react/liquid-glass": {
       "types": "./dist/types/components/mobile/liquid-glass.d.ts",
@@ -165,6 +194,7 @@
     "build:css": "node scripts/build-css.mjs",
     "build:ds": "node scripts/build-ds.mjs",
     "dev:ds": "npm run build:ds && node scripts/serve-ds.mjs",
-    "build:swift": "node scripts/build-swift.mjs"
+    "build:swift": "node scripts/build-swift.mjs",
+    "bench:mobile": "node scripts/bench-mobile.mjs"
   }
 }

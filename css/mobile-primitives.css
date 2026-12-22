@@ -1,155 +1,33 @@
-/* Optional React layout. Materials and safe areas live in the portable sheets. */
-.ods-glass-action, .ods-glass-bar, .ods-glass-pill {
-  box-sizing: border-box;
-  display: inline-flex;
-  position: relative;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  color: var(--lg-ink);
-}
-.ods-glass-pill { padding-inline: 16px; }
-.ods-glass-action { flex: none; width: 44px; height: 44px; padding: 0; }
-.ods-glass-bar:has(> .ods-glass-surface) {
-  isolation: isolate;
-  background: transparent;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-.ods-glass-bar > .ods-glass-surface {
-  position: absolute !important;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-.ods-glass-surface, .ods-glass-surface * { corner-shape: round; }
+@import "./mobile-controls.css";
 
-.ods-mobile-segmented { display: flex; padding: 3px; }
-.ods-mobile-choice { position: relative; display: flex; width: 100%; height: 100%; }
-.ods-mobile-choice:dir(rtl) { --ods-direction: -1; }
-.ods-mobile-choice > .lg-lens {
-  position: absolute;
-  inset: 0 auto 0 0;
-  height: 100%;
-  pointer-events: none;
-  transition: transform .35s var(--lg-spring), width .35s var(--lg-spring);
-}
-.ods-mobile-choice:dir(rtl) > .lg-lens { left: auto; right: 0; }
-.ods-mobile-panel > header button, .ods-mobile-choice > button, .ods-mobile-dock > .ods-glass-bar > button {
-  position: relative;
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  background: transparent;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 9999px;
-  corner-shape: round;
-  padding: 0 4px;
-}
-.ods-mobile-choice > button { flex: 1 0 0; }
-.ods-mobile-choice > button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ods-mobile-choice > button:is([aria-current], [aria-pressed=true]) { font-weight: 750; }
-:is(.ods-glass-action, .ods-glass-bar button, .ods-mobile-panel > header button) {
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  transition: scale .2s var(--lg-spring);
-}
-:is(.ods-glass-action, .ods-glass-bar button, .ods-mobile-panel > header button):active { scale: .95; }
-
-.ods-mobile-dock {
-  box-sizing: border-box;
-  position: fixed;
-  z-index: 10;
-  bottom: var(--mobile-keyboard-inset, 0px);
-  left: 0;
-  right: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 34px 16px calc(var(--mobile-safe-area-bottom, 0px) * .45 + 10px);
-  background: var(--lg-scrim-edge);
-  pointer-events: none;
-}
-.ods-mobile-dock > * { pointer-events: auto; }
-.ods-mobile-dock > .ods-glass-bar {
-  height: 58px;
-  min-width: 0;
-  width: 100%;
-  max-width: 480px;
-  padding: 2px;
-  transition: max-width .3s var(--lg-spring), height .3s var(--lg-spring);
-}
-.ods-mobile-dock .ods-mobile-choice > button { flex-direction: column; font-size: 11px; gap: 1px; }
-.ods-mobile-dock > .ods-glass-action { width: 56px; height: 56px; }
-.ods-mobile-dock[data-cover=true] > .ods-glass-bar { height: 50px; }
-.ods-mobile-dock[data-cover=true] > .ods-glass-action { width: 48px; height: 48px; }
-.ods-mobile-dock[data-minimized=true] > .ods-glass-bar { max-width: 154px; height: 48px; padding: 0; }
-.ods-mobile-dock[data-minimized=true] > .ods-glass-action { width: 44px; height: 44px; }
-.ods-mobile-dock[data-minimized=true] > .ods-glass-bar button { width: 100%; }
-
-.ods-mobile-header {
-  position: sticky;
-  z-index: 9;
-  top: 0;
+/* Keep both panes mounted; switching posture only changes layout. */
+.duo-split {
   display: grid;
-  align-items: center;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  gap: 8px;
-  padding: calc(var(--mobile-safe-area-top, 0px) + 4px) 16px 6px;
-  pointer-events: none;
-}
-.ods-mobile-header::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 -18px;
-  transform: rotate(180deg);
-  background: var(--lg-scrim-edge);
-}
-.ods-mobile-header > button { pointer-events: auto; }
-.ods-mobile-header > .ods-glass-pill {
-  grid-column: 2;
-  min-width: 0;
-  max-width: 100%;
-  justify-self: center;
-  display: block;
-  line-height: 44px;
-  font-size: 17px;
-  font-weight: 650;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  transition: opacity .18s, transform .24s var(--lg-spring);
-}
-.ods-mobile-header[data-compact=false] > .ods-glass-pill { opacity: 0; transform: translateY(8px); }
-.ods-mobile-title { margin: 8px 16px 18px; font-size: 34px; line-height: 1.15; letter-spacing: -.035em; }
-.ods-mobile-title[data-cover=true] { font-size: 26px; }
-.ods-mobile-header[data-compact=true] + .ods-mobile-title { opacity: 0; }
-
-.duo-split.ods-duo { height: var(--mobile-viewport-height, 100dvh); display: block; }
-.duo-split.ods-duo[data-open=true] {
-  display: grid;
-  grid-template-columns: var(--duo-left-width) var(--duo-hinge-width) var(--duo-right-width);
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
+  height: var(--mobile-viewport-height, 100dvh);
 }
-.ods-duo > div { height: 100%; min-width: 0; overflow: auto; overscroll-behavior: contain; contain: layout style; }
-.ods-duo[data-open=false] > div:not([hidden]) { display: block; }
-.ods-duo > div[hidden] { display: none; }
-.ods-duo > div:last-child { grid-column: 3; }
+.duo-split > * {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  contain: layout style;
+}
+.duo-split:not([data-open]) > :first-child, .duo-split > [hidden] { display: none; }
+:is([data-device-posture="duo-open"] .duo-split:not([data-open]), .duo-split[data-open="true"]) {
+  grid-template-columns: var(--duo-left-width) var(--duo-hinge-width) var(--duo-right-width);
+  & > :first-child:not([hidden]) { display: block; }
+  & > :last-child { grid-column: 3; }
+}
 
 .ods-mobile-sheet {
   box-sizing: border-box;
   position: fixed;
   inset: var(--mobile-viewport-top, 0px) auto auto var(--mobile-viewport-left, 0px);
   width: var(--mobile-viewport-width, 100%);
-  height: var(--mobile-viewport-height, 100dvh);
+  /* The panel subtracts the keyboard once. visualViewport.height already excludes it. */
+  height: min(100dvh - var(--mobile-viewport-top, 0px), var(--mobile-viewport-height, 100dvh) + var(--mobile-keyboard-inset, 0px));
   max-width: none;
   max-height: none;
   margin: 0;
@@ -165,13 +43,16 @@
 :is(.ods-mobile-sheet, .ods-mobile-dock)[data-pane=right] { right: 0; left: auto; width: var(--duo-right-width); }
 .ods-mobile-panel {
   position: absolute;
-  inset: auto 0 0;
+  inset: auto 0;
+  bottom: var(--mobile-keyboard-inset, 0px);
+  max-height: calc(100% - var(--mobile-safe-area-top, 0px) - var(--mobile-keyboard-inset, 0px));
   margin-inline: auto;
   max-width: 540px;
-  height: 48%;
+  height: max(48%, 12rem);
   display: flex;
   flex-direction: column;
   background: var(--card, Canvas);
+  color: var(--foreground, CanvasText);
   border-radius: 38px 38px 0 0;
   corner-shape: squircle;
   transform: translate3d(0, var(--ods-dy, 0px), 0);
@@ -184,13 +65,14 @@
   height: 100vh;
   background: inherit;
 }
-.ods-mobile-sheet[data-detent=large] .ods-mobile-panel { height: min(90%, 100% - var(--mobile-safe-area-top, 0px)); }
+.ods-mobile-sheet[data-detent=large] .ods-mobile-panel { height: 90%; }
 .ods-mobile-sheet[data-dragging] .ods-mobile-panel { transition: none; }
 .ods-mobile-panel > .lg-sheet {
   position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
   padding: 14px 16px 4px;
   border-radius: inherit;
   corner-shape: inherit;
@@ -207,19 +89,56 @@
   border-radius: 9999px;
   corner-shape: round;
   background: currentColor;
-  opacity: .35;
+  opacity: .50;
 }
-.ods-mobile-panel > header h2 { margin: 0 auto 0 0; font-size: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.ods-mobile-sheet-body { overflow: auto; overscroll-behavior: contain; padding: 16px 16px max(16px, var(--mobile-safe-area-bottom, 0px)); }
+.ods-mobile-panel > header h2 { margin: 0; margin-inline-end: auto; font-size: 1.125rem; overflow-wrap: anywhere; }
+.ods-mobile-sheet-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 16px 16px max(16px, var(--mobile-safe-area-bottom, 0px)); }
 .ods-mobile-sheet-body :is(input, select, textarea) { font-size: max(1em, 16px); min-height: 44px; }
 
+.ods-mobile-panel > header button, :is(.ods-mobile-list, .ods-mobile-field, .ods-mobile-voice) button {
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+.ods-mobile-list ul { list-style: none; padding: 0; margin: 0; }
+.ods-mobile-list[data-inset=true] { margin-inline: 12px; border-radius: 18px; background: var(--card, Canvas); color: var(--foreground, CanvasText); }
+.ods-mobile-list li, .ods-mobile-field > div, .ods-mobile-list li > :first-child {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.ods-mobile-list li > :first-child {
+  flex: 1;
+  min-height: 52px;
+  text-align: start;
+  padding: 6px 12px;
+  overflow-wrap: anywhere;
+}
+.ods-mobile-row-title { flex: 1; }
+.ods-mobile-list small { display: block; font-weight: 400; }
+.ods-mobile-list [aria-current]:not([aria-current=false]) { text-decoration: underline; }
+.ods-mobile-field :is(input, textarea) {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  font: inherit;
+  font-size: max(1rem, 16px);
+  padding: 8px;
+  box-sizing: border-box;
+  border: 1px solid;
+  border-radius: 12px;
+}
+.ods-mobile-voice .ods-mobile-hold { touch-action: none; user-select: none; -webkit-touch-callout: none; }
 @media (prefers-reduced-motion: reduce) {
-  :is(.ods-glass-action, .ods-glass-bar, .ods-glass-pill, .ods-glass-bar button, .ods-mobile-choice > .lg-lens,
-      .ods-mobile-panel, .ods-mobile-panel > header button) { transition: none !important; scale: none !important; }
+  .ods-mobile-panel { transition: none; }
 }
 @media (forced-colors: active) {
-  .ods-glass-bar > .ods-glass-surface { display: none; }
-  .ods-glass-bar:has(> .ods-glass-surface) { background: Canvas; }
-  .ods-mobile-choice > button:is([aria-current], [aria-pressed=true]) { outline: 2px solid Highlight; }
   .ods-mobile-panel { border: 1px solid CanvasText; }
 }

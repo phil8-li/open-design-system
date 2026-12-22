@@ -2,14 +2,21 @@
 
 import * as React from "react"
 import { useDevicePosture } from "../../hooks/use-device-posture.js"
-import { LiquidGlassActionButton, LiquidGlassBar, LiquidGlassPill } from "./liquid-glass.js"
+import { LiquidGlassActionButton, GlassBar, LiquidGlassPill } from "./liquid-glass-base.js"
+import { useMobileHost } from "./host.js"
+import { useMobileViewport } from "./viewport.js"
 
 type ScrollRef = React.RefObject<HTMLElement | null>
 
 // Compare against the most recent turning point, not the last scroll event.
 // With 120 Hz trackpads many consecutive deltas are well below one pixel.
 function useScrollState(scrollRef?: ScrollRef, dock?: ScrollRef) {
-  const [active, setActive] = React.useState(false)
+  const [active, setActiveState] = React.useState(false)
+  const activeRef = React.useRef(false)
+  function setActive(next: boolean) {
+    activeRef.current = next
+    setActiveState(next)
+  }
   const anchor = React.useRef(0)
   const expand = () => {
     anchor.current = scrollRef?.current?.scrollTop ?? window.scrollY
@@ -31,30 +38,44 @@ function useScrollState(scrollRef?: ScrollRef, dock?: ScrollRef) {
         setActive(y > 0 && delta > 40)
         anchor.current = y
       } else {
-        anchor.current = active ? Math.max(anchor.current, y) : Math.min(anchor.current, y)
+        anchor.current = activeRef.current ? Math.max(anchor.current, y) : Math.min(anchor.current, y)
       }
     }
     update()
     target.addEventListener("scroll", update, { passive: true })
     return () => target.removeEventListener("scroll", update)
-  }, [active, dock, scrollRef])
+  }, [dock, scrollRef])
   return { active, expand }
 }
 
-export type MobileChoice = { value: string; label: string; icon?: React.ReactNode }
+export type MobileChoice = { value: string; label: string; icon?: React.ReactNode; disabled?: boolean }
 export type MobileSegmentedControlProps = {
   label: string
   items: readonly MobileChoice[]
   value: string
   onValueChange: (value: string) => void
+  error?: string
+  status?: string
 }
 
 // The lens and buttons share a containing block, so percentages work from
 // first paint through a fold, without reading layout or scaling the corners.
-function Choices({ items, value, onValueChange, navigation = false }: Omit<MobileSegmentedControlProps, "label"> & {
+function Choices({ items, value, onValueChange, error, status, navigation = false }: Omit<MobileSegmentedControlProps, "label"> & {
   navigation?: boolean
 }) {
   const index = items.findIndex(item => item.value === value)
+  function navigate(event: React.KeyboardEvent<HTMLButtonElement>) {
+    const { currentTarget, key } = event
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) return
+    event.preventDefault()
+    const buttons = Array.from(currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>("button:enabled"))
+    const rtl = typeof getComputedStyle === "function" && getComputedStyle(currentTarget).direction === "rtl"
+    const step = (key === "ArrowRight") !== rtl ? 1 : -1
+    const next = key === "Home" ? 0 : key === "End" ? buttons.length - 1
+      : (buttons.indexOf(currentTarget) + step + buttons.length) % buttons.length
+    buttons[next].focus()
+    if (buttons[next] !== currentTarget) buttons[next].click()
+  }
   return (
     <div className="ods-mobile-choice">
       {index >= 0 && (
@@ -63,23 +84,25 @@ function Choices({ items, value, onValueChange, navigation = false }: Omit<Mobil
           transform: `translate3d(calc(${100 * index}% * var(--ods-direction, 1)), 0, 0)`,
         }} />
       )}
-      {items.map(({ value, label, icon }, i) => (
-        <button key={value} type="button" onClick={() => onValueChange(value)}
+      {items.map(({ value, label, icon, disabled }, i) => (
+        <button key={value} type="button" disabled={disabled} onKeyDown={navigate} onClick={() => onValueChange(value)}
           aria-current={navigation && index === i ? "page" : undefined}
           aria-pressed={navigation ? undefined : index === i}>
           {icon && <span aria-hidden="true">{icon}</span>}
           <span>{label}</span>
         </button>
       ))}
+      {status && <span className="ods-sr-only" role="status">{status}</span>}
+      {error && <span className="ods-sr-only" role="alert">{error}</span>}
     </div>
   )
 }
 
 export function MobileSegmentedControl({ label, ...choices }: MobileSegmentedControlProps) {
   return (
-    <LiquidGlassBar role="group" aria-label={label} className="lg-segmented ods-mobile-segmented">
+    <GlassBar role="group" aria-label={label} className="lg-segmented ods-mobile-segmented">
       <Choices {...choices} />
-    </LiquidGlassBar>
+    </GlassBar>
   )
 }
 
@@ -90,26 +113,45 @@ function ActionButton({ label, icon, onClick }: Action) {
 
 export type FloatingTabBarProps = MobileSegmentedControlProps & {
   companion?: Action
+  hideOnKeyboard?: boolean
   scrollRef?: ScrollRef
   pane?: "left" | "right"
 }
 
-export function FloatingTabBar({ label, companion, scrollRef, pane = "right", ...choices }: FloatingTabBarProps) {
+export function FloatingTabBar(props: FloatingTabBarProps) {
+  return useMobileHost().tabBar === "native" ? <></> : <WebTabBar {...props} />
+}
+
+function WebTabBar({ label, companion, scrollRef, pane = "right", hideOnKeyboard = true, ...choices }: FloatingTabBarProps) {
+  const { isKeyboardOpen } = useMobileViewport()
   const dock = React.useRef<HTMLElement>(null)
+  const restoreExpandFocus = React.useRef(false)
   const { active, expand } = useScrollState(scrollRef, dock)
   const current = choices.items.find(item => item.value === choices.value)
   const minimized = active && !!current
   const posture = useDevicePosture()
+  React.useLayoutEffect(() => {
+    if (minimized || !restoreExpandFocus.current) return
+    restoreExpandFocus.current = false
+    const target = dock.current?.querySelector<HTMLButtonElement>('button[aria-current="page"]:enabled')
+      ?? dock.current?.querySelector<HTMLButtonElement>("button:enabled")
+    target?.focus({ preventScroll: true })
+  }, [minimized])
+  function handleExpand() {
+    restoreExpandFocus.current = dock.current?.contains(document.activeElement) ?? false
+    expand()
+  }
   return (
     <nav ref={dock} aria-label={label} className="ods-mobile-dock" data-minimized={minimized}
+      data-keyboard-open={isKeyboardOpen} hidden={hideOnKeyboard && isKeyboardOpen}
       data-pane={posture === "duo-open" ? pane : undefined} data-cover={posture === "duo-closed"}>
-      <LiquidGlassBar>
+      <GlassBar>
         {minimized ? (
-          <button type="button" aria-label={`Expand ${label}: ${current.label}`} onClick={expand}>
-            {current.icon}{current.label}
+          <button type="button" aria-label={`Expand ${label}: ${current.label}`} onClick={handleExpand}>
+            <span aria-hidden="true">{current.icon}</span><span>{current.label}</span>
           </button>
         ) : <Choices {...choices} navigation />}
-      </LiquidGlassBar>
+      </GlassBar>
       {companion && <ActionButton {...companion} />}
     </nav>
   )
@@ -119,10 +161,28 @@ export type MobileNavHeaderProps = {
   title: string
   back?: Action
   trailing?: Action
+  inlineHeading?: boolean
   scrollRef?: ScrollRef
 }
 
-export function MobileNavHeader({ title, back, trailing, scrollRef }: MobileNavHeaderProps) {
+export function MobileNavHeader(props: MobileNavHeaderProps) {
+  const { header, back, onTitleChange, onBackAction } = useMobileHost()
+  const { title, inlineHeading } = props
+  const notify = React.useRef(onTitleChange)
+  React.useEffect(() => { notify.current = onTitleChange })
+  React.useEffect(() => { notify.current?.(title) }, [title, header])
+  const action = back === "web" && props.back
+    ? { ...props.back, onClick: onBackAction ?? props.back.onClick } : undefined
+  if (header === "native") {
+    return <>
+      {action && <ActionButton {...action} />}
+      <h1 className={inlineHeading ? "ods-mobile-title" : "ods-sr-only"}>{title}</h1>
+    </>
+  }
+  return <WebHeader {...props} back={action} />
+}
+
+function WebHeader({ title, back, trailing, scrollRef }: MobileNavHeaderProps) {
   const { active } = useScrollState(scrollRef)
   const cover = useDevicePosture() === "duo-closed"
   return (
