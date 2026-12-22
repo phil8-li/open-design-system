@@ -68,7 +68,8 @@
 .ui-action[data-variant="quiet"] { color: var(--muted-foreground); }
 .ui-action[data-variant="destructive"] { background-color: color-mix(in srgb, var(--destructive) 10%, transparent); color: color-mix(in oklch, var(--destructive) 82%, black); }
 .dark .ui-action[data-variant="destructive"] { color: var(--destructive); }
-.ui-action[data-variant="destructive-ghost"] { color: var(--destructive); }
+.ui-action[data-variant="destructive-ghost"] { color: color-mix(in oklch, var(--destructive) 82%, black); }
+.dark .ui-action[data-variant="destructive-ghost"] { color: var(--destructive); }
 .ui-action[data-variant="toolbar"] { border-radius: var(--radius-pill); }
 .ui-action[data-variant="link"] { color: var(--primary); text-underline-offset: 4px; }
 
@@ -126,7 +127,7 @@
   transition-timing-function: var(--ease-strong-out);
 }
 @media (min-width: 768px) { .ui-field { font-size: 14px; } }
-.ui-field::placeholder { color: var(--muted-foreground); }
+.ui-field::placeholder { color: var(--muted-foreground); opacity: 1; }
 .ui-field:focus-visible { border-color: var(--ring); }
 .ui-field[aria-invalid="true"] {
   border-color: var(--destructive);
@@ -255,7 +256,8 @@
 }
 .menu-item svg { width: var(--icon-action); height: var(--icon-action); flex-shrink: 0; }
 .menu-item:is(:focus, :focus-visible, [data-highlighted], [data-state="open"]) { background: var(--accent); color: var(--accent-foreground); }
-.menu-item[data-variant="destructive"] { color: var(--destructive); }
+.menu-item[data-variant="destructive"] { color: color-mix(in oklch, var(--destructive) 82%, black); }
+.dark .menu-item[data-variant="destructive"] { color: var(--destructive); }
 .menu-item[data-variant="destructive"]:is(:focus, [data-highlighted]) { background: color-mix(in srgb, var(--destructive) 10%, transparent); }
 .menu-item[data-disabled] { pointer-events: none; opacity: 0.5; }
 .menu-shortcut { margin-left: auto; font-size: 12px; letter-spacing: 0.1em; color: var(--muted-foreground); }
