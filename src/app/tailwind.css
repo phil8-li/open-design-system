@@ -17,6 +17,7 @@
 @source not "../../CONTRIBUTING.md";
 @source not "../../docs";
 @source not "../../test";
+@source not "../../examples";
 
 @custom-variant dark (&:is(.dark *));
 

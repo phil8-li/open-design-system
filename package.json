@@ -194,6 +194,7 @@
     "build:css": "node scripts/build-css.mjs",
     "build:ds": "node scripts/build-ds.mjs",
     "dev:ds": "npm run build:ds && node scripts/serve-ds.mjs",
-    "build:swift": "node scripts/build-swift.mjs"
+    "build:swift": "node scripts/build-swift.mjs",
+    "bench:mobile": "node scripts/bench-mobile.mjs"
   }
 }

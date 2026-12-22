@@ -35,3 +35,150 @@ test("the React entry exposes typed primitives to strict NodeNext consumers", ()
     getNewLine: () => "\n",
   }))
 })
+
+test("mobile and liquid-glass entries expose strict NodeNext types", () => {
+  const fixture = fileURLToPath(new URL("./public-mobile-consumer.mts", import.meta.url))
+  const options = {
+    module: ts.ModuleKind.NodeNext,
+    moduleResolution: ts.ModuleResolutionKind.NodeNext,
+    target: ts.ScriptTarget.ES2023,
+    strict: true,
+    skipLibCheck: true,
+    noEmit: true,
+  }
+  const host = ts.createCompilerHost(options)
+  const readFile = host.readFile
+  host.readFile = (name) => name === fixture ? `
+    import { createElement, type ComponentProps } from "react"
+    import {
+      DuoSplitView,
+      FloatingTabBar,
+      MobileHostProvider,
+      MobileList,
+      MobileListItem,
+      MobileNavHeader,
+      MobileSegmentedControl,
+      MobileSheet,
+      MobileTextField,
+      MobileVoiceConfirmationPanel,
+      MobileVoiceRecorder,
+      getDevicePosture,
+      useDevicePosture,
+      useIsMobile,
+      useMobileHost,
+      useMobileViewport,
+      type DevicePosture,
+      type MobileChoice,
+      type MobileHostConfig,
+      type MobileNavigationHostMode,
+      type MobileVoiceError,
+      type MobileVoiceResult,
+      type MobileVoiceState,
+    } from "@phil8-li/open-design-system/react/mobile"
+    import {
+      LiquidGlassActionButton,
+      LiquidGlassBar,
+      LiquidGlassPill,
+      type LiquidGlassBarProps,
+    } from "@phil8-li/open-design-system/react/liquid-glass"
+    import { FloatingTabBar as LeanTabBar, MobileSegmentedControl as LeanSegmented } from "@phil8-li/open-design-system/react/mobile-controls"
+    import { MobileSheet as LeanSheet } from "@phil8-li/open-design-system/react/mobile-sheet"
+    import { MobileList as LeanList, MobileListItem as LeanListItem } from "@phil8-li/open-design-system/react/mobile-list"
+    import { MobileTextField as LeanTextField } from "@phil8-li/open-design-system/react/mobile-text-field"
+    import { MobileVoiceRecorder as LeanVoice, useLongPress } from "@phil8-li/open-design-system/react/mobile-voice"
+    import { MobileHostProvider as LeanHost, useMobileHost as useLeanHost } from "@phil8-li/open-design-system/react/mobile-host"
+    import { getDevicePosture as getLeanPosture, useDevicePosture as useLeanPosture } from "@phil8-li/open-design-system/react/device-posture"
+
+    const items: readonly MobileChoice[] = [{ value: "a", label: "All" }, { value: "b", label: "Saved", disabled: true }]
+    const mode: MobileNavigationHostMode = "native-container"
+    const hostConfig: MobileHostConfig = {
+      mode,
+      keyboardInset: 300,
+      safeAreaInsets: { top: 44, bottom: 34 },
+      onTitleChange: (title: string) => { void title },
+      onBackAction: () => {},
+    }
+    const posture: DevicePosture = getDevicePosture()
+    const voiceErr: MobileVoiceError = "permission-denied"
+    const voiceState: MobileVoiceState = "review"
+    const voiceResult: MobileVoiceResult = { transcript: "Hello", durationMs: 1200 }
+    const glassProps: LiquidGlassBarProps = { refraction: true, role: "toolbar" }
+
+    export const view = createElement(
+      MobileHostProvider,
+      hostConfig,
+      createElement(DuoSplitView, {
+        master: createElement("div", null, "Summary"),
+        compactPane: "detail",
+        children: [
+          createElement(MobileNavHeader, { key: "h", title: "Notes", inlineHeading: false }),
+          createElement(MobileSegmentedControl, { key: "s", label: "Filter", items, value: "a", onValueChange: () => {} }),
+          createElement(MobileTextField, { key: "t", label: "Quick note", clearable: true, onSubmit: () => {} }),
+          createElement(MobileList, {
+            key: "l",
+            label: "Notes",
+            emptyMessage: "Empty",
+            children: createElement(MobileListItem, { title: "Item", secondaryAction: { label: "Save", onClick: () => {} } }),
+          }),
+        ],
+      }),
+      createElement(FloatingTabBar, { label: "Primary", items, value: "a", onValueChange: () => {} }),
+      createElement(MobileSheet, {
+        open: false,
+        onOpenChange: () => {},
+        title: "Voice",
+        defaultDetent: "medium",
+        children: [
+          createElement(MobileVoiceRecorder, { key: "r", onStop: () => voiceResult }),
+          createElement(MobileVoiceConfirmationPanel, {
+            key: "c",
+            transcript: voiceResult.transcript,
+            error: voiceErr,
+            onConfirm: () => {},
+            onReRecord: () => {},
+            onCancel: () => {},
+          }),
+        ],
+      }),
+      createElement(LiquidGlassBar, glassProps, createElement(LiquidGlassPill, null, posture)),
+      createElement(LiquidGlassActionButton, { "aria-label": "Voice" }, voiceState),
+    )
+
+    export const lean = {
+      LeanTabBar, LeanSegmented, LeanSheet, LeanList, LeanListItem, LeanTextField, LeanVoice, LeanHost,
+      useLongPress, useLeanHost, getLeanPosture, useLeanPosture, useDevicePosture, useIsMobile, useMobileHost, useMobileViewport,
+    }
+
+    const badHost: ComponentProps<typeof MobileHostProvider> = {
+      // @ts-expect-error Only "browser" and "native-container" are valid host modes.
+      mode: "embedded",
+    }
+    const badSheet: ComponentProps<typeof MobileSheet> = {
+      open: true,
+      onOpenChange: () => {},
+      title: "Bad",
+      children: null,
+      // @ts-expect-error Detents are restricted to "medium" or "large".
+      defaultDetent: "small",
+    }
+    const badVoice: ComponentProps<typeof MobileVoiceConfirmationPanel> = {
+      onConfirm: () => {},
+      onReRecord: () => {},
+      onCancel: () => {},
+      // @ts-expect-error Error codes come from MobileVoiceError.
+      error: "network-timeout",
+    }
+    const badGlass: LiquidGlassBarProps = {
+      // @ts-expect-error refraction is a boolean flag.
+      refraction: "always",
+    }
+    void badHost; void badSheet; void badVoice; void badGlass
+  ` : readFile(name)
+
+  const diagnostics = ts.getPreEmitDiagnostics(ts.createProgram([fixture], options, host))
+  assert.equal(diagnostics.length, 0, ts.formatDiagnosticsWithColorAndContext(diagnostics, {
+    getCanonicalFileName: (name) => name,
+    getCurrentDirectory: () => process.cwd(),
+    getNewLine: () => "\n",
+  }))
+})

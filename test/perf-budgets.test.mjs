@@ -207,3 +207,56 @@ test("source-level locks: no build-time TypeScript parser, no universal :not() c
   const tailwind = await readFile(join(ROOT, "src/app/tailwind.css"), "utf8")
   assert.ok(!tailwind.includes("*:not([data-device-frame]"))
 })
+
+test("mobile entry budgets and desktop isolation", async () => {
+  const dir = await workspace()
+  const out = join(dir, ".catalog-build")
+  const bundle = async (contents, loader = "js") => {
+    const result = await build({
+      stdin: { contents, loader, resolveDir: dir },
+      bundle: true, write: false, format: "esm", platform: "browser", minify: true, logLevel: "silent",
+      define: { "process.env.NODE_ENV": '"production"' },
+      external: ["react", "react-dom", "react/jsx-runtime"],
+    })
+    return Buffer.from(result.outputFiles[0].contents)
+  }
+
+  const [controlsJs, optInControlsJs, mobileFirstCss, optInControlsCss, desktopEntry, desktopBundle] = await Promise.all([
+    bundle('export { MobileSegmentedControl, FloatingTabBar } from "./dist/react/mobile.js"'),
+    bundle('export { MobileSegmentedControl, FloatingTabBar } from "./dist/react/mobile-controls.js"'),
+    bundle('@import "./css/liquid-glass.css"; @import "./css/mobile-first.css";', "css"),
+    bundle('@import "./css/liquid-glass.css"; @import "./css/mobile-tokens.css"; @import "./css/mobile-controls.css";', "css"),
+    readFile(join(dir, "dist/react.js"), "utf8"),
+    bundle('export * from "./dist/react.js"'),
+  ])
+
+  // Minimal mobile controls + CSS ceiling (baseline before refraction split: 4,795 B JS + 3,005 B CSS = 7,800 B gz9).
+  assert.ok(gz(controlsJs) <= 3_000, `mobile controls JS ${gz(controlsJs)} B gz > 3000`)
+  assert.ok(gz(controlsJs) + gz(mobileFirstCss) <= 6_240, `mobile controls+CSS ${gz(controlsJs) + gz(mobileFirstCss)} B gz > 6240`)
+  assert.ok(gz(optInControlsJs) + gz(optInControlsCss) <= 5_900, `opt-in mobile controls+CSS ${gz(optInControlsJs) + gz(optInControlsCss)} B gz > 5900`)
+  assert.ok(!controlsJs.toString().includes("feDisplacementMap"), "plain mobile controls must not bundle refraction filter")
+
+  // Desktop barrel stays isolated from mobile entrypoints and mobile-only primitives.
+  assert.doesNotMatch(desktopEntry, /\.\/react\/(?:mobile|liquid-glass|device-posture)/, "dist/react.js must not import mobile entries")
+  assert.doesNotMatch(
+    desktopBundle.toString(),
+    /ods-mobile-|ods-glass-|MobileSheet|MobileVoiceRecorder|MobileSegmentedControl|FloatingTabBar|MobileNavHeader|MobileHostProvider/,
+    "dist/react.js bundle must not pull in mobile primitives",
+  )
+
+  // Catalog mobile assets (baseline: 6,462 B CSS + 5,404 B JS + 1,949 B sprite = 13,815 B gz9).
+  const [mobileCss, mobileJs, mobileSheetJs, mobileSprite] = await Promise.all([
+    readFile(join(out, "catalog/mobile.css")),
+    readFile(join(out, "catalog/mobile.js")),
+    readFile(join(out, "catalog/mobile-sheet.js")),
+    readFile(join(out, "icons/mobile-sprite.svg")),
+  ])
+  assert.ok(gz(mobileCss) <= 6_200, `catalog/mobile.css ${gz(mobileCss)} B gz > 6200`)
+  assert.ok(gz(mobileJs) <= 4_700, `catalog/mobile.js ${gz(mobileJs)} B gz > 4700`)
+  assert.ok(gz(mobileSheetJs) <= 3_500, `catalog/mobile-sheet.js ${gz(mobileSheetJs)} B gz > 3500`)
+  assert.ok(gz(mobileSprite) <= 1_700, `icons/mobile-sprite.svg ${gz(mobileSprite)} B gz > 1700`)
+  assert.ok(
+    gz(mobileCss) + gz(mobileJs) + gz(mobileSprite) <= 11_052,
+    `catalog mobile first-load ${gz(mobileCss) + gz(mobileJs) + gz(mobileSprite)} B gz > 11052`,
+  )
+})
