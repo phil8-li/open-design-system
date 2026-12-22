@@ -183,9 +183,10 @@ function MobileVoiceRecorder({
     setResult((previous) => ({ ...previous, transcript: text }));
     setState("submitting");
     try {
-      await onConfirm?.(text, signal);
+      const result2 = onConfirm?.(text, signal);
+      if (result2 && typeof result2.then === "function") await result2;
       if (signal.aborted) return;
-      pendingAction.current = null;
+      pendingAction.current = "confirmed";
       setResult({ transcript: "" });
       setError(void 0);
       setHint("Confirmed.");
@@ -225,7 +226,14 @@ function MobileVoiceRecorder({
     if (state === "idle" || state === "canceled") return;
     const dialog = container.current?.closest("dialog");
     const onDialogClose = () => {
-      if (!dialog || dialog.open || pendingAction.current === "confirm") return;
+      if (!dialog || dialog.open) return;
+      if (pendingAction.current === "confirm") {
+        queueMicrotask(() => {
+          if (!dialog.open && pendingAction.current === "confirm") interrupt();
+        });
+        return;
+      }
+      if (pendingAction.current === "confirmed") return;
       interrupt();
     };
     const observer = dialog && new MutationObserver(onDialogClose);

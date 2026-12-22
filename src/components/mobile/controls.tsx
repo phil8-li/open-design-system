@@ -133,7 +133,8 @@ function WebTabBar({ label, companion, scrollRef, pane = "right", hideOnKeyboard
   React.useLayoutEffect(() => {
     if (minimized || !restoreExpandFocus.current) return
     restoreExpandFocus.current = false
-    const target = dock.current?.querySelector<HTMLButtonElement>('[aria-current="page"], button:enabled')
+    const target = dock.current?.querySelector<HTMLButtonElement>('button[aria-current="page"]:enabled')
+      ?? dock.current?.querySelector<HTMLButtonElement>("button:enabled")
     target?.focus({ preventScroll: true })
   }, [minimized])
   function handleExpand() {

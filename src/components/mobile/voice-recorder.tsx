@@ -96,7 +96,7 @@ export function MobileVoiceRecorder({
   const session = React.useRef<AbortController | null>(null)
   const startTime = React.useRef(0)
   const started = React.useRef<Promise<void> | undefined>(undefined)
-  const pendingAction = React.useRef<"stop" | "confirm" | null>(null)
+  const pendingAction = React.useRef<"stop" | "confirm" | "confirmed" | null>(null)
   const recording = state === "recording" || state === "canceling"
   const reviewing = state === "review" || state === "error" || state === "submitting"
   const callbacks = React.useRef({ onStateChange, onCancel })
@@ -170,9 +170,10 @@ export function MobileVoiceRecorder({
     setResult(previous => ({ ...previous, transcript: text }))
     setState("submitting")
     try {
-      await onConfirm?.(text, signal)
+      const result = onConfirm?.(text, signal)
+      if (result && typeof (result as PromiseLike<void>).then === "function") await result
       if (signal.aborted) return
-      pendingAction.current = null
+      pendingAction.current = "confirmed"
       setResult({ transcript: "" })
       setError(undefined)
       setHint("Confirmed.")
@@ -199,7 +200,16 @@ export function MobileVoiceRecorder({
     if (state === "idle" || state === "canceled") return
     const dialog = container.current?.closest("dialog")
     const onDialogClose = () => {
-      if (!dialog || dialog.open || pendingAction.current === "confirm") return
+      if (!dialog || dialog.open) return
+      if (pendingAction.current === "confirm") {
+        // Distinguish a synchronous onConfirm() that immediately closes the sheet
+        // from a user dismissing the sheet while an async onConfirm() is still pending.
+        queueMicrotask(() => {
+          if (!dialog.open && pendingAction.current === "confirm") interrupt()
+        })
+        return
+      }
+      if (pendingAction.current === "confirmed") return
       interrupt()
     }
     // The native close event can wait for a later frame (or a background tab).
