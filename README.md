@@ -78,7 +78,7 @@ Apply `dark` to the root document element to switch appearance. The system font 
 - [Component families and CSS](src/components/ui/index.ts)
 - [Motion and interaction recipes](docs/MICRO-INTERACTIONS.md)
 - [Coding-agent instructions snippet](docs/AGENT-INSTRUCTIONS.md)
-- [Mobile controls, Liquid Glass, and folding layouts](docs/mobile.md)
+- [Mobile controls, Liquid Glass, host modes, lists, text fields, voice recorder, and folding layouts](docs/mobile.md)
 
 ## Run the /ds catalog
 
@@ -118,17 +118,18 @@ Read the [handoff](docs/HANDOFF.md), [requirements](docs/REQUIREMENTS.md) and [t
 
 ### Swift foundations
 
-Run `npm run build:swift` after editing `tokens/tokens.json`. Add the shipped `tokens/DesignTokens.swift` to a Swift target. Use `DesignTokens.motion.durationS.reveal` for seconds or `DesignTokens.spacing.scale.x2xl` for a source dimension. Hyphenated keys become camel case and numeric keys gain an x prefix. Color roles such as `DesignTokens.color.textIconPrimary.dark` retain CSS expressions. The host supplies color conversion, platform scaling and accessibility preferences.
+Run `npm run build:swift` after editing `tokens/tokens.json` or `css/palette.css`. Add the shipped `tokens/DesignTokens.swift` to a Swift target. Existing string and numeric properties (such as `DesignTokens.motion.durationS.reveal`, `DesignTokens.spacing.scale.x2xl`, and CSS expressions on `DesignTokens.color.textIconPrimary.dark`) remain intact; hyphenated keys become camel case and numeric keys gain an `x` prefix. Alongside them, `DesignTokens` generates standard-library value types (`RGBA`, `AdaptiveColor`, `Units`, `DynamicTypeStyle`, `TypographyRole`, `CubicBezier`, and `SpringSpec`): resolved `lightRGBA`, `darkRGBA`, and `semantic` (`AdaptiveColor`) values for all 81 color roles (with `isChannelTint` on `elevationInk` for `.withAlpha(_:)`), Dynamic Type roles for all 12 typography rungs, resolved point constants on `radius.roles`, and optional `#if canImport(...)` bridges for CoreGraphics, UIKit, AppKit, and SwiftUI. See [docs/HANDOFF.md](docs/HANDOFF.md) and [docs/TESTING.md](docs/TESTING.md) for details.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and the [maintenance guide](docs/MAINTENANCE.md) for local setup, repository conventions, and asset pin updates. Run the checks below before tagging a release or opening a pull request (`npm test` runs 47 tests across 12 files):
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [maintenance guide](docs/MAINTENANCE.md) for local setup, repository conventions, and asset pin updates. Run the checks below before tagging a release or opening a pull request (`npm test` runs all `test/*.test.mjs` suites via `node --test`; see [docs/TESTING.md](docs/TESTING.md) for the suite breakdown and `npm run bench:mobile`):
 
 ```sh
 npm run typecheck
 npm run build:react
 npm run build:css
 npm run build:ds
+npm run build:swift
 npm test
 ```
 
