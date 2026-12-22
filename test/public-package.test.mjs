@@ -1,8 +1,9 @@
 import assert from "node:assert/strict"
 import { execFile } from "node:child_process"
 import { createHash } from "node:crypto"
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
-import { join } from "node:path"
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { dirname, join, relative } from "node:path"
 import test from "node:test"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
@@ -59,13 +60,20 @@ test("source CSS can resolve the host's Tailwind v4 as an optional peer", async 
 })
 
 test("the public Separator stylesheet emits only its utilities with the host theme", async t => {
-  const testDir = fileURLToPath(new URL("./", import.meta.url))
-  const fixture = await mkdtemp(join(testDir, ".separator-tailwind-"))
+  const repoRoot = fileURLToPath(new URL("../", import.meta.url))
+  const fixture = await mkdtemp(join(tmpdir(), ".separator-tailwind-"))
   t.after(() => rm(fixture, { recursive: true, force: true }))
+  const twRoot = dirname(fileURLToPath(import.meta.resolve("tailwindcss/package.json")))
+  await mkdir(join(fixture, "node_modules/@phil8-li"), { recursive: true })
+  await Promise.all([
+    symlink(twRoot, join(fixture, "node_modules/tailwindcss")),
+    symlink(repoRoot, join(fixture, "node_modules/@phil8-li/open-design-system")),
+  ])
   const cliManifest = new URL(import.meta.resolve("@tailwindcss/cli/package.json"))
   const { bin } = JSON.parse(await readFile(cliManifest, "utf8"))
   const cli = fileURLToPath(new URL(bin.tailwindcss, cliManifest))
   const reference = '@reference "./host-theme.css";'
+  const separatorSource = relative(fixture, join(repoRoot, "src/components/ui/separator.tsx")).replaceAll("\\", "/")
   const themeColors = { border: "ink", muted: "band" }
   const declarations = Object.entries(themeColors).map(([name, value]) => `--color-${name}: var(--divider-${value});`)
   await Promise.all([
@@ -79,7 +87,7 @@ test("the public Separator stylesheet emits only its utilities with the host the
 `),
     writeFile(join(fixture, "direct.css"), `${reference}
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
-@source "../../src/components/ui/separator.tsx";
+@source ${JSON.stringify(separatorSource)};
 `),
   ])
   const run = promisify(execFile)

@@ -1,8 +1,19 @@
 @import "../css/liquid-glass.css";
-@import "../css/mobile-first.css";
 
 /* A single reading canvas. The safe areas belong to chrome, never to a card. */
 :root {
+  --mobile-safe-area-top: env(safe-area-inset-top, 0px);
+  --mobile-safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --mobile-safe-area-left: env(safe-area-inset-left, 0px);
+  --mobile-safe-area-right: env(safe-area-inset-right, 0px);
+  --mobile-viewport-top: 0px;
+  --mobile-viewport-left: 0px;
+  --mobile-viewport-width: 100vw;
+  --mobile-viewport-height: 100dvh;
+  --mobile-keyboard-inset: 0px;
+  --duo-hinge-width: 16px;
+  --duo-left-width: env(viewport-segment-width 0 0, calc(50% - var(--duo-hinge-width) / 2));
+  --duo-right-width: env(viewport-segment-width 1 0, calc(50% - var(--duo-hinge-width) / 2));
   --canvas: #f2f3f8;
   --card: #fff;
   --mf: #555d6e;
@@ -104,15 +115,18 @@ body, :root .ds-layout { background: var(--canvas); color: var(--m-ink); }
   transform: rotate(180deg);
   background: linear-gradient(to top, var(--canvas) calc(100% - 24px), transparent), var(--lg-scrim-edge);
 }
-.m-header button { width: 44px; height: 44px; }
+.m-header button { flex: none; width: 44px; height: 44px; }
 .m-brand { width: 28px; height: 28px; }
 .dark .m-brand { filter: invert(1); }
 .m-title {
+  min-width: 0;
+  min-height: 42px;
   font-size: 17px;
-  line-height: 42px;
+  line-height: 1.25;
   font-weight: 650;
   letter-spacing: -.035em;
-  padding: 0 16px;
+  padding: 10px 16px;
+  align-content: center;
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
@@ -132,12 +146,14 @@ body, :root .ds-layout { background: var(--canvas); color: var(--m-ink); }
   align-items: stretch;
   padding: 3px;
   gap: 0;
-  height: 52px;
+  min-height: 52px;
   flex-shrink: 0;
 }
 .m-choices .lg-lens { left: 0; inset-block: 3px; }
 @media (forced-colors: none) and (prefers-reduced-transparency: no-preference) {
   :root:not(.dark) .m-choices .lg-lens { background: linear-gradient(#f2f7ffed, #dfebffdb); }
+  :root.dark .m-choices { background: var(--lg-bg); }
+  :root.dark .m-choices .lg-lens { background: linear-gradient(#2a3a5ced, #1f2c48db); }
 }
 body:has(.m-sheet[open]) :is(.m-dock, .m-header, .catalog-pane-strip) { visibility: hidden; }
 .m-choices button, .catalog-pane-strip .m-choices button {
@@ -157,18 +173,19 @@ body:has(.m-sheet[open]) :is(.m-dock, .m-header, .catalog-pane-strip) { visibili
 .m-choices button:is([aria-current=page], [aria-pressed=true]), .catalog-pane-strip .m-choices button[aria-selected=true] { color: var(--m-accent); font-weight: 680; }
 .m-dock .m-choices {
   width: 100%;
+  min-width: 0;
   max-width: 350px;
   flex-shrink: 1;
-  height: var(--m-dock);
+  min-height: var(--m-dock);
   padding: 2px;
-  transition: max-width .35s var(--lg-spring), height .35s var(--lg-spring);
+  transition: max-width .35s var(--lg-spring), min-height .35s var(--lg-spring);
 }
-.m-dock .m-choices button { flex-direction: column; gap: 2px; font-size: 10px; letter-spacing: -.035em; }
+.m-dock .m-choices button { flex-direction: column; gap: 2px; padding-block: 4px; font-size: 10px; line-height: 1.2; letter-spacing: -.035em; }
 .m-dock[data-minimized=false] .m-choices button:is(:first-of-type, :last-of-type) { flex: .79; }
 .m-dock .lg-lens { inset-block: 2px; }
 .m-dock[data-minimized=true] {
   &::before { opacity: .85; }
-  & .m-choices { max-width: 146px; height: 50px; }
+  & .m-choices { max-width: 146px; min-height: 50px; }
   & .m-choices button:not([aria-current]), & .lg-lens { display: none; }
   & .m-choices button { flex: 1; flex-direction: row; font-size: 13px; gap: 7px; }
   & > button { width: 46px; height: 46px; }
@@ -323,7 +340,7 @@ body:has(.m-sheet[open]) :is(.m-dock, .m-header, .catalog-pane-strip) { visibili
   & > header {
     display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 6px 22px;
     user-select: none; touch-action: none;
-    &::before { content: ""; position: absolute; left: calc(50% - 18px); top: 8px; height: 5px; width: 36px; border-radius: 9999px; corner-shape: round; background: currentColor; opacity: .34; }
+    &::before { content: ""; position: absolute; left: calc(50% - 18px); top: 8px; height: 5px; width: 36px; border-radius: 9999px; corner-shape: round; background: currentColor; opacity: .48; }
     & h2 { font-size: 23px; font-weight: 700; letter-spacing: -.04em; }
   }
 }

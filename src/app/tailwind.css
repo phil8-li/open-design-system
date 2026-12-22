@@ -15,6 +15,8 @@
 @source not "../../scripts/serve-site.mjs";
 @source not "../../DESIGN.md";
 @source not "../../CONTRIBUTING.md";
+@source not "../../docs";
+@source not "../../test";
 
 @custom-variant dark (&:is(.dark *));
 
