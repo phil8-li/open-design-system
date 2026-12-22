@@ -4,12 +4,15 @@ export type MobileChoice = {
     value: string;
     label: string;
     icon?: React.ReactNode;
+    disabled?: boolean;
 };
 export type MobileSegmentedControlProps = {
     label: string;
     items: readonly MobileChoice[];
     value: string;
     onValueChange: (value: string) => void;
+    error?: string;
+    status?: string;
 };
 export declare function MobileSegmentedControl({ label, ...choices }: MobileSegmentedControlProps): React.JSX.Element;
 type Action = {
@@ -19,17 +22,19 @@ type Action = {
 };
 export type FloatingTabBarProps = MobileSegmentedControlProps & {
     companion?: Action;
+    hideOnKeyboard?: boolean;
     scrollRef?: ScrollRef;
     pane?: "left" | "right";
 };
-export declare function FloatingTabBar({ label, companion, scrollRef, pane, ...choices }: FloatingTabBarProps): React.JSX.Element;
+export declare function FloatingTabBar(props: FloatingTabBarProps): React.JSX.Element | null;
 export type MobileNavHeaderProps = {
     title: string;
     back?: Action;
     trailing?: Action;
+    inlineHeading?: boolean;
     scrollRef?: ScrollRef;
 };
-export declare function MobileNavHeader({ title, back, trailing, scrollRef }: MobileNavHeaderProps): React.JSX.Element;
+export declare function MobileNavHeader(props: MobileNavHeaderProps): React.JSX.Element;
 export type DuoSplitViewProps = {
     master: React.ReactNode;
     children: React.ReactNode;

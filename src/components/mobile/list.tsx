@@ -1,0 +1,78 @@
+"use client"
+
+import * as React from "react"
+import { useLongPress } from "./long-press.js"
+
+export type MobileListProps = {
+  label?: string
+  children?: React.ReactNode
+  inset?: boolean
+  loading?: boolean
+  loadingMessage?: string
+  emptyMessage?: string
+  error?: string
+  onRetry?: () => void
+  retryLabel?: string
+}
+
+export function MobileList({
+  label, children, inset = true, loading, loadingMessage = "Loading…", emptyMessage, error, onRetry, retryLabel = "Retry",
+}: MobileListProps) {
+  const empty = !React.Children.toArray(children).length
+  return (
+    <div className="ods-mobile-list" data-inset={inset}>
+      {loading ? <p role="status">{loadingMessage}</p> : error ? (
+        <><p role="alert">{error}</p>{onRetry && <button type="button" onClick={onRetry}>{retryLabel}</button>}</>
+      ) : empty && emptyMessage ? <p role="status">{emptyMessage}</p> : null}
+      <ul aria-label={label} aria-busy={loading}>{!loading && !error && children}</ul>
+    </div>
+  )
+}
+
+export type MobileListItemProps = {
+  title: React.ReactNode
+  subtitle?: React.ReactNode
+  leading?: React.ReactNode
+  trailing?: React.ReactNode
+  selected?: boolean
+  current?: React.AriaAttributes["aria-current"]
+  disabled?: boolean
+  onClick?: () => void
+  onLongPress?: () => void
+  secondaryAction?: { label: string; icon?: React.ReactNode; onClick: () => void }
+}
+
+export function MobileListItem({
+  title, subtitle, leading, trailing, selected, current, disabled, onClick, onLongPress, secondaryAction,
+}: MobileListItemProps) {
+  const suppressClick = React.useRef(false)
+  const { handlers } = useLongPress({
+    disabled: disabled || !onLongPress,
+    holdDelayMs: 500,
+    onArm() { suppressClick.current = false },
+    onLongPress() { suppressClick.current = true; onLongPress?.() },
+    onCancel() { suppressClick.current = true },
+  })
+  const content = <>{leading}<span className="ods-mobile-row-title">{title}{subtitle && <small>{subtitle}</small>}</span>{trailing}</>
+  const active = current ?? selected
+  return (
+    <li data-selected={selected}>
+      {onClick || onLongPress ? (
+        <button type="button" disabled={disabled} aria-current={active} {...handlers}
+          onClick={event => { if (!event.detail || !suppressClick.current) (onClick ?? onLongPress)?.() }}
+          onContextMenu={event => { if (onLongPress) event.preventDefault() }}
+          onKeyDown={event => {
+            if (onLongPress && (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))) {
+              event.preventDefault()
+              onLongPress()
+            }
+          }}>{content}</button>
+      ) : <div aria-current={active} aria-disabled={disabled}>{content}</div>}
+      {secondaryAction && (
+        <button type="button" disabled={disabled} aria-label={secondaryAction.label} onClick={secondaryAction.onClick}>
+          {secondaryAction.icon ?? secondaryAction.label}
+        </button>
+      )}
+    </li>
+  )
+}

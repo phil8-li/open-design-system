@@ -1,0 +1,78 @@
+"use client";
+
+// src/components/mobile/text-field.tsx
+import * as React from "react";
+import { jsx, jsxs } from "react/jsx-runtime";
+function MobileTextField({
+  id,
+  label,
+  hideLabel,
+  value,
+  defaultValue = "",
+  multiline,
+  rows,
+  clearable,
+  clearLabel = "Clear",
+  hint,
+  error,
+  status,
+  onValueChange,
+  onSubmit,
+  inputRef,
+  ...props
+}) {
+  const generated = React.useId();
+  const fieldId = id ?? generated;
+  const local = React.useRef(null);
+  const ref = inputRef ?? local;
+  const composing = React.useRef(false);
+  const [draft, setDraft] = React.useState(defaultValue);
+  function change(next) {
+    if (value === void 0) setDraft(next);
+    onValueChange?.(next);
+  }
+  const describedBy = [hint && `${fieldId}-hint`, error && `${fieldId}-error`, status && `${fieldId}-status`].filter(Boolean).join(" ");
+  const field = {
+    ...props,
+    id: fieldId,
+    value: value ?? draft,
+    "aria-invalid": error ? true : void 0,
+    "aria-describedby": describedBy || void 0,
+    onChange(event) {
+      change(event.currentTarget.value);
+    },
+    onCompositionStart() {
+      composing.current = true;
+    },
+    onCompositionEnd() {
+      composing.current = false;
+    },
+    onKeyDown(event) {
+      if (event.key !== "Enter" || !onSubmit || props.readOnly || event.repeat) return;
+      if (composing.current || event.nativeEvent.isComposing || event.keyCode === 229) return;
+      if (multiline && !event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      onSubmit(event.currentTarget.value);
+    }
+  };
+  const attach = React.useCallback((el) => {
+    ref.current = el;
+  }, [ref]);
+  return /* @__PURE__ */ jsxs("div", { className: "ods-mobile-field", children: [
+    /* @__PURE__ */ jsx("label", { htmlFor: fieldId, className: hideLabel ? "ods-sr-only" : void 0, children: label }),
+    /* @__PURE__ */ jsxs("div", { children: [
+      multiline ? /* @__PURE__ */ jsx("textarea", { ...field, rows, ref: attach }) : /* @__PURE__ */ jsx("input", { ...field, ref: attach }),
+      clearable && !props.disabled && !props.readOnly && field.value && /* @__PURE__ */ jsx("button", { type: "button", onClick: () => {
+        change("");
+        ref.current?.focus({ preventScroll: true });
+      }, children: clearLabel })
+    ] }),
+    hint && /* @__PURE__ */ jsx("small", { id: `${fieldId}-hint`, children: hint }),
+    error && /* @__PURE__ */ jsx("div", { role: "alert", id: `${fieldId}-error`, children: error }),
+    status && /* @__PURE__ */ jsx("div", { role: "status", id: `${fieldId}-status`, children: status })
+  ] });
+}
+
+export {
+  MobileTextField
+};

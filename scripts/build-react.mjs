@@ -13,7 +13,6 @@ const execFileAsync = promisify(execFile)
 const PRIMITIVES = ["button", "cell", "input", "separator", "skeleton", "textarea"]
 const INTERACTIVE_ENTRIES = {
   "react/mobile": "src/components/mobile/index.ts",
-  "react/liquid-glass": "src/components/mobile/liquid-glass.tsx",
   "react/tab-strip": "src/components/ui/tab-strip-core.tsx",
   "react/browser-tab-strip": "src/components/ui/browser-tab-strip.tsx",
   "react/sidebar": "src/components/ui/sidebar.tsx",
@@ -23,6 +22,15 @@ const INTERACTIVE_ENTRIES = {
   "react/collapsible": "src/components/ui/collapsible.tsx",
 }
 const INTERNAL_SPLIT_ENTRIES = {
+  "react/liquid-glass": "src/components/mobile/liquid-glass.tsx",
+  "react/chunks/_mobile-viewport": "src/components/mobile/viewport.ts",
+  "react/mobile-sheet": "src/components/mobile/sheet.tsx",
+  "react/mobile-controls": "src/components/mobile/controls.tsx",
+  "react/mobile-list": "src/components/mobile/list.tsx",
+  "react/mobile-text-field": "src/components/mobile/text-field.tsx",
+  "react/mobile-voice": "src/components/mobile/voice-recorder.tsx",
+  "react/mobile-host": "src/components/mobile/host.tsx",
+  "react/device-posture": "src/hooks/use-device-posture.ts",
   "react/chunks/_tab-strip-full": "src/components/ui/tab-strip.tsx",
   "react/chunks/_motion-preferences": "src/components/motion-preferences.tsx",
   "react/chunks/_nav-swap-static": "src/components/workspace/layout/nav-swap-static.tsx",
