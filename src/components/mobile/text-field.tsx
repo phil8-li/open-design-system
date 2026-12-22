@@ -1,0 +1,80 @@
+"use client"
+
+import * as React from "react"
+
+type Field = HTMLInputElement | HTMLTextAreaElement
+export type MobileTextFieldProps = {
+  id?: string
+  name?: string
+  label: string
+  hideLabel?: boolean
+  value?: string
+  defaultValue?: string
+  placeholder?: string
+  multiline?: boolean
+  rows?: number
+  autoComplete?: string
+  inputMode?: React.HTMLAttributes<Field>["inputMode"]
+  disabled?: boolean
+  readOnly?: boolean
+  required?: boolean
+  clearable?: boolean
+  clearLabel?: string
+  hint?: string
+  error?: string
+  status?: string
+  onValueChange?: (value: string) => void
+  /** Enter in a single-line field; Ctrl/Command+Enter in a multi-line field. */
+  onSubmit?: (value: string) => void
+  inputRef?: React.RefObject<Field | null>
+}
+
+export function MobileTextField({
+  id, label, hideLabel, value, defaultValue = "", multiline, rows, clearable, clearLabel = "Clear",
+  hint, error, status, onValueChange, onSubmit, inputRef, ...props
+}: MobileTextFieldProps) {
+  const generated = React.useId()
+  const fieldId = id ?? generated
+  const local = React.useRef<Field>(null)
+  const ref = inputRef ?? local
+  const composing = React.useRef(false)
+  const [draft, setDraft] = React.useState(defaultValue)
+  function change(next: string) {
+    if (value === undefined) setDraft(next)
+    onValueChange?.(next)
+  }
+  const describedBy = [hint && `${fieldId}-hint`, error && `${fieldId}-error`, status && `${fieldId}-status`]
+    .filter(Boolean).join(" ")
+  const field = {
+    ...props, id: fieldId, value: value ?? draft,
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": describedBy || undefined,
+    onChange(event: React.ChangeEvent<Field>) { change(event.currentTarget.value) },
+    onCompositionStart() { composing.current = true },
+    onCompositionEnd() { composing.current = false },
+    onKeyDown(event: React.KeyboardEvent<Field>) {
+      if (event.key !== "Enter" || !onSubmit || props.readOnly || event.repeat) return
+      if (composing.current || event.nativeEvent.isComposing || event.keyCode === 229) return
+      if (multiline && !event.ctrlKey && !event.metaKey) return
+      event.preventDefault()
+      onSubmit(event.currentTarget.value)
+    },
+  }
+  const attach = React.useCallback((el: Field | null) => { ref.current = el }, [ref])
+  return (
+    <div className="ods-mobile-field">
+      <label htmlFor={fieldId} className={hideLabel ? "ods-sr-only" : undefined}>{label}</label>
+      <div>
+        {multiline ? <textarea {...field} rows={rows} ref={attach} /> : <input {...field} ref={attach} />}
+        {clearable && !props.disabled && !props.readOnly && field.value && (
+          <button type="button" onClick={() => { change(""); ref.current?.focus({ preventScroll: true }) }}>
+            {clearLabel}
+          </button>
+        )}
+      </div>
+      {hint && <small id={`${fieldId}-hint`}>{hint}</small>}
+      {error && <div role="alert" id={`${fieldId}-error`}>{error}</div>}
+      {status && <div role="status" id={`${fieldId}-status`}>{status}</div>}
+    </div>
+  )
+}

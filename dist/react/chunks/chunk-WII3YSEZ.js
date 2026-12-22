@@ -1,9 +1,7 @@
 "use client";
 
-// src/components/mobile/liquid-glass.tsx
-import * as React from "react";
-import { jsx, jsxs } from "react/jsx-runtime";
-var Surface = /* @__PURE__ */ React.lazy(() => import("./liquid-glass-surface-5S72MVXO.js"));
+// src/components/mobile/liquid-glass-base.tsx
+import { jsx } from "react/jsx-runtime";
 function shine(event) {
   if (event.defaultPrevented || !event.isPrimary) return;
   const { currentTarget: host, clientX, clientY } = event;
@@ -25,11 +23,8 @@ function glassProps(base, { className = "", onPointerDown, onPointerMove, ...res
     }
   };
 }
-function LiquidGlassBar({ refraction, children, ...props }) {
-  return /* @__PURE__ */ jsxs("div", { ...glassProps("lg-capsule ods-glass-bar", props), children: [
-    refraction && /* @__PURE__ */ jsx(React.Suspense, { fallback: null, children: /* @__PURE__ */ jsx(Surface, { radius: 9999, scale: 20, glassColor: "var(--lg-bg)", className: "ods-glass-surface" }) }),
-    children
-  ] });
+function GlassBar(props) {
+  return /* @__PURE__ */ jsx("div", { ...glassProps("lg-capsule ods-glass-bar", props) });
 }
 function LiquidGlassPill(props) {
   return /* @__PURE__ */ jsx("div", { ...glassProps("lg-capsule ods-glass-pill", props) });
@@ -39,7 +34,7 @@ function LiquidGlassActionButton(props) {
 }
 
 export {
-  LiquidGlassBar,
+  GlassBar,
   LiquidGlassPill,
   LiquidGlassActionButton
 };

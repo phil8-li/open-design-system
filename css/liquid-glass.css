@@ -1,5 +1,5 @@
 :root {
-  --lg-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(250, 250, 252, 0.54) 100%);
+  --lg-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(250, 250, 252, 0.66) 100%);
   --lg-bg-strong: linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(247, 247, 250, 0.74) 100%);
   --lg-lens-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(244, 245, 248, 0.78) 100%);
   --lg-border: rgba(255, 255, 255, 0.68);
@@ -10,30 +10,31 @@
   --lg-shadow-lens: 0 2px 8px rgba(15, 23, 42, 0.10), 0 0.5px 1px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
   --lg-filter: blur(24px) saturate(185%) brightness(1.04);
   --lg-ink: #111318;
-  --lg-ink-muted: rgba(17, 19, 24, 0.60);
+  --lg-ink-muted: rgba(17, 19, 24, 0.78);
   --lg-scrim-edge: linear-gradient(to top, color-mix(in srgb, var(--canvas, var(--background)) 88%, transparent) 0%, transparent 100%);
   --lg-spring: cubic-bezier(0.22, 1.12, 0.36, 1);
   --lg-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 :root.dark {
-  --lg-bg: linear-gradient(180deg, rgba(46, 50, 58, 0.68) 0%, rgba(28, 31, 37, 0.54) 100%);
+  --lg-bg: linear-gradient(180deg, rgba(46, 50, 58, 0.76) 0%, rgba(28, 31, 37, 0.64) 100%);
   --lg-bg-strong: linear-gradient(180deg, rgba(50, 54, 62, 0.84) 0%, rgba(30, 33, 39, 0.74) 100%);
-  --lg-lens-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.12) 100%);
+  --lg-lens-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.12) 100%);
   --lg-border: rgba(255, 255, 255, 0.20);
   --lg-border-outer: rgba(0, 0, 0, 0.42);
   --lg-specular-top: rgba(255, 255, 255, 0.34);
   --lg-specular-bottom: rgba(0, 0, 0, 0.35);
   --lg-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.56), 0 2px 10px -1px rgba(0, 0, 0, 0.36), 0 0 0 0.5px var(--lg-border-outer);
   --lg-shadow-lens: 0 2px 8px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.32);
-  --lg-filter: blur(26px) saturate(165%) brightness(1.08);
+  --lg-filter: blur(26px) saturate(165%) brightness(.66);
   --lg-ink: #f5f6f8;
-  --lg-ink-muted: rgba(245, 246, 248, 0.62);
+  --lg-shine: #ffffff08;
+  --lg-ink-muted: rgba(245, 246, 248, 0.80);
   --lg-scrim-edge: linear-gradient(to top, color-mix(in srgb, var(--canvas, var(--background)) 90%, transparent) 0%, transparent 100%);
 }
 
 /* Control surfaces only. A lens is just paint, never a second backdrop filter. */
 :is(.lg-capsule, .lg-circle, .lg-segmented, .lg-sheet) {
-  background: radial-gradient(ellipse at var(--lg-px, 20%) var(--lg-py, 0%), #ffffff1a, transparent 56%), var(--lg-bg);
+  background: radial-gradient(ellipse at var(--lg-px, 20%) var(--lg-py, 0%), var(--lg-shine, #ffffff1a), transparent 56%), var(--lg-bg);
   -webkit-backdrop-filter: var(--lg-filter);
   backdrop-filter: var(--lg-filter);
   border: .5px solid var(--lg-border);
@@ -67,6 +68,8 @@
 @media (prefers-reduced-transparency: reduce) {
   :root, :root.dark {
     --lg-bg: var(--card, Canvas);
+    --lg-ink: var(--foreground, CanvasText);
+    --lg-ink-muted: var(--lg-ink);
     --lg-bg-strong: var(--popover, Canvas);
     --lg-lens-bg: var(--muted, ButtonFace);
     --lg-filter: none;

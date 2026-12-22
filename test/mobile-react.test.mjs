@@ -1,10 +1,21 @@
 import assert from "node:assert/strict"
+import { execFile } from "node:child_process"
+import { existsSync } from "node:fs"
+import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import test from "node:test"
+import { pathToFileURL } from "node:url"
+import { promisify } from "node:util"
+import { gzipSync } from "node:zlib"
+import { build } from "esbuild"
 import { createElement as h } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import {
   DuoSplitView, FloatingTabBar, MobileNavHeader, MobileSegmentedControl, MobileSheet,
   getDevicePosture, useDevicePosture, useIsMobile,
+  MobileList, MobileListItem, MobileHostProvider, MobileTextField, MobileVoiceConfirmationPanel,
+  MobileVoiceRecorder, useMobileHost, useMobileViewport,
 } from "@phil8-li/open-design-system/react/mobile"
 import {
   LiquidGlassActionButton, LiquidGlassBar, LiquidGlassPill,
@@ -114,4 +125,348 @@ test("the mobile dock, segmented control, title and modal expose their accessibl
   assert.match(sheet, /data-detent="medium"/)
   assert.match(sheet, />Close<\/button>/)
   assert.match(sheet, />Results<\/div>/)
+})
+
+const choices = {
+  label: "Pages", value: "a", onValueChange() {},
+  items: [{ value: "a", label: "One" }, { value: "b", label: "Two", disabled: true }],
+}
+
+test("native container owns chrome independently of the semantic title and viewport", () => {
+  function Snapshot() {
+    return h("p", null, `${useMobileHost().mode}:${useMobileViewport().keyboardInset}`)
+  }
+  const view = config => renderToStaticMarkup(h(MobileHostProvider, config,
+    h(Snapshot), h(MobileNavHeader, { title: "Home", back: { label: "Back", icon: "←", onClick() {} } }),
+    h(FloatingTabBar, choices)))
+  assert.equal(renderToStaticMarkup(h(Snapshot)), "<p>browser:0</p>")
+  const native = view({ mode: "native-container", keyboardInset: 180, safeAreaInsets: { top: 32 } })
+  assert.match(native, /data-host-nav="native"/)
+  assert.match(native, /--mobile-safe-area-top:32px/)
+  assert.match(native, /<p>native-container:180<\/p><h1 class="ods-sr-only">Home<\/h1>/)
+  assert.doesNotMatch(native, /<header|<nav|<button/)
+  const hybrid = view({ header: "web", back: "native", keyboardInset: 180 })
+  assert.match(hybrid, /<header/)
+  assert.doesNotMatch(hybrid, /aria-label="Back"/)
+  assert.match(hybrid, /data-keyboard-open="true" hidden=""/)
+  assert.match(view({ tabBar: "native" }), /aria-label="Back"/)
+  const webBack = view({ mode: "native-container", back: "web" })
+  assert.match(webBack, /aria-label="Back"/)
+  assert.doesNotMatch(webBack, /<header|<nav/)
+})
+
+test("disabled choices, sheet descriptions and localized labels retain their semantics", () => {
+  const control = renderToStaticMarkup(h(MobileSegmentedControl, { ...choices, error: "Unavailable", status: "Saved" }))
+  assert.match(control, /disabled="" aria-pressed="false"/)
+  assert.match(control, /role="alert">Unavailable/)
+  assert.match(control, /role="status">Saved/)
+  const sheet = renderToStaticMarkup(h(MobileSheet, {
+    open: true, title: "Search", description: "Find files", statusMessage: "Searching", errorMessage: "Offline",
+    closeLabel: "Dismiss", expandLabel: "More", onOpenChange() {},
+  }))
+  assert.match(sheet, /aria-describedby="([^"]+)".*<p id="\1">Find files/)
+  assert.match(sheet, /role="alert">Offline/)
+  assert.match(sheet, /role="status">Searching/)
+  assert.match(sheet, />More<\/button><button type="button">Dismiss/)
+})
+
+test("list loading, empty, error, selected and secondary actions are accessible", () => {
+  const list = props => renderToStaticMarkup(h(MobileList, props))
+  assert.match(list({ loading: true }), /role="status".*aria-busy="true"/)
+  assert.match(list({ emptyMessage: "None" }), /role="status">None/)
+  assert.match(list({ error: "Offline", onRetry() {} }), /role="alert">Offline.*>Retry<\/button>/)
+  const row = list({ children: h(MobileListItem, {
+    title: "Draft", subtitle: "Yesterday", selected: true, disabled: true, onClick() {},
+    secondaryAction: { label: "Edit", onClick() {} },
+  }) })
+  assert.match(row, /data-inset="true"/)
+  assert.match(row, /disabled="" aria-current="true".*Draft.*Yesterday/)
+  assert.match(row, /disabled="" aria-label="Edit"/)
+})
+
+test("field descriptions, disabled controls, recorder and recoverable voice errors", () => {
+  const field = props => renderToStaticMarkup(h(MobileTextField, { label: "Note", clearable: true, defaultValue: "Hi", ...props }))
+  const html = field({ id: "note", hint: "Hint", error: "Oops", status: "Saving", hideLabel: true, multiline: true })
+  assert.match(html, /<label for="note" class="ods-sr-only">Note/)
+  assert.match(html, /<textarea.*aria-invalid="true" aria-describedby="note-hint note-error note-status"/)
+  assert.match(html, /role="alert".*Oops.*role="status".*Saving/)
+  for (const props of [{ disabled: true }, { readOnly: true }]) assert.doesNotMatch(field(props), /<button/)
+  assert.match(renderToStaticMarkup(h(MobileVoiceRecorder)), /data-state="idle".*Hold to record/)
+  const panel = props => renderToStaticMarkup(h(MobileVoiceConfirmationPanel, {
+    onConfirm() {}, onReRecord() {}, onCancel() {}, ...props,
+  }))
+  assert.match(panel({ transcript: "Hello", durationMs: 65000, submitting: true }), /aria-busy="true".*1:05.*Hello.*Re-record.*Cancel.*Confirm/)
+  for (const error of ["permission-denied", "no-speech", "too-short", "transcription-failed", "unavailable"]) {
+    assert.match(panel({ error }), /role="alert">[^<]+.*Retry.*Type instead.*Cancel/)
+  }
+})
+
+const root = join(import.meta.dirname, "..")
+async function bundle(contents, loader = "js") {
+  const result = await build({
+    stdin: { contents, loader, resolveDir: root }, format: "esm", bundle: true, minify: true,
+    external: ["react", "react-dom"], write: false, logLevel: "silent",
+  })
+  return result.outputFiles[0].text
+}
+
+test("granular mobile entries share identity; desktop and plain bars omit optional renderers", async () => {
+  for (const [entry, component] of Object.entries({
+    "mobile-sheet": MobileSheet, "mobile-controls": FloatingTabBar, "mobile-list": MobileList,
+    "mobile-text-field": MobileTextField, "mobile-voice": MobileVoiceRecorder, "mobile-host": MobileHostProvider,
+    "device-posture": useDevicePosture,
+  })) {
+    const mod = await import(`@phil8-li/open-design-system/react/${entry}`)
+    assert.equal(mod[component.name], component)
+  }
+  const [desktop, controls, css] = await Promise.all([
+    bundle('export * from "./dist/react.js"'),
+    bundle('export { MobileSegmentedControl, FloatingTabBar } from "./dist/react/mobile.js"'),
+    bundle('@import "./css/liquid-glass.css"; @import "./css/mobile-first.css";', "css"),
+  ])
+  assert.doesNotMatch(desktop, /ods-mobile-|MobileVoiceRecorder|MobileSegmentedControl/)
+  assert.doesNotMatch(controls, /feDisplacementMap|ods-mobile-sheet|Hold to record/)
+  const gzip = text => gzipSync(text, { level: 9 }).length
+  // Before splitting the refraction renderer: 4,795 B JS + 3,005 B CSS.
+  assert.ok(gzip(controls) + gzip(css) <= 6240, `mobile controls: ${gzip(controls)} B JS + ${gzip(css)} B CSS`)
+})
+
+// This function runs in Chrome against the published components. React's SSR
+// renderer alone cannot exercise native dialog focus, pointer capture or IME.
+async function browserChecks(h, createRoot, flushSync, mobile) {
+  const {
+    FloatingTabBar, MobileHostProvider, MobileList, MobileListItem, MobileNavHeader, MobileSegmentedControl, MobileSheet,
+    MobileTextField, MobileVoiceRecorder, useMobileViewport,
+  } = mobile
+  const app = createRoot(document.querySelector("main"))
+  const render = view => flushSync(() => app.render(view))
+  const get = selector => document.querySelector(`main ${selector}`)
+  const check = (condition, label) => { if (!condition) throw new Error(label) }
+  const key = (target, key, props) => flushSync(() => target.dispatchEvent(new KeyboardEvent("keydown", {
+    bubbles: true, cancelable: true, key, ...props,
+  })))
+  const pointer = (target, type, x = 100, y = 100) => flushSync(() => target.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, isPrimary: true, pointerId: 1, clientX: x, clientY: y,
+  })))
+  const tick = () => new Promise(resolve => setTimeout(resolve, 25))
+  const listeners = []
+  const count = () => listeners.reduce((sum, set) => sum + set.size, 0)
+  for (const target of [window, visualViewport]) {
+    const add = target.addEventListener.bind(target)
+    const remove = target.removeEventListener.bind(target)
+    const watched = new Map(["resize", "scroll", "orientationchange", "blur"].map(type => [type, new Set()]))
+    listeners.push(...watched.values())
+    target.addEventListener = (type, fn, options) => {
+      watched.get(type)?.add(fn)
+      add(type, fn, options)
+    }
+    target.removeEventListener = (type, fn, options) => {
+      watched.get(type)?.delete(fn)
+      remove(type, fn, options)
+    }
+  }
+  function Viewport() {
+    const { keyboardInset } = useMobileViewport()
+    return h("output", null, keyboardInset)
+  }
+  render(h(MobileHostProvider, { keyboardInset: 64 }, h(Viewport), h(Viewport)))
+  check(get("output").textContent === "64" && count() === 4, "shared viewport/host inset")
+  render(null)
+  check(!count() && !document.documentElement.style.getPropertyValue("--mobile-viewport-height"), "viewport cleanup")
+  let title, back = 0
+  render(h(MobileHostProvider, { onTitleChange: t => { title = t }, onBackAction: () => back++ },
+    h(MobileNavHeader, { title: "Files", back: { label: "Return", icon: "←" } })))
+  get("button").click()
+  check(title === "Files" && back === 1, "host navigation callbacks")
+
+  let selected
+  const items = ["a", "b", "c", "d"].map(value => ({ value, label: value, disabled: value === "b" }))
+  render(h("div", { dir: "rtl" }, h(MobileSegmentedControl, {
+    label: "Options", items, value: "a", onValueChange: value => { selected = value },
+  })))
+  get("button").focus()
+  for (const [action, value] of [["ArrowLeft", "c"], ["ArrowRight", "a"], ["End", "d"], ["Home", "a"]]) {
+    key(document.activeElement, action)
+    check(selected === value && document.activeElement.textContent === value, `RTL ${action}`)
+  }
+  // Keep the actual rendered controls in a resizing browsing context, not a
+  // fixed-width parent (which wouldn't constrain the position:fixed dock).
+  const frame = document.createElement("iframe")
+  document.body.append(frame)
+  const doc = frame.contentDocument
+  doc.head.append(document.querySelector("style").cloneNode(true))
+  const controlsRoot = createRoot(doc.body)
+  const props = {
+    label: "Pages", value: "Inbox", onValueChange() {},
+    items: ["Inbox", "Saved", "Search", "Settings"].map(label => ({ label, value: label })),
+  }
+  flushSync(() => controlsRoot.render(h("div", null,
+    h(MobileNavHeader, { title: "My Library" }), h(MobileSegmentedControl, props),
+    h(FloatingTabBar, { ...props, companion: { label: "Add", icon: "+", onClick() {} } }))))
+  for (const width of [320, 375, 390, 402, 430, 844]) {
+    frame.width = width
+    frame.height = width === 844 ? 390 : 800
+    for (const scale of [100, 200]) {
+      doc.documentElement.style.fontSize = `${scale}%`
+      check(doc.documentElement.scrollWidth <= width, `page overflow ${width} at ${scale}%`)
+      for (const button of doc.querySelectorAll("button")) {
+        const { width: w, height: h } = button.getBoundingClientRect()
+        check(w >= 44 && h >= 44, `undersized button: ${w}×${h}`)
+        check(button.scrollWidth <= button.clientWidth && button.scrollHeight <= button.clientHeight,
+          `clipped ${button.textContent} at ${width}/${scale}%`)
+      }
+    }
+  }
+  controlsRoot.unmount()
+  frame.remove()
+  let secondary = 0
+  render(h(MobileList, null, h(MobileListItem, { title: "Note", onLongPress: () => secondary++ })))
+  key(get("button"), "F10", { shiftKey: true })
+  key(get("button"), "ContextMenu")
+  check(secondary === 2, "long press keyboard alternatives")
+  let submitted = 0
+  render(h(MobileTextField, { label: "Note", defaultValue: "漢", clearable: true, onSubmit: () => submitted++ }))
+  const input = get("input")
+  input.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }))
+  key(input, "Enter")
+  input.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }))
+  key(input, "Enter", { isComposing: true })
+  key(input, "Enter", { keyCode: 229 })
+  check(!submitted, "no submit during composition")
+  key(input, "Enter")
+  flushSync(() => get("button").click())
+  check(submitted === 1 && !input.value && document.activeElement === input, "clear and restore input focus")
+
+  const opener = document.querySelector("#open")
+  const initialFocusRef = { current: null }
+  let dismissed = 0
+  const returnFocusRef = { current: null }
+  const sheet = (open, defaultDetent = "medium") => render(h(MobileHostProvider, { keyboardInset: 100 },
+    h(MobileSheet, { open, title: "Edit", defaultDetent, initialFocusRef, returnFocusRef, onOpenChange: () => dismissed++ },
+      h("input", { ref: initialFocusRef }))))
+  opener.focus()
+  for (let i = 0; i < 100; i++) {
+    sheet(true)
+    const dialog = get("dialog")
+    check(dialog.open && document.activeElement === get("input"), "initial sheet focus")
+    sheet(true, "large")
+    check(dialog.dataset.detent === "medium", "defaultDetent changed an open sheet")
+    check(get(".ods-mobile-panel").getBoundingClientRect().bottom <= innerHeight - 99, "keyboard overlap")
+    pointer(get("input"), "pointerdown")
+    dialog.click()
+    check(dismissed === i, "drag out dismissal")
+    pointer(dialog, "pointerdown")
+    dialog.click()
+    check(dismissed === i + 1, "backdrop click")
+    pointer(get("header"), "pointerdown")
+    pointer(get("header"), "pointermove", 100, 135)
+    if (i % 2) window.dispatchEvent(new Event("orientationchange"))
+    else pointer(get("header"), "pointercancel")
+    check(!dialog.dataset.dragging && !dialog.style.getPropertyValue("--ods-dy"), "drag cleanup")
+    sheet(false)
+    check(!dialog.open && document.activeElement === opener, "return focus")
+  }
+  returnFocusRef.current = document.querySelector("#next")
+  sheet(true)
+  render(null)
+  check(document.activeElement === returnFocusRef.current && !count(), "unmount sheet with explicit focus target")
+
+  let starts = 0, cancels = 0, confirmed, signal
+  const voice = h(MobileVoiceRecorder, {
+    holdDelayMs: 5, onStart: s => { starts++; signal = s }, onCancel: () => cancels++,
+    onStop: () => ({ transcript: "Draft" }), onConfirm: text => { confirmed = text },
+  })
+  const state = () => get("[data-state]").dataset.state
+  const hold = () => get(".ods-mobile-hold")
+  render(h("div", { dir: "rtl" }, voice))
+  pointer(hold(), "pointerdown")
+  check(state() === "arming", "voice arming")
+  pointer(hold(), "pointerup")
+  await tick()
+  check(!starts && state() === "idle", "short press did not record")
+  for (const type of ["orientationchange", "blur", "lostpointercapture", "pointercancel", "pointerup"]) {
+    pointer(hold(), "pointerdown")
+    await tick()
+    check(state() === "recording", `voice start for ${type}`)
+    pointer(hold(), "pointermove", 0)
+    await tick()
+    check(state() === "recording", "wrong RTL direction")
+    pointer(hold(), "pointermove", 200)
+    await tick()
+    check(state() === "canceling", "RTL cancel preview")
+    if (type === "blur" || type === "orientationchange") window.dispatchEvent(new Event(type))
+    else pointer(hold(), type, 200)
+    await tick()
+    check(signal.aborted && cancels === starts && state() === "canceled", `clean interruption: ${type}`)
+  }
+  key(hold(), " ")
+  key(hold(), "Escape")
+  check(state() === "canceled" && signal.aborted, "keyboard cancel")
+  key(hold(), "Enter")
+  key(hold(), " ")
+  await tick()
+  check(state() === "review" && document.activeElement === get("textarea"), "review transcript focus")
+  key(get("textarea"), "Enter", { ctrlKey: true })
+  await tick()
+  check(confirmed === "Draft" && state() === "idle", "confirm transcript")
+  render(h(MobileSheet, { title: "Voice", open: true, onOpenChange() {} }, voice))
+  key(hold(), "Enter")
+  render(h(MobileSheet, { title: "Voice", open: false, onOpenChange() {} }, voice))
+  await tick()
+  check(signal.aborted && state() === "canceled", "closing a mounted sheet stops recording")
+  render(h(MobileVoiceRecorder, { onStart() { throw new DOMException("Denied", "NotAllowedError") } }))
+  key(hold(), "Enter")
+  check(state() === "error" && document.activeElement.textContent === "Retry", "denial recovery")
+  flushSync(() => get("button:nth-of-type(2)").click())
+  check(state() === "review" && document.activeElement === get("textarea"), "type instead")
+  let resolveStop
+  render(h(MobileVoiceRecorder, { key: "pending", onStop: () => new Promise(resolve => { resolveStop = resolve }) }))
+  key(hold(), "Enter")
+  key(hold(), "Enter")
+  await tick()
+  check(state() === "submitting" && document.activeElement.textContent === "Cancel", "cancel pending stop")
+  key(document.activeElement, "Escape")
+  resolveStop({ transcript: "Stale" })
+  await tick()
+  check(state() === "canceled", "ignore canceled results")
+  render(voice)
+  for (const [x, y] of [[10, 100], [100, 10]]) {
+    pointer(hold(), "pointerdown")
+    await tick()
+    pointer(hold(), "pointermove", x, y)
+    await tick()
+    check(state() === "canceling", "LTR or upward cancellation")
+    pointer(hold(), "pointerup", x, y)
+    check(state() === "canceled" && signal.aborted, "release to cancel")
+  }
+  key(hold(), "Enter")
+  app.unmount()
+  check(signal.aborted && !count(), "abort on unmount")
+}
+
+test("Chrome: keyboard, IME, focus, drag and recorder lifecycles", async t => {
+  const chrome = [process.env.CHROME_BIN, "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"]
+    .find(path => path && existsSync(path))
+  if (!chrome) return t.skip("Set CHROME_BIN to run browser interaction checks")
+  const dir = await mkdtemp(join(tmpdir(), "ods-mobile-"))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const page = join(dir, "index.html")
+  const { outputFiles } = await build({
+    stdin: { resolveDir: root, contents: `
+      import { createElement } from "react"
+      import { createRoot } from "react-dom/client"
+      import { flushSync } from "react-dom"
+      import * as mobile from "./dist/react/mobile.js"
+      ;(${browserChecks})(createElement, createRoot, flushSync, mobile)
+        .then(() => document.body.textContent = "PASS", error => document.body.textContent = error.stack)
+    ` },
+    bundle: true, minify: true, write: false,
+  })
+  const css = await bundle('@import "./css/liquid-glass.css"; @import "./css/mobile-first.css";', "css")
+  await writeFile(page, `<style>${css}</style><button id="open">Open</button><button id="next">Next</button><main></main><script>${outputFiles[0].text}</script>`)
+  const { stdout } = await promisify(execFile)(chrome, [
+    "--headless", "--disable-background-networking", "--no-first-run", `--user-data-dir=${dir}/profile`,
+    "--dump-dom", "--virtual-time-budget=5000", pathToFileURL(page).href,
+  ], { timeout: 30000 })
+  assert.equal(stdout.match(/<body>([\s\S]*?)<\/body>/)?.[1].slice(0, 500), "PASS")
 })

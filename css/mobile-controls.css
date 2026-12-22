@@ -1,0 +1,146 @@
+/* Optional React layout. Materials and safe areas live in the portable sheets. */
+.ods-glass-action, .ods-glass-bar, .ods-glass-pill {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  max-width: 100%;
+  height: auto;
+  overflow-wrap: anywhere;
+}
+.ods-glass-pill { padding: 6px 16px; }
+.ods-glass-action { flex: none; width: 44px; padding: 0; }
+.ods-glass-bar:has(> .ods-glass-surface) {
+  isolation: isolate;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.ods-glass-bar > .ods-glass-surface {
+  position: absolute !important;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.ods-glass-surface, .ods-glass-surface * { corner-shape: round; }
+
+.ods-mobile-segmented { display: flex; padding: 3px; }
+.ods-mobile-choice { position: relative; display: flex; width: 100%; min-width: 0; align-self: stretch; overflow-x: auto; }
+.ods-mobile-choice:dir(rtl) { --ods-direction: -1; }
+.ods-mobile-choice > .lg-lens {
+  min-width: 44px;
+  box-sizing: border-box;
+  inset-block: 0;
+  inset-inline-start: 0;
+}
+.ods-mobile-choice > button, .ods-mobile-dock > .ods-glass-bar > button {
+  position: relative;
+  display: flex;
+  min-width: 44px;
+  min-height: 44px;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 600;
+  border-radius: 9999px;
+  corner-shape: round;
+  padding: 4px;
+  flex-wrap: wrap;
+}
+.ods-mobile-choice > button { flex: 1 0 0; }
+.ods-mobile-choice > button:disabled { color: var(--lg-ink-muted); cursor: not-allowed; }
+.ods-mobile-choice > button span { min-width: 0; }
+.ods-mobile-choice > button:is([aria-current], [aria-pressed=true]) { font-weight: 750; }
+.ods-mobile-dock {
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 10;
+  bottom: var(--mobile-keyboard-inset, 0px);
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding-block: 34px calc(var(--mobile-safe-area-bottom, 0px) * .45 + 10px);
+  padding-left: max(3vw, var(--mobile-safe-area-left, 0px));
+  padding-right: max(3vw, var(--mobile-safe-area-right, 0px));
+  background: var(--lg-scrim-edge);
+  pointer-events: none;
+}
+.ods-mobile-dock[hidden] { display: none; }
+.ods-mobile-dock > * { pointer-events: auto; }
+.ods-mobile-dock > .ods-glass-bar {
+  min-height: 58px;
+  min-width: 0;
+  width: 100%;
+  max-width: 480px;
+  padding: 2px;
+  transition: max-width .3s var(--lg-spring), min-height .3s var(--lg-spring);
+}
+.ods-mobile-dock .ods-mobile-choice > button { flex-flow: column; font-size: .6875rem; gap: 1px; }
+.ods-mobile-dock > .ods-glass-action { width: 56px; min-height: 56px; }
+.ods-mobile-dock[data-cover=true] > .ods-glass-bar { min-height: 50px; }
+.ods-mobile-dock[data-cover=true] > .ods-glass-action { width: 48px; min-height: 48px; }
+.ods-mobile-dock[data-minimized=true] > .ods-glass-bar { max-width: 154px; min-height: 48px; padding: 0; }
+.ods-mobile-dock[data-minimized=true] > .ods-glass-action { width: 44px; min-height: 44px; }
+.ods-mobile-dock[data-minimized=true] > .ods-glass-bar button { width: 100%; }
+
+.ods-mobile-header {
+  position: sticky;
+  z-index: 9;
+  top: 0;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 8px;
+  padding: calc(var(--mobile-safe-area-top, 0px) + 4px) 16px 6px;
+  pointer-events: none;
+}
+.ods-mobile-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -18px;
+  transform: rotate(180deg);
+  background: var(--lg-scrim-edge);
+}
+.ods-mobile-header > button { pointer-events: auto; }
+.ods-mobile-header > .ods-glass-pill {
+  grid-column: 2;
+  min-width: 0;
+  max-width: 100%;
+  justify-self: center;
+  line-height: 1.25;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  transition: opacity .18s, transform .24s var(--lg-spring);
+}
+.ods-mobile-header[data-compact=false] > .ods-glass-pill { opacity: 0; transform: translateY(8px); }
+.ods-mobile-title { margin: 8px 16px 18px; overflow-wrap: anywhere; font-size: 2.125rem; line-height: 1.15; letter-spacing: -.035em; }
+.ods-mobile-title[data-cover=true] { font-size: 1.625rem; }
+.ods-mobile-header[data-compact=true] + .ods-mobile-title { opacity: 0; }
+
+.ods-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ods-glass-bar button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .ods-glass-bar > .ods-glass-surface { display: none; }
+  .ods-glass-bar:has(> .ods-glass-surface) { background: var(--lg-bg); }
+}
+@media (forced-colors: active) {
+  .ods-mobile-choice > button:is([aria-current], [aria-pressed=true]) { border: 2px solid Highlight; }
+}
