@@ -255,7 +255,8 @@ If you render on a server, restore the same snapshot before you hydrate, so that
 There is one button, in one place: Stop while the task runs, Continue when there is a cursor and `onResume`, and Try again for the rest. It is one DOM node, so the focus stays on it.
 A press within 400 ms after the button changed is ignored. A double click on Stop does not start the task again.
 
-`error.message` is shown to people. Write it for them, and never pass the text of an exception.
+`error.message` is shown to people. Write it for them, and never pass the text of an exception. Without a message the text is `labels.failed`.
+Progress shows only when it is a number, kept between 0 and 100%. Unfinished work never shows 100%.
 
 Style it through `className`, `data-phase`, `data-content` and `data-selected`.
 

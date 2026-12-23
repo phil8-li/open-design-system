@@ -124,6 +124,32 @@ test("every text can be replaced, and progress never shows 100% too early", () =
   }
 })
 
+test("a state written by hand never gives a progress bar outside 0 to 100", () => {
+  const loading = reduceTask(idleTask("a"), { type: "start" })
+  const bar = progress => {
+    const html = renderToString(h(TaskSurface, { task: { ...loading, progress }, label: "a", labels: { progress: value => `${value}` } }))
+    return html.match(/aria-valuenow="([^"]*)" aria-valuetext="([^"]*)"/)?.slice(1) ?? null
+  }
+  for (const progress of [NaN, Infinity, -Infinity, undefined, null, "0.5"]) assert.equal(bar(progress), null, `${progress} is not a share`)
+  assert.deepEqual([bar(-0.5), bar(1.5)], [["0", "0"], ["100", "1"]])
+  for (const progress of [0.9999995, 1 - Number.EPSILON]) assert.equal(bar(progress)[0], "99", "unfinished work is not 100%")
+})
+
+test("a failure always says something", () => {
+  const failed = message => [{ type: "start" }, { type: "fail", code: "x", message }].reduce(reduceTask, idleTask("a"))
+  for (const message of ["", undefined, new Error("no")]) {
+    assert.match(renderToString(h(TaskSurface, { task: failed(message), label: "Report" })), /role="alert"[^>]*>Report: This could not be completed</)
+  }
+})
+
+test("the contract allows the props that the guide names for styling", () => {
+  const [, named] = guide.match(/^Style it through (.+)\.$/m)
+  const props = [...named.matchAll(/`(\w+)`/g)].map(match => match[1])
+  assert.deepEqual(props, ["className"], "the others are attributes that the component writes")
+  for (const prop of props) assert.ok(contract.nativeProps.includes(prop), prop)
+  assert.match(renderToString(h(TaskSurface, { task: idleTask("a"), label: "a", className: "w-80" })), /^<div[^>]*class="[^"]*\bw-80"/)
+})
+
 // ---------------------------------------------------------------------------
 // Chromium
 // ---------------------------------------------------------------------------

@@ -15,6 +15,7 @@
   ],
   "nativeProps": [
     "id",
+    "className",
     "dir",
     "lang",
     "aria-describedby",

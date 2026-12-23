@@ -47,10 +47,10 @@ export type TaskLabels = {
   progress: (progress: number) => string
 }
 
-// Rounds down, so that unfinished work never shows 100%. The inner step removes
-// binary noise: 0.29 * 100 is 28.999….
+// Rounds down, and unfinished work never shows 100%. The inner step removes binary
+// noise: 0.29 * 100 is 28.999…. That step alone would lift 0.9999995 to 100.
 function percent(progress: number) {
-  return Math.floor(Math.round(progress * 1e6) / 1e4)
+  return Math.min(progress < 1 ? 99 : 100, Math.floor(Math.round(progress * 1e6) / 1e4))
 }
 
 const LABELS: TaskLabels = {
@@ -154,6 +154,8 @@ export function TaskSurface({
   const labels = { ...LABELS, ...customLabels }
   const { busy, error, empty: isEmpty } = describeTask(task)
   const waiting = busy && task.content === "none"
+  // The reducer keeps 0 to 1, but a caller can also write a state by hand.
+  const progress = busy && Number.isFinite(task.progress) ? Math.min(1, Math.max(0, task.progress!)) : null
 
   const action = busy
     ? onCancel && "stop"
@@ -199,7 +201,7 @@ export function TaskSurface({
   }
 
   const status = statusText(task, labels)
-  const problem = error ? (task.error?.message ?? labels.failed) : ""
+  const problem = error ? (task.error?.message || labels.failed) : ""
 
   return (
     <div
@@ -241,17 +243,17 @@ export function TaskSurface({
             {/* The caller's own empty message already says it. */}
             {problem || (isEmpty && empty != null ? "" : status)}
           </span>
-          {busy && task.progress !== null && (
+          {progress !== null && (
             <span
               role="progressbar"
               aria-label={label}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-valuenow={percent(task.progress)}
-              aria-valuetext={labels.progress(task.progress)}
+              aria-valuenow={percent(progress)}
+              aria-valuetext={labels.progress(progress)}
               className="shrink-0 text-caption text-muted-foreground tabular-nums"
             >
-              {labels.progress(task.progress)}
+              {labels.progress(progress)}
             </span>
           )}
         </div>
