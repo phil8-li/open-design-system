@@ -1,5 +1,5 @@
 import { cn } from "../../lib/utils.js"
-import "./forced-colors.css"
+import { SKELETON_SLOT } from "./forced-colors.js"
 
 export const SKELETON_SHAPE_CLASS = {
   content: "rounded-md",
@@ -52,7 +52,7 @@ function Skeleton({
     : SKELETON_BASE_CLASS[shape]
   return (
     <Element
-      data-slot="skeleton"
+      data-slot={SKELETON_SLOT}
       data-shape={shape}
       className={className ? cn(baseClass, className) : baseClass}
       {...props}
