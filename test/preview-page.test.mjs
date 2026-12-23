@@ -57,8 +57,12 @@ async function buildInMemoryPreviewAssets({ includeKitCss = true } = {}) {
   const iconsPath = requireFromRoot.resolve("@phil8-li/open-icon-library/icons.json")
   const icons = JSON.parse(await readFile(iconsPath, "utf8"))
   const iconsJs = Buffer.from(`window.FOUNDATION_ICONS = ${JSON.stringify(icons)};\n`, "utf8")
+  const catalogPath = requireFromRoot.resolve(
+    "@phil8-li/open-illustration/styles/command-space-ink/catalog.json"
+  )
+  const catalog = JSON.parse(await readFile(catalogPath, "utf8"))
   const svgPath = requireFromRoot.resolve(
-    "@phil8-li/open-illustration/styles/command-space-ink/artwork/add-note-micro-v1.svg"
+    `@phil8-li/open-illustration/styles/command-space-ink/${catalog["add-note-micro"].src}`
   )
   const svg = await readFile(svgPath)
   const kitMinCss = includeKitCss ? await buildInMemoryKitMinCss() : null
@@ -459,9 +463,9 @@ test("preview/index.html runtime behavior in headless Chromium (kit.min.css, fal
     return
   }
 
-  const [chrome, sharedAssets, tmpRoot] = await Promise.all([
+  const sharedAssets = await buildInMemoryPreviewAssets({ includeKitCss: true })
+  const [chrome, tmpRoot] = await Promise.all([
     launchChrome(chromeBin),
-    buildInMemoryPreviewAssets({ includeKitCss: true }),
     mkdtemp(join(tmpdir(), "ods-preview-file-proto-")),
   ])
   const cdp = await SimpleCdp.connect(chrome.wsUrl)

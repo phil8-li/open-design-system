@@ -70,7 +70,13 @@ export async function preparePreview({ root = ROOT, force = false } = {}) {
   const cachePath = join(root, ".catalog-cache/prepare-preview.json")
 
   const iconsJsonPath = resolvePackage(root, "@phil8-li/open-icon-library/icons.json")
-  const illustrationPath = resolvePackage(root, "@phil8-li/open-illustration/styles/command-space-ink/artwork/add-note-micro-v1.svg")
+  const illustrationCatalogPath = resolvePackage(root, "@phil8-li/open-illustration/styles/command-space-ink/catalog.json")
+  const illustrationCatalog = JSON.parse(await readFile(illustrationCatalogPath, "utf8"))
+  const addNoteSrc = illustrationCatalog["add-note-micro"]?.src
+  if (typeof addNoteSrc !== "string" || !addNoteSrc) {
+    throw new Error(`Missing "add-note-micro" src in ${illustrationCatalogPath}`)
+  }
+  const illustrationPath = resolvePackage(root, `@phil8-li/open-illustration/styles/command-space-ink/${addNoteSrc}`)
   const kitSourcePaths = KIT_CSS_SOURCES.map(rel => join(root, rel))
 
   const iconsDest = join(assetsDir, "icons-data.js")
