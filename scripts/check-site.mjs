@@ -37,8 +37,6 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 const html = read("site/index.html");
 const css = read("site/landing/styles.css");
 const appJs = read("site/landing/app.js");
-const shaderJs = read("site/landing/shader.js");
-const runtimeJs = read("site/landing/family-shader.js");
 const designMd = read("DESIGN.md");
 
 function walkFiles(dir) {
@@ -124,8 +122,11 @@ function walkFiles(dir) {
     errs.push("missing <main id=main tabindex=-1>");
   }
   if (!/<a\b[^>]*class="skip-link"[^>]*href="#main"/i.test(html)) errs.push("missing skip link");
-  if (!/<header\b[^>]*data-nav[^>]*data-visible="false"[^>]*inert/i.test(html)) {
-    errs.push("sticky nav must start hidden and inert");
+  if (!/<header\b[^>]*class="nav"[^>]*data-nav/i.test(html)) {
+    errs.push("missing structured top bar <header class=nav data-nav>");
+  }
+  if (/<header\b[^>]*data-nav[^>]*\binert\b/i.test(html)) {
+    errs.push("top bar must be visible and never inert");
   }
   for (const m of html.matchAll(/<(div|span)\b([^>]*)>/gi)) {
     const attrs = m[2];
@@ -160,12 +161,20 @@ function walkFiles(dir) {
     errs.push("DESIGN.md missing YAML frontmatter");
   } else {
     const fm = { colors: {}, typography: {}, rounded: {}, spacing: {} };
+    const topMeta = {};
     let sec = null;
     for (const rawLine of fmMatch[1].split("\n")) {
       const line = rawLine.trimEnd();
       if (!line.trim()) continue;
       if (!line.startsWith(" ")) {
-        const key = line.replace(/:.*$/, "").trim();
+        const idx = line.indexOf(":");
+        const key = (idx > 0 ? line.slice(0, idx) : line).trim();
+        const rest = idx > 0 ? line.slice(idx + 1).trim() : "";
+        if (rest) {
+          let v = rest;
+          if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1);
+          topMeta[key] = v;
+        }
         sec = Object.hasOwn(fm, key) ? key : null;
       } else if (sec) {
         const idx = line.indexOf(":");
@@ -177,6 +186,9 @@ function walkFiles(dir) {
         }
       }
     }
+    if (topMeta.hero_archetype !== "H12") errs.push(`expected hero_archetype=H12, got ${topMeta.hero_archetype || "missing"}`);
+    if (topMeta.footer_archetype !== "F3") errs.push(`expected footer_archetype=F3, got ${topMeta.footer_archetype || "missing"}`);
+    if (!topMeta.closing_device) errs.push("DESIGN.md missing closing_device");
     const stripComments = css.replace(/\/\*[\s\S]*?\*\//g, "");
     const extractVars = (re) => {
       const m = stripComments.match(re);
@@ -222,7 +234,7 @@ function walkFiles(dir) {
   if (/transition\s*:\s*all\b/i.test(css)) errs.push("transition: all used in CSS");
   if (/scroll-snap-type/i.test(css)) errs.push("scroll-snap-type used in CSS");
   if (/location\.hash\s*=/.test(appJs)) errs.push("location.hash mutation in app.js");
-  if (/navigator\.webdriver|HeadlessChrome|__playwright/.test(appJs + shaderJs + runtimeJs)) {
+  if (/navigator\.webdriver|HeadlessChrome|__playwright/.test(appJs)) {
     errs.push("browser automation check detected");
   }
   if (/cdn\.simpleicons\.org|api\.iconify\.design|code\.iconify\.design/.test(html + css + appJs)) {
@@ -239,29 +251,17 @@ function walkFiles(dir) {
   else pass("anti-patterns", "clean");
 }
 
-// 6. GLSL ES reserved words
+// 6. Zero WebGL shaders (H12 + F3 uses pure CSS tokens and interactive primitives)
 {
-  const RESERVED = new Set([
-    "active", "asm", "cast", "class", "common", "enum", "extern", "external",
-    "filter", "fixed", "flat", "fvec2", "fvec3", "fvec4", "goto", "half",
-    "hvec2", "hvec3", "hvec4", "inline", "input", "interface", "long",
-    "namespace", "noinline", "noperspective", "output", "packed", "partition",
-    "patch", "public", "resource", "sample", "short", "sizeof", "static",
-    "subroutine", "superp", "template", "this", "typedef", "union", "unsigned",
-    "using", "volatile",
-  ]);
   const errs = [];
-  for (const [name, src] of [["shader.js", shaderJs], ["family-shader.js", runtimeJs]]) {
-    for (const m of src.matchAll(/`([\s\S]*?)`/g)) {
-      if (!/\bvoid\s+main\s*\(/.test(m[1])) continue;
-      const clean = m[1].replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
-      for (const tok of clean.matchAll(/\b([a-zA-Z_][a-zA-Z0-9_]*)\b/g)) {
-        if (RESERVED.has(tok[1])) errs.push(`${name}: reserved "${tok[1]}"`);
-      }
-    }
+  for (const orphan of ["site/landing/shader.js", "site/landing/family-shader.js"]) {
+    if (fs.existsSync(path.join(ROOT, orphan))) errs.push(`orphaned shader file ${orphan}`);
   }
-  if (errs.length) fail("glsl-reserved", errs.join("; "));
-  else pass("glsl-reserved", "0 reserved words");
+  if (/data-shader-host|hero-shader|footer-shader/.test(html + css + appJs)) {
+    errs.push("stale shader host reference found");
+  }
+  if (errs.length) fail("no-webgl-shaders", errs.join("; "));
+  else pass("no-webgl-shaders", "0 shader files, 0 shader hosts");
 }
 
 // 7. Fragment anchors & local refs
@@ -352,15 +352,15 @@ function walkFiles(dir) {
   else pass("forbidden-strings", `${targets.length} authored files clean${stagedCount ? `, ${stagedCount} staged files clean` : ""}`);
 }
 
-// 9. Core byte budget (raw <= 195 KiB and gzip <= 48 KiB across all 5 unminified landing assets)
+// 9. Core byte budget (raw <= 185 KiB and gzip <= 45 KiB across landing HTML/CSS/JS)
 {
-  const buffers = [html, css, appJs, shaderJs, runtimeJs].map((s) => Buffer.from(s, "utf8"));
+  const buffers = [html, css, appJs].map((s) => Buffer.from(s, "utf8"));
   const rawTotal = buffers.reduce((a, b) => a + b.byteLength, 0);
   const gzTotal = buffers.reduce((a, b) => a + gzipSync(b, { level: 9 }).byteLength, 0);
   const rawKib = (rawTotal / 1024).toFixed(1);
   const gzKib = (gzTotal / 1024).toFixed(1);
-  if (rawTotal > 195 * 1024 || gzTotal > 48 * 1024) {
-    fail("core-budget", `${rawKib} KiB raw (${gzKib} KiB gz) exceeds 195 KiB / 48 KiB`);
+  if (rawTotal > 185 * 1024 || gzTotal > 45 * 1024) {
+    fail("core-budget", `${rawKib} KiB raw (${gzKib} KiB gz) exceeds 185 KiB / 45 KiB`);
   } else {
     pass("core-budget", `${rawKib} KiB raw, ${gzKib} KiB gz`);
   }
