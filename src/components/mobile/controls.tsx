@@ -92,8 +92,8 @@ function Choices({ items, value, onValueChange, error, status, navigation = fals
           <span>{label}</span>
         </button>
       ))}
-      {status && <span className="ods-sr-only" role="status">{status}</span>}
-      {error && <span className="ods-sr-only" role="alert">{error}</span>}
+      <span className="ods-sr-only" aria-live="polite">{status && <span role="status">{status}</span>}</span>
+      <span className="ods-sr-only" aria-live="assertive">{error && <span role="alert">{error}</span>}</span>
     </div>
   )
 }

@@ -145,8 +145,12 @@ export function MobileSheet({
         </header>
         <div className="ods-mobile-sheet-body">
           {description && <p id={`${titleId}-desc`}>{description}</p>}
-          {statusMessage && <p role="status">{statusMessage}</p>}
-          {errorMessage && <p role="alert">{errorMessage}</p>}
+          <div className={statusMessage ? undefined : "ods-sr-only"} aria-live="polite" aria-atomic="true">
+            {statusMessage && <p role="status">{statusMessage}</p>}
+          </div>
+          <div className={errorMessage ? undefined : "ods-sr-only"} aria-live="assertive" aria-atomic="true">
+            {errorMessage && <p role="alert">{errorMessage}</p>}
+          </div>
           {children}
         </div>
       </div>

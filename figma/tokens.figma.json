@@ -39,9 +39,9 @@
         { "name": "Reading/Highlight", "cssVar": "--sem-reading-highlight", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "oklch(0.94 0.08 100)", "dark": "oklch(0.82 0.12 100 / 40%)", "$codeSyntax": { "WEB": "var(--sem-reading-highlight)" } },
         { "name": "Text and Icon/Link", "cssVar": "--sem-text-icon-link", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "oklch(0.52 0.17 250)", "dark": "oklch(0.78 0.13 240)", "$codeSyntax": { "WEB": "var(--sem-text-icon-link)" } },
         { "name": "Reading/Marker", "cssVar": "--sem-reading-marker", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "oklch(0 0 0 / 32%)", "dark": "oklch(1 0 0 / 34%)", "$codeSyntax": { "WEB": "var(--sem-reading-marker)" } },
-        { "name": "Reading/Row hover", "cssVar": "--sem-reading-row-hover", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "oklch(0 0 0 / 4%)", "dark": "var(\n    --base-paper-a06\n  )", "$codeSyntax": { "WEB": "var(--sem-reading-row-hover)" } },
+        { "name": "Reading/Row hover", "cssVar": "--sem-reading-row-hover", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "oklch(0 0 0 / 4%)", "dark": "var( --base-paper-a06 )", "$codeSyntax": { "WEB": "var(--sem-reading-row-hover)" } },
         { "name": "Reading/Rule", "cssVar": "--sem-reading-rule", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "oklch(0 0 0 / 8%)", "dark": "oklch(1 0 0 / 10%)", "$codeSyntax": { "WEB": "var(--sem-reading-rule)" } },
-        { "name": "Reading/Selection", "cssVar": "--sem-reading-selection", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "oklch(0.52 0.17 250 / 0.16)", "dark": "var(\n    --base-blue-7813-a28\n  )", "$codeSyntax": { "WEB": "var(--sem-reading-selection)" } },
+        { "name": "Reading/Selection", "cssVar": "--sem-reading-selection", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "oklch(0.52 0.17 250 / 0.16)", "dark": "var( --base-blue-7813-a28 )", "$codeSyntax": { "WEB": "var(--sem-reading-selection)" } },
         { "name": "Overlay/Primary", "cssVar": "--sem-overlay-primary", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "#0c1014b2", "dark": "#0c1014b2", "$codeSyntax": { "WEB": "var(--sem-overlay-primary)" } },
         { "name": "Scrollbar/Thumb", "cssVar": "--sem-scrollbar-thumb", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "oklch(0 0 0 / 0.26)", "dark": "oklch(1 0 0 / 0.28)", "$codeSyntax": { "WEB": "var(--sem-scrollbar-thumb)" } },
         { "name": "Scrollbar/Thumb hover", "cssVar": "--sem-scrollbar-thumb-hover", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "oklch(0 0 0 / 0.45)", "dark": "oklch(1 0 0 / 0.5)", "$codeSyntax": { "WEB": "var(--sem-scrollbar-thumb-hover)" } },
@@ -95,7 +95,8 @@
         { "name": "identity/indigo", "cssVar": "--sem-identity-indigo", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "#4a5df9", "dark": "oklch(0.68 0.17 274)", "$codeSyntax": { "WEB": "var(--sem-identity-indigo)" } },
         { "name": "identity/indigo-ink", "cssVar": "--sem-identity-indigo-ink", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "#ffffff", "dark": "#0c1014", "$codeSyntax": { "WEB": "var(--sem-identity-indigo-ink)" } },
         { "name": "identity/green", "cssVar": "--sem-identity-green", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "oklch(0.72 0.12 145)", "dark": "oklch(0.72 0.12 145)", "$codeSyntax": { "WEB": "var(--sem-identity-green)" } },
-        { "name": "identity/green-ink", "cssVar": "--sem-identity-green-ink", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "#0c1014", "dark": "#0c1014", "$codeSyntax": { "WEB": "var(--sem-identity-green-ink)" } }
+        { "name": "identity/green-ink", "cssVar": "--sem-identity-green-ink", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "#0c1014", "dark": "#0c1014", "$codeSyntax": { "WEB": "var(--sem-identity-green-ink)" } },
+        { "name": "Elevation/Ink", "cssVar": "--sem-elevation-ink", "scope": ["EFFECT_COLOR"], "light": "oklch(0.22 0.02 260)", "dark": "oklch(0 0 0)", "$codeSyntax": { "WEB": "var(--sem-elevation-ink)" } }
       ]
     },
     {

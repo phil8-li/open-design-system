@@ -163,8 +163,8 @@ function MobileSheet({
         ),
         /* @__PURE__ */ jsxs("div", { className: "ods-mobile-sheet-body", children: [
           description && /* @__PURE__ */ jsx("p", { id: `${titleId}-desc`, children: description }),
-          statusMessage && /* @__PURE__ */ jsx("p", { role: "status", children: statusMessage }),
-          errorMessage && /* @__PURE__ */ jsx("p", { role: "alert", children: errorMessage }),
+          /* @__PURE__ */ jsx("div", { className: statusMessage ? void 0 : "ods-sr-only", "aria-live": "polite", "aria-atomic": "true", children: statusMessage && /* @__PURE__ */ jsx("p", { role: "status", children: statusMessage }) }),
+          /* @__PURE__ */ jsx("div", { className: errorMessage ? void 0 : "ods-sr-only", "aria-live": "assertive", "aria-atomic": "true", children: errorMessage && /* @__PURE__ */ jsx("p", { role: "alert", children: errorMessage }) }),
           children
         ] })
       ] })

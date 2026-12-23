@@ -291,8 +291,13 @@ const DEMO_CSS = `
 }
 .ods-mobile-sheet .ods-mobile-voice > .ods-mobile-field,
 .ods-mobile-sheet .ods-mobile-voice > p,
-.ods-mobile-sheet .ods-mobile-voice > span[role="status"] {
+.ods-mobile-sheet .ods-mobile-voice > span[role="status"],
+.ods-mobile-sheet .ods-mobile-voice > .ods-mobile-live,
+.ods-mobile-sheet .ods-mobile-voice > .ods-mobile-voice-progress {
   flex: 1 1 100%;
+  margin: 0;
+}
+.ods-mobile-sheet .ods-mobile-voice > .ods-mobile-live > p {
   margin: 0;
 }
 .ods-mobile-sheet .ods-mobile-voice button {

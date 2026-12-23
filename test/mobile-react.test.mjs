@@ -485,9 +485,12 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   await tick()
   check(state() === "submitting" && document.activeElement.textContent === "Cancel", "cancel pending stop")
   window.dispatchEvent(new Event("blur"))
+  await tick()
+  check(state() === "submitting", "blur does not abort pending long-audio transcription")
+  flushSync(() => [...document.querySelectorAll("button")].find(b => b.textContent === "Cancel").click())
   resolveStop({ transcript: "Stale" })
   await tick()
-  check(state() === "canceled", "blur aborts pending stop and ignores stale results")
+  check(state() === "canceled", "explicit cancel aborts pending stop and ignores stale results")
   render(voice)
   for (const [x, y] of [[10, 100], [100, 10]]) {
     pointer(hold(), "pointerdown")

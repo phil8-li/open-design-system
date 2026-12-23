@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useImeGuard } from "./ime.js"
 import { useMobileViewport } from "./viewport.js"
 
 type Field = HTMLInputElement | HTMLTextAreaElement
@@ -38,7 +39,7 @@ export function MobileTextField({
   const fieldId = id ?? generated
   const local = React.useRef<Field>(null)
   const ref = inputRef ?? local
-  const composing = React.useRef(false)
+  const ime = useImeGuard()
   const [draft, setDraft] = React.useState(defaultValue)
   const { keyboardInset } = useMobileViewport()
   function keepVisible() {
@@ -62,11 +63,11 @@ export function MobileTextField({
     "aria-describedby": describedBy || undefined,
     onFocus() { keepVisible() },
     onChange(event: React.ChangeEvent<Field>) { change(event.currentTarget.value) },
-    onCompositionStart() { composing.current = true },
-    onCompositionEnd() { composing.current = false },
+    onCompositionStart: ime.onCompositionStart,
+    onCompositionEnd: ime.onCompositionEnd,
     onKeyDown(event: React.KeyboardEvent<Field>) {
+      if (ime.isComposingKeyDown(event, ["Enter"])) return
       if (event.key !== "Enter" || !onSubmit || props.readOnly || event.repeat) return
-      if (composing.current || event.nativeEvent.isComposing || event.keyCode === 229) return
       if (multiline && !event.ctrlKey && !event.metaKey) return
       event.preventDefault()
       onSubmit(event.currentTarget.value)
@@ -85,8 +86,12 @@ export function MobileTextField({
         )}
       </div>
       {hint && <small id={`${fieldId}-hint`}>{hint}</small>}
-      {error && <div role="alert" id={`${fieldId}-error`}>{error}</div>}
-      {status && <div role="status" id={`${fieldId}-status`}>{status}</div>}
+      <div className={error ? undefined : "ods-sr-only"} aria-live="assertive" aria-atomic="true">
+        {error && <div role="alert" id={`${fieldId}-error`}>{error}</div>}
+      </div>
+      <div className={status ? undefined : "ods-sr-only"} aria-live="polite" aria-atomic="true">
+        {status && <div role="status" id={`${fieldId}-status`}>{status}</div>}
+      </div>
     </div>
   )
 }

@@ -53,7 +53,7 @@
 | React 19 with host Tailwind v4 | React 19, React DOM 19 | Tailwind CSS 4.0+ peer | `@phil8-li/open-design-system/tailwind.css + react.css` | Uses host Tailwind build and bundled MIT shadcn stylesheet |
 | Standalone React subpath | React 19, React DOM 19 | Optional (4.1+ for scoped Separator) | `@phil8-li/open-design-system/react/<name>` | button, cell, input, separator, skeleton, textarea |
 | Plain HTML and CSS | Any browser or static server | Not required | `css/index.css plus js/scroll-autohide.js and js/warm-hover.js` | Framework-free tokens, base reset, and interaction recipes |
-| Tokens and Figma data | Any TypeScript, JS, or token pipeline | Not required | `tokens/tokens.json, tokens/tokens.ts, figma/tokens.figma.json` | 6 token categories; 63 sRGB entries in figma/token-rgba.json |
+| Tokens and Figma data | Any TypeScript, JS, or token pipeline | Not required | `tokens/tokens.json, tokens/tokens.ts, figma/tokens.figma.json` | 6 token categories; 82 sRGB entries in figma/token-rgba.json |
 | Catalog metadata helper | JavaScript or TypeScript | Not required | `@phil8-li/open-design-system/catalog` | 6 runtime exports including catalogHome and searchCatalog |
 | Coding agents | Any editor or CLI agent reading Markdown | Depends on host app | `setup.md and docs/AGENT-INSTRUCTIONS.md` | Paste-in rules for token aliases, spacing, radii, and copy |
 
@@ -106,7 +106,7 @@ It is not published on npmjs.org. Install it from an immutable GitHub commit tar
 
 ### What runtime versions and dependencies does it require?
 
-The package requires Node.js 24 or later and lists react ^19.0.0 and react-dom ^19.0.0 as peer dependencies, with tailwindcss ^4.0.0 optional (4.1 or later for the scoped Separator stylesheet). Runtime dependencies include radix-ui, motion, class-variance-authority, clsx, tailwind-merge, simple-liquid-glass, tw-animate-css, @fontsource-variable/inter, @fontsource-variable/geist-mono, and the pinned @phil8-li/open-icon-library tarball.
+The package requires Node.js 24 or later and lists react ^19.0.0 and react-dom ^19.0.0 as peer dependencies, with tailwindcss ^4.0.0 optional (4.1 or later for the scoped Separator stylesheet). Runtime dependencies include radix-ui, motion, class-variance-authority, clsx, tailwind-merge, tw-animate-css, @fontsource-variable/inter, @fontsource-variable/geist-mono, and the pinned @phil8-li/open-icon-library tarball.
 
 ### How are icons, illustrations, and Figma tokens handled?
 

@@ -87,8 +87,8 @@ function Choices({ items, value, onValueChange, error, status, navigation = fals
       },
       value2
     )),
-    status && /* @__PURE__ */ jsx("span", { className: "ods-sr-only", role: "status", children: status }),
-    error && /* @__PURE__ */ jsx("span", { className: "ods-sr-only", role: "alert", children: error })
+    /* @__PURE__ */ jsx("span", { className: "ods-sr-only", "aria-live": "polite", children: status && /* @__PURE__ */ jsx("span", { role: "status", children: status }) }),
+    /* @__PURE__ */ jsx("span", { className: "ods-sr-only", "aria-live": "assertive", children: error && /* @__PURE__ */ jsx("span", { role: "alert", children: error }) })
   ] });
 }
 function MobileSegmentedControl({ label, ...choices }) {

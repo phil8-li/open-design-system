@@ -7,6 +7,7 @@ import { join } from "node:path"
 import test from "node:test"
 import { promisify } from "node:util"
 import { generate, loadBasePalette, parseColorToRGBA } from "../scripts/build-swift.mjs"
+import { generateFigmaRgba } from "../scripts/build-figma-rgba.mjs"
 
 const execFileAsync = promisify(execFile)
 const ROOT = new URL("../", import.meta.url)
@@ -16,17 +17,11 @@ const tokens = JSON.parse(readRepo("tokens/tokens.json"))
 const paletteCss = readRepo("css/palette.css")
 const tokensCss = readRepo("css/tokens.css")
 const interactionsCss = readRepo("css/interactions.css")
-const figmaRgba = JSON.parse(readRepo("figma/token-rgba.json"))
+const figmaTokens = JSON.parse(readRepo("figma/tokens.figma.json"))
+const figmaRgbaRaw = readRepo("figma/token-rgba.json")
+const figmaRgba = JSON.parse(figmaRgbaRaw)
 const shippedSwift = readRepo("tokens/DesignTokens.swift")
 const baseVars = loadBasePalette(paletteCss)
-
-// Known stale snapshots in figma/token-rgba.json captured before palette updates:
-// - background-primary-hover.dark: captured #333333 (lab 21.12), token is now oklch(0.205 0 0) (#171717).
-// - background-canvas.dark: captured #0a0a0a (lab 2.75), token is now #141414.
-const STALE_FIGMA_ENTRIES = new Set([
-  "background-primary-hover.dark",
-  "background-canvas.dark",
-])
 
 const EXPECTED_DYNAMIC_TYPE = {
   display: "largeTitle",
@@ -315,43 +310,31 @@ test("all 81 color roles x 2 modes resolve cleanly and match emitted Swift RGBA 
   assert.equal(resolvedCount, 162)
 })
 
-test("parsed sRGB matches every non-stale opaque entry in figma/token-rgba.json within 1/255", () => {
+test("parsed sRGB matches every color role in figma/token-rgba.json with zero stale entries", () => {
+  assert.equal(generateFigmaRgba({ tokens, figmaTokens, baseVars }), figmaRgbaRaw, "figma/token-rgba.json must match scripts/build-figma-rgba.mjs")
   const figmaByVar = new Map(Object.values(figmaRgba.tokens).map(entry => [entry.cssVar, entry]))
   const tolerance = 1 / 255
   let opaqueChecked = 0
   let translucentChecked = 0
-  let staleSkipped = 0
 
   for (const [role, entry] of Object.entries(tokens.color)) {
     const ref = figmaByVar.get(entry.cssVar)
-    if (!ref) continue
+    assert.ok(ref, `figma/token-rgba.json missing ${role} (${entry.cssVar})`)
     for (const mode of ["light", "dark"]) {
       const id = `${role}.${mode}`
-      if (STALE_FIGMA_ENTRIES.has(id)) {
-        staleSkipped++
-        continue
-      }
       const parsed = parseColorToRGBA(entry[mode], baseVars)
       const fig = ref[mode]
-      // Alpha matches within 1/255 for both opaque and translucent captures.
+      assert.ok(Math.abs(parsed.red - fig.r) <= tolerance, `${id} red ${parsed.red} vs ${fig.r}`)
+      assert.ok(Math.abs(parsed.green - fig.g) <= tolerance, `${id} green ${parsed.green} vs ${fig.g}`)
+      assert.ok(Math.abs(parsed.blue - fig.b) <= tolerance, `${id} blue ${parsed.blue} vs ${fig.b}`)
       assert.ok(Math.abs(parsed.alpha - fig.a) <= tolerance, `${id} alpha ${parsed.alpha} vs ${fig.a}`)
-      if (parsed.alpha === 1) {
-        assert.ok(Math.abs(parsed.red - fig.r) <= tolerance, `${id} red ${parsed.red} vs ${fig.r}`)
-        assert.ok(Math.abs(parsed.green - fig.g) <= tolerance, `${id} green ${parsed.green} vs ${fig.g}`)
-        assert.ok(Math.abs(parsed.blue - fig.b) <= tolerance, `${id} blue ${parsed.blue} vs ${fig.b}`)
-        opaqueChecked++
-      } else {
-        // Low-alpha entries in figma/token-rgba.json suffer 8-bit premultiplied canvas readback
-        // quantization on RGB (e.g. border-primary.dark at 10% reads back r=245 instead of 255);
-        // exact RGB parity for all 162 tokens is verified against Chromium getComputedStyle below.
-        translucentChecked++
-      }
+      if (parsed.alpha === 1) opaqueChecked++
+      else translucentChecked++
     }
   }
 
-  assert.equal(staleSkipped, STALE_FIGMA_ENTRIES.size)
-  assert.ok(opaqueChecked >= 80, `Expected >= 80 opaque figma entries, checked ${opaqueChecked}`)
-  assert.ok(translucentChecked >= 20, `Expected >= 20 translucent figma entries, checked ${translucentChecked}`)
+  assert.equal(opaqueChecked + translucentChecked, 162)
+  assert.equal(figmaRgba.tokenCount, Object.keys(figmaRgba.tokens).length)
 })
 
 test("all 162 color expressions and css/interactions.css contrast fixes match Chromium getComputedStyle", async t => {

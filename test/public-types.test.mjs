@@ -71,8 +71,13 @@ test("mobile and liquid-glass entries expose strict NodeNext types", () => {
       type MobileChoice,
       type MobileHostConfig,
       type MobileNavigationHostMode,
+      type MobileVoiceCaptureMode,
       type MobileVoiceError,
+      type MobileVoiceGap,
+      type MobileVoiceProgress,
       type MobileVoiceResult,
+      type MobileVoiceRetryContext,
+      type MobileVoiceSampleRange,
       type MobileVoiceState,
     } from "@phil8-li/open-design-system/react/mobile"
     import {
@@ -102,6 +107,22 @@ test("mobile and liquid-glass entries expose strict NodeNext types", () => {
     const voiceErr: MobileVoiceError = "permission-denied"
     const voiceState: MobileVoiceState = "review"
     const voiceResult: MobileVoiceResult = { transcript: "Hello", durationMs: 1200 }
+    const captureMode: MobileVoiceCaptureMode = "toggle"
+    const sampleRange: MobileVoiceSampleRange = { startSample: 0, endSample: 16000 }
+    const voiceGap: MobileVoiceGap = { startSample: 16000, endSample: 32000, reason: "timeout", retryHint: "Retry segment 2" }
+    const voiceProgress: MobileVoiceProgress = {
+      recordingId: "rec-1",
+      state: "recording",
+      inputRange: sampleRange,
+      confirmedRange: sampleRange,
+      pendingTail: { startSample: 16000, endSample: 16000 },
+      gaps: [voiceGap],
+      segmentIndex: 1,
+      elapsedMs: 1000,
+      retryFromSample: 16000,
+      partialText: "tail",
+      finalText: "confirmed",
+    }
     const glassProps: LiquidGlassBarProps = { refraction: true, role: "toolbar" }
 
     export const view = createElement(
@@ -129,11 +150,26 @@ test("mobile and liquid-glass entries expose strict NodeNext types", () => {
         title: "Voice",
         defaultDetent: "medium",
         children: [
-          createElement(MobileVoiceRecorder, { key: "r", onStop: () => voiceResult }),
+          createElement(MobileVoiceRecorder, {
+            key: "r",
+            captureMode,
+            allowLock: true,
+            maxDurationMs: 600000,
+            progress: voiceProgress,
+            onStop: () => voiceResult,
+            onRetryTranscription: (_signal: AbortSignal, ctx?: MobileVoiceRetryContext) => ({
+              transcript: voiceResult.transcript,
+              durationMs: ctx?.durationMs,
+            }),
+          }),
           createElement(MobileVoiceConfirmationPanel, {
             key: "c",
             transcript: voiceResult.transcript,
             error: voiceErr,
+            transcribing: false,
+            progress: voiceProgress,
+            resetKey: 1,
+            onRetryTranscription: () => {},
             onConfirm: () => {},
             onReRecord: () => {},
             onCancel: () => {},

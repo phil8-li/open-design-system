@@ -63,7 +63,7 @@
     "portableCssFiles": 7,
     "vanillaJsHelpers": 2,
     "figmaJsonFiles": 2,
-    "figmaRgbaEntries": 63,
+    "figmaRgbaEntries": 82,
     "brandAssetFiles": 5,
     "catalogRoutes": 207,
     "catalogOverviewRoutes": 4,
@@ -154,7 +154,7 @@
       "runtime": "Any TypeScript, JS, or token pipeline",
       "tailwind": "Not required",
       "entry": "tokens/tokens.json, tokens/tokens.ts, figma/tokens.figma.json",
-      "notes": "6 token categories; 63 sRGB entries in figma/token-rgba.json"
+      "notes": "6 token categories; 82 sRGB entries in figma/token-rgba.json"
     },
     {
       "path": "Catalog metadata helper",
@@ -487,7 +487,7 @@
     },
     {
       "q": "What runtime versions and dependencies does it require?",
-      "a": "The package requires Node.js 24 or later and lists react ^19.0.0 and react-dom ^19.0.0 as peer dependencies, with tailwindcss ^4.0.0 optional (4.1 or later for the scoped Separator stylesheet). Runtime dependencies include radix-ui, motion, class-variance-authority, clsx, tailwind-merge, simple-liquid-glass, tw-animate-css, @fontsource-variable/inter, @fontsource-variable/geist-mono, and the pinned @phil8-li/open-icon-library tarball."
+      "a": "The package requires Node.js 24 or later and lists react ^19.0.0 and react-dom ^19.0.0 as peer dependencies, with tailwindcss ^4.0.0 optional (4.1 or later for the scoped Separator stylesheet). Runtime dependencies include radix-ui, motion, class-variance-authority, clsx, tailwind-merge, tw-animate-css, @fontsource-variable/inter, @fontsource-variable/geist-mono, and the pinned @phil8-li/open-icon-library tarball."
     },
     {
       "q": "How are icons, illustrations, and Figma tokens handled?",
