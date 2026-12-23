@@ -6,13 +6,15 @@ Nothing was removed, and an app written for 0.1.0 compiles without a change. Som
 
 1. Change the commit in `package.json` to the one in the [README](../README.md#install), run `npm install` and commit the lockfile.
 2. Look at the screens that use the components in the table below, in light and dark.
-3. Optional, for a smaller page: load one stylesheet and remove the two old ones.
+3. For a smaller page, load one stylesheet and remove the two old ones. **The upgrade alone does not make a page smaller.** With the old pair, a page with one Button loads 1,297 B more after gzip than with 0.1.0 (30,670 and 29,373 B). With `react/button.css` it loads 13,138 B.
 
 ```diff
 -import "@phil8-li/open-design-system/compiled-tailwind.css"
 -import "@phil8-li/open-design-system/react.css"
 +import "@phil8-li/open-design-system/react/desktop.css"
 ```
+
+A page with only Button loads `react/button.css`, and one with only the six small components loads `react/primitives.css`. A page with mobile parts needs `react/desktop.css` or another sheet of [this list](STYLES.md#pages-with-mobile-parts).
 
 Keep the old pair if your own markup uses a class of [this list](STYLES.md#host-only-classes-not-included-in-the-tiers) or any Tailwind utility from the compiled sheet. The small sheets hold only what our components write.
 

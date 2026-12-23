@@ -8,7 +8,7 @@ New entries, and defects repaired. Nothing was removed.
 
 ### Added
 
-- **Small stylesheets.** `react/button.css`, `react/primitives.css` and `react/desktop.css` replace the old pair for most apps. One Button needs 13,138 B after gzip, and needed 29,317 B.
+- **Small stylesheets.** `react/button.css`, `react/primitives.css` and `react/desktop.css` replace the old pair for most apps. With `react/button.css`, one Button needs 13,138 B after gzip, and needed 29,373 B. A page that keeps the old pair loads 1,297 B more than before.
 - **Tasks.** `react/task` with `TaskSurface` and `useTask`, and `task-store` without React: many tasks with phases, stop signals, cursors, limits, save and restore.
 - **Panels.** `LayoutScope`, `PortalContainerProvider` and `usePortalContainer`, in `react` and `react/layout-scope`.
 - **Registry.** `registry` and `registry/validate`: 26 contracts for 83 components and parts, and `validateTree` for generated screens.

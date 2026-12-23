@@ -54,7 +54,7 @@ function App() {
 createRoot(document.getElementById("root")!).render(<App />)
 ```
 
-In an app that you have, that is all. In an empty folder, add this `index.html` and run the two commands below, then open `http://127.0.0.1:8000`.
+In an app that you have, that is all. In an empty folder, add this `index.html`, run the two commands below, and open the file in a browser.
 
 ```html
 <!doctype html>
@@ -69,7 +69,7 @@ In an app that you have, that is all. In an empty folder, add this `index.html` 
 
 ```sh
 npm install --save-dev esbuild
-npx esbuild app.tsx --bundle --jsx=automatic --outdir=. --servedir=. --serve=127.0.0.1:8000
+npx esbuild app.tsx --bundle --jsx=automatic --outdir=.
 ```
 
 Add the class `dark` to `<html>` for the dark appearance.
@@ -89,7 +89,7 @@ Other ways to use it: [host Tailwind v4 build](docs/STYLES.md#with-your-own-tail
 
 ## Limits
 
-- One Button is 13,138 B of JavaScript and CSS after gzip, without React. All desktop components are 127,817 B. See [Performance](docs/PERFORMANCE.md).
+- One Button is 13,138 B of JavaScript and CSS after gzip, without React, when the page loads `react/button.css`. All desktop components are 127,822 B with `react/desktop.css`. See [Performance](docs/PERFORMANCE.md).
 - `BrowserTabStrip` with 1,000 tabs takes about 0.3 s to mount on a fast laptop. No list is virtualized.
 - Tested in headless Chromium, and one component in WebKit on macOS. Not tested with a screen reader, in Safari or Firefox, or on a phone. Automated accessibility checks are not a WCAG conformance claim. See [Compatibility](docs/COMPATIBILITY.md).
 - All limits and error codes, with what to do: [Limits](docs/LIMITS.md).

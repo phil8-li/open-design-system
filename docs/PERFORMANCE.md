@@ -2,9 +2,9 @@
 
 All numbers are **development-machine numbers**: Apple M5 Pro, 15 cores, 48 GB, macOS 27.2.1, Node 24.24.0, headless Chromium 153.0.8010.12, esbuild 0.28.1. None comes from a phone or from real users.
 
-- Before: commit `6f2f6f1`, version 0.1.0. After: version 0.2.0. Sizes at `0c49fc8`, times at `debbbde`. No file in `src/` or `dist/` changed between them and the release.
+- Before: commit `6f2f6f1`, version 0.1.0. After: version 0.2.0. Sizes at `a4aede2`, times at `debbbde`. The only difference in `dist/` between them is one color variable in `react/desktop.css`, 5 B after gzip.
 - Other work ran on the machine during the timing, with a load average of 90 to 225 on 15 cores. Compare the two sides, and do not read a time as the speed of an idle machine.
-- A size is exact, so one run is enough (n = 1).
+- A size is exact, so one run is enough (n = 1). It depends on the zlib of the Node.js version, so both sides use 24.24.0. With 26.8.2 one Button is 29,317 and 13,105 B.
 
 ## What a page loads
 
@@ -12,12 +12,14 @@ JavaScript is bundled and minified with React left out. CSS is bundled and minif
 
 | A page with | Before | After | Goal |
 | --- | --- | --- | --- |
-| One Button | 29,317 B | 13,138 B (8,111 JS, 5,027 CSS) | 13,192 B, met |
-| Button, Input, Textarea, Separator, Skeleton | 30,924 B | 16,209 B (9,734 JS, 6,475 CSS) | 16,900 B, met |
-| All desktop components | 131,280 B | 127,817 B (113,177 JS, 14,640 CSS) | 126,000 B, **missed** |
-| All desktop and mobile components | 144,031 B | 140,559 B (123,036 JS, 17,523 CSS) | 139,500 B, **missed** |
+| One Button, with `react/button.css` | 29,373 B | 13,138 B (8,111 JS, 5,027 CSS) | 13,192 B, met |
+| Button, Input, Textarea, Separator, Skeleton, with `react/primitives.css` | 30,978 B | 16,209 B (9,734 JS, 6,475 CSS) | 16,900 B, met |
+| All desktop components, with `react/desktop.css` | 131,683 B | 127,822 B (113,177 JS, 14,645 CSS) | 126,000 B, **missed** |
+| All desktop and mobile components, with `react/desktop.css` and the two mobile sheets | 144,483 B | 140,564 B (123,036 JS, 17,528 CSS) | 139,500 B, **missed** |
 
-The CSS became smaller because a page loads one stylesheet with only its rules. The JavaScript of all desktop components grew by 3,190 B: keyboard tabs, overlays in panels, the inert page behind a menu, input-method guards and labels.
+**The saving needs the new stylesheet.** Before, every page loaded the complete pair. A page with one Button that keeps the pair loads 30,670 B with 0.2.0, which is 1,297 B more than before: 50 B of JavaScript and 1,247 B of CSS.
+
+The JavaScript of all desktop components grew by 2,806 B: keyboard tabs, overlays in panels, the inert page behind a menu, input-method guards and labels.
 
 | Optional part | JavaScript | Goal |
 | --- | --- | --- |
@@ -68,7 +70,7 @@ Median in ms, before and after in alternating rounds, n = 100 per cell.
 | | Before | After |
 | --- | --- | --- |
 | Rectangles kept after 10,000 view changes | 10,000 | 0 |
-| Heap growth from change 100 to 10,000 | 1,205,592 B | 394,020 B. The goal of 200,000 B is **missed** |
+| Heap growth from change 100 to 10,000 | 1,205,676 B | 394,020 B. The goal of 200,000 B is **missed** |
 
 A page with one plain `<input>` and none of our components grows by 365,724 B in the same loop, because the browser compiles code. From change 1,000 to 10,000 the growth is 60,952 B. This was a fast loop, not hours of use.
 
