@@ -1,0 +1,237 @@
+{
+  "module": "src/components/ui/task-surface.tsx",
+  "import": "@phil8-li/open-design-system/react/task",
+  "styles": [
+    "@phil8-li/open-design-system/react/desktop.css"
+  ],
+  "purpose": "Shows one task that takes time: its content, its status and the one action that makes sense now. Use one for each refresh, streaming answer or job.",
+  "parts": [],
+  "capabilities": [
+    "Keeps the content on screen while a refresh runs, fails, stops or resumes",
+    "Shows loading, empty, error, pending, optimistic, streaming, interrupted, recoverable and partial results",
+    "Offers Stop, Continue or Try again in one place",
+    "Announces a new phase once and never announces chunks or progress",
+    "Shows progress when the task reports it"
+  ],
+  "nativeProps": [
+    "id",
+    "className",
+    "aria-describedby",
+    "dir",
+    "lang"
+  ],
+  "actions": [
+    {
+      "name": "stop",
+      "prop": "onCancel",
+      "keys": [
+        "Enter",
+        "Space"
+      ]
+    },
+    {
+      "name": "retry",
+      "prop": "onRetry",
+      "keys": [
+        "Enter",
+        "Space"
+      ]
+    },
+    {
+      "name": "resume",
+      "prop": "onResume",
+      "keys": [
+        "Enter",
+        "Space"
+      ]
+    }
+  ],
+  "accessibility": {
+    "role": "group",
+    "name": "label",
+    "required": [
+      "label"
+    ],
+    "targetMin": 32,
+    "wcag": [
+      "1.4.3",
+      "1.4.4",
+      "1.4.10",
+      "2.1.1",
+      "2.4.3",
+      "2.5.8",
+      "4.1.2",
+      "4.1.3"
+    ],
+    "automated": [
+      "Name, role and contrast in every state, light and dark",
+      "No sideways overflow at 320 px and 200% text, in both directions",
+      "Focus stays in the component when a part goes away",
+      "1,000 chunks change the live regions once"
+    ],
+    "manual": [
+      "Listen to each phase change with VoiceOver, NVDA and TalkBack",
+      "Give each task on the screen a different label",
+      "Write error messages for people, not from exceptions"
+    ]
+  },
+  "composition": {
+    "parents": [
+      "*"
+    ],
+    "children": [
+      "*"
+    ],
+    "notInside": [
+      "Button",
+      "DropdownMenuContent",
+      "TabStrip"
+    ]
+  },
+  "layout": {
+    "minInlineSize": 240,
+    "responds": "none"
+  },
+  "states": [
+    "loading",
+    "empty",
+    "error",
+    "disabled",
+    "selected",
+    "pending",
+    "optimistic",
+    "streaming",
+    "interrupted",
+    "recoverable",
+    "partial"
+  ],
+  "transitions": {
+    "idle": {
+      "start": [
+        "loading",
+        "pending"
+      ],
+      "reset": [
+        "idle"
+      ]
+    },
+    "loading": {
+      "start": [
+        "loading",
+        "pending"
+      ],
+      "reset": [
+        "idle"
+      ],
+      "chunk": [
+        "streaming"
+      ],
+      "done": [
+        "done"
+      ],
+      "interrupt": [
+        "interrupted"
+      ],
+      "fail": [
+        "failed"
+      ],
+      "cancel": [
+        "cancelled"
+      ],
+      "progress": [
+        "loading"
+      ]
+    },
+    "pending": {
+      "start": [
+        "loading",
+        "pending"
+      ],
+      "reset": [
+        "idle"
+      ],
+      "chunk": [
+        "streaming"
+      ],
+      "done": [
+        "done"
+      ],
+      "interrupt": [
+        "interrupted"
+      ],
+      "fail": [
+        "failed"
+      ],
+      "cancel": [
+        "cancelled"
+      ],
+      "progress": [
+        "pending"
+      ]
+    },
+    "streaming": {
+      "start": [
+        "loading",
+        "pending"
+      ],
+      "reset": [
+        "idle"
+      ],
+      "chunk": [
+        "streaming"
+      ],
+      "done": [
+        "done"
+      ],
+      "interrupt": [
+        "interrupted"
+      ],
+      "fail": [
+        "failed"
+      ],
+      "cancel": [
+        "cancelled"
+      ],
+      "progress": [
+        "streaming"
+      ]
+    },
+    "done": {
+      "start": [
+        "loading",
+        "pending"
+      ],
+      "reset": [
+        "idle"
+      ]
+    },
+    "interrupted": {
+      "start": [
+        "loading",
+        "pending"
+      ],
+      "reset": [
+        "idle"
+      ]
+    },
+    "failed": {
+      "start": [
+        "loading",
+        "pending"
+      ],
+      "reset": [
+        "idle"
+      ]
+    },
+    "cancelled": {
+      "start": [
+        "loading",
+        "pending"
+      ],
+      "reset": [
+        "idle"
+      ]
+    }
+  },
+  "example": "import { TaskSurface, createTaskStore, useTask } from \"@phil8-li/open-design-system/react/task\"\n\nconst store = createTaskStore()\n\nexport function Report({ text, create }: { text: string; create: () => void }) {\n  const task = useTask(store, \"report\")\n  return (\n    <TaskSurface task={task} label=\"Quarterly report\" onCancel={() => store.cancel(\"report\")} onRetry={create}>\n      <p>{text}</p>\n    </TaskSurface>\n  )\n}\n"
+}
