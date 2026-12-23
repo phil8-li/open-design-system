@@ -193,6 +193,7 @@ The rules that matter most:
 - **`seq` starts at 1 in each attempt.** A number that is not higher than the last one is a duplicate, and it is ignored. A gap is accepted: finding and repairing lost parts belongs to your transport.
 - **A start never clears the content.** `resume` keeps the cursor. `load` and `submit` clear it.
 - **Optimistic content has a way back.** `start(id, { mode: "submit", optimistic: true })` shows the result at once. `fail` and `cancel` set `content` back to `confirmed`, and your app then shows the earlier content. `interrupt` keeps the optimistic content, because nobody knows if the server has it. It stays open until a later attempt ends.
+- **A run always ends.** TypeScript checks the details of an event, but plain JavaScript can pass anything. `done` with an unknown content level counts as `complete`. An error code that is a number becomes text, and any other value becomes `unknown`. A message that is not text is left out.
 - **`recoverable`** is true after `interrupt`, after `fail` (unless you pass `recoverable: false`), after `done("partial")`, and after a stop when a cursor or partial content exists.
 
 ## Store
@@ -209,7 +210,9 @@ The rules that matter most:
 | `snapshot()`, `restore(data)` | Plain JSON, for any storage |
 
 A new phase reaches listeners at once. Chunks and progress reach them at most once per frame for each task. In a hidden tab the drawing waits, but `get()` stays current.
+A listener gets no arguments, so read `get(id)`. It is never called twice for the same state. If another listener or an abort listener changes the task before its turn, it hears only the newest state.
 A listener that throws does not stop the others. Its error reaches `window.onerror`, or `uncaughtException` in Node.js.
+`createTaskStore({ schedule })` replaces the frame, for example in a test. If your `schedule` throws, `emit` throws the same error. The state is already current then, and the next chunk asks for a frame again.
 
 **Limit.** A store holds 500 tasks, or `maxTasks`. At the limit it drops the task that came to rest first, if nobody watches it and it is not recoverable. If there is none, `start` throws. Call `remove` when a task leaves your screen for good.
 
@@ -224,7 +227,7 @@ if (saved) store.restore(JSON.parse(saved))
 A snapshot holds ids, phases, attempts, cursors, content levels and error codes. It holds no content, no error message, no `seq` and no progress. Ids and cursors come from you, so keep private text out of them.
 Save the content yourself, together with its cursor. A task that was running comes back as `interrupted` and recoverable: a crash loses the running attempt and everything after the last save.
 
-`restore` checks the whole snapshot first. It skips a task that already exists and returns its id in `skipped`. If it throws, the store did not change and you still have the data.
+`restore` checks the whole snapshot first: every field, and that the fields agree. For example, a failed task without an error code is refused, because no task can be in that state. It skips a task that already exists and returns its id in `skipped`. If it throws, the store did not change and you still have the data.
 
 Test `error.code`, not `instanceof TaskError`: each of the two imports has its own copy of the class. A store works with both.
 

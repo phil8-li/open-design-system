@@ -72,7 +72,8 @@ type Entry = {
   /** When the task last came to rest, as a count. The lowest one is dropped first. */
   rested: number
 }
-type Listeners = Set<{ call: () => void }>
+/** `seen` is the value that the listener knows: a task state, or the list of ids. */
+type Listeners = Set<{ call: () => void; seen: unknown }>
 
 const VERSION = 1
 const MAX_ID_LENGTH = 256
@@ -123,24 +124,44 @@ function writeRecord(state: TaskState) {
   return Object.fromEntries(FIELD_NAMES.map(name => [name, saved[name]])) as TaskRecord
 }
 
+/** The rules that reduceTask keeps between the fields. A test compares them with every state that it can reach. */
+function agrees({ phase, attempt, content, confirmed, optimistic, recoverable, cursor, errorCode }: TaskRecord, busy: boolean) {
+  const idle = phase === "idle"
+  const failed = phase === "failed"
+  const interrupted = phase === "interrupted"
+  const cancelled = phase === "cancelled"
+  const partial = content === "partial"
+  return {
+    attempt: idle || attempt > 0,
+    content: idle ? content === "none" : phase !== "streaming" || partial,
+    optimistic: optimistic ? (busy || interrupted) && content !== "none" : content === confirmed,
+    recoverable: failed || recoverable === (interrupted || (!busy && partial) || (cancelled && cursor !== null)),
+    cursor: cursor === null || (!idle && phase !== "pending"),
+    errorCode: errorCode === null ? !failed : failed || interrupted,
+  }
+}
+
 // Checks one saved task and gives the state to restore. Unknown fields are ignored.
 function readRecord(value: unknown, path: string): TaskState {
   const record = asObject(value)
-  for (const name of FIELD_NAMES) {
-    const [valid, expected] = FIELDS[name]
-    if (!valid(record[name])) throw broken(`${path}.${name}`, `must be ${expected}`)
-  }
-  const { errorCode, ...saved } = Object.fromEntries(
-    FIELD_NAMES.map(name => [name, record[name]])
+  // Each field is read once. A getter could give another value after the check.
+  const checked = Object.fromEntries(
+    FIELD_NAMES.map(name => {
+      const field = record[name]
+      const [valid, expected] = FIELDS[name]
+      if (!valid(field)) throw broken(`${path}.${name}`, `must be ${expected}`)
+      return [name, field]
+    })
   ) as TaskRecord
+  const { errorCode, ...saved } = checked
   const state: TaskState = {
     ...idleTask(saved.id),
     ...saved,
     error: errorCode === null ? null : { code: errorCode },
   }
-  const { busy, interrupted } = describeTask(state)
-  if (saved.optimistic ? !busy && !interrupted : saved.content !== saved.confirmed) {
-    throw broken(`${path}.optimistic`, "does not agree with phase, content and confirmed")
+  const { busy } = describeTask(state)
+  for (const [name, agreed] of Object.entries(agrees(checked, busy))) {
+    if (!agreed) throw broken(`${path}.${name}`, "does not agree with the other fields")
   }
   // The work stopped with the page that ran it.
   return busy ? { ...state, phase: "interrupted", recoverable: true } : state
@@ -167,11 +188,17 @@ export function createTaskStore({
   let rests = 0
   let idList: readonly string[] | null = null
 
-  function notify(group: Listeners | undefined) {
+  const ids = () => (idList ??= Object.freeze([...tasks.keys()]))
+
+  // Any listener can change the store again before the next one runs, and that change tells
+  // everybody at once. So each listener is called only for a value that it does not know yet.
+  function notify(group: Listeners | undefined, read: () => unknown) {
     if (!group) return
     // A listener can add or remove listeners, so walk a copy and skip the removed ones.
     for (const listener of [...group]) {
-      if (!group.has(listener)) continue
+      const now = read()
+      if (!group.has(listener) || listener.seen === now) continue
+      listener.seen = now
       try {
         listener.call()
       } catch (error) {
@@ -181,27 +208,22 @@ export function createTaskStore({
     }
   }
 
-  function add(group: Listeners, call: () => void) {
-    const listener = { call }
+  function add(group: Listeners, call: () => void, seen: unknown) {
+    const listener = { call, seen }
     group.add(listener)
     return () => { group.delete(listener) }
+  }
+
+  function notifyTask(id: string) {
+    waiting.delete(id)
+    notify(listeners.get(id), () => tasks.get(id)?.state)
   }
 
   function flush() {
     const round = waiting
     waiting = new Set()
     scheduled = false
-    for (const id of round) notify(listeners.get(id))
-  }
-
-  /** Ids changed, and these tasks appeared or disappeared. */
-  function notifyIds(ids: readonly string[]) {
-    idList = null
-    for (const id of ids) {
-      waiting.delete(id)
-      notify(listeners.get(id))
-    }
-    notify(idListeners)
+    for (const id of round) notifyTask(id)
   }
 
   // Changes the state first and tells people last. `abort` runs between the two, so a
@@ -217,13 +239,18 @@ export function createTaskStore({
     abort?.abort()
     if (state === before) return
     if (state.phase !== before.phase || state.attempt !== before.attempt) {
-      waiting.delete(state.id)
-      notify(listeners.get(state.id))
+      notifyTask(state.id)
     } else if (listeners.has(state.id)) {
       waiting.add(state.id)
       if (!scheduled) {
         scheduled = true
-        schedule(flush)
+        try {
+          schedule(flush)
+        } catch (error) {
+          // The caller of emit() gets the error. The next chunk asks for a frame again.
+          scheduled = false
+          throw error
+        }
       }
     }
   }
@@ -231,7 +258,7 @@ export function createTaskStore({
   /** Finds space for `count` more tasks and never drops one in `keep`. It throws before it drops anything. */
   function makeRoom(count: number, keep?: ReadonlySet<string>) {
     const excess = tasks.size + count - maxTasks
-    if (excess <= 0) return []
+    if (excess <= 0) return
     const free = [...tasks]
       .filter(([id, { state, run }]) => !run && !state.recoverable && !listeners.has(id) && !keep?.has(id))
       .sort(([, a], [, b]) => a.rested - b.rested)
@@ -243,8 +270,11 @@ export function createTaskStore({
         `The store holds ${tasks.size} of ${maxTasks} tasks and has no space for ${count} more: the rest are running, recoverable or watched. Call remove() for old tasks or raise maxTasks.`
       )
     }
-    for (const id of free) tasks.delete(id)
-    return free
+    for (const id of free) {
+      tasks.delete(id)
+      waiting.delete(id)
+    }
+    idList = null
   }
 
   return {
@@ -256,9 +286,8 @@ export function createTaskStore({
         )
       }
       let entry = tasks.get(id)
-      let changed: string[] | null = null
       if (!entry) {
-        changed = makeRoom(1)
+        makeRoom(1)
         entry = { state: idleTask(id), run: null, rested: 0 }
         tasks.set(id, entry)
         idList = null
@@ -287,7 +316,7 @@ export function createTaskStore({
         fail: (code, { message, recoverable } = {}) => send({ type: "fail", code, message, recoverable }),
       }
       apply(task, { type: "start", mode: options?.mode, optimistic: options?.optimistic }, old)
-      if (changed) notifyIds(changed)
+      notify(idListeners, ids)
       return run
     },
     cancel(id) {
@@ -308,20 +337,21 @@ export function createTaskStore({
       entry.run = null
       idList = null
       run?.abort()
-      notifyIds([id])
+      notifyTask(id)
+      notify(idListeners, ids)
     },
     get: id => tasks.get(id)?.state,
-    ids: () => (idList ??= Object.freeze([...tasks.keys()])),
+    ids,
     subscribe(id, listener) {
       const group = listeners.get(id) ?? new Set()
       listeners.set(id, group)
-      const stop = add(group, listener)
+      const stop = add(group, listener, tasks.get(id)?.state)
       return () => {
         stop()
         if (!group.size && listeners.get(id) === group) listeners.delete(id)
       }
     },
-    subscribeIds: listener => add(idListeners, listener),
+    subscribeIds: listener => add(idListeners, listener, ids()),
     snapshot: () => ({
       version: VERSION,
       tasks: Array.from(tasks.values(), ({ state }) => writeRecord(state)),
@@ -336,15 +366,17 @@ export function createTaskStore({
       }
       if (version !== VERSION) throw broken("version", `must be ${VERSION}`)
       if (!Array.isArray(records)) throw broken("tasks", "must be an array")
-      if (records.length > maxTasks) {
+      const { length } = records
+      if (length > maxTasks) {
         throw new TaskError(
           "ODS_TASK_LIMIT",
-          `restore(): tasks has ${records.length} entries and this store holds ${maxTasks}. Nothing was restored. Raise maxTasks.`
+          `restore(): tasks has ${length} entries and this store holds ${maxTasks}. Nothing was restored. Raise maxTasks.`
         )
       }
       const seen = new Set<string>()
-      const states = records.map((record, index) => {
-        const state = readRecord(record, `tasks[${index}]`)
+      // Not records.map(), which passes over the holes of an array.
+      const states = Array.from({ length }, (_, index) => {
+        const state = readRecord(records[index], `tasks[${index}]`)
         if (seen.has(state.id)) throw broken(`tasks[${index}].id`, "is in the snapshot twice")
         seen.add(state.id)
         return state
@@ -352,9 +384,11 @@ export function createTaskStore({
       const added = states.filter(state => !tasks.has(state.id))
       const skipped = states.filter(state => tasks.has(state.id)).map(state => state.id)
       const restored = added.map(state => state.id)
-      const dropped = makeRoom(added.length, seen)
+      makeRoom(added.length, seen)
       for (const state of added) tasks.set(state.id, { state, run: null, rested: ++rests })
-      if (restored.length) notifyIds([...dropped, ...restored])
+      if (added.length) idList = null
+      restored.forEach(notifyTask)
+      notify(idListeners, ids)
       return { restored, skipped }
     },
   }

@@ -45,7 +45,7 @@ export type TaskEvent =
   /** `seq` counts from 1 in each attempt. */
   | { type: "chunk"; seq: number; cursor?: string; progress?: number }
   | { type: "progress"; progress: number | null }
-  /** `none` is an empty result. `partial` means that parts are missing. */
+  /** `none` is an empty result. `partial` means that parts are missing. Anything else counts as `complete`. */
   | { type: "done"; content?: TaskContent }
   | { type: "interrupt"; code?: string }
   | { type: "fail"; code: string; message?: string; recoverable?: boolean }
@@ -117,6 +117,13 @@ function share(progress: number | null) {
     : null
 }
 
+// Plain JavaScript can pass anything here. A state holds only what a snapshot can
+// save, and an event that ends a run still ends it when a detail of it is wrong.
+const isContent = (value: unknown): value is TaskContent =>
+  value === "none" || value === "partial" || value === "complete"
+const codeText = (code: unknown) =>
+  typeof code === "string" || typeof code === "number" ? String(code) : "unknown"
+
 /** Returns the same object when the event changes nothing. */
 export function reduceTask(state: TaskState, event: TaskEvent): TaskState {
   if (event.type === "start") {
@@ -129,7 +136,7 @@ export function reduceTask(state: TaskState, event: TaskEvent): TaskState {
       // An earlier optimistic result can still be open. A new start does not
       // confirm it, so `confirmed` keeps the last content that is certain.
       content: optimistic ? "complete" : state.content,
-      optimistic: optimistic || state.optimistic,
+      optimistic: !!optimistic || state.optimistic,
       recoverable: false,
       progress: null,
       cursor: mode === "resume" ? state.cursor : null,
@@ -163,7 +170,7 @@ export function reduceTask(state: TaskState, event: TaskEvent): TaskState {
       return progress === state.progress ? state : { ...state, progress }
     }
     case "done": {
-      const { content = "complete" } = event
+      const content = isContent(event.content) ? event.content : "complete"
       return {
         ...state,
         phase: "done",
@@ -179,7 +186,7 @@ export function reduceTask(state: TaskState, event: TaskEvent): TaskState {
         ...state,
         phase: "interrupted",
         recoverable: true,
-        error: event.code === undefined ? null : { code: event.code },
+        error: event.code == null ? null : { code: codeText(event.code) },
       }
     case "fail":
       return {
@@ -187,11 +194,11 @@ export function reduceTask(state: TaskState, event: TaskEvent): TaskState {
         phase: "failed",
         content: state.confirmed,
         optimistic: false,
-        recoverable: event.recoverable ?? true,
+        recoverable: !!(event.recoverable ?? true),
         error:
-          event.message === undefined
-            ? { code: event.code }
-            : { code: event.code, message: event.message },
+          typeof event.message === "string"
+            ? { code: codeText(event.code), message: event.message }
+            : { code: codeText(event.code) },
       }
     case "cancel":
       return {

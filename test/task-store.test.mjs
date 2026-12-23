@@ -18,7 +18,7 @@ const bundled = await build({
   entryPoints: [join(root, "src/components/ui/task-store.ts")],
   outfile: join(dir, "task-store.mjs"), bundle: true, format: "esm", platform: "neutral", target: "es2022", metafile: true,
 })
-const { TaskError, createTaskStore, describeTask } = await import(pathToFileURL(join(dir, "task-store.mjs")).href)
+const { TASK_TRANSITIONS, TaskError, createTaskStore, describeTask, idleTask, reduceTask } = await import(pathToFileURL(join(dir, "task-store.mjs")).href)
 
 /** A store whose frames run only when the test says so. */
 function manual(options) {
@@ -181,11 +181,11 @@ test("listeners may call the store, throw, and leave during a round", async () =
     const stopSelf = store.subscribe("a", () => { calls.push("self"); stopSelf(); stopLast() })
     run.done()
     assert.equal(store.get("a").attempt, 2)
-    // The inner round runs first and complete. Then the outer round goes on without the two that left.
-    assert.deepEqual(calls, ["restart", "restart", "throws", "last", "self", "throws"])
+    // The inner round runs first and complete. The outer round then finds nobody who missed a state.
+    assert.deepEqual(calls, ["restart", "restart", "throws", "last", "self"])
     assert.deepEqual(reported, [], "errors are reported after the round")
     await new Promise(resolve => setImmediate(resolve))
-    assert.deepEqual(reported, ["listener one", "listener one"])
+    assert.deepEqual(reported, ["listener one"])
   } finally {
     process.off("uncaughtException", report)
     for (const listener of runner) process.on("uncaughtException", listener)
@@ -217,9 +217,99 @@ test("remove during a flush", () => {
     run.emit({ type: "chunk", seq: 2 })
   }
   frame()
-  assert.equal(seen[0], "a:2")
-  assert.ok(seen.includes("b:gone") && !seen.includes("b:2") && seen.at(-1) === "c:2", seen.join())
+  assert.deepEqual(seen, ["a:2", "b:gone", "a:gone", "c:2"], "each one hears it once")
   assert.deepEqual([...store.ids()], ["c"])
+})
+
+test("a schedule that throws once does not stop later updates", () => {
+  let broken = true
+  const frames = []
+  const store = createTaskStore({ schedule: flush => { if (broken) throw new Error("no frame"); frames.push(flush) } })
+  const [a, b] = ["a", "b"].map(id => { const run = store.start(id); run.emit({ type: "chunk", seq: 1 }); return { run, seen: count(store, id) } })
+  assert.throws(() => a.run.emit({ type: "chunk", seq: 2 }), /no frame/, "the caller must hear about it")
+  assert.equal(store.get("a").seq, 2, "the state is current all the same")
+  broken = false
+  b.run.emit({ type: "chunk", seq: 2 })
+  assert.equal(frames.length, 1)
+  frames[0]()
+  assert.deepEqual([a.seen.calls, b.seen.calls], [1, 1], "the update that found no frame is told too")
+})
+
+test("a change inside an abort listener or a listener is told once", () => {
+  const phases = (store, id) => { const seen = []; store.subscribe(id, () => seen.push(store.get(id)?.phase ?? "gone")); return seen }
+  const lists = store => { const seen = []; store.subscribeIds(() => seen.push(store.ids().join())); return seen }
+  for (const [outer, inner, tasks, ids] of [
+    ["start", "remove", ["gone"], [""]],
+    ["start", "cancel", ["cancelled"], []],
+    ["start", "reset", ["idle"], []],
+    ["remove", "start", ["loading"], ["a"]],
+    ["cancel", "start", ["loading"], []],
+    ["reset", "remove", ["gone"], [""]],
+  ]) {
+    const { store } = manual()
+    const run = store.start("a")
+    run.signal.addEventListener("abort", () => { store[inner]("a") })
+    const seen = [phases(store, "a"), lists(store)]
+    store[outer]("a")
+    assert.deepEqual(seen, [tasks, ids], `${inner} inside ${outer}`)
+  }
+
+  const { store } = manual()
+  const seen = lists(store)
+  store.subscribe("new", () => { if (store.get("new")) store.remove("new") })
+  store.start("new")
+  assert.deepEqual(seen, [""], "the task was gone before the list was told")
+
+  const { store: target } = manual()
+  target.subscribe("a", () => { if (target.get("b")) target.remove("b") })
+  const b = phases(target, "b")
+  target.restore(manualWith("a", "b").snapshot())
+  assert.deepEqual([b, [...target.ids()]], [[], ["a"]], "b left before its listener heard that it was there")
+})
+
+test("3,000 random rounds of listeners that change the store: nobody hears a state twice or misses the last one", () => {
+  let seed = 71
+  const random = () => (seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x80000000
+  const pick = list => list[Math.floor(random() * list.length)]
+  const ids = ["a", "b", "c"]
+  let calls = 0, nested = 0
+  for (let round = 0; round < 3_000; round++) {
+    const { store, frame } = manual(random() < 0.3 ? { schedule: flush => flush() } : {})
+    const runs = new Map()
+    let depth = 0
+    const act = () => {
+      const id = pick(ids)
+      const kind = random()
+      if (kind < 0.25) {
+        const run = store.start(id)
+        runs.set(id, run)
+        if (random() < 0.4) run.signal.addEventListener("abort", change)
+      } else if (kind < 0.7) runs.get(id)?.emit({ type: "chunk", seq: (store.get(id)?.seq ?? 0) + 1 })
+      else if (kind < 0.8) runs.get(id)?.done()
+      else if (kind < 0.9) store.cancel(id)
+      else if (kind < 0.95) store.reset(id)
+      else store.remove(id)
+    }
+    function change() { if (depth < 3) { depth++; nested++; act(); depth-- } }
+    const listeners = []
+    const listen = (subscribe, read) => {
+      const listener = { last: read(), read }
+      subscribe(() => {
+        const now = read()
+        calls++
+        assert.notEqual(now, listener.last, `round ${round}: the same value twice`)
+        listener.last = now
+        if (random() < 0.3) change()
+      })
+      listeners.push(listener)
+    }
+    for (const id of [...ids, ...ids]) listen(call => store.subscribe(id, call), () => store.get(id))
+    for (let i = 0; i < 2; i++) listen(store.subscribeIds, store.ids)
+    for (let step = 0; step < 12; step++) { act(); if (random() < 0.3) frame() }
+    for (let i = 0; i < 100; i++) frame()
+    for (const { last, read } of listeners) assert.equal(last, read(), `round ${round}: a listener missed the last value`)
+  }
+  assert.ok(calls > 50_000 && nested > 10_000, `${calls} calls, ${nested} changes from inside`)
 })
 
 test("stop 37 of 100 running tasks: the other 63 do not notice", () => {
@@ -360,6 +450,8 @@ test("a broken, truncated, newer or huge snapshot changes nothing", () => {
     ["ODS_TASK_SNAPSHOT", { version: 0, tasks: [] }], ["ODS_TASK_SNAPSHOT", { version: "1", tasks: [] }], ["ODS_TASK_SNAPSHOT", { version: 1 }], ["ODS_TASK_SNAPSHOT", { version: 1, tasks: {} }],
     ["ODS_TASK_VERSION", { version: 2, tasks: [] }], ["ODS_TASK_VERSION", { version: 2, somethingElse: true }],
     ["ODS_TASK_SNAPSHOT", edit(s => { s.tasks[10] = null })],
+    ["ODS_TASK_SNAPSHOT", { version: 1, tasks: new Array(5) }],
+    ["ODS_TASK_SNAPSHOT", edit(s => { delete s.tasks[4] })],
     ["ODS_TASK_SNAPSHOT", edit(s => { s.tasks[10].id = "" })],
     ["ODS_TASK_SNAPSHOT", edit(s => { s.tasks[10].id = "x".repeat(257) })],
     ["ODS_TASK_SNAPSHOT", edit(s => { s.tasks[10].id = s.tasks[0].id })],
@@ -387,6 +479,73 @@ test("a broken, truncated, newer or huge snapshot changes nothing", () => {
   // JSON that was cut never reaches restore, and unknown fields do no harm.
   assert.throws(() => JSON.parse(JSON.stringify(good).slice(0, -9)), SyntaxError)
   assert.equal(store.restore(edit(s => { s.savedBy = "x"; s.tasks[0].note = { a: 1 } })).restored.length, 11)
+})
+
+test("restore reads each field once, so a getter cannot pass the check and then change", () => {
+  const good = everyPhase().snapshot().tasks[3]
+  for (const name of Object.keys(good)) {
+    let reads = 0
+    const record = { ...good, get [name]() { return reads++ ? { not: "checked" } : good[name] } }
+    const { store } = manual()
+    store.restore({ version: 1, tasks: [record] })
+    assert.equal(reads, 1, name)
+    assert.deepEqual(store.snapshot().tasks, [good])
+  }
+})
+
+test("restore accepts exactly the states that the reducer can reach", () => {
+  const record = state => ({
+    phase: state.phase, attempt: Math.min(state.attempt, 1), content: state.content, confirmed: state.confirmed, optimistic: state.optimistic,
+    recoverable: state.recoverable, cursor: state.cursor, errorCode: state.error?.code ?? null,
+  })
+  const events = [
+    ...["load", "submit", "resume"].flatMap(mode => [true, false].map(optimistic => ({ type: "start", mode, optimistic }))),
+    { type: "chunk", seq: 1 }, { type: "chunk", seq: 1, cursor: "c" }, { type: "progress", progress: 0.5 },
+    ...["none", "partial", "complete"].map(content => ({ type: "done", content })),
+    { type: "interrupt" }, { type: "interrupt", code: "x" }, { type: "fail", code: "x" }, { type: "fail", code: "x", recoverable: false }, { type: "cancel" }, { type: "reset" },
+  ]
+  const reachable = new Set()
+  const open = [idleTask("a")]
+  for (const state of open) {
+    const key = JSON.stringify(record(state))
+    if (reachable.has(key)) continue
+    reachable.add(key)
+    for (const event of events) open.push(reduceTask(state, event))
+  }
+
+  const values = {
+    phase: Object.keys(TASK_TRANSITIONS), attempt: [0, 1], content: ["none", "partial", "complete"], confirmed: ["none", "partial", "complete"],
+    optimistic: [true, false], recoverable: [true, false], cursor: [null, "c"], errorCode: [null, "x"],
+  }
+  const all = Object.entries(values).reduce((records, [name, list]) => records.flatMap(r => list.map(value => ({ ...r, [name]: value }))), [{}])
+  assert.equal(all.length, 2_304)
+  let accepted = 0
+  for (const candidate of all) {
+    const key = JSON.stringify(candidate)
+    const { store } = manual()
+    const restore = () => store.restore({ version: 1, tasks: [{ id: "a", ...candidate }] })
+    if (!reachable.has(key)) {
+      assert.throws(restore, error => hasCode("ODS_TASK_SNAPSHOT")(error) && /tasks\[0\]\.\w+ does not agree with the other fields/.test(error.message), `${key} is not possible`)
+      assert.equal(store.ids().length, 0)
+      continue
+    }
+    accepted++
+    restore()
+    assert.equal(manual().store.restore(store.snapshot()).restored.length, 1, `${key} must survive a second save`)
+  }
+  assert.equal(accepted, reachable.size)
+})
+
+test("a run that ends with a wrong detail can still be saved and restored", () => {
+  const { store } = manual()
+  store.start("content").done("BOGUS")
+  store.start("status").fail(500, { message: new Error("Private") })
+  store.start("nothing").fail(undefined, { recoverable: "no" })
+  store.start("closed").interrupt(1006)
+  store.start("open", { optimistic: "yes" })
+  const saved = JSON.parse(JSON.stringify(store.snapshot()))
+  assert.deepEqual(saved.tasks.map(task => task.errorCode), [null, "500", "unknown", "1006", null])
+  assert.equal(manual().store.restore(saved).restored.length, 5)
 })
 
 test("stream to 40, save, restore in a new store, continue from the cursor", () => {

@@ -144,6 +144,26 @@ test("recoverable, partial and empty", () => {
   }
 })
 
+test("wrong details from plain JavaScript still end the run, and the state holds only what can be saved", () => {
+  const end = event => reduceTask(reach.streaming, event)
+  for (const content of ["BOGUS", null, 0, true, {}, ["none"]]) {
+    const { phase, content: shown, confirmed, recoverable } = end({ type: "done", content })
+    assert.deepEqual([phase, shown, confirmed, recoverable], ["done", "complete", "complete", false], String(content))
+  }
+  for (const [code, text] of [[500, "500"], ["", ""], [undefined, "unknown"], [null, "unknown"], [{ toString: 1 }, "unknown"], [Symbol("x"), "unknown"]]) {
+    assert.deepEqual(end({ type: "fail", code }).error, { code: text })
+    if (code != null) assert.deepEqual(end({ type: "interrupt", code }).error, { code: text })
+  }
+  assert.equal(end({ type: "interrupt", code: null }).error, null)
+  for (const message of [null, 7, new Error("no"), {}]) assert.deepEqual(end({ type: "fail", code: "x", message }).error, { code: "x" }, "React cannot draw an object")
+  for (const [given, stored] of [["yes", true], [1, true], [null, true], [0, false], ["", false]]) {
+    assert.equal(end({ type: "fail", code: "x", recoverable: given }).recoverable, stored)
+  }
+  for (const [given, stored] of [["yes", true], [0, false], [null, false]]) {
+    assert.equal(reduceTask(reach.idle, { type: "start", optimistic: given }).optimistic, stored)
+  }
+})
+
 test("reset keeps the attempt count and is stable", () => {
   const reset = play(start, chunk(1, { cursor: "c" }), { type: "reset" })
   assert.deepEqual({ ...reset }, { ...idleTask("a"), attempt: 1 })
