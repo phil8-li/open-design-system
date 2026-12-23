@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { execFile } from "node:child_process"
 import { createHash } from "node:crypto"
-import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises"
+import { access, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join, relative } from "node:path"
 import test from "node:test"
@@ -27,6 +27,17 @@ test("the package exposes 12 component families and both linked catalogs", async
   const css = (entry) => readFile(new URL(import.meta.resolve(`@phil8-li/open-design-system/${entry}`)), "utf8")
   assert.match(await css("compiled-tailwind.css"), /--sem-background-chrome:/)
   assert.match(await css("react.css"), /sidebar/)
+})
+
+test("every public export exists and is in the packed file list", async () => {
+  const root = fileURLToPath(new URL("../", import.meta.url))
+  const { exports, files } = JSON.parse(await readFile(join(root, "package.json"), "utf8"))
+  for (const [name, target] of Object.entries(exports)) {
+    for (const file of typeof target === "string" ? [target] : Object.values(target)) {
+      if (!file.includes("*")) await access(join(root, file)).catch(() => assert.fail(`${name} points to ${file}, which does not exist`))
+      if (file !== "./package.json") assert.ok(files.some(entry => file.startsWith(`./${entry}/`)), `${name}: ${file} is not packed`)
+    }
+  }
 })
 
 test("the raw Tailwind entry ships the licensed stylesheet without the shadcn CLI", async () => {

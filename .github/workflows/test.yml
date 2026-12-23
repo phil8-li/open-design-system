@@ -19,6 +19,8 @@ jobs:
       - run: npm run build
       - run: git diff --exit-code && test -z "$(git status --porcelain)"
       - run: npm run typecheck
+      - run: swiftc -typecheck -swift-version 6 tokens/DesignTokens.swift
+        if: runner.os == 'macOS'
       - run: npm test
       - run: npm pack --dry-run
   consumer:
