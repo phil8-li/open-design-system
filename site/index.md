@@ -4,7 +4,7 @@
 
 Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It ships portable three-tier CSS tokens, 12 React 19 primitive families (six with standalone portable subpaths), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog covering 187 components and 1,187 documented states.
 
-- **Package:** `@phil8-li/open-design-system` (v0.1.0, MIT license, installed via GitHub commit tarball)
+- **Package:** `@phil8-li/open-design-system` (v0.2.0, MIT license, installed via GitHub commit tarball)
 - **Owner:** Haoyang (Phil) Li (`phil8-li`)
 - **Website:** https://phil8-li.github.io/open-design-system/
 - **Static catalog (207 routes):** https://phil8-li.github.io/open-design-system/ds/
@@ -13,7 +13,7 @@ Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-sourc
 - **Coding-agent setup guide:** https://phil8-li.github.io/open-design-system/setup.md
 - **LLM index:** https://phil8-li.github.io/open-design-system/llms.txt
 - **Source repository:** https://github.com/phil8-li/open-design-system
-- **Last updated:** 2026-12-21
+- **Last updated:** 2026-12-24
 
 ## Measured repository counts
 

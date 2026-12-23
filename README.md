@@ -25,7 +25,7 @@ Frontend engineers, design engineers, product designers, and coding agents build
 - **React 19 primitives:** 12 exported primitive families (`Button`, `Cell`, `Collapsible`, `DropdownMenu`, `Input`, `Separator`, `Sheet`, `Sidebar`, `Skeleton`, `TabStrip`, `Textarea`, `Tooltip`) plus `AppMotionProvider` and `NavSwapStaticProvider` (72 runtime exports total), with 6 standalone portable subpaths
 - **Framework-free files:** 7 portable CSS files under `css/`, 2 vanilla JS helpers (`scroll-autohide.js`, `warm-hover.js`), `tokens/tokens.json`, `tokens/tokens.ts`, and 2 Figma JSON exports (`figma/tokens.figma.json`, `figma/token-rgba.json`; no `.fig` binary file is shipped)
 - **Static catalog:** 207 static HTML routes covering 187 cataloged components across 6 surfaces (1,187 documented states), 9 foundations, 28 content design rules, 5 consolidation clusters, and 7 study routes (40 chat captures). Twelve cataloged components render live React specimens (6 static SSR-only and 6 independently hydrated); the remaining 175 are documented Command Space specifications
-- **Package scope:** `@phil8-li/open-design-system` v0.1.0 is distributed as an immutable GitHub commit tarball (not published on npmjs.org) and requires Node.js 24 or later
+- **Package scope:** `@phil8-li/open-design-system` v0.2.0 is distributed as an immutable GitHub commit tarball (not published on npmjs.org) and requires Node.js 24 or later
 
 ## Use it
 

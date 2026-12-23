@@ -1,6 +1,6 @@
 {
   "name": "@phil8-li/open-design-system",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Open Design System: MIT-licensed open-source design system with three-tier CSS tokens, 12 React 19 primitive families, a Tailwind v4 bridge, Figma JSON, and a 207-route static catalog.",
   "homepage": "https://phil8-li.github.io/open-design-system/",
   "license": "MIT",

@@ -9,7 +9,7 @@
 - **Coding-agent setup:** https://phil8-li.github.io/open-design-system/setup.md
 - **LLM index:** https://phil8-li.github.io/open-design-system/llms.txt
 - **GitHub (MIT):** https://github.com/phil8-li/open-design-system
-- **Last updated:** 2026-12-21
+- **Last updated:** 2026-12-24
 
 ## Side-by-side comparison
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedDate": "2026-12-21",
+  "updatedDate": "2026-12-24",
   "name": "Open Design System",
   "packageName": "@phil8-li/open-design-system",
   "siteName": "Open Design System",
@@ -17,7 +17,7 @@
   "applicationSubCategory": "Design system and UI component library",
   "operatingSystem": "macOS, Linux, Windows",
   "softwareRequirements": "Node.js 24 or later; React 19 and React DOM 19 for React primitives; Tailwind CSS 4 optional",
-  "softwareVersion": "0.1.0",
+  "softwareVersion": "0.2.0",
   "license": "https://opensource.org/licenses/MIT",
   "licenseName": "MIT",
   "codeRepository": "https://github.com/phil8-li/open-design-system",

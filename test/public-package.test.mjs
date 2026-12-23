@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { execFile } from "node:child_process"
 import { createHash } from "node:crypto"
-import { access, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises"
+import { access, mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join, relative } from "node:path"
 import test from "node:test"
@@ -38,6 +38,19 @@ test("every public export exists and is in the packed file list", async () => {
       if (file !== "./package.json") assert.ok(files.some(entry => file.startsWith(`./${entry}/`)), `${name}: ${file} is not packed`)
     }
   }
+})
+
+test("every file that names the version names the one in package.json", async () => {
+  const root = fileURLToPath(new URL("../", import.meta.url))
+  const read = file => readFile(join(root, file), "utf8")
+  const { version } = JSON.parse(await read("package.json"))
+  const lock = JSON.parse(await read("package-lock.json"))
+  assert.deepEqual([lock.version, lock.packages[""].version, JSON.parse(await read("scripts/entity.json")).softwareVersion], [version, version, version])
+  const site = (await readdir(join(root, "site"), { recursive: true })).filter(file => /\.(?:html|js|md|txt)$/.test(file)).map(file => `site/${file}`)
+  const files = ["README.md", "DESIGN.md", ...site]
+  const named = await Promise.all(files.map(async file => [...(await read(file)).matchAll(/(?:\bv|\bVersion |"softwareVersion":\s*")(\d+\.\d+\.\d+)\b/g)].map(match => `${file}: ${match[1]}`)))
+  assert.ok(named.filter(list => list.length).length >= 8, "the README, DESIGN.md and the site name the version")
+  assert.deepEqual(named.flat().filter(entry => !entry.endsWith(`: ${version}`)), [])
 })
 
 test("the raw Tailwind entry ships the licensed stylesheet without the shadcn CLI", async () => {

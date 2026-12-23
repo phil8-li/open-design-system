@@ -12,8 +12,8 @@ Runbook for AI coding agents and developers adopting **Open Design System** (`@p
 
 - Website: https://phil8-li.github.io/open-design-system/
 - Repository (MIT): https://github.com/phil8-li/open-design-system
-- Pinned revision: `e237164ec7b8c5953aaf2fb047713c5d58e29606` (v0.1.0)
-- Last updated: 2026-12-21
+- Pinned revision: `e237164ec7b8c5953aaf2fb047713c5d58e29606` (v0.2.0)
+- Last updated: 2026-12-24
 
 ## 1. Check prerequisites
 
