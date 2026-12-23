@@ -1,20 +1,167 @@
 import assert from "node:assert/strict"
-import { execFileSync } from "node:child_process"
+import { execFile, execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
 import { fileURLToPath, pathToFileURL } from "node:url"
+import { promisify } from "node:util"
 import { inflateRawSync } from "node:zlib"
-import { build as esbuild } from "esbuild"
+import { compile as compileTailwind } from "@tailwindcss/node"
+import { build as esbuild, transformSync } from "esbuild"
 import ts from "typescript"
 import { buildTokens, compileTokens, TokenError } from "../scripts/build-tokens.mjs"
 import { parseColorToRGBA } from "../scripts/build-swift.mjs"
 
+const execFileAsync = promisify(execFile)
 const ROOT = fileURLToPath(new URL("../", import.meta.url))
 const readRepo = rel => readFileSync(join(ROOT, rel), "utf8")
 const sha256 = text => createHash("sha256").update(text).digest("hex")
+
+async function findChrome() {
+  const candidates = [
+    ...(process.env.CHROME_BIN ? [process.env.CHROME_BIN] : []),
+    "google-chrome",
+    "chromium",
+    "chromium-browser",
+  ]
+  const home = process.env.HOME ?? ""
+  for (const cacheBase of [
+    join(home, "Library/Caches/ms-playwright"),
+    join(home, ".cache/ms-playwright"),
+  ]) {
+    if (!existsSync(cacheBase)) continue
+    for (const entry of readdirSync(cacheBase).filter(n => n.startsWith("chromium_headless_shell-")).sort().reverse()) {
+      const shellDir = join(cacheBase, entry)
+      for (const sub of readdirSync(shellDir)) {
+        const bin = join(shellDir, sub, "chrome-headless-shell")
+        if (existsSync(bin)) candidates.push(bin)
+      }
+    }
+  }
+  for (const bin of candidates) {
+    try {
+      await execFileAsync(bin, ["--version"], { timeout: 5000 })
+      return bin
+    } catch {
+      // Try next candidate.
+    }
+  }
+  return null
+}
+
+// Parse CSS custom properties from :root / html / :host / .dark / @theme / @property,
+// respecting cascade layers (unlayered declarations override @layer declarations).
+function parseCssCustomProps(css) {
+  const clean = css.replace(/\/\*[\s\S]*?\*\//g, "")
+  const initial = {}
+  const layered = { root: {}, dark: {} }
+  const unlayered = { root: {}, dark: {} }
+  let i = 0
+  const len = clean.length
+
+  function parseBlock(inLayer, inSkipConditional) {
+    while (i < len) {
+      while (i < len && /\s/.test(clean[i])) i++
+      if (i >= len || clean[i] === "}") { i++; return }
+      const headerStart = i
+      while (i < len && clean[i] !== "{" && clean[i] !== ";" && clean[i] !== "}") i++
+      if (i >= len) return
+      if (clean[i] === "}") { i++; return }
+      if (clean[i] === ";") { i++; continue }
+      const header = clean.slice(headerStart, i).trim()
+      i++ // skip "{"
+      if (header.startsWith("@property ")) {
+        const name = header.slice("@property ".length).trim()
+        const bodyStart = i
+        let depth = 1
+        while (i < len && depth > 0) {
+          if (clean[i] === "{") depth++
+          else if (clean[i] === "}") depth--
+          i++
+        }
+        const body = clean.slice(bodyStart, i - 1)
+        const iv = body.match(/initial-value\s*:\s*([^;]+)/)
+        if (iv) initial[name] = iv[1].trim()
+      } else if (header.startsWith("@layer")) {
+        parseBlock(true, inSkipConditional)
+      } else if (header.startsWith("@theme")) {
+        // Tailwind source @theme / @theme inline declarations act as layered theme vars.
+        const bodyStart = i
+        let depth = 1
+        while (i < len && depth > 0) {
+          if (clean[i] === "{") depth++
+          else if (clean[i] === "}") depth--
+          i++
+        }
+        if (inSkipConditional) continue
+        const body = clean.slice(bodyStart, i - 1)
+        for (const decl of body.split(";")) {
+          const idx = decl.indexOf(":")
+          if (idx < 0) continue
+          const prop = decl.slice(0, idx).trim()
+          if (!prop.startsWith("--")) continue
+          const val = decl.slice(idx + 1).trim()
+          // Skip self-referential pass-throughs like `--font-sans: var(--font-sans)`.
+          if (val === `var(${prop})`) continue
+          layered.root[prop] = val
+        }
+      } else if (header.startsWith("@supports") && /color-mix\(/i.test(header)) {
+        // Modern browsers evaluate @supports (color: color-mix(...)) as true.
+        parseBlock(inLayer, inSkipConditional)
+      } else if (header.startsWith("@media") || header.startsWith("@supports") || header.startsWith("@container")) {
+        parseBlock(inLayer, true)
+      } else if (header.startsWith("@")) {
+        parseBlock(inLayer, inSkipConditional)
+      } else {
+        const bodyStart = i
+        let depth = 1
+        while (i < len && depth > 0) {
+          if (clean[i] === "{") depth++
+          else if (clean[i] === "}") depth--
+          i++
+        }
+        if (inSkipConditional) continue
+        const body = clean.slice(bodyStart, i - 1)
+        const sels = header.split(",").map(s => s.trim())
+        const isRoot = sels.some(s => s === ":root" || s === "html" || s === ":host")
+        const isDark = sels.some(s => s === ".dark")
+        if (!isRoot && !isDark) continue
+        const dest = inLayer ? layered : unlayered
+        for (const decl of body.split(";")) {
+          const idx = decl.indexOf(":")
+          if (idx < 0) continue
+          const prop = decl.slice(0, idx).trim()
+          if (!prop.startsWith("--")) continue
+          const val = decl.slice(idx + 1).trim()
+          if (isRoot) dest.root[prop] = val
+          if (isDark) dest.dark[prop] = val
+        }
+      }
+    }
+  }
+
+  parseBlock(false, false)
+  return {
+    light: { ...initial, ...layered.root, ...unlayered.root },
+    dark: { ...initial, ...layered.root, ...layered.dark, ...unlayered.root, ...unlayered.dark },
+  }
+}
+
+function resolveCssVar(map, val) {
+  if (typeof val !== "string") return val
+  let cur = val
+  for (let pass = 0; pass < 15; pass++) {
+    const next = cur.replace(/var\(\s*(--[a-zA-Z0-9-]+)\s*(?:,\s*([^()]*))?\)/g, (_, name, fallback) => {
+      if (Object.prototype.hasOwnProperty.call(map, name) && map[name] !== "") return map[name]
+      return fallback !== undefined ? fallback.trim() : ""
+    })
+    if (next === cur) break
+    cur = next
+  }
+  return cur
+}
 
 const TEMPLATE_FILES = [
   "css/tokens.css",
@@ -169,7 +316,7 @@ test("property test (seed 0x5eed2026, 200 rounds): random leaf edits reach CSS, 
   const layoutKeys = Object.keys(baseSource.layout.sizeClass)
 
   const categories = [
-    "color", "spacing", "radius", "typography-size", "typography-weight",
+    "color", "spacing", "radius", "fontFamily", "typography-size", "typography-weight",
     "icon", "easing", "duration", "spring", "component", "interaction",
     "accessibility", "layout", "platform",
   ]
@@ -195,8 +342,11 @@ test("property test (seed 0x5eed2026, 200 rounds): random leaf edits reach CSS, 
 
       const out = compileTokens(mutated, { files: templates })
       const cssVar = mutated.color[role].cssVar
-      assert.ok(out.get("css/palette.css").includes(`${cssVar}:`), `round ${round} palette`)
-      assert.ok(out.get("src/app/tailwind.css").includes(`${cssVar}:`), `round ${round} tailwind`)
+      // Resolve actual CSS values in both palette.css and src/app/tailwind.css (not just var names).
+      const palEnv = parseCssCustomProps(out.get("css/palette.css"))[mode]
+      assert.equal(resolveCssVar(palEnv, palEnv[cssVar]), hex, `round ${round} palette ${mode} ${cssVar}`)
+      const twEnv = parseCssCustomProps(out.get("src/app/tailwind.css"))[mode]
+      assert.equal(resolveCssVar(twEnv, twEnv[cssVar]), hex, `round ${round} tailwind ${mode} ${cssVar}`)
       assert.ok(out.get("tokens/tokens.ts").includes(hex), `round ${round} tokens.ts`)
       const jsMod = evalTokensJs(out.get("tokens/index.js"))
       assert.equal(jsMod.color[role][mode], hex, `round ${round} index.js`)
@@ -213,6 +363,26 @@ test("property test (seed 0x5eed2026, 200 rounds): random leaf edits reach CSS, 
       } else {
         assert.equal(dtcgVal.hex, hex, `round ${round} dtcg color`)
       }
+    } else if (cat === "fontFamily") {
+      const slot = pick(rng, ["sans", "sansAlt", "mono"])
+      const face = `PropFace${round}`
+      const fallback = slot === "mono" ? "monospace" : "sans-serif"
+      const stack = `"${face}", ${fallback}`
+      mutated.typography.fontFamily[slot] = stack
+      const out = compileTokens(mutated, { files: templates })
+      const cssVar = slot === "sansAlt" ? "--font-sans-alt" : `--font-${slot}`
+      const tokEnv = parseCssCustomProps(out.get("css/tokens.css")).light
+      assert.equal(tokEnv[cssVar], stack, `round ${round} tokens.css ${cssVar}`)
+      if (slot === "sans") {
+        assert.ok(out.get("src/app/tailwind.css").includes(`--font-sans: ${stack};`), `round ${round} tw font-sans`)
+        assert.ok(out.get("src/lib/typography.ts").includes(face), `round ${round} typography.ts`)
+      } else if (slot === "mono") {
+        assert.ok(out.get("src/app/tailwind.css").includes(`--font-mono: var(--font-geist-mono, ${stack});`), `round ${round} tw font-mono`)
+      }
+      assert.equal(evalTokensJs(out.get("tokens/index.js")).fontFamily[slot], stack, `round ${round} js`)
+      assert.ok(out.get("tokens/DesignTokens.swift").includes(face), `round ${round} swift`)
+      const dtcg = JSON.parse(out.get("tokens/dtcg/foundation.tokens.json"))
+      assert.deepEqual(dtcg.typography.fontFamily[slot].$value, [face, fallback], `round ${round} dtcg`)
     } else if (cat === "spacing") {
       const key = pick(rng, spacingKeys)
       const val = Number((1 + Math.floor(rng() * 200) * 0.25).toFixed(2))
@@ -363,9 +533,10 @@ test("property test (seed 0x5eed2026, 200 rounds): random leaf edits reach CSS, 
       const key = pick(rng, layoutKeys)
       const val = 100 + Math.floor(rng() * 2000)
       mutated.layout.sizeClass[key] = val
+      const rem = `${Number((val / 16).toPrecision(12))}rem`
       const out = compileTokens(mutated, { files: templates })
-      assert.ok(out.get("css/tailwind-theme.css").includes(`--container-${kebab(key)}: ${val}px;`))
-      assert.ok(out.get("src/app/tailwind.css").includes(`--container-${kebab(key)}: ${val}px;`))
+      assert.ok(out.get("css/tailwind-theme.css").includes(`--container-${kebab(key)}: ${rem};`))
+      assert.ok(out.get("src/app/tailwind.css").includes(`--container-${kebab(key)}: ${rem};`))
       assert.equal(evalTokensJs(out.get("tokens/index.js")).layout.sizeClass[key], val)
       assert.ok(out.get("tokens/DesignTokens.swift").includes(`\`${key}\`: Double = ${val}`))
       const dtcg = JSON.parse(out.get("tokens/dtcg/foundation.tokens.json"))
@@ -384,101 +555,139 @@ test("property test (seed 0x5eed2026, 200 rounds): random leaf edits reach CSS, 
 // ---------------------------------------------------------------------------
 // 3. Differential: every baseline CSS custom property resolves identically
 // ---------------------------------------------------------------------------
-test("differential: every custom property from the baseline resolves identically in both routes (light and dark)", async () => {
+test("differential (pure Node): every custom property from the baseline exists and resolves identically in both routes (light and dark)", () => {
   const baseline = JSON.parse(inflateRawSync(Buffer.from(BASELINE_CSS_B64, "base64")).toString("utf8"))
-  const norm = v => v.replaceAll(/\s+/g, " ").replaceAll(/\(\s+/g, "(").replaceAll(/\s+\)/g, ")").replaceAll(/(^|[ (,-])0\./g, "$1.").trim()
+  const norm = v => v
+    .replaceAll(/\s+/g, " ")
+    .replaceAll(/\(\s+/g, "(")
+    .replaceAll(/\s+\)/g, ")")
+    .replaceAll(/(^|[ (,-])0\./g, "$1.")
+    .replaceAll(/\s*,\s*/g, ", ")
+    .replaceAll(/\s*\/\s*/g, " / ")
+    .trim()
 
-  // Pure-Node verification of portable CSS custom properties (always runs, no browser needed).
-  const parseCssBlocks = css => {
-    const clean = css.replace(/\/\*[\s\S]*?\*\//g, "")
-    const root = {}, dark = {}
-    for (const m of clean.matchAll(/(:root|\.dark|html)\s*\{([^}]*)\}/g)) {
-      const target = m[1] === ".dark" ? dark : root
-      for (const d of m[2].matchAll(/(--[a-zA-Z0-9-]+)\s*:\s*([^;]+);/g)) {
-        target[d[1]] = d[2].trim()
-      }
-    }
-    return { root, dark }
-  }
-  const resolveVar = (map, val, depth = 0) => {
-    if (depth > 10 || typeof val !== "string") return val
-    return val.replace(/var\(\s*(--[a-zA-Z0-9-]+)\s*(?:,\s*([^)]+))?\)/g, (_, name, fallback) => {
-      if (Object.prototype.hasOwnProperty.call(map, name)) return resolveVar(map, map[name], depth + 1)
-      return fallback ? fallback.trim() : ""
-    })
-  }
-  const palAndTok = parseCssBlocks(readRepo("css/palette.css") + "\n" + readRepo("css/tokens.css"))
-  assert.equal(palAndTok.root["--page-gutter"], "16px")
+  // Portable route: css/palette.css + css/tokens.css (fail on any missing baseline variable).
+  const portableEnv = parseCssCustomProps(readRepo("css/palette.css") + "\n" + readRepo("css/tokens.css"))
+  assert.equal(portableEnv.light["--page-gutter"], "16px")
   for (const mode of ["light", "dark"]) {
-    const env = mode === "dark" ? { ...palAndTok.root, ...palAndTok.dark } : palAndTok.root
+    const env = portableEnv[mode]
     for (const [k, bv] of Object.entries(baseline.portable[mode])) {
-      if (!Object.prototype.hasOwnProperty.call(env, k)) continue
+      assert.ok(Object.prototype.hasOwnProperty.call(env, k), `Missing portable ${mode} property ${k}`)
       if (k === "--page-gutter") continue // overridden by @media (min-width: 1024px) in css/base.css at 1280px
-      const resolved = norm(resolveVar(env, env[k]))
+      const resolved = norm(resolveCssVar(env, env[k]))
       const expected = norm(bv)
       if (k.startsWith("--type-") && (k.endsWith("-size") || k.endsWith("-leading"))) {
         assert.equal(resolved, `calc(${expected} * 1)`, `portable ${mode} ${k}`)
+      } else if (k === "--font-sans-alt") {
+        assert.equal(resolved, expected.replace(/^"Inter",/, "Inter,"), `portable ${mode} ${k}`)
       } else {
         assert.equal(resolved, expected, `portable ${mode} ${k}`)
       }
     }
   }
 
-  // Real Chromium verification when headless Chrome / Playwright is available and dist/tailwind.css exists.
-  const findHeadless = () => {
-    if (process.env.CHROME_BIN && existsSync(process.env.CHROME_BIN)) return process.env.CHROME_BIN
-    const pwDir = join(process.env.HOME ?? "", "Library/Caches/ms-playwright/chromium_headless_shell-1243")
-    if (existsSync(pwDir)) {
-      for (const d of readdirSync(pwDir)) {
-        const bin = join(pwDir, d, "chrome-headless-shell")
-        if (existsSync(bin)) return bin
-      }
-    }
-    return null
-  }
-  const chromeBin = findHeadless()
-  if (chromeBin && existsSync(join(ROOT, "dist/tailwind.css"))) {
-    const bundleCss = async rel => (await esbuild({
-      stdin: { contents: `@import "./${rel}";`, resolveDir: ROOT, loader: "css" },
-      bundle: true, write: false, logLevel: "silent",
-    })).outputFiles[0].text
-    const dir = mkdtempSync(join(tmpdir(), "ods-diff-chrome-"))
-    try {
-      for (const [route, rel] of [["portable", "css/index.css"], ["compiled", "dist/tailwind.css"]]) {
-        const css = await bundleCss(rel)
-        for (const mode of ["light", "dark"]) {
-          const names = Object.keys(baseline[route][mode])
-          const html = `<!doctype html><html class="${mode === "dark" ? "dark" : ""}"><head><style>${css}</style></head><body><pre id="out"></pre><script>
-            const cs = getComputedStyle(document.documentElement), out = {};
-            for (const n of ${JSON.stringify(names)}) out[n] = cs.getPropertyValue(n).trim();
-            document.getElementById("out").textContent = JSON.stringify(out);
-          </script></body></html>`
-          const htmlPath = join(dir, `${route}-${mode}.html`)
-          writeFileSync(htmlPath, html, "utf8")
-          const stdout = execFileSync(chromeBin, ["--headless", "--disable-gpu", "--window-size=1280,720", "--dump-dom", `file://${htmlPath}`], {
-            encoding: "utf8", timeout: 20000, maxBuffer: 10 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"],
-          })
-          const m = stdout.match(/<pre id="out">([\s\S]*?)<\/pre>/)
-          assert.ok(m, `Missing Chromium output for ${route}/${mode}`)
-          const got = JSON.parse(m[1].replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"'))
-          for (const [k, bv] of Object.entries(baseline[route][mode])) {
-            const av = got[k]
-            assert.notEqual(av, undefined, `Missing ${route}/${mode} ${k}`)
-            if (route === "compiled" && k === "--ease-in-out") {
-              assert.equal(norm(av), "cubic-bezier(.77, 0, .175, 1)")
-              continue
-            }
-            if (route === "compiled" && k === "--font-mono") continue
-            if (route === "portable" && k.startsWith("--type-") && (k.endsWith("-size") || k.endsWith("-leading"))) {
-              assert.equal(norm(av), `calc(${norm(bv)} * 1)`, `${route}/${mode} ${k}`)
-              continue
-            }
-            assert.equal(norm(av), norm(bv), `${route}/${mode} ${k}: ${av} !== ${bv}`)
-          }
+  // Compiled route (source): src/app/tailwind.css semantic & token declarations.
+  const twSrcEnv = parseCssCustomProps(readRepo("src/app/tailwind.css"))
+  for (const mode of ["light", "dark"]) {
+    const env = twSrcEnv[mode]
+    assert.equal(env["--ease-in-out"], "cubic-bezier(0.77, 0, 0.175, 1)", `compiled source ${mode} --ease-in-out`)
+    assert.ok(env["--action-button-radius"], `compiled source ${mode} --action-button-radius`)
+    for (const [k, bv] of Object.entries(baseline.compiled[mode])) {
+      if (!Object.prototype.hasOwnProperty.call(env, k)) continue
+      if (k === "--ease-in-out" || k === "--font-mono") continue
+      const resolved = norm(resolveCssVar(env, env[k]))
+      const expected = norm(bv)
+      // Normalize hex shorthand (#fff vs #ffffff) and oklch% (0.145 vs 14.5%) via parseColorToRGBA when both parse as colors.
+      if (resolved !== expected) {
+        let a, b
+        try { a = parseColorToRGBA(resolved); b = parseColorToRGBA(expected) } catch {}
+        if (a && b) {
+          assert.ok(
+            Math.abs(a.red - b.red) <= 1e-3 && Math.abs(a.green - b.green) <= 1e-3 && Math.abs(a.blue - b.blue) <= 1e-3 && Math.abs(a.alpha - b.alpha) <= 1e-3,
+            `compiled source ${mode} ${k}: ${resolved} !== ${expected}`,
+          )
         }
       }
-    } finally {
-      rmSync(dir, { recursive: true, force: true })
+    }
+  }
+
+  // Compiled route (built output): verify dist/tailwind.css in pure Node whenever present (no browser needed).
+  const distPath = join(ROOT, "dist/tailwind.css")
+  if (existsSync(distPath)) {
+    const distEnv = parseCssCustomProps(readFileSync(distPath, "utf8"))
+    for (const mode of ["light", "dark"]) {
+      const env = distEnv[mode]
+      for (const [k, bv] of Object.entries(baseline.compiled[mode])) {
+        assert.ok(Object.prototype.hasOwnProperty.call(env, k), `Missing compiled dist/tailwind.css ${mode} property ${k}`)
+        const raw = env[k]
+        if (k === "--ease-in-out") {
+          assert.equal(norm(resolveCssVar(env, raw)), "cubic-bezier(.77, 0, .175, 1)", `compiled dist ${mode} --ease-in-out`)
+          continue
+        }
+        if (k === "--font-mono") continue
+        const resolved = norm(resolveCssVar(env, raw))
+        const expected = norm(bv)
+        if (resolved === "0" && expected === "0px") continue // @property <length> initial-value: 0 computes to 0px
+        assert.equal(resolved, expected, `compiled dist ${mode} ${k}: ${resolved} !== ${expected}`)
+      }
+    }
+  }
+})
+
+test("differential (Chromium): getComputedStyle matches baseline across portable and compiled routes", async t => {
+  const distPath = join(ROOT, "dist/tailwind.css")
+  if (!existsSync(distPath)) {
+    t.skip("dist/tailwind.css is not built; run node scripts/build-css.mjs first")
+    return
+  }
+  const chromeBin = await findChrome()
+  if (!chromeBin) {
+    t.skip("Chromium binary not found; set CHROME_BIN or install chrome/playwright to run browser verification")
+    return
+  }
+  const baseline = JSON.parse(inflateRawSync(Buffer.from(BASELINE_CSS_B64, "base64")).toString("utf8"))
+  const norm = v => v.replaceAll(/\s+/g, " ").replaceAll(/\(\s+/g, "(").replaceAll(/\s+\)/g, ")").replaceAll(/(^|[ (,-])0\./g, "$1.").trim()
+  const bundleCss = async rel => (await esbuild({
+    stdin: { contents: `@import "./${rel}";`, resolveDir: ROOT, loader: "css" },
+    bundle: true, write: false, logLevel: "silent",
+  })).outputFiles[0].text
+  const dir = mkdtempSync(join(tmpdir(), "ods-diff-chrome-"))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  for (const [route, rel] of [["portable", "css/index.css"], ["compiled", "dist/tailwind.css"]]) {
+    const css = await bundleCss(rel)
+    for (const mode of ["light", "dark"]) {
+      const names = Object.keys(baseline[route][mode])
+      const html = `<!doctype html><html class="${mode === "dark" ? "dark" : ""}"><head><style>${css}</style></head><body><pre id="out"></pre><script>
+        const cs = getComputedStyle(document.documentElement), out = {};
+        for (const n of ${JSON.stringify(names)}) out[n] = cs.getPropertyValue(n).trim();
+        document.getElementById("out").textContent = JSON.stringify(out);
+      </script></body></html>`
+      const htmlPath = join(dir, `${route}-${mode}.html`)
+      writeFileSync(htmlPath, html, "utf8")
+      const stdout = execFileSync(chromeBin, ["--headless", "--disable-gpu", "--window-size=1280,720", "--dump-dom", `file://${htmlPath}`], {
+        encoding: "utf8", timeout: 20000, maxBuffer: 10 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"],
+      })
+      const m = stdout.match(/<pre id="out">([\s\S]*?)<\/pre>/)
+      assert.ok(m, `Missing Chromium output for ${route}/${mode}`)
+      const got = JSON.parse(m[1].replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"'))
+      for (const [k, bv] of Object.entries(baseline[route][mode])) {
+        const av = got[k]
+        assert.notEqual(av, undefined, `Missing ${route}/${mode} ${k}`)
+        if (route === "compiled" && k === "--ease-in-out") {
+          assert.equal(norm(av), "cubic-bezier(.77, 0, .175, 1)")
+          continue
+        }
+        if (route === "compiled" && k === "--font-mono") continue
+        if (route === "portable" && k.startsWith("--type-") && (k.endsWith("-size") || k.endsWith("-leading"))) {
+          assert.equal(norm(av), `calc(${norm(bv)} * 1)`, `${route}/${mode} ${k}`)
+          continue
+        }
+        if (route === "portable" && k === "--font-sans-alt") {
+          assert.equal(norm(av), norm(bv).replace(/^"Inter",/, "Inter,"), `${route}/${mode} ${k}`)
+          continue
+        }
+        assert.equal(norm(av), norm(bv), `${route}/${mode} ${k}: ${av} !== ${bv}`)
+      }
     }
   }
 })
@@ -800,6 +1009,11 @@ test("contrast: all page-surface text roles meet accessibility.textContrast on p
     const invBg = parseColorToRGBA(source.color["background-inverse"][mode])
     assert.ok(contrastRatio(invFg, invBg) >= min, `${mode} text-icon-inverse-strong on background-inverse`)
   }
+  // status-alert on light background-primary passes 4.5:1 (4.76:1); the 3.97:1
+  // contrast issue is on the tinted destructive Button fill, not on background-primary.
+  const alertLight = parseColorToRGBA(source.color["status-alert"].light)
+  const bgPrimaryLight = parseColorToRGBA(source.color["background-primary"].light)
+  assert.ok(contrastRatio(alertLight, bgPrimaryLight) >= min, "light status-alert on background-primary >= 4.5:1")
 })
 
 // ---------------------------------------------------------------------------
@@ -882,6 +1096,300 @@ test("tokens/index.js imports cleanly from node_modules and tokens/index.d.ts ex
     getCurrentDirectory: () => dir,
     getNewLine: () => "\n",
   }))
+})
+
+// ---------------------------------------------------------------------------
+// 9. Regressions: font stacks, safe names, container order, cascade layers,
+//    design comments, typed errors, no silent drops, strict bounds, two-phase
+//    staging, and DTCG cssVar/cssPrefix integrity
+// ---------------------------------------------------------------------------
+test("regression: font family edits reach CSS files and --check catches CSS font drift", async t => {
+  const copy = makeTempRepoCopy(t)
+  const srcPath = join(copy, "tokens/tokens.json")
+  const s = JSON.parse(readFileSync(srcPath, "utf8"))
+  s.typography.fontFamily.sans = '"Custom Sans", sans-serif'
+  s.typography.fontFamily.sansAlt = '"Custom Alt", sans-serif'
+  s.typography.fontFamily.mono = '"Custom Mono", monospace'
+  writeFileSync(srcPath, JSON.stringify(s, null, 2))
+  await buildTokens({ root: copy })
+  const checkClean = await buildTokens({ root: copy, check: true })
+  assert.deepEqual(checkClean.changed, [])
+
+  const tokensCss = readFileSync(join(copy, "css/tokens.css"), "utf8")
+  const tailwindCss = readFileSync(join(copy, "src/app/tailwind.css"), "utf8")
+  assert.ok(tokensCss.includes('--font-sans: "Custom Sans", sans-serif;'))
+  assert.ok(tokensCss.includes('--font-sans-alt: "Custom Alt", sans-serif;'))
+  assert.ok(tokensCss.includes('--font-mono: "Custom Mono", monospace;'))
+  assert.ok(tailwindCss.includes('--font-sans: "Custom Sans", sans-serif;'))
+  assert.ok(tailwindCss.includes('--font-mono: var(--font-geist-mono, "Custom Mono", monospace);'))
+
+  // Tampering with --font-mono in src/app/tailwind.css must fail --check.
+  writeFileSync(join(copy, "src/app/tailwind.css"), tailwindCss.replace("Custom Mono", "Stale Mono"))
+  const checkStale = await buildTokens({ root: copy, check: true })
+  assert.deepEqual(checkStale.changed, ["src/app/tailwind.css"])
+})
+
+test("regression: valid kebab/digit names emit parseable TS/JS and unsafe names fail with ODS_TOKEN_NAME", () => {
+  const base = JSON.parse(readRepo("tokens/tokens.json"))
+  const templates = loadTemplates()
+
+  // Kebab-case and leading-digit names (with matching Figma entries where tracked) must emit valid TS/JS.
+  const valid = structuredClone(base)
+  valid.motion.easing["soft-out"] = [0.1, 0, 0.2, 1]
+  valid.motion.durationS["slow-exit"] = 0.5
+  valid.motion.spring["extra-lively"] = { type: "spring", visualDuration: 0.3, bounce: 0.2 }
+  valid.icon.size["2xl"] = { px: 40, usage: "Large feature icon." }
+  const figmaDoc = JSON.parse(templates.get("figma/tokens.figma.json"))
+  figmaDoc.motion.push({ name: "extra-lively", visualDuration: 0.3, bounce: 0.2 })
+  figmaDoc.iconScale.push({ name: "2xl", value: 40, usage: "Large feature icon." })
+  const customFiles = new Map(templates)
+  customFiles.set("figma/tokens.figma.json", JSON.stringify(figmaDoc, null, 2))
+  const out = compileTokens(valid, { files: customFiles })
+  for (const [rel, text] of out) {
+    if (/\.(ts|js)$/.test(rel)) {
+      assert.doesNotThrow(() => transformSync(text, { loader: "ts" }), `${rel} must parse cleanly`)
+    }
+  }
+  assert.ok(out.get("src/lib/motion-tokens.ts").includes('"soft-out": [0.1, 0, 0.2, 1],'))
+  assert.ok(out.get("src/lib/icon-tokens.ts").includes('"2xl": 40,'))
+
+  // Unsafe CSS/Swift characters must be rejected with ODS_TOKEN_NAME.
+  for (const [label, edit] of [
+    ["$primitive a(b", s => { s.$primitive = { "a(b": "#010203", ...s.$primitive } }],
+    ["spacing a,b", s => { s.spacing.scale["a,b"] = 3 }],
+    ["trailing hyphen", s => { s.motion.durationS["slow-"] = 0.4 }],
+  ]) {
+    const bad = structuredClone(base)
+    edit(bad)
+    assert.throws(
+      () => compileTokens(bad, { files: templates }),
+      err => err instanceof TokenError && err.code === "ODS_TOKEN_NAME" && Boolean(err.path),
+      `Expected ODS_TOKEN_NAME for ${label}`,
+    )
+  }
+})
+
+test("regression: @medium and @expanded container variants sort in rem order with Tailwind built-ins", async () => {
+  const input = '@import "tailwindcss" source(none);\n@import "./css/index.css";\n@import "./css/tailwind-theme.css";\n'
+  const compiled = await compileTailwind(input, { base: ROOT, onDependency() {} })
+  const css = compiled.build(["@sm:p-1", "@medium:p-2", "@3xl:p-4", "@expanded:p-3", "@7xl:p-6"])
+  const toPx = raw => (raw.endsWith("rem") ? parseFloat(raw) * 16 : parseFloat(raw))
+  const rows = [...css.matchAll(/\.\\@(\w+)\\:p-\d \{\s*@container \(width >= ([\d.]+(?:px|rem))\)/g)]
+    .map(m => ({ name: "@" + m[1], at: toPx(m[2]), raw: m[2] }))
+  assert.equal(rows.length, 5, `Expected 5 container rules, got ${rows.length}`)
+  for (let i = 1; i < rows.length; i++) {
+    assert.ok(
+      rows[i].at >= rows[i - 1].at,
+      `Out-of-order container variant: ${rows[i].name} (${rows[i].raw}) after ${rows[i - 1].name} (${rows[i - 1].raw})`,
+    )
+  }
+})
+
+test("regression: compiled sheet layers new component/space/icon/duration tokens so host overrides and responsive --page-gutter win", async t => {
+  const twSrc = readRepo("src/app/tailwind.css")
+  const layerMatch = twSrc.match(/@layer\s+theme\s*\{[\s\S]*?\/\* @tokens component \*\/[\s\S]*?\/\* @tokens duration \*\/[\s\S]*?@media\s*\(min-width:\s*1024px\)[\s\S]*?\}/)
+  assert.ok(layerMatch, "component/space/icon/duration and responsive --page-gutter must live inside @layer theme")
+
+  // Verify design rationale comments stay preserved outside @tokens regions.
+  const twProse = twSrc.replace(/\s+/g, " ")
+  assert.ok(twProse.includes("Amber (2.50) and lime (2.21)"), "amber/lime contrast comment must be preserved")
+  assert.ok(twProse.includes("The focus ring keeps its hue across the mode flip."), "focus ring comment must be preserved")
+  assert.ok(twProse.includes("The tint a notification row wears until the reader has seen it."), "unseen tint comment must be preserved")
+  const motionProse = readRepo("src/lib/motion-tokens.ts").replace(/\s+/g, " ")
+  assert.ok(motionProse.includes("The curve for a SECONDARY mass in transit"), "inOut easing comment must be preserved")
+  assert.ok(motionProse.includes("An ease-out that KEEPS TRAVELLING"), "outGentle easing comment must be preserved")
+
+  const distPath = join(ROOT, "dist/tailwind.css")
+  const chromeBin = existsSync(distPath) ? await findChrome() : null
+  if (!chromeBin) {
+    t.skip("Chromium or dist/tailwind.css not available for cascade verification")
+    return
+  }
+  const portable = (await esbuild({
+    stdin: { contents: '@import "./css/index.css";', resolveDir: ROOT, loader: "css" },
+    bundle: true, write: false, logLevel: "silent",
+  })).outputFiles[0].text
+  const compiled = readFileSync(distPath, "utf8")
+  const names = ["--page-gutter", "--header-height", "--content-max", "--space-md", "--duration-hover"]
+  const dir = mkdtempSync(join(tmpdir(), "ods-cascade-"))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const measure = sheets => {
+    const f = join(dir, `p-${Math.random().toString(36).slice(2)}.html`)
+    writeFileSync(f, `<!doctype html>${sheets.map(s => `<style>${s}</style>`).join("")}<pre id=o></pre><script>const c=getComputedStyle(document.documentElement);o.textContent=JSON.stringify(${JSON.stringify(names)}.map(n=>c.getPropertyValue(n).trim().replace(".15s","150ms")))</script>`)
+    const out = execFileSync(chromeBin, ["--headless", "--window-size=1280,800", "--dump-dom", `file://${f}`], {
+      encoding: "utf8", maxBuffer: 10 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"],
+    })
+    return JSON.parse(out.match(/<pre id="o">(.*?)<\/pre>/)[1].replaceAll("&quot;", '"'))
+  }
+  // Standalone compiled route matches portable --page-gutter (40px at 1280px).
+  assert.deepEqual(measure([compiled]), ["40px", "56px", "1240px", "12px", "150ms"])
+  // Portable then compiled preserves 40px --page-gutter.
+  assert.deepEqual(measure([portable, compiled]), ["40px", "56px", "1240px", "12px", "150ms"])
+  // Host unlayered :root overrides in an earlier stylesheet win over @layer theme.
+  assert.deepEqual(
+    measure([":root{--page-gutter:20px;--header-height:64px;--content-max:960px;--space-md:14px;--duration-hover:90ms}", compiled]),
+    ["20px", "64px", "960px", "14px", "90ms"],
+  )
+})
+
+test("regression: all validation failures return structured TokenError, reject silent drops and invalid numbers, and stage writes atomically", async t => {
+  const base = JSON.parse(readRepo("tokens/tokens.json"))
+  const raw = readRepo("tokens/tokens.json")
+  const templates = loadTemplates()
+
+  const assertTokenErr = (fn, code, label) => {
+    assert.throws(
+      fn,
+      err => err instanceof TokenError && err.code === code && Boolean(err.path) && /Fix:/.test(err.message),
+      `${label} must throw TokenError(${code}) with path and Fix:`,
+    )
+  }
+
+  // Typed errors (previously untyped Error / RangeError)
+  {
+    const s = structuredClone(base)
+    s.color["brand-new"] = { light: "#123456", dark: "#654321", cssVar: "--sem-brand-new" }
+    assertTokenErr(() => compileTokens(s, { files: templates }), "ODS_TOKEN_VALUE", "new color role missing in Figma")
+  }
+  {
+    const s = structuredClone(base)
+    s.typography.scale.bodyLg = { size: 18, lineHeight: 28, weight: 400, trackingEm: 0 }
+    assertTokenErr(() => compileTokens(s, { files: templates }), "ODS_TOKEN_PLATFORM", "new type rung without dynamicType")
+  }
+  {
+    const s = structuredClone(base)
+    delete s.$platform.ios.dynamicType.body
+    assertTokenErr(() => compileTokens(s, { files: templates }), "ODS_TOKEN_PLATFORM", "dynamicType missing body")
+  }
+  {
+    const s = structuredClone(base)
+    s.typography.scale["body-sm"] = s.typography.scale.body
+    s.$platform.ios.dynamicType["body-sm"] = "body"
+    assertTokenErr(() => compileTokens(s, { files: templates }), "ODS_TOKEN_NAME", "colliding kebab/camel rung")
+  }
+  {
+    const deep = raw.replace(/^\{/, '{"deep":' + '{"a":'.repeat(100000) + "1" + "}".repeat(100000) + ",")
+    assertTokenErr(() => compileTokens(deep, { files: templates }), "ODS_TOKEN_JSON", "deeply nested JSON")
+  }
+
+  // No silent drops
+  {
+    const s = structuredClone(base)
+    s.$platform.ios.component = { rowHeight: 48 }
+    const out = compileTokens(s, { files: templates })
+    assert.ok(out.get("tokens/DesignTokens.swift").includes("`rowHeight`: Double = 48"))
+    const iosDtcg = JSON.parse(out.get("tokens/dtcg/ios.tokens.json"))
+    assert.deepEqual(iosDtcg.component.rowHeight.$value, { value: 48, unit: "px" })
+  }
+  {
+    const s = structuredClone(base); s.$platform.android = { component: { rowHeight: 48 } }
+    assertTokenErr(() => compileTokens(s, { files: templates }), "ODS_TOKEN_PLATFORM", "unknown platform")
+  }
+  {
+    const s = structuredClone(base); s.$platform.ios.color = { "status-alert": { light: "zzz" } }
+    assertTokenErr(() => compileTokens(s, { files: templates }), "ODS_TOKEN_COLOR", "invalid iOS color")
+  }
+  {
+    const s = structuredClone(base); s.spacing.scale["6xl"] = 48
+    assertTokenErr(() => compileTokens(s, { files: templates }), "ODS_TOKEN_VALUE", "spacing missing in Figma")
+  }
+  {
+    const s = structuredClone(base); delete s.color["scrollbar-thumb"]
+    assertTokenErr(() => compileTokens(s, { files: templates }), "ODS_TOKEN_VALUE", "stale color in Figma")
+  }
+  {
+    const s = structuredClone(base); s.component.footerHeight = 48
+    assertTokenErr(() => compileTokens(s, { files: templates }), "ODS_TOKEN_NAME", "unknown fixed-group key")
+  }
+  {
+    const s = structuredClone(base); s.motion.durationS.hover = 5
+    assertTokenErr(() => compileTokens(s, { files: templates }), "ODS_TOKEN_NAME", "duplicate --duration-hover")
+  }
+  {
+    const s = structuredClone(base); s.radius.ladder.pill = 5
+    assertTokenErr(() => compileTokens(s, { files: templates }), "ODS_TOKEN_NAME", "duplicate --radius-pill")
+  }
+
+  // Invalid numeric ranges and units
+  {
+    const s = structuredClone(base); s.typography.scale.badge.size = 0
+    assertTokenErr(() => compileTokens(s, { files: templates }), "ODS_TOKEN_VALUE", "type size 0")
+  }
+  {
+    const s = structuredClone(base); s.motion.easing.reveal = [1.5, 0, -2, 1]
+    assertTokenErr(() => compileTokens(s, { files: templates }), "ODS_TOKEN_VALUE", "easing x outside 0..1")
+  }
+  {
+    const s = structuredClone(base); s.typography.scale.body.weight = 5000
+    assertTokenErr(() => compileTokens(s, { files: templates }), "ODS_TOKEN_VALUE", "font weight > 1000")
+  }
+  {
+    const s = structuredClone(base); s.spacing.unit = "rem"
+    assertTokenErr(() => compileTokens(s, { files: templates }), "ODS_TOKEN_VALUE", "spacing.unit rem")
+  }
+  {
+    const s = structuredClone(base); s.radius.unit = "rem"
+    assertTokenErr(() => compileTokens(s, { files: templates }), "ODS_TOKEN_VALUE", "radius.unit rem")
+  }
+
+  // Two-phase write: read-only directory aborts during staging before replacing any target file.
+  const copy = makeTempRepoCopy(t)
+  const clean = await buildTokens({ root: copy, check: true })
+  const before = Object.fromEntries(clean.files.map(rel => [rel, readFileSync(join(copy, rel), "utf8")]))
+  const mutated = structuredClone(base)
+  mutated.color["status-alert"].light = "#123456"
+  mutated.spacing.scale.sm = 9
+  writeFileSync(join(copy, "tokens/tokens.json"), JSON.stringify(mutated, null, 2))
+  chmodSync(join(copy, "figma"), 0o555)
+  try {
+    await assert.rejects(() => buildTokens({ root: copy }))
+  } finally {
+    chmodSync(join(copy, "figma"), 0o755)
+  }
+  for (const rel of clean.files) {
+    assert.equal(readFileSync(join(copy, rel), "utf8"), before[rel], `${rel} must be untouched after staging error`)
+  }
+  for (const dir of ["css", "tokens", "tokens/dtcg", "figma", "src/lib", "src/app"]) {
+    const leftover = readdirSync(join(copy, dir)).filter(n => n.includes(".tmp."))
+    assert.deepEqual(leftover, [], `No leftover temp files in ${dir}`)
+  }
+})
+
+test("regression: every DTCG cssVar exists in both CSS routes and typography scale uses cssPrefix", () => {
+  const portableEnv = parseCssCustomProps(readRepo("css/palette.css") + "\n" + readRepo("css/tokens.css") + "\n" + readRepo("css/tailwind-theme.css")).light
+  const compiledEnv = parseCssCustomProps(readRepo("src/app/tailwind.css")).light
+  const ns = "io.github.phil8-li.open-design-system"
+  const foundation = JSON.parse(readRepo("tokens/dtcg/foundation.tokens.json"))
+  for (const [k, tok] of Object.entries(foundation.typography.scale)) {
+    if (k.startsWith("$")) continue
+    const ext = tok.$extensions[ns]
+    assert.equal(ext.cssVar, undefined, `typography.scale.${k} must not use cssVar for a prefix`)
+    assert.equal(typeof ext.cssPrefix, "string", `typography.scale.${k} must set cssPrefix`)
+    assert.ok(Object.prototype.hasOwnProperty.call(portableEnv, `${ext.cssPrefix}-size`))
+    assert.ok(Object.prototype.hasOwnProperty.call(compiledEnv, `${ext.cssPrefix}-size`))
+  }
+  const collectCssVars = (node, acc = []) => {
+    if (!node || typeof node !== "object" || Array.isArray(node)) return acc
+    const ext = node.$extensions?.[ns]
+    if (ext && typeof ext.cssVar === "string") acc.push(ext.cssVar)
+    for (const [k, v] of Object.entries(node)) {
+      if (k === "$extensions") continue
+      collectCssVars(v, acc)
+    }
+    return acc
+  }
+  for (const rel of [
+    "tokens/dtcg/foundation.tokens.json",
+    "tokens/dtcg/light.tokens.json",
+    "tokens/dtcg/dark.tokens.json",
+    "tokens/dtcg/ios.tokens.json",
+  ]) {
+    const vars = collectCssVars(JSON.parse(readRepo(rel)))
+    for (const cssVar of vars) {
+      assert.ok(Object.prototype.hasOwnProperty.call(portableEnv, cssVar), `${rel}: missing ${cssVar} in portable CSS`)
+      assert.ok(Object.prototype.hasOwnProperty.call(compiledEnv, cssVar), `${rel}: missing ${cssVar} in compiled CSS`)
+    }
+  }
 })
 
 // Embedded compressed fixtures from start revision 6f2f6f1 (so the test runs standalone).

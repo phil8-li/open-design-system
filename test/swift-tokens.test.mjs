@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { execFile } from "node:child_process"
-import { readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -115,6 +115,20 @@ async function findChrome() {
     "chromium",
     "chromium-browser",
   ]
+  const home = process.env.HOME ?? ""
+  for (const cacheBase of [
+    join(home, "Library/Caches/ms-playwright"),
+    join(home, ".cache/ms-playwright"),
+  ]) {
+    if (!existsSync(cacheBase)) continue
+    for (const entry of readdirSync(cacheBase).filter(n => n.startsWith("chromium_headless_shell-")).sort().reverse()) {
+      const shellDir = join(cacheBase, entry)
+      for (const sub of readdirSync(shellDir)) {
+        const bin = join(shellDir, sub, "chrome-headless-shell")
+        if (existsSync(bin)) candidates.push(bin)
+      }
+    }
+  }
   for (const bin of candidates) {
     try {
       await execFileAsync(bin, ["--version"], { timeout: 5000 })
