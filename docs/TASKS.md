@@ -231,12 +231,7 @@ Save the content yourself, together with its cursor. A task that was running com
 
 Test `error.code`, not `instanceof TaskError`: each of the two imports has its own copy of the class. A store works with both.
 
-| Code of `TaskError` | Cause | What to do |
-| --- | --- | --- |
-| `ODS_TASK_ID` | The id is not a string of 1 to 256 characters | Pass a short id |
-| `ODS_TASK_LIMIT` | No task can be dropped, or the snapshot is too long | Call `remove`, or raise `maxTasks` |
-| `ODS_TASK_VERSION` | A newer package wrote the snapshot | Keep the data and install that version |
-| `ODS_TASK_SNAPSHOT` | The data is damaged. The message names the field | Discard it or repair it |
+The codes, and what your app does for each one: [Limits](LIMITS.md#codes-from-the-task-store).
 
 If you render on a server, restore the same snapshot before you hydrate, so that both sides draw the same state.
 
@@ -267,11 +262,8 @@ Style it through `className`, `data-phase`, `data-content` and `data-selected`.
 - When the button or the focused content disappears, the focus moves to the group.
 - The button is 32 px high, and its touch area is 44 px on a coarse pointer.
 
-Checked automatically in headless Chromium: roles, names, contrast, focus, 320 px, 200% text, right to left and forced colors.
-Not checked: VoiceOver, NVDA, TalkBack, Safari, Firefox and real phones. Listen to your own screens with a screen reader before a release.
+No screen reader was used to test it. See [Compatibility](COMPATIBILITY.md#accessibility).
 
 ## What this does not do
 
 It has no request layer, no retry timer, no offline queue and no conflict handling. Two tabs do not share a store. `cursor`, `optimistic` and `recoverable` are the points where your own layer connects.
-
-Tests: `node --test test/task-state.test.mjs test/task-store.test.mjs test/task-surface.test.mjs`. Set `CHROME_BIN` for the browser part, `ODS_STRESS=1` for 500,000 events and `ODS_SOAK_SECONDS=60` for the soak run.

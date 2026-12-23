@@ -1,0 +1,185 @@
+# API reference
+
+Every public name, by entry. Put `@phil8-li/open-design-system/` before an entry name. The type files in the package and [`registry/components.json`](../registry/components.json) list every prop with its type, values and default. A test fails when a public name is missing on this page.
+
+- `react` holds all desktop components. The small entries hold the same objects, so you can mix them.
+- Every component also takes the props of its HTML element or Radix part, unless the text says otherwise.
+- Components need one stylesheet on the page. See [Styles](STYLES.md).
+
+## React, desktop
+
+| Entry | Values | Types |
+| --- | --- | --- |
+| `react` | All in this section, except where noted | |
+| `react/button` | `Button`, `buttonVariants` | |
+| `react/cell` | `Cell`, `CellLeading`, `CellText`, `CellTrailing` | `CellType`, `CellSize` |
+| `react/collapsible` | `Collapsible`, `CollapsibleTrigger`, `CollapsibleContent` | |
+| `react/dropdown-menu` | See [DropdownMenu](#dropdownmenu) | |
+| `react/input` | `Input` | |
+| `react/layout-scope` | `LayoutScope`, `PortalContainerProvider`, `usePortalContainer` | |
+| `react/separator` | `Separator` | |
+| `react/sheet` | See [Sheet](#sheet) | |
+| `react/sidebar` | See [Sidebar](#sidebar) | `SidebarCollapseSpring` |
+| `react/skeleton` | `Skeleton`, `SKELETON_SHAPE_CLASS` | `SkeletonShape` |
+| `react/tab-strip` | `TabStrip` without the browser look, `defaultTabStripColors` | `TabStripItem`, `TabStripLabels`, `TabStripColors`, `TabStripSize`, `TabStripIndicator`, `TabStripProps`, and `TabStripCoreProps` (only here) |
+| `react/browser-tab-strip` | `BrowserTabStrip`, `tabAfterClose`, `tabCornerRadius` (not in `react`) | |
+| `react/textarea` | `Textarea` | |
+| `react/tooltip` | `Tooltip`, `TooltipTrigger`, `TooltipContent`, `TooltipProvider` | |
+
+### Small components
+
+| Component | Own props, default first |
+| --- | --- |
+| `Button` | `variant`: `default`, `secondary`, `outline`, `ghost`, `inset-ghost`, `quiet`, `sidebar`, `toolbar`, `link`, `destructive`, `destructive-ghost`, `unpainted`. `size`: `default`, `xs`, `sm`, `lg`, `xl`, `2xl`, `icon`, `icon-xs`, `icon-sm`, `icon-lg`, `icon-xl`. `multiline`, `asChild`. `iconTone`: `primary`, `chrome`, `trailing`, `inverse`, `destructive`, `media` |
+| `buttonVariants(options)` | Returns the class names of a Button for your own element |
+| `Cell` | `cellSize` (required): `"44"`, `"50"`, `"52"`, `"56"`, `"68"`. `cellType`: `"List cell"`, `"People cell"`. `selected`, `as`. The parts `CellLeading`, `CellText` and `CellTrailing` take `as` |
+| `Collapsible` | `open`, `defaultOpen`, `onOpenChange`, `disabled` |
+| `Input` | `variant`: `default`, `outline`, `inline`, `inline-edit`, `sidebar`, `title`. `controlSize`: `default`, `sm`, `code`, `comfortable`. `adornment`: `none`, `start`, `end`, `both` reserves room for an icon that you place |
+| `Separator` | `orientation`: `horizontal`, `vertical`. `weight`: `hairline`, `thick`. `inset`. `decorative` is `true` |
+| `Skeleton` | `shape`: `content`, `surface`, `button`, `circle`, `device`, `flush`. `shimmer`. `as`: `div`, `span`. `SKELETON_SHAPE_CLASS` maps a shape to its class |
+| `Textarea` | `variant`: `default`, `code`, `table`, `title`. `size`: `default`, `sm`, `sm-reading` |
+| `Tooltip` | `open`, `defaultOpen`, `onOpenChange`. Put it in a `TooltipProvider`. `TooltipContent`: `hideArrow`, `side`, `align`, `sideOffset` |
+
+An icon-only Button needs an `aria-label`. An `Input` or `Textarea` needs a label or an `aria-label`.
+
+### DropdownMenu
+
+`DropdownMenu`, `DropdownMenuTrigger`, `DropdownMenuContent`, `DropdownMenuItem`, `DropdownMenuGroup`, `DropdownMenuLabel`, `DropdownMenuSeparator`, `DropdownMenuShortcut`, `DropdownMenuCheckboxItem`, `DropdownMenuRadioGroup`, `DropdownMenuRadioItem`, `DropdownMenuSub`, `DropdownMenuSubTrigger`, `DropdownMenuSubContent`, `DropdownMenuPortal`.
+
+They follow Radix. Added: `variant="destructive"` on an item, `inset` on items and labels, and `warmHover` on the content. The menu mounts itself, so you rarely need `DropdownMenuPortal`.
+
+### Sheet
+
+`Sheet`, `SheetTrigger`, `SheetContent`, `SheetHeader`, `SheetFooter`, `SheetTitle`, `SheetDescription`, `SheetClose`.
+
+`SheetContent`: `side` (`right`, `left`, `top`, `bottom`), `presentation` (`drawer`, `page`), `showCloseButton` (`true`), `closeLabel` (`"Close"`). Each sheet needs a `SheetTitle`.
+
+### Sidebar
+
+`SidebarProvider`, `Sidebar`, `SidebarTrigger`, `SidebarRail`, `SidebarResizeHandle`, `SidebarInset`, `SidebarInput`, `SidebarHeader`, `SidebarContent`, `SidebarFooter`, `SidebarSeparator`, `SidebarGroup`, `SidebarGroupLabel`, `SidebarGroupAction`, `SidebarGroupContent`, `SidebarMenu`, `SidebarMenuItem`, `SidebarMenuButton`, `SidebarMenuAction`, `SidebarMenuBadge`, `SidebarMenuSkeleton`, `SidebarMenuSub`, `SidebarMenuSubItem`, `SidebarMenuSubButton`.
+
+| Component | Own props |
+| --- | --- |
+| `SidebarProvider` | `open`, `defaultOpen` (`true`), `onOpenChange`, `compactBelow` (`600`), `persistState` (`true`), `panelAvailable` (`true`), `navigationKey`, `collapseSpring` |
+| `Sidebar` | `side`, `variant` (`sidebar`, `floating`, `inset`, `panel`), `collapsible` (`offcanvas`, `icon`, `none`), `edgeOverlay`, `mobileTitle`, `mobileDescription` |
+| `SidebarTrigger`, `SidebarRail` | `label` (`"Toggle sidebar"`) |
+| `SidebarResizeHandle` | `min`, `max`, `onCommit(width)` |
+| `SidebarMenuButton` | `isActive`, `tooltip`, `size`, `variant`, `asChild` |
+
+`useSidebar()` returns the state and `toggleSidebar`. It throws outside a `SidebarProvider`; `useOptionalSidebar()` returns `null` there. `useSidebarReflow()` is `true` for the one commit in which the panel opens or closes.
+
+### TabStrip
+
+| Prop | Meaning |
+| --- | --- |
+| `items` | `{ label, id, icon, panelId, onClose, closeLabel, onReopen, onRename, maxLabelCh }`. Only `label` is required, but give each item an `id` |
+| `activeIndex`, `onSelect(index)` | The selected tab. You own the state |
+| `layoutIdScope` | Required. A name that is different for each strip on the page |
+| `indicator` | `underline`, `pill`, and `browser` when you import from `react` |
+| `browserSizing` | `fill`, `end`. Only from `react` |
+| `ariaLabel`, `labels` | The name of the strip, and the words it adds |
+| `size`, `colors`, `className`, `closeVisibility`, `focusActiveTab`, `keepFocusOnMouseDown` | Look and focus |
+
+`BrowserTabStrip` takes `items`, `activeIndex`, `onSelect`, `ariaLabel`, `className`, `focusActiveTab`, `sizing` and `labels`. `tabAfterClose(items, active, closing)` returns the id to select after a close. `tabCornerRadius(distance, radius)` returns the corner that fits a gap. Keys and focus: [Layout](LAYOUT.md#tab-strips).
+
+### Providers
+
+| Name | Use |
+| --- | --- |
+| `AppMotionProvider` | Put it at the root. Motion then follows the reduced-motion setting of the device |
+| `NavSwapStaticProvider` | `nonce`: raise it when a page changes. Tab indicators then jump and do not travel, until the next press or key |
+| `LayoutScope`, `PortalContainerProvider`, `usePortalContainer` | Where overlays mount. See [Layout](LAYOUT.md) |
+
+## Tasks
+
+| Entry | Values | Types |
+| --- | --- | --- |
+| `task-store` (no React) | `createTaskStore`, `reduceTask`, `describeTask`, `idleTask`, `TASK_TRANSITIONS`, `TaskError` | `TaskState`, `TaskPhase`, `TaskContent`, `TaskEvent`, `TaskFlags`, `TaskRun`, `TaskStore`, `TaskSnapshot`, `TaskErrorCode` |
+| `react/task` | `TaskSurface`, `useTask`, and all of `task-store` | the same, and `TaskSurfaceProps`, `TaskLabels` |
+
+These names are not in `react`. The guide with three complete examples is [Tasks](TASKS.md).
+
+## Tokens
+
+`tokens`: `color`, `spacing`, `radius`, `concentricRadius(outer, inset)`, `glyphPlateRadius(size)`, `fontFamily`, `typeScale`, `iconSize`, `ICON_STROKE`, `ICON_STROKE_QUIET`, `motionSpring`, `motionEase`, `motionDuration`, `motionTween`, `modalRevealVariants`, `component`, `interaction`, `accessibility`, `layout`.
+
+Lengths are CSS px as numbers, durations are seconds, and colors are CSS strings. The files behind it, and the other formats: [Tokens](TOKENS.md).
+
+## Registry
+
+| Entry | What |
+| --- | --- |
+| `registry` | JSON, version 1 |
+| `registry/validate` | `validateTree(tree, registry, { maxDepth, maxNodes })`, and the types `Registry`, `RegistryComponent`, `RegistryProp`, `RegistryPropType`, `RegistryAction`, `RegistryAccessibility`, `RegistryComposition`, `RegistryLayout`, `RegistryTransition`, `RegistryNode`, `RegistryIssue`, `RegistryIssueCode` |
+
+See [Registry](REGISTRY.md).
+
+## React, mobile
+
+| Entry | Values | Types |
+| --- | --- | --- |
+| `react/mobile` | All in this section | all in this section |
+| `react/mobile-controls` | `MobileSegmentedControl`, `FloatingTabBar`, `MobileNavHeader`, `DuoSplitView` | `MobileChoice`, `MobileSegmentedControlProps`, `FloatingTabBarProps`, `MobileNavHeaderProps`, `DuoSplitViewProps` |
+| `react/mobile-sheet` | `MobileSheet` | `MobileSheetProps` |
+| `react/mobile-list` | `MobileList`, `MobileListItem` | `MobileListProps`, `MobileListItemProps` |
+| `react/mobile-text-field` | `MobileTextField` | `MobileTextFieldProps` |
+| `react/mobile-voice` | `MobileVoiceRecorder`, `MobileVoiceConfirmationPanel`, `useLongPress` | `MobileVoiceRecorderProps`, `MobileVoiceConfirmationPanelProps`, `MobileVoiceState`, `MobileVoiceError`, `MobileVoiceResult`, `MobileVoiceCaptureMode`, `MobileVoiceProgress`, `MobileVoiceSampleRange`, `MobileVoiceGap`, `MobileVoiceRetryContext`, `LongPressOptions` |
+| `react/mobile-host` | `MobileHostProvider`, `useMobileHost` | `MobileHostConfig`, `MobileNavigationHostMode` |
+| `react/device-posture` | `getDevicePosture`, `useDevicePosture` | `DevicePosture` |
+| `react/liquid-glass` | `LiquidGlassBar`, `LiquidGlassPill`, `LiquidGlassActionButton` | `LiquidGlassBarProps` |
+
+`useIsMobile` and `useMobileViewport` are only in `react/mobile`. States and rules of each control: [Mobile](mobile.md).
+
+## Catalog
+
+`catalog`: `searchCatalog(entries, query)`, `catalogHome`, `catalogLayout`, `catalogComponentPanes`, `catalogIntroduction(components, groups)`, `CatalogPageTitle`. Your app gives the entries. Write the `search` text in lowercase.
+
+```js
+import { catalogHome, searchCatalog } from "@phil8-li/open-design-system/catalog"
+
+const entries = [
+  { label: "Button", href: "/ds/components/ui/button", search: "button action" },
+  { label: "Input", href: "/ds/components/ui/input", search: "input field" },
+]
+
+console.log(catalogHome.title) // Components & tokens
+console.log(searchCatalog(entries, "Button")[0].href) // /ds/components/ui/button
+```
+
+## JavaScript helpers
+
+They need no framework. Import them with the file name.
+
+| Entry | Call |
+| --- | --- |
+| `js/warm-hover.js` | `mountWarmHover(node, scope, family, reduced?, motion?)` lets a tooltip travel from the last one of its family. `scope` is the document or a portal element. It returns a function: call it when the tooltip leaves. `HoverMotion` is `{ windowMs, duration, easing }` |
+| `js/scroll-autohide.js` | `installScrollAutohide(root = document, idleMs = 700)` shows a scrollbar while an element scrolls. It returns a function that stops it. It has no type file |
+
+## Stylesheets
+
+| Entry | What |
+| --- | --- |
+| `react/button.css`, `react/primitives.css`, `react/desktop.css` | One per page. See [Styles](STYLES.md) |
+| `compiled-tailwind.css` with `react.css` | The complete old pair |
+| `tailwind.css` | Source for your own Tailwind v4 build |
+| `react/separator.tailwind.css` | Only the Separator classes, for Tailwind 4.1 or later |
+| `css/index.css` | Tokens, reset and interaction classes for plain HTML. It loads `css/palette.css`, `css/tokens.css`, `css/base.css` and `css/interactions.css` |
+| `css/tailwind-theme.css` | Token names as Tailwind utilities |
+| `css/fonts.css` | Inter and Geist Mono |
+| `css/chat.css` | Chat screens. See [Chat styles](CHAT-DESIGN.md) |
+| `css/liquid-glass.css`, `css/mobile-first.css`, `css/mobile-tokens.css`, `css/mobile-controls.css`, `css/mobile-primitives.css` | Mobile. See [Mobile](mobile.md) |
+
+## Files
+
+`tokens/*`, `figma/*`, `brand/*`, `css/*` and `js/*` are open by file name, for example `tokens/tokens.json` or `tokens/dtcg/light.tokens.json`. `package.json` is open too.
+
+## Swift
+
+Add `tokens/DesignTokens.swift` to a target. It needs only the standard library. CoreGraphics, UIKit, AppKit and SwiftUI values appear when the platform has them.
+
+- `DesignTokens.color.<role>`: `light` and `dark` as CSS text, `lightRGBA` and `darkRGBA` as sRGB numbers, and `semantic`, an `AdaptiveColor` with both.
+- `DesignTokens.typography.scale.<rung>.role`: size, leading, weight, tracking and the Dynamic Type style.
+- `DesignTokens.radius.roles`, `spacing.scale`, `motion`, `component`, `interaction`, `accessibility`, `layout` and `platform`.
+- Types: `RGBA`, `AdaptiveColor`, `Units`, `DynamicTypeStyle`, `TypographyRole`, `CubicBezier`, `SpringSpec`.
+
+A name with a hyphen becomes camel case, and a name that starts with a digit gets an `x`: `spacing.scale.x2xl`.

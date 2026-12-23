@@ -1,0 +1,71 @@
+# Migration
+
+## From 0.1.0 to 0.2.0
+
+Nothing was removed, and an app written for 0.1.0 compiles without a change. Some things look or act differently, because they were defects.
+
+1. Change the commit in `package.json` to the one in the [README](../README.md#install), run `npm install` and commit the lockfile.
+2. Look at the screens that use the components in the table below, in light and dark.
+3. Optional, for a smaller page: load one stylesheet and remove the two old ones.
+
+```diff
+-import "@phil8-li/open-design-system/compiled-tailwind.css"
+-import "@phil8-li/open-design-system/react.css"
++import "@phil8-li/open-design-system/react/desktop.css"
+```
+
+Keep the old pair if your own markup uses a class of [this list](STYLES.md#host-only-classes-not-included-in-the-tiers) or any Tailwind utility from the compiled sheet. The small sheets hold only what our components write.
+
+### What changes on screen
+
+| Change | Why | How to get the old result |
+| --- | --- | --- |
+| React buttons have round corners of 14 px. They were square with the compiled stylesheet | The variable was missing | `:root { --action-button-radius: 0px }` |
+| `Textarea variant="code"` uses a fixed-width font | The variable was missing | Set `--font-geist-mono` to your font |
+| The Tailwind utility `ease-in-out` in the compiled sheet has the curve of the tokens | It had two values | `:root { --ease-in-out: cubic-bezier(.4, 0, .2, 1) }` |
+| Destructive text is darker in light. The hover fill in dark is 25%, not 30% | The contrast was 3.97 to 1 | `className` with a text color |
+| `TabStrip`: one tab stop, arrow keys select, close buttons are 24 px, the strip scrolls sideways | Keyboard use, and narrow windows | None. This is the usual pattern for tabs. Enter, Space and F2 work as before |
+| `MobileList` keeps its rows while `loading` or `error` is set | A refresh removed what people read | Pass no children while it loads |
+| Long menu text wraps | It was cut in narrow windows | `className="whitespace-nowrap"` on the item |
+| `Sidebar` becomes an overlay when its provider is under 600 px wide | A panel can be narrow in a wide window | `compactBelow={0}` |
+| Menus, tooltips and sheets inside `MobileSheet` open inside it | They opened behind it | None |
+| `Input` adornments follow the reading direction | Wrong side in right-to-left text | None |
+
+In code, `motionEase.exit` is now `[0.23, 1, 0.32, 1]` in the React build too, as `tokens.json` said. No public React export returns it.
+
+`css/tokens.css` multiplies text sizes by `--native-text-scale`, which is 1 unless you set it. A script that reads `--type-body-size` gets `calc(16px * …)` and not `16px`. Read `typeScale` from the `tokens` entry instead.
+
+### New things to use
+
+[`LayoutScope`](LAYOUT.md), [`TaskSurface` and the task store](TASKS.md), the [`tokens` entry](TOKENS.md#javascript-and-typescript-usage), the [registry](REGISTRY.md) and [labels that you can translate](LAYOUT.md#text-that-you-can-translate). The [Changelog](../CHANGELOG.md) has the complete list.
+
+If you installed commit `e237164`, the README address before 0.2.0, the mobile entries and the small desktop entries such as `react/sidebar` are new for you too.
+
+## Back to 0.1.0
+
+1. Change the stylesheet import back to the old pair, if you changed it.
+2. Remove imports of entries that 0.1.0 does not have: `tokens`, `task-store`, `react/task`, `react/layout-scope`, `registry` and the three small stylesheets.
+3. Put the old commit in `package.json` and run `npm install`.
+
+Your data stays:
+
+| Data | After the way back |
+| --- | --- |
+| Cookie `sidebar_state` | Same name and values |
+| Class `dark` on `<html>` | Same |
+| A saved task snapshot | 0.1.0 does not read it. Keep it: 0.2.0 reads it again |
+| `tokens.json` of 0.2.0 in your own tools | The Swift generator of 0.1.0 accepts it |
+
+`npm run test:compatibility` compiles and loads an app of 0.1.0. With an old package it runs old, new and old again:
+
+```sh
+git worktree add ../ods-old 6f2f6f1
+(cd ../ods-old && npm pack --ignore-scripts)
+node scripts/check-consumer.mjs --tarball ../ods-old/phil8-li-open-design-system-0.1.0.tgz
+git worktree remove --force ../ods-old
+```
+
+## Later versions
+
+- A task snapshot or a registry with a higher `version` is refused, and nothing changes. Keep the data until you install the newer package.
+- Entries, props, attributes and class names of the compiled sheet stay. If one must go, this page will name it with a replacement.

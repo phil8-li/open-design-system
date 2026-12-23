@@ -4,7 +4,7 @@ This guide covers how to make a different app look and behave like it belongs to
 
 Every section has three parts: **the values** (they live in `css/` and `tokens/`), **the decisions** (why they are what they are), and **the checks** (how you know you got it right).
 
-The kit carries no components. Your app keeps its own component library and markup. It adopts the *treatment*: the tokens, the materials, the corner language, the motion grammar, and the way copy speaks.
+This guide is about the kit in `css/` and `tokens/`, without the React components. Your app keeps its own component library and markup. It adopts the *treatment*: the tokens, the materials, the corner language, the motion grammar, and the way copy speaks.
 
 ---
 
@@ -332,7 +332,7 @@ The ink and archived filled-vector artwork ship in [Open Illustration](https://g
 | Tier | Bounce | Tokens | For |
 | --- | --- | --- | --- |
 | Flat | 0 | `crossfade` 0.15s, `calm` 0.24s | Repeated changes, crossfades, ordinary layout settling |
-| Settle (default) | 0.08–0.10 | `snappy` 0.18s, `modal` 0.34s, `navigation` 0.36s, `fullScreen` 0.45s | Most responses |
+| Settle (default) | 0.08–0.10 | `snappy` 0.18s, `navigation` 0.36s, `fullScreen` 0.45s | Most responses |
 | Lively | 0.20 | `lively` 0.30s, `sinkInRecede` 0.24s | Direct-manipulation payoffs: drops, reorders, earned success |
 
 Springs are expressed as `visualDuration` plus `bounce` (the Motion/Framer spring API).
@@ -352,7 +352,7 @@ The asymmetry is the point: dismissal hands control back promptly.
 | Name | Curve | Use |
 | --- | --- | --- |
 | `reveal` | `(0.22, 1, 0.36, 1)` | Settling in |
-| `exit` | `(0.4, 0, 1, 1)` | Accelerating out |
+| `exit` | `(0.23, 1, 0.32, 1)` | Leaving, with a fast start |
 | `strongOut` | `(0.23, 1, 0.32, 1)` | |
 | `inOut` | `(0.77, 0, 0.175, 1)` | A secondary mass *carried* by an action |
 | `outGentle` | `(0.25, 0.46, 0.45, 1)` | A follower that must still read as moving after the leader lands |

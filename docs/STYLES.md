@@ -1,16 +1,41 @@
-# Tier Stylesheets
+# Styles
 
-Open Design System ships three nested stylesheets cut from the compiled full pair (`dist/tailwind.css` + `dist/react.css`). Load **one** stylesheet per page.
+Load **one** stylesheet for a page. There are three small ones, each inside the next. They are cut from the complete pair (`compiled-tailwind.css` and `react.css`).
 
 ## Choose a tier
 
-| Entry | Covers | When to use |
-| --- | --- | --- |
-| `@phil8-li/open-design-system/react/button.css` | `Button` | A page that mounts only `Button` |
-| `@phil8-li/open-design-system/react/primitives.css` | `Button`, `Cell`, `Input`, `Separator`, `Skeleton`, `Textarea` | Forms and lightweight views that use the six portable primitives |
-| `@phil8-li/open-design-system/react/desktop.css` | All 12 desktop component families, `LayoutScope` and `TaskSurface` | Full desktop apps |
+| Entry | Covers | Size as shipped, gzip | When to use |
+| --- | --- | --- | --- |
+| `@phil8-li/open-design-system/react/button.css` | `Button` | 5.1 kB | A page that mounts only `Button` |
+| `@phil8-li/open-design-system/react/primitives.css` | `Button`, `Cell`, `Input`, `Separator`, `Skeleton`, `Textarea` | 6.5 kB | Forms and lightweight views that use the six portable primitives |
+| `@phil8-li/open-design-system/react/desktop.css` | All 12 desktop component families, `LayoutScope` and `TaskSurface` | 14.7 kB | Full desktop apps |
+| `@phil8-li/open-design-system/compiled-tailwind.css` with `@phil8-li/open-design-system/react.css` | The same, all utilities in the compiled sheet and the classes for host pages | 23.0 kB | Pages that use those classes in their own markup |
 
 For mobile components (`@phil8-li/open-design-system/react/mobile`), load `desktop.css` alongside `@phil8-li/open-design-system/css/liquid-glass.css` and `@phil8-li/open-design-system/css/mobile-first.css`.
+
+## With your own Tailwind build
+
+Use this if your app has Tailwind CSS 4.0 or later and writes its own utilities. Tailwind then makes the classes of our components too, so do not load a small stylesheet.
+
+```css
+@import "@phil8-li/open-design-system/tailwind.css";
+@import "@phil8-li/open-design-system/react.css";
+```
+
+The first line loads Tailwind itself, the tokens and a copy of the shadcn stylesheet. Do not import `tailwindcss` again.
+
+For Separator alone, with Tailwind 4.1 or later, load only its classes and give it your theme:
+
+```css
+@reference "./globals.css";
+@import "@phil8-li/open-design-system/react/separator.tailwind.css";
+```
+
+For plain CSS with Tailwind and without our components, import `tailwindcss`, then `css/index.css`, then `css/tailwind-theme.css`.
+
+## Fonts
+
+The default is the font of the system. For Inter and Geist Mono, import `@phil8-li/open-design-system/css/fonts.css` in a bundler that copies font files, and set `data-interface-font="inter"` on `<html>`.
 
 ## How the tiers are built
 
@@ -19,12 +44,12 @@ For mobile components (`@phil8-li/open-design-system/react/mobile`), load `deskt
 1. It traces each tier's entry files and every relative import (static and dynamic) with esbuild.
 2. It extracts Tailwind class candidates from the string literals of those files (words in comments, types and identifiers do not count), compiled CSS-module class names, `data-*` / `aria-*` attributes, and custom property names (`--*`).
 3. It parses the full compiled sheet with `lightningcss`, drops rules whose selectors do not match the tier, and prunes unused custom properties, `@property` rules, `@layer properties` fallbacks, and `@keyframes` by reachability closure.
-4. It verifies three invariants before writing:
+4. It checks three rules before it writes:
    - `ODS_STYLE_VAR`: no `var()` without a fallback lost its definition.
    - `ODS_STYLE_ORDER`: every tier is a subsequence of the full pair.
    - `ODS_STYLE_TIER`: `button` is a subset of `primitives`, and `primitives` is a subset of `desktop`.
 
-Run `node scripts/build-styles.mjs --check` to verify the files on disk match the build output and pass all three invariants.
+Run `node scripts/build-styles.mjs --check` to compare the files on disk with a new build. What each code asks you to do: [Limits](LIMITS.md#codes-from-the-build).
 
 ## Loading two tiers on one page
 

@@ -166,9 +166,9 @@ If a view uses only `MobileSegmentedControl`, `FloatingTabBar`, `MobileNavHeader
 | Default row | Grouped inset container by default (`inset={true}`, `data-inset="true"`). Rows have `min-height: 52px`, optional `leading`, `title`, `subtitle`, and `trailing`. Renders a `<button type="button">` when `onClick` or `onLongPress` is set, otherwise a `<div>` |
 | Selected / `aria-current` | `<li>` receives `data-selected={selected}`; the interactive element receives `aria-current={current ?? selected}` (active rows also get an underline in CSS) |
 | Disabled | `disabled` on button rows (or `aria-disabled` on static `<div>` rows), disables long-press, and disables the optional `secondaryAction` button |
-| Loading | `loading={true}` renders `<p role="status">{loadingMessage}</p>` (default `"Loading…"`), sets `aria-busy="true"` on `<ul>`, and hides `children` |
+| Loading | `loading={true}` sets `aria-busy="true"` on `<ul>` and announces `loadingMessage` (default `"Loading…"`) with `role="status"`. Rows stay on screen; the message is visible only when there are no rows |
 | Empty | When not `loading` or `error` and `children` is empty, renders `<p role="status">{emptyMessage}</p>` if provided |
-| Error and Retry | When not `loading`, `error` renders `<p role="alert">{error}</p>`, hides `children`, and renders an optional keyboard-operable `onRetry` button (`>= 44x44px`, `retryLabel` default `"Retry"`) |
+| Error and Retry | When not `loading`, `error` renders `<p role="alert">{error}</p>` after the rows, which stay, and an optional keyboard-operable `onRetry` button (`>= 44x44px`, `retryLabel` default `"Retry"`). When the button leaves with the focus, the list takes the focus |
 | Long-press and keyboard parity | `onLongPress` uses `useLongPress` with `holdDelayMs: 500`, suppresses the trailing pointer `click` after a triggered or canceled press, prevents native `contextmenu`, and fires on `Shift+F10` or `ContextMenu`. Pass `secondaryAction={{ label, icon?, onClick }}` for an explicit `>= 44x44px` sibling button |
 
 ### `MobileTextField`

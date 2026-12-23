@@ -70,11 +70,11 @@ When adding or removing a token in `color`, `spacing.scale`, `radius.ladder`, `t
 ## JavaScript and TypeScript usage
 
 ```js
-import { color, spacing, component, accessibility, layout } from "@phil8-li/open-design-system/tokens"
+import { color, component, layout } from "@phil8-li/open-design-system/tokens"
 
-console.log(color["background-primary"].light) // "#ffffff"
-console.log(component.rowHeight)               // 36
-console.log(layout.sizeClass.medium)           // 600
+console.log(color["background-primary"].light) // #ffffff
+console.log(component.rowHeight) // 36
+console.log(layout.sizeClass.medium) // 600
 ```
 
 Under strict `NodeNext` TypeScript, every property resolves to its exact literal type (`"#ffffff"`, `36`, `600`).
@@ -102,7 +102,7 @@ Both CSS routes (`css/index.css` and `dist/tailwind.css`) emit the same typograp
 - Shared `--action-button-radius`, `--ease-*` (unlayered `--ease-in-out`), `--duration-*`, `--space-*`, `--icon-*`, and component geometry variables (including responsive `--page-gutter` breakpoints at 768 px and 1024 px).
 - In `src/app/tailwind.css` (`dist/tailwind.css`), the newly added `component`, `space`, `icon`, and `duration` regions and responsive `--page-gutter` rules live inside `@layer theme`, so any unlayered host `:root` override or earlier portable stylesheet wins while standalone consumers still receive every token. `--ease-*` remains unlayered so `--ease-in-out` overrides Tailwind's default.
 
-## Compiler API, limits, and error codes
+## Compiler API
 
 `scripts/build-tokens.mjs` exports:
 
@@ -110,17 +110,6 @@ Both CSS routes (`css/index.css` and `dist/tailwind.css`) emit the same typograp
 - `compileTokens(source, { files })`: pure function returning `Map<relativePath, string>`.
 - `buildTokens({ root, check })`: resolves symlinks with `realpathSync`, computes every output in memory, stages all temporary files before replacing any output file, and renames each staged file into place.
 
-Limits: one source file (`tokens/tokens.json`), maximum 1 MB (`1,048,576` bytes), maximum JSON nesting depth 16.
-
-| Code | Trigger |
-| --- | --- |
-| `ODS_TOKEN_JSON` | Invalid JSON, non-object root, nesting depth > 16, or source larger than 1 MB |
-| `ODS_TOKEN_VALUE` | Non-finite or out-of-range number (type size/lineHeight <= 0, font weight outside 1..1000, easing x outside 0..1), non-`px` spacing/radius unit, missing required group/field, invalid radius role, or missing/stale entry in `figma/tokens.figma.json` |
-| `ODS_TOKEN_COLOR` | Unknown color syntax or unresolved `var(...)` in `tokens/tokens.json` or `$platform` |
-| `ODS_TOKEN_PRIMITIVE` | Missing/empty `$primitive` or two primitive rungs with the same value |
-| `ODS_TOKEN_NAME` | Token name outside `[A-Za-z0-9_-]` or invalid/colliding Swift or CSS variable name, unknown key in a fixed group, or an unsupported leading `$` |
-| `ODS_TOKEN_REGION` | Missing, duplicate, nested, stray, or unclosed `@tokens` region |
-| `ODS_TOKEN_FIXED_ROLE` | Unknown, duplicate, or mode-differing role in `$fixedRoles` |
-| `ODS_TOKEN_PLATFORM` | Unsupported platform, override path under `$platform` missing from the base tree, or missing/invalid `DynamicTypeStyle` |
+Limits, and what each `ODS_TOKEN_*` code asks you to do: [Limits](LIMITS.md#codes-from-the-build).
 
 Validation, compilation, and staging errors abort before any target file is replaced, cleaning up all temporary files and leaving every output file on disk unchanged. If a process is terminated mid-rename, re-running `npm run build:tokens` repairs the tree.

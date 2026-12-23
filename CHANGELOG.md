@@ -1,0 +1,52 @@
+# Changelog
+
+Dates are year-month-day. How to upgrade, and how to go back: [Migration](docs/MIGRATION.md).
+
+## 0.2.0, 2026-12-24
+
+New entries, and defects repaired. Nothing was removed.
+
+### Added
+
+- **Small stylesheets.** `react/button.css`, `react/primitives.css` and `react/desktop.css` replace the old pair for most apps. One Button needs 13,138 B after gzip, and needed 29,317 B.
+- **Tasks.** `react/task` with `TaskSurface` and `useTask`, and `task-store` without React: many tasks with phases, stop signals, cursors, limits, save and restore.
+- **Panels.** `LayoutScope`, `PortalContainerProvider` and `usePortalContainer`, in `react` and `react/layout-scope`.
+- **Registry.** `registry` and `registry/validate`: 26 contracts for 83 components and parts, and `validateTree` for generated screens.
+- **Tokens for JavaScript.** `tokens` works in Node.js and has all 81 color roles, fonts, component sizes, target sizes and container widths, with exact types.
+- **DTCG 2025.10 files** in `tokens/dtcg/`: 378 tokens in four files, and a resolver for light, dark, web and iOS.
+- **One token command.** `npm run build:tokens` writes CSS, Tailwind, TypeScript, JavaScript, Swift, Figma and DTCG from `tokens/tokens.json`, and `-- --check` finds an old file.
+- **Container widths** as Tailwind variants, for example `@medium:` and `@expanded:`.
+- **Props:** `TabStrip` `labels` and `panelId` on an item; `SheetContent` `closeLabel`; `SidebarProvider` `compactBelow` and `persistState`; `SidebarTrigger` and `SidebarRail` `label`; `Sidebar` `mobileTitle` and `mobileDescription`.
+- **Commands:** `npm run build`, and `test:smoke`, `test:regression`, `test:integration`, `test:performance`, `test:stress`, `test:soak` and `test:compatibility`.
+- **Since commit `e237164`, the README address before this version:** mobile controls, sheet, list, text field, voice recorder, host modes, foldable layout and Liquid Glass styles; the small entries `react/tab-strip`, `react/browser-tab-strip`, `react/sidebar`, `react/tooltip`, `react/dropdown-menu`, `react/sheet` and `react/collapsible`; `css/chat.css`; sRGB colors, Dynamic Type and platform values in the Swift file; the landing page.
+
+### Changed on screen
+
+- React buttons have their 14 px corners, and `Textarea variant="code"` its fixed-width font. The compiled stylesheet lacked both variables.
+- Destructive text is darker in light, so that it reaches a contrast of 4.5 to 1. In dark the hover fill is 25%, not 30%.
+- `TabStrip` has one tab stop, and arrow keys, Home and End select. Close buttons are 24 px. The strip scrolls sideways when it does not fit.
+- `MobileList` keeps its rows during `loading` and `error`. The message comes after them.
+- Long menu text wraps. A tooltip and a submenu stay inside a narrow window.
+- `Sidebar` becomes an overlay when its provider is under 600 px wide.
+- The utility `ease-in-out` in the compiled stylesheet has the curve of the tokens.
+- In forced colors, focus and selection are visible, and `Separator` and `Skeleton` are drawn.
+
+### Fixed
+
+- A menu, tooltip or sheet inside `MobileSheet` opened behind it.
+- An input method that confirms text with Enter ended the rename of a tab. A blank title was saved.
+- Two sidebars on one page both answered the shortcut.
+- The page behind a modal menu was hidden from screen readers but could still take the focus. It is inert now while the menu is open.
+- Tab strips kept one rectangle for each view that was ever open.
+- `Input` reserved the wrong side for an icon in right-to-left text.
+- Two dark reading colors were a `var()` in `tokens.json`, which only CSS could read. They are colors now.
+- A build in a folder behind a symbolic link deleted its own output.
+- `scripts/set-install-pin.mjs` left the old address on the landing page.
+
+### Known gaps
+
+Four size and speed goals were missed, see [Performance](docs/PERFORMANCE.md). No screen reader, Safari, Firefox or phone was tested, see [Compatibility](docs/COMPATIBILITY.md).
+
+## 0.1.0, 2026-12-05
+
+First public version: palette and alias variables, 12 React component families, Figma JSON, interaction classes, brand files, and later in the same version the catalog, the scoped Separator stylesheet and the Swift file.

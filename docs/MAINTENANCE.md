@@ -1,13 +1,46 @@
 # Maintenance
 
-The asset repositories release independently. When this repository adopts an asset release, update its immutable commit URL in `package.json` and refresh `package-lock.json` with `npm install`. The preview reads these assets from installed packages and creates only ignored local files.
+Steps that happen now and then. The daily commands are in [CONTRIBUTING](../CONTRIBUTING.md).
 
-The React entry and portable primitive subpaths ship generated declarations in `dist/types`. Run `npm run build:react` to update the entries, shared chunks and declarations together. Commit the generated files in `dist/react` with `dist/react.js`. Keep explicit relative `.js` specifiers in TypeScript so the emitted declarations resolve in NodeNext projects.
+## Change a token
 
-The UI source exports Button, Cell, Collapsible, DropdownMenu, Input, Separator, Sheet, Sidebar, Skeleton, TabStrip, Textarea and Tooltip. The sidebar's appearance follows the host's root class. Product routes, tenant data and app-specific composites live in the consuming application.
+1. Edit `tokens/tokens.json`. For a new or removed token in a group that Figma holds, edit `figma/tokens.figma.json` too.
+2. Run `npm run build`.
+3. Look at light and dark in `npm run preview`.
+4. Commit the source and every generated file.
 
-The raw Tailwind entry imports the shadcn stylesheet shipped at `src/app/shadcn-tailwind.css`. When you update the locked shadcn development package, copy its `dist/tailwind.css` and `LICENSE.md` into the corresponding source and notice files. Update the checksum in `test/public-package.test.mjs` after you review the CSS changes. Run the public package test to compare both files with the locked upstream package.
+## Adopt a new icon or illustration release
 
-The React CSS entry uses the extracted Command Space stylesheet and CSS modules. The portable CSS kit supports framework-independent adoption. Keep the CSS roles, numeric tokens and Figma export aligned when editing foundations. Preview light and dark appearances and reduced motion when editing interactions.
+1. Change the commit in the address of `@phil8-li/open-icon-library` (`dependencies`) or `@phil8-li/open-illustration` (`devDependencies`) in `package.json`.
+2. Run `npm install`. Check that `package-lock.json` holds only public addresses.
+3. Run `npm run build`, `npm run build:ds` and `npm test`.
+4. If a count changed, edit `counts` in `scripts/entity.json` and run `node scripts/aeo-gen.mjs`.
 
-To adopt these libraries in Command Space, pin a release of each package in the application. Route the local illustration catalog and icon façade to those packages before removing their vendored counterparts. Map the application theme and motion controls to the exported tokens through their existing adapters. Keep application-specific placements, tenant branding and navigation in the application. Verify appearance, keyboard interactions, loading handoff and motion before removing a local owner.
+## Update shadcn
+
+The file `src/app/shadcn-tailwind.css` is a copy, so that the package needs no command-line tool.
+
+1. Change the version of `shadcn` in `devDependencies` and run `npm install`.
+2. Copy its `dist/tailwind.css` to `src/app/shadcn-tailwind.css`, and its `LICENSE.md` to `licenses/shadcn.txt`.
+3. Read the difference. Then change the SHA-256 in `test/public-package.test.mjs`.
+
+## Release
+
+1. Set `version` in `package.json`, run `npm install --package-lock-only`, and set `softwareVersion` and `updatedDate` in `scripts/entity.json`. Change the version in `README.md`, `DESIGN.md` and `site/index.html`. A test fails when a text file names another version.
+2. Write [CHANGELOG.md](../CHANGELOG.md), and [Migration](MIGRATION.md) if a user can notice the change.
+3. Run `npm run build`, then the checks in [CONTRIBUTING](../CONTRIBUTING.md#before-you-open-a-pull-request), then `npm run test:stress` and `npm run test:soak`.
+4. Correct the counts in `scripts/entity.json` and on the landing page. `test/docs.test.mjs` names each wrong one. If the page changed, take `site/landing/og.jpg` again: 1200 by 630 px, light, reduced motion.
+5. Run `node scripts/aeo-gen.mjs` and commit. Run it once more, because the sitemap takes its dates from git, and commit `site/sitemap.xml` if it changed.
+6. Push, and wait for both workflows.
+7. Move the install address to that commit. A commit cannot hold its own id, so this is always one more commit:
+
+   ```sh
+   node scripts/set-install-pin.mjs <40-character commit id>
+   node scripts/aeo-gen.mjs
+   node scripts/set-install-pin.mjs <40-character commit id> --check
+   ```
+
+   It changes `README.md`, `scripts/entity.json` and the landing page, and stops when that commit lacks an entry that the documents name. Commit, run `node scripts/aeo-gen.mjs` again, and commit the sitemap if it changed.
+8. Install from the address in the README in an empty folder, and run the quick start.
+
+If a release is wrong, run step 7 with the last good commit. Then fix forward with a new version.

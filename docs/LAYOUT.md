@@ -54,13 +54,18 @@ While a modal menu is open, the page behind it is `inert`. It answers again when
 `SidebarProvider` becomes compact when the window is under 768 px, or when its own width is under `compactBelow`. In that form the sidebar is an overlay, at most 18rem or 78% wide.
 
 ```tsx
+import { Sidebar, SidebarContent, SidebarInset, SidebarProvider, SidebarTrigger } from "@phil8-li/open-design-system/react"
+
 <SidebarProvider compactBelow={600} persistState={false}>
+  <Sidebar><SidebarContent>Pages</SidebarContent></Sidebar>
+  <SidebarInset><SidebarTrigger /></SidebarInset>
+</SidebarProvider>
 ```
 
 | Prop | Default | Effect |
 | --- | --- | --- |
 | `compactBelow` | `600` | Width in CSS px. `0` leaves only the window rule. |
-| `persistState` | `true` | Writes the `sidebar_state` cookie on each change. |
+| `persistState` | `true` | Writes the `sidebar_state` cookie for 7 days on each change. |
 
 The server and the first client render use the window rule. The provider measures itself before the first paint. A provider with `display: none` keeps its last form.
 
@@ -101,8 +106,6 @@ With two providers on a page, the one that mounted last answers the shortcut (Op
 
 In forced colors, focus uses an outline, the selected tab and sidebar row use the system highlight color, and `Separator` and `Skeleton` draw with a system color.
 
-## What is checked, and what is not
+## What is checked
 
-`test/components.test.mjs` runs these rules in headless Chromium: 18 components, 9 widths from 320 to 1,920 px, left-to-right and right-to-left, 100% and 200% root text, forced colors, keyboard and synthetic input-method composition.
-
-Not checked: screen readers, Safari, Firefox, phones, real input methods, and Windows High Contrast on Windows. An automated pass is not a WCAG conformance claim.
+`test/components.test.mjs` checks these rules in headless Chromium. What ran where, and what did not: [Compatibility](COMPATIBILITY.md#browsers).

@@ -1,15 +1,11 @@
 # Roadmap
 
-## P0 · Before integrating a change
+Wishes, in order. No dates, and no promise.
 
-Test scoped hover timing, focus restoration, system appearance and deterministic token generation. Confirm CSS and font loading in a clean consumer.
+1. **Real assistive technology and real devices.** See the first point in [Handoff](HANDOFF.md#open-work).
+2. **A smaller first load for all components.** Motion is a large part of the JavaScript, mostly for drag in `BrowserTabStrip`. To load that strip late, its server render must change, and a test fixes that today.
+3. **Item shapes in the registry**, so that `validateTree` can check what is inside `items`.
+4. **Long lists.** No list draws only the rows in view.
+5. **A package on the npm registry**, so that an install gets only the package files.
 
-## P1 · Before enabling by default
-
-Generate CSS, Figma values and optional Swift tokens from the same semantic source. Compare dark mode, contrast, Dynamic Type and rounding across platforms.
-
-## P2 · Follow-up work
-
-Add a second theme and a migration report for removed tokens. Track the CSS and JS cost of a single control.
-
-For each milestone, link the implementation, tests, and remaining limitations. The list describes targets and does not certify completion.
+An idea needs two real uses before it becomes work. See [AGENTS.md](../AGENTS.md#add-a-feature).
