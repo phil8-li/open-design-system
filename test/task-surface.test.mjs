@@ -300,7 +300,8 @@ async function open(source, { html = "", width = 800, height = 900, media = [], 
   await Promise.all(["Page.enable", "Runtime.enable"].map(method => page.cdp(method)))
   await page.cdp("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: touch })
   if (touch) await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: true })
-  await page.cdp("Emulation.setEmulatedMedia", { features: media })
+  // Forced colors follow the scheme of the system. axe reads a page without a background as white, so on a dark system every text fails.
+  await page.cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }, ...media] })
   await page.cdp("Page.navigate", { url: origin + name })
   await load
   return page
