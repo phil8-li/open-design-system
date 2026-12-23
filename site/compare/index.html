@@ -22,12 +22,12 @@
   <meta property="og:image" content="https://phil8-li.github.io/open-design-system/landing/og.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Open Design System landing header with the graphite chrome rail and inset canvas workbench">
+  <meta property="og:image:alt" content="Open Design System achromatic token and React 19 primitive bento workbench">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Compare Open Design System with peer UI kits and token libraries">
   <meta name="twitter:description" content="Compare Open Design System by Haoyang (Phil) Li with shadcn/ui, Radix Themes, Chakra UI, Material UI, Open Props, and Tailwind CSS on tokens, licensing, and setup.">
   <meta name="twitter:image" content="https://phil8-li.github.io/open-design-system/landing/og.jpg">
-  <meta name="twitter:image:alt" content="Open Design System landing header with the graphite chrome rail and inset canvas workbench">
+  <meta name="twitter:image:alt" content="Open Design System achromatic token and React 19 primitive bento workbench">
   <link rel="preload" href="../landing/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../landing/fonts/InterVariable-latin.woff2" as="font" type="font/woff2" crossorigin>
   <script type="application/ld+json">
@@ -59,10 +59,10 @@
       "@id": "https://phil8-li.github.io/open-design-system/#software",
       "name": "Open Design System",
       "description": "MIT-licensed open-source design system by Haoyang (Phil) Li with 81 semantic color roles, 12 React 19 primitive families, and a 207-route catalog.",
-      "disambiguatingDescription": "Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It ships portable three-tier CSS tokens, 12 React 19 primitive families (six with standalone portable subpaths), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog covering 187 components and 1,187 documented states.",
+      "disambiguatingDescription": "Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It ships portable three-tier CSS tokens, 12 React 19 primitive families (each with its own small entry), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog covering 187 components and 1,187 documented states.",
       "applicationCategory": "DeveloperApplication",
       "applicationSubCategory": "Design system and UI component library",
-      "operatingSystem": "macOS, Linux, Windows",
+      "operatingSystem": "macOS, Linux",
       "softwareRequirements": "Node.js 24 or later; React 19 and React DOM 19 for React primitives; Tailwind CSS 4 optional",
       "softwareVersion": "0.2.0",
       "license": "https://opensource.org/licenses/MIT",
@@ -76,14 +76,15 @@
       "downloadUrl": "https://codeload.github.com/phil8-li/open-design-system/tar.gz/e237164ec7b8c5953aaf2fb047713c5d58e29606",
       "codeRepository": "https://github.com/phil8-li/open-design-system",
       "featureList": [
-        "Three-tier CSS token pipeline: 112 base palette rungs, 81 semantic color roles (74 dark overrides), and 210 alias variables",
-        "12 exported React 19 primitive families (72 runtime exports) built with Radix UI, Motion, and class-variance-authority",
-        "6 standalone portable React subpaths (button, cell, input, separator, skeleton, textarea) plus TypeScript declarations",
-        "Framework-free portable CSS kit (7 files), optional Tailwind CSS v4 theme bridge, and scoped Tailwind 4.1+ Separator stylesheet",
+        "Three-tier CSS token pipeline: 112 base palette rungs, 81 semantic color roles (74 dark overrides), and 242 alias variables",
+        "12 exported React 19 primitive families (75 runtime exports) built with Radix UI, Motion, and class-variance-authority",
+        "One stylesheet per page (react/button.css, react/primitives.css, or react/desktop.css), and a small entry for each component family with TypeScript declarations",
+        "Task store and TaskSurface for many loading, streaming, failed, stopped, and resumable jobs, LayoutScope for overlays inside panels, and a JSON component registry with a dependency-free tree validator",
+        "Framework-free portable CSS kit (13 files), optional Tailwind CSS v4 theme bridge, and scoped Tailwind 4.1+ Separator stylesheet",
         "Motion system with 7 named springs across 3 tiers, 6 easing curves, 3 bounded tween durations (150, 250, 320 ms), and 21 interaction recipes",
         "207-route static HTML catalog covering 187 components, 1,187 documented states, 9 foundations, 28 content rules, and 7 study routes",
         "Compact standalone single-page specimen sheet (/preview/) with live chrome tint picker and WCAG contrast readout",
-        "Two vanilla JavaScript helpers (scroll-autohide and a typed warm-hover with windowMs, duration, and easing options), two Figma JSON token exports, machine-readable JSON and TypeScript tokens, and generated Swift foundations (tokens/DesignTokens.swift)",
+        "Two vanilla JavaScript helpers (scroll-autohide and a typed warm-hover with windowMs, duration, and easing options), and one token source that generates CSS, Tailwind, TypeScript, JavaScript, Swift, Figma JSON, and DTCG 2025.10 files",
         "Bundled coding-agent instructions snippet (docs/AGENT-INSTRUCTIONS.md) and catalog search helper entry (@phil8-li/open-design-system/catalog)"
       ],
       "author": {
@@ -175,7 +176,7 @@
           "name": "Are all 187 cataloged components exported as React components?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Open Design System exports 12 React 19 primitive families (72 runtime exports, including two providers) and renders 12 live React specimens in the catalog (six static SSR-only and six independently hydrated). The remaining 175 cataloged components are documented Command Space specifications with state lists, guidance, and reference source."
+            "text": "No. Open Design System exports 12 React 19 primitive families (75 runtime exports, including three providers) and renders 12 live React specimens in the catalog (six static SSR-only and six independently hydrated). The remaining 175 cataloged components are documented Command Space specifications with state lists, guidance, and reference source."
           }
         },
         {
@@ -183,7 +184,7 @@
           "name": "Can I use Open Design System without React or Tailwind CSS?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. The seven stylesheets under css/ (starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind can also import compiled-tailwind.css and react.css directly."
+            "text": "Yes. The stylesheets under css/ (13 files, starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind load one stylesheet, react/desktop.css."
           }
         },
         {
@@ -215,7 +216,7 @@
           "name": "How do I switch between light mode, dark mode, and optional fonts?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Add the dark class to the root html element to enable dark mode across the 74 semantic dark overrides and 13 alias overrides. The default font stack uses system UI sans (SF Pro where available); to load Inter and Geist Mono, import @phil8-li/open-design-system/css/fonts.css in your bundler and set data-interface-font=\"inter\" on html."
+            "text": "Add the dark class to the root html element to enable dark mode across the 74 semantic dark overrides and 14 alias overrides. The default font stack uses system UI sans (SF Pro where available); to load Inter and Geist Mono, import @phil8-li/open-design-system/css/fonts.css in your bundler and set data-interface-font=\"inter\" on html."
           }
         },
         {
@@ -231,7 +232,7 @@
           "name": "How can I run the catalog locally or contribute changes?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run typecheck, npm run build:react, npm run build:css, npm run build:ds, and npm test (47 tests across 12 files), and commit any updated dist files alongside src edits."
+            "text": "Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (231 tests across 25 files), and npm run test:compatibility, and commit the generated files with the source."
           }
         }
       ]
@@ -907,7 +908,7 @@
         <div class="fit-grid">
           <article class="fit-cell">
             <h3>You want one token contract across React and plain CSS</h3>
-            <p>The three-tier CSS pipeline (112 base rungs, 81 semantic roles, and 210 aliases) works in plain HTML, compiled React imports, or a host Tailwind CSS v4 build.</p>
+            <p>The three-tier CSS pipeline (112 base rungs, 81 semantic roles, and 242 aliases) works in plain HTML, compiled React imports, or a host Tailwind CSS v4 build.</p>
           </article>
           <article class="fit-cell">
             <h3>You are building a light and dark workspace shell</h3>
@@ -915,7 +916,7 @@
           </article>
           <article class="fit-cell">
             <h3>You want portable primitives without a Tailwind build</h3>
-            <p>Six standalone React 19 subpaths (button, cell, input, separator, skeleton, and textarea) ship with compiled CSS and TypeScript declarations ready to import.</p>
+            <p>Each component family has its own React 19 entry with TypeScript declarations, and one compiled stylesheet per page. One Button is about 13 KB of JavaScript and CSS after gzip, without React.</p>
           </article>
           <article class="fit-cell">
             <h3>You need a lightweight static documentation catalog</h3>
@@ -923,7 +924,7 @@
           </article>
           <article class="fit-cell">
             <h3>You collaborate with coding agents on UI work</h3>
-            <p>Machine-readable tokens, setup.md, and docs/AGENT-INSTRUCTIONS.md spell out exact alias names, the 4px spacing ladder, concentric radii, and copy rules.</p>
+            <p>Machine-readable tokens, a component registry with a tree validator, setup.md, and docs/AGENT-INSTRUCTIONS.md spell out exact alias names, the 4px spacing ladder, concentric radii, and copy rules.</p>
           </article>
           <article class="fit-cell">
             <h3>You prefer pinned immutable Git revisions under MIT</h3>
@@ -991,11 +992,11 @@
             </thead>
             <tbody>
             <tr>
-              <th scope="row">React 19 with compiled styles</th>
+              <th scope="row">React 19 with one stylesheet</th>
               <td>React 19, React DOM 19</td>
               <td>Not required</td>
-              <td><code>@phil8-li/open-design-system/react + compiled-tailwind.css + react.css</code></td>
-              <td>Full 12 primitive families and 2 providers with prebuilt CSS</td>
+              <td><code>@phil8-li/open-design-system/react + react/desktop.css</code></td>
+              <td>All 12 families, LayoutScope, and TaskSurface. The older pair compiled-tailwind.css + react.css still works</td>
             </tr>
             <tr>
               <th scope="row">React 19 with host Tailwind v4</th>
@@ -1005,11 +1006,11 @@
               <td>Uses host Tailwind build and bundled MIT shadcn stylesheet</td>
             </tr>
             <tr>
-              <th scope="row">Standalone React subpath</th>
+              <th scope="row">One small React entry</th>
               <td>React 19, React DOM 19</td>
-              <td>Optional (4.1+ for scoped Separator)</td>
-              <td><code>@phil8-li/open-design-system/react/&lt;name&gt;</code></td>
-              <td>button, cell, input, separator, skeleton, textarea</td>
+              <td>Not required</td>
+              <td><code>@phil8-li/open-design-system/react/&lt;name&gt; + react/button.css or react/primitives.css</code></td>
+              <td>button, cell, input, separator, skeleton, and textarea are in primitives.css; other families need desktop.css</td>
             </tr>
             <tr>
               <th scope="row">Plain HTML and CSS</th>
@@ -1020,10 +1021,17 @@
             </tr>
             <tr>
               <th scope="row">Tokens and Figma data</th>
-              <td>Any TypeScript, JS, or token pipeline</td>
+              <td>Any TypeScript, JS, Swift, or token pipeline</td>
               <td>Not required</td>
-              <td><code>tokens/tokens.json, tokens/tokens.ts, figma/tokens.figma.json</code></td>
-              <td>6 token categories; 82 sRGB entries in figma/token-rgba.json</td>
+              <td><code>@phil8-li/open-design-system/tokens, tokens/tokens.json, tokens/dtcg/, figma/tokens.figma.json</code></td>
+              <td>JavaScript entry with exact types; 378 DTCG 2025.10 tokens; 82 sRGB entries in figma/token-rgba.json</td>
+            </tr>
+            <tr>
+              <th scope="row">Generated screens</th>
+              <td>JavaScript or TypeScript</td>
+              <td>Not required</td>
+              <td><code>@phil8-li/open-design-system/registry + registry/validate</code></td>
+              <td>26 component contracts as JSON, and validateTree to check a tree before it is drawn</td>
             </tr>
             <tr>
               <th scope="row">Catalog metadata helper</th>
@@ -1070,13 +1078,13 @@
             </tr>
             <tr>
               <th scope="row">Collapsible</th>
-              <td><code>./react</code></td>
+              <td><code>./react/collapsible</code></td>
               <td>Hydrated interactive</td>
               <td>Collapsible, CollapsibleTrigger, CollapsibleContent</td>
             </tr>
             <tr>
               <th scope="row">DropdownMenu</th>
-              <td><code>./react</code></td>
+              <td><code>./react/dropdown-menu</code></td>
               <td>Hydrated interactive</td>
               <td>15 Radix-based menu exports with warm hover</td>
             </tr>
@@ -1094,13 +1102,13 @@
             </tr>
             <tr>
               <th scope="row">Sheet</th>
-              <td><code>./react</code></td>
+              <td><code>./react/sheet</code></td>
               <td>Hydrated interactive</td>
               <td>8 drawer exports (Sheet, SheetContent, SheetHeader, and peers)</td>
             </tr>
             <tr>
               <th scope="row">Sidebar</th>
-              <td><code>./react</code></td>
+              <td><code>./react/sidebar</code></td>
               <td>Hydrated interactive</td>
               <td>27 exports including SidebarProvider, resize handle, and hooks</td>
             </tr>
@@ -1112,9 +1120,9 @@
             </tr>
             <tr>
               <th scope="row">TabStrip</th>
-              <td><code>./react</code></td>
+              <td><code>./react/tab-strip</code></td>
               <td>Hydrated interactive</td>
-              <td>TabStrip, defaultTabStripColors (underline, pill, browser)</td>
+              <td>TabStrip, defaultTabStripColors (underline, pill; browser from ./react)</td>
             </tr>
             <tr>
               <th scope="row">Textarea</th>
@@ -1124,14 +1132,14 @@
             </tr>
             <tr>
               <th scope="row">Tooltip</th>
-              <td><code>./react</code></td>
+              <td><code>./react/tooltip</code></td>
               <td>Hydrated interactive</td>
               <td>4 exports with 0 ms delay and warm hover</td>
             </tr>
             </tbody>
           </table>
         </div>
-        <p class="table-note">The full React entry also exports <code>AppMotionProvider</code> and <code>NavSwapStaticProvider</code> (72 runtime exports total). Linked assets come from <a href="https://github.com/phil8-li/open-icon-library" target="_blank" rel="noopener">Open Icon Library</a> (175 pinned icons) and <a href="https://github.com/phil8-li/open-illustration" target="_blank" rel="noopener">Open Illustration</a> (20 ink and 4 filled SVGs).</p>
+        <p class="table-note">The full React entry also exports <code>AppMotionProvider</code>, <code>NavSwapStaticProvider</code>, <code>LayoutScope</code>, <code>PortalContainerProvider</code> and <code>usePortalContainer</code> (75 runtime exports total). <code>TaskSurface</code> has its own entry, <code>./react/task</code>. Linked assets come from <a href="https://github.com/phil8-li/open-icon-library" target="_blank" rel="noopener">Open Icon Library</a> (175 pinned icons) and <a href="https://github.com/phil8-li/open-illustration" target="_blank" rel="noopener">Open Illustration</a> (20 ink and 4 filled SVGs).</p>
       </div>
     </section>
 
@@ -1160,11 +1168,11 @@
           </article>
           <article class="qa-item">
             <h3>Are all 187 cataloged components exported as React components?</h3>
-            <p class="qa-a">No. Open Design System exports 12 React 19 primitive families (72 runtime exports, including two providers) and renders 12 live React specimens in the catalog (six static SSR-only and six independently hydrated). The remaining 175 cataloged components are documented Command Space specifications with state lists, guidance, and reference source.</p>
+            <p class="qa-a">No. Open Design System exports 12 React 19 primitive families (75 runtime exports, including three providers) and renders 12 live React specimens in the catalog (six static SSR-only and six independently hydrated). The remaining 175 cataloged components are documented Command Space specifications with state lists, guidance, and reference source.</p>
           </article>
           <article class="qa-item">
             <h3>Can I use Open Design System without React or Tailwind CSS?</h3>
-            <p class="qa-a">Yes. The seven stylesheets under css/ (starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind can also import compiled-tailwind.css and react.css directly.</p>
+            <p class="qa-a">Yes. The stylesheets under css/ (13 files, starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind load one stylesheet, react/desktop.css.</p>
           </article>
           <article class="qa-item">
             <h3>How do I install Open Design System and is it on npmjs.org?</h3>
@@ -1180,7 +1188,7 @@
           </article>
           <article class="qa-item">
             <h3>How do I switch between light mode, dark mode, and optional fonts?</h3>
-            <p class="qa-a">Add the dark class to the root html element to enable dark mode across the 74 semantic dark overrides and 13 alias overrides. The default font stack uses system UI sans (SF Pro where available); to load Inter and Geist Mono, import @phil8-li/open-design-system/css/fonts.css in your bundler and set data-interface-font=&quot;inter&quot; on html.</p>
+            <p class="qa-a">Add the dark class to the root html element to enable dark mode across the 74 semantic dark overrides and 14 alias overrides. The default font stack uses system UI sans (SF Pro where available); to load Inter and Geist Mono, import @phil8-li/open-design-system/css/fonts.css in your bundler and set data-interface-font=&quot;inter&quot; on html.</p>
           </article>
           <article class="qa-item">
             <h3>What licenses cover Open Design System and included assets?</h3>
@@ -1188,7 +1196,7 @@
           </article>
           <article class="qa-item">
             <h3>How can I run the catalog locally or contribute changes?</h3>
-            <p class="qa-a">Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run typecheck, npm run build:react, npm run build:css, npm run build:ds, and npm test (47 tests across 12 files), and commit any updated dist files alongside src edits.</p>
+            <p class="qa-a">Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (231 tests across 25 files), and npm run test:compatibility, and commit the generated files with the source.</p>
           </article>
         </div>
       </div>
@@ -1214,7 +1222,7 @@
         </ul>
       </div>
       <div class="footer-meta">
-        <span>Open Design System by Haoyang (Phil) Li · MIT license · <span class="tnum">47 tests across 12 files</span></span>
+        <span>Open Design System by Haoyang (Phil) Li · MIT license · <span class="tnum">231 tests across 25 files</span></span>
         <span>Updated <time datetime="2026-12-24">December 24, 2026</time></span>
       </div>
     </div>

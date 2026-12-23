@@ -34,11 +34,12 @@ git --version
 
 | Path | Runtime | Tailwind | Entry point |
 | --- | --- | --- | --- |
-| React 19 with compiled styles | React 19, React DOM 19 | Not required | `@phil8-li/open-design-system/react + compiled-tailwind.css + react.css` |
+| React 19 with one stylesheet | React 19, React DOM 19 | Not required | `@phil8-li/open-design-system/react + react/desktop.css` |
 | React 19 with host Tailwind v4 | React 19, React DOM 19 | Tailwind CSS 4.0+ peer | `@phil8-li/open-design-system/tailwind.css + react.css` |
-| Standalone React subpath | React 19, React DOM 19 | Optional (4.1+ for scoped Separator) | `@phil8-li/open-design-system/react/<name>` |
+| One small React entry | React 19, React DOM 19 | Not required | `@phil8-li/open-design-system/react/<name> + react/button.css or react/primitives.css` |
 | Plain HTML and CSS | Any browser or static server | Not required | `css/index.css plus js/scroll-autohide.js and js/warm-hover.js` |
-| Tokens and Figma data | Any TypeScript, JS, or token pipeline | Not required | `tokens/tokens.json, tokens/tokens.ts, figma/tokens.figma.json` |
+| Tokens and Figma data | Any TypeScript, JS, Swift, or token pipeline | Not required | `@phil8-li/open-design-system/tokens, tokens/tokens.json, tokens/dtcg/, figma/tokens.figma.json` |
+| Generated screens | JavaScript or TypeScript | Not required | `@phil8-li/open-design-system/registry + registry/validate` |
 | Catalog metadata helper | JavaScript or TypeScript | Not required | `@phil8-li/open-design-system/catalog` |
 | Coding agents | Any editor or CLI agent reading Markdown | Depends on host app | `setup.md and docs/AGENT-INSTRUCTIONS.md` |
 
@@ -54,13 +55,12 @@ Commit the updated `package.json` and `package-lock.json` so local development a
 
 ## 4. Import styles and primitives
 
-### Option A: React 19 with precompiled styles (no Tailwind build needed)
+### Option A: React 19 with one stylesheet (no Tailwind build needed)
 
-Import the compiled stylesheets once in your app entry, then wrap your tree in `AppMotionProvider`:
+Import one stylesheet once in your app entry, then wrap your tree in `AppMotionProvider`:
 
 ```tsx
-import "@phil8-li/open-design-system/compiled-tailwind.css"
-import "@phil8-li/open-design-system/react.css"
+import "@phil8-li/open-design-system/react/desktop.css"
 import { AppMotionProvider, Button } from "@phil8-li/open-design-system/react"
 
 export function Example() {
@@ -68,9 +68,16 @@ export function Example() {
 }
 ```
 
+The older pair `compiled-tailwind.css` and `react.css` still works. Use it when your own markup needs a class that only host pages use.
+
 ### Option B: React 19 with a host Tailwind CSS v4 build
 
-Replace `compiled-tailwind.css` with `@phil8-li/open-design-system/tailwind.css` (which includes the bundled MIT shadcn stylesheet, with no `shadcn` CLI dependency).
+In your main stylesheet, load the source entry instead. It imports Tailwind itself and the bundled MIT shadcn stylesheet, so do not import `tailwindcss` or a compiled sheet again:
+
+```css
+@import "@phil8-li/open-design-system/tailwind.css";
+@import "@phil8-li/open-design-system/react.css";
+```
 
 For Tailwind CSS 4.1 or later using only `Separator`, import the scoped stylesheet inside your adapter stylesheet:
 
@@ -79,11 +86,12 @@ For Tailwind CSS 4.1 or later using only `Separator`, import the scoped styleshe
 @import "@phil8-li/open-design-system/react/separator.tailwind.css";
 ```
 
-### Option C: Single portable React primitive
+### Option C: One small React entry
 
-Import any of the six standalone subpaths (`button`, `cell`, `input`, `separator`, `skeleton`, `textarea`):
+A page with only Button loads `react/button.css`. A page with only `button`, `cell`, `input`, `separator`, `skeleton` and `textarea` loads `react/primitives.css`. Load one of these sheets, not two:
 
 ```tsx
+import "@phil8-li/open-design-system/react/button.css"
 import { Button } from "@phil8-li/open-design-system/react/button"
 ```
 
@@ -124,7 +132,7 @@ node --input-type=module -e 'import t from "@phil8-li/open-design-system/tokens/
 
 Then run the host project's own typecheck or build command to confirm imports and CSS resolve.
 
-In a cloned `open-design-system` repository (runs 47 tests across 12 files):
+In a cloned `open-design-system` repository (runs 231 tests across 25 files):
 
 ```sh
 npm run typecheck && npm test
@@ -134,12 +142,25 @@ npm run typecheck && npm test
 
 | Export specifier | Target | Purpose |
 | --- | --- | --- |
+| `./css/liquid-glass.css` | `./css/liquid-glass.css` | Glass material for mobile controls |
+| `./css/mobile-first.css` | `./css/mobile-first.css` | All mobile layout styles |
+| `./css/mobile-tokens.css` | `./css/mobile-tokens.css` | Mobile safe-area, keyboard, and hinge variables |
 | `./css/*` | `./css/*` | Portable three-tier CSS, base reset, interactions, Tailwind theme, fonts |
 | `./brand/*` | `./brand/*` | Command Space SVG marks, favicon, and PNG tiles |
-| `./tokens/*` | `./tokens/*` | tokens.json and typed tokens.ts helpers |
+| `./tokens` | `./tokens/index.js` | 19 token groups and helpers for JavaScript, with exact types |
+| `./tokens/*` | `./tokens/*` | tokens.json, tokens.ts, DesignTokens.swift, and dtcg/ files |
 | `./figma/*` | `./figma/*` | tokens.figma.json and rendered token-rgba.json |
 | `./js/*` | `./js/*` | scroll-autohide.js and warm-hover.js vanilla helpers |
-| `./react` | `./dist/react.js` | Full React entry (12 families, 2 providers, 72 exports) |
+| `./react` | `./dist/react.js` | Full React entry (12 families, LayoutScope, 3 providers, 75 exports) |
+| `./react/mobile` | `./dist/react/mobile.js` | All mobile controls and hooks (20 exports) |
+| `./react/mobile-sheet` | `./dist/react/mobile-sheet.js` | MobileSheet |
+| `./react/mobile-controls` | `./dist/react/mobile-controls.js` | Segmented control, tab bar, header, and split view |
+| `./react/mobile-list` | `./dist/react/mobile-list.js` | MobileList and MobileListItem |
+| `./react/mobile-text-field` | `./dist/react/mobile-text-field.js` | MobileTextField |
+| `./react/mobile-voice` | `./dist/react/mobile-voice.js` | Voice recorder states and confirmation panel |
+| `./react/mobile-host` | `./dist/react/mobile-host.js` | Host modes for a native container |
+| `./react/device-posture` | `./dist/react/device-posture.js` | Phone and foldable posture |
+| `./react/liquid-glass` | `./dist/react/liquid-glass.js` | Liquid Glass bar, pill, and action button |
 | `./react/button` | `./dist/react/button.js` | Standalone Button and buttonVariants |
 | `./react/cell` | `./dist/react/cell.js` | Standalone Cell composition exports |
 | `./react/input` | `./dist/react/input.js` | Standalone Input field |
@@ -147,11 +168,28 @@ npm run typecheck && npm test
 | `./react/separator.tailwind.css` | `./dist/react/separator.tailwind.css` | Scoped Tailwind CSS 4.1+ stylesheet for Separator |
 | `./react/skeleton` | `./dist/react/skeleton.js` | Standalone Skeleton placeholder |
 | `./react/textarea` | `./dist/react/textarea.js` | Standalone Textarea field |
-| `./react.css` | `./dist/react.css` | Compiled CSS modules for React primitives |
+| `./react/tab-strip` | `./dist/react/tab-strip.js` | TabStrip with underline and pill looks |
+| `./react/browser-tab-strip` | `./dist/react/browser-tab-strip.js` | Browser-style tabs that move and rename |
+| `./react/sidebar` | `./dist/react/sidebar.js` | Sidebar family and hooks |
+| `./react/tooltip` | `./dist/react/tooltip.js` | Tooltip family |
+| `./react/dropdown-menu` | `./dist/react/dropdown-menu.js` | DropdownMenu family |
+| `./react/sheet` | `./dist/react/sheet.js` | Sheet family |
+| `./react/collapsible` | `./dist/react/collapsible.js` | Collapsible family |
+| `./react/layout-scope` | `./dist/react/layout-scope.js` | Keeps overlays inside a panel |
+| `./react/task` | `./dist/react/task.js` | TaskSurface, useTask, and the task store |
+| `./task-store` | `./dist/task-store.js` | Task states and store without React |
+| `./react/button.css` | `./dist/react/button.css` | Stylesheet for a page with only Button |
+| `./react/primitives.css` | `./dist/react/primitives.css` | Stylesheet for the six small primitives |
+| `./react/desktop.css` | `./dist/react/desktop.css` | Stylesheet for all desktop components |
+| `./react.css` | `./dist/react.css` | Compiled CSS modules; load with compiled-tailwind.css |
 | `./tailwind.css` | `./src/app/tailwind.css` | Raw Tailwind v4 entry with bundled shadcn stylesheet |
-| `./compiled-tailwind.css` | `./dist/tailwind.css` | Prebuilt foundations stylesheet (no Tailwind build required) |
-| `./catalog` | `./dist/catalog.js` | Catalog headings, layout constants, and search helper |
 | `./package.json` | `./package.json` | Package manifest |
+| `./compiled-tailwind.css` | `./dist/tailwind.css` | Complete compiled sheet with host classes; load with react.css |
+| `./catalog` | `./dist/catalog.js` | Catalog headings, layout constants, and search helper |
+| `./registry` | `./registry/components.json` | Component contracts as JSON, version 1 |
+| `./registry/validate` | `./registry/validate.js` | validateTree and its types |
+
+Every public name: [docs/API.md](https://github.com/phil8-li/open-design-system/blob/main/docs/API.md). Limits and error codes, with what to do: [docs/LIMITS.md](https://github.com/phil8-li/open-design-system/blob/main/docs/LIMITS.md).
 
 ## If a step fails
 
@@ -159,7 +197,7 @@ Stop immediately and show the user the exact failing command and its final lines
 
 - **Unsupported Node version:** Switch to Node.js 24 or later and rerun `npm ci` or `npm install`.
 - **404 or network error on `codeload.github.com`:** Confirm outbound HTTPS access to GitHub and verify the commit hash is verbatim (`e237164ec7b8c5953aaf2fb047713c5d58e29606`). Note that `@phil8-li/open-icon-library` is also fetched from `codeload.github.com`.
-- **Peer dependency conflict on React:** React primitives require React 19 (`^19.0.0`). On older React versions or other frameworks, consume only the portable `css/`, `tokens/`, `figma/`, and `js/` entries.
+- **Peer dependency conflict on React:** React primitives require React 19 (`^19.0.0`). On older React versions or other frameworks, use only the portable `css/`, `tokens`, `tokens/`, `figma/`, and `js/` entries.
 - **Tailwind CSS error on `separator.tailwind.css`:** Scoped Separator requires Tailwind CSS 4.1 or later (`@source inline`). Use `compiled-tailwind.css` on Tailwind 4.0 or without Tailwind.
 - **Missing icons in `/preview/`:** Run `npm run preview:prepare` (or `npm run preview`) so the ignored `preview/assets/` files are generated before opening `preview/index.html`.
 - **Need help:** Open an issue with your Node version, command, and error log at https://github.com/phil8-li/open-design-system/issues.
@@ -172,4 +210,5 @@ Stop immediately and show the user the exact failing command and its final lines
 - [Live catalog](https://phil8-li.github.io/open-design-system/ds/)
 - [Adoption guide](https://github.com/phil8-li/open-design-system/blob/main/docs/ADOPTION-GUIDE.md)
 - [Micro-interaction recipes](https://github.com/phil8-li/open-design-system/blob/main/docs/MICRO-INTERACTIONS.md)
+- [Troubleshooting](https://github.com/phil8-li/open-design-system/blob/main/docs/TROUBLESHOOTING.md)
 - [Contributing guide](https://github.com/phil8-li/open-design-system/blob/main/CONTRIBUTING.md)
