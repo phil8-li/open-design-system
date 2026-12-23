@@ -1,5 +1,8 @@
 "use client";
 import {
+  SKELETON_SLOT
+} from "./chunk-AON3I57L.js";
+import {
   cn
 } from "./chunk-47LU6E6M.js";
 
@@ -40,7 +43,7 @@ function Skeleton({
   return /* @__PURE__ */ jsx(
     Element,
     {
-      "data-slot": "skeleton",
+      "data-slot": SKELETON_SLOT,
       "data-shape": shape,
       className: className ? cn(baseClass, className) : baseClass,
       ...props

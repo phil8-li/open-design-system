@@ -6,16 +6,16 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle
-} from "./chunk-TIEUWQXO.js";
-import "./chunk-D7WNIMY6.js";
-import "./chunk-B4VNQUDW.js";
+} from "./chunk-CMFTK7DX.js";
+import "./chunk-HWEBPEI2.js";
 import {
   cn
 } from "./chunk-47LU6E6M.js";
+import "./chunk-JYDYYPNS.js";
 
 // src/components/ui/sidebar-mobile-sheet.tsx
 import { jsx, jsxs } from "react/jsx-runtime";
-var MOBILE_SHEET_BASE = "w-(--sidebar-width) p-0 text-sidebar-foreground [&>button]:hidden";
+var MOBILE_SHEET_BASE = "data-[side=left]:w-[min(var(--sidebar-width),78%)] data-[side=right]:w-[min(var(--sidebar-width),78%)] p-0 text-sidebar-foreground [&>button]:hidden";
 function SidebarMobileSheet({
   open,
   onOpenChange,
@@ -23,6 +23,8 @@ function SidebarMobileSheet({
   side,
   variant,
   width,
+  sheetTitle,
+  sheetDescription,
   className,
   style,
   children,
@@ -45,8 +47,8 @@ function SidebarMobileSheet({
       side,
       children: [
         /* @__PURE__ */ jsxs(SheetHeader, { className: "sr-only", children: [
-          /* @__PURE__ */ jsx(SheetTitle, { children: "Sidebar" }),
-          /* @__PURE__ */ jsx(SheetDescription, { children: "Displays the mobile sidebar." })
+          /* @__PURE__ */ jsx(SheetTitle, { children: sheetTitle }),
+          /* @__PURE__ */ jsx(SheetDescription, { children: sheetDescription })
         ] }),
         variant === "floating" ? renderFloating(children) : /* @__PURE__ */ jsx("div", { className: "flex h-full w-full flex-col", children })
       ]

@@ -1,5 +1,9 @@
 "use client";
 import {
+  nextTabIndex,
+  tabStep
+} from "./chunk-XD4U5VGU.js";
+import {
   beginDragActivation
 } from "./chunk-3I7M7N2L.js";
 import {
@@ -7,7 +11,7 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger
-} from "./chunk-VRUQ7U6R.js";
+} from "./chunk-WJSC4MOQ.js";
 import {
   useAppReducedMotion
 } from "./chunk-VFLZVBBY.js";
@@ -21,19 +25,22 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger
-} from "./chunk-DX6WNWGQ.js";
+} from "./chunk-J2E2ZVNI.js";
 import {
   radiusTokens
-} from "./chunk-BVCOOCSD.js";
+} from "./chunk-VLU4N4PZ.js";
 import {
   HEADER_ICON_CLASS
-} from "./chunk-HEI6F6VE.js";
+} from "./chunk-CXMFTCV4.js";
 import {
   motionTokens
-} from "./chunk-M2AS4OCN.js";
+} from "./chunk-S6HU3BIG.js";
 import {
   cn
 } from "./chunk-47LU6E6M.js";
+import {
+  useImeGuard
+} from "./chunk-42VIIGBL.js";
 
 // src/components/ui/browser-tab-strip.tsx
 import * as React from "react";
@@ -87,6 +94,26 @@ var browser_tab_strip_default = {
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 var ReorderDivGroup = Reorder.Group;
 var ReorderDivItem = Reorder.Item;
+var defaultLabels = {
+  titleField: "Title",
+  empty: "No open tabs",
+  pinned: "Pinned",
+  selected: "Selected",
+  closeHint: "Close tab \xB7 Delete when tab is focused",
+  tabActions: "Tab actions",
+  pin: "Pin tab",
+  unpin: "Unpin tab",
+  renameTab: "Rename tab",
+  closeTab: "Close tab",
+  closeOthers: "Close other tabs",
+  closeRight: "Close tabs to the right",
+  moveLeft: "Move tab left",
+  moveRight: "Move tab right",
+  reopen: "Reopen closed tab",
+  goTo: "Go to tab",
+  close: (label) => `Close ${label}`,
+  rename: (label) => `Rename ${label}`
+};
 function tabAfterClose(items, active, closing) {
   if (!closing.includes(active)) return active;
   const index = items.findIndex((item) => item.id === active);
@@ -259,12 +286,14 @@ function DraggableTab({ id, active, pinned, disabled, list, children, onStart, o
     }
   );
 }
-function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, focusActiveTab = false, sizing = "fill" }) {
+function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, focusActiveTab = false, sizing = "fill", labels }) {
+  const text = labels ? { ...defaultLabels, ...Object.fromEntries(Object.entries(labels).filter((entry) => entry[1])) } : defaultLabels;
   const [draggingId, setDraggingId] = React.useState(null);
   const [order, setOrder] = React.useState([]);
   const [pinned, setPinned] = React.useState([]);
   const [history, setHistory] = React.useState([]);
   const [menuOpen, setMenuOpen] = React.useState(false);
+  const [rtl, setRtl] = React.useState(false);
   const [menuPoint, setMenuPoint] = React.useState(null);
   const [contextId, setContextId] = React.useState(null);
   const [renaming, setRenaming] = React.useState(null);
@@ -276,6 +305,9 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
   const menuReturnFocus = React.useRef(null);
   const lastFocusedSelection = React.useRef(null);
   const focusPending = React.useRef(null);
+  const focusedTab = React.useRef(null);
+  const ime = useImeGuard();
+  const tabId = React.useId();
   const identity = (item) => item.id ?? item.label;
   const activeId = items[activeIndex] ? identity(items[activeIndex]) : "";
   const liveIds = items.map(identity);
@@ -283,6 +315,7 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
   const nextOrder = [...order.filter((id) => liveIds.includes(id)), ...liveIds.filter((id) => !order.includes(id))];
   if (nextOrder.join("\0") !== order.join("\0")) setOrder(nextOrder);
   const ranked = items.map((item, index) => ({ ...item, id: identity(item), originalIndex: index })).sort((a, b) => Number(pinned.includes(b.id)) - Number(pinned.includes(a.id)) || nextOrder.indexOf(a.id) - nextOrder.indexOf(b.id));
+  const seatId = activeId || ranked[0]?.id;
   const context = ranked.find((item) => item.id === contextId);
   const restore = history.findLast((item) => !items.some((open) => identity(open) === identity(item)));
   const select = (id, focus = false) => {
@@ -300,20 +333,24 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
     return Boolean(node);
   };
   React.useLayoutEffect(() => {
+    if (focusedTab.current !== null && document.activeElement === document.body) {
+      focusPending.current ??= liveIds.includes(focusedTab.current) ? focusedTab.current : seatId || "__empty__";
+      focusedTab.current = null;
+    }
     const active = Array.from(list.current?.querySelectorAll("[data-browser-tab]") ?? []).find((node) => node.dataset.browserTab === activeId);
     const strip = list.current;
     if (active && strip && !dragOrigin.current) {
       const leadingInset = Number.parseFloat(getComputedStyle(strip).paddingLeft) || 0;
-      if (active.offsetLeft - leadingInset < strip.scrollLeft) strip.scrollLeft = Math.max(0, active.offsetLeft - leadingInset);
+      if (active.offsetLeft - leadingInset < strip.scrollLeft) strip.scrollLeft = active.offsetLeft - leadingInset;
       else if (active.offsetLeft + active.offsetWidth > strip.scrollLeft + strip.clientWidth)
         strip.scrollLeft = active.offsetLeft + active.offsetWidth - strip.clientWidth;
     }
-    if (focusPending.current === "__empty__") {
+    if (focusPending.current === "__empty__" && !seatId) {
       recovery.current?.focus({ preventScroll: true });
       focusPending.current = null;
     }
     if (!renaming && (focusPending.current || focusActiveTab && lastFocusedSelection.current !== activeId)) {
-      focusTab(focusPending.current ?? activeId);
+      if (!focusTab(focusPending.current ?? activeId) && seatId) focusTab(seatId);
       focusPending.current = null;
       lastFocusedSelection.current = activeId;
     }
@@ -349,17 +386,20 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
   const actions = (id, point) => {
     const node = Array.from(list.current?.querySelectorAll("[data-browser-tab]") ?? []).find((node2) => node2.dataset.browserTab === id);
     const box = (node ?? list.current)?.getBoundingClientRect();
-    menuReturnFocus.current = id ?? activeId;
+    menuReturnFocus.current = id ?? seatId;
     setContextId(id);
+    setRtl(Boolean(list.current) && getComputedStyle(list.current).direction === "rtl");
     setMenuPoint(point ?? { x: box?.left ?? 0, y: box?.bottom ?? 0 });
     setMenuOpen(true);
   };
-  const finishRename = (commit) => {
+  const finishRename = (commit, keepFocus) => {
     if (!renaming) return;
     if (commit && renaming.draft.trim()) ranked.find((item) => item.id === renaming.id)?.onRename?.(renaming.draft.trim());
-    focusPending.current = renaming.id;
+    if (keepFocus) focusPending.current = renaming.id;
     setRenaming(null);
   };
+  const mixed = renaming !== null || ranked.some((item) => item.onClose && !pinned.includes(item.id));
+  const ownedTabs = ranked.filter((item) => item.id !== renaming?.id).map((item) => `${tabId}-${item.originalIndex}`).join(" ");
   const otherTabs = ranked.filter((item) => item.id !== context?.id && item.onClose && !pinned.includes(item.id));
   const rightTabs = ranked.slice(ranked.findIndex((item) => item.id === context?.id) + 1).filter((item) => item.onClose && !pinned.includes(item.id));
   return /* @__PURE__ */ jsx(TooltipProvider, { delayDuration: 450, children: /* @__PURE__ */ jsxs(
@@ -369,7 +409,11 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
       "data-sizing": sizing,
       className: cn(browser_tab_strip_default.root, className),
       tabIndex: items.length ? void 0 : 0,
-      "aria-label": items.length ? void 0 : "No open tabs",
+      role: items.length ? void 0 : "group",
+      "aria-label": items.length ? void 0 : text.empty,
+      onBlur: () => {
+        focusedTab.current = null;
+      },
       "aria-keyshortcuts": items.length ? void 0 : "Alt+Shift+T Shift+F10",
       onContextMenu: (event) => {
         if (!event.currentTarget.contains(event.target)) return;
@@ -388,14 +432,15 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
         }
       },
       children: [
+        mixed && ownedTabs ? /* @__PURE__ */ jsx("div", { role: "tablist", "aria-label": ariaLabel, "aria-owns": ownedTabs, className: "absolute size-0" }) : null,
         /* @__PURE__ */ jsx(
           ReorderDivGroup,
           {
             as: "div",
             axis: "x",
             ref: list,
-            role: "tablist",
-            "aria-label": ariaLabel,
+            role: mixed ? void 0 : "tablist",
+            "aria-label": mixed ? void 0 : ariaLabel,
             className: browser_tab_strip_default.list,
             style: { "--tab-seats": ranked.length, "--tab-pins": ranked.filter((item) => pinned.includes(item.id)).length },
             layoutScroll: true,
@@ -446,17 +491,23 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
                       "input",
                       {
                         className: browser_tab_strip_default.rename,
-                        "aria-label": "Title",
+                        "aria-label": text.titleField,
                         autoFocus: true,
                         value: renaming.draft,
-                        onFocus: (event) => event.currentTarget.select(),
+                        onFocus: (event) => {
+                          focusedTab.current = item.id;
+                          event.currentTarget.select();
+                        },
+                        onCompositionStart: ime.onCompositionStart,
+                        onCompositionEnd: ime.onCompositionEnd,
                         onChange: (event) => setRenaming({ ...renaming, draft: event.target.value }),
-                        onBlur: () => finishRename(true),
+                        onBlur: () => finishRename(true, false),
                         onKeyDown: (event) => {
+                          if (ime.isComposingKeyDown(event, ["Enter", "Escape"])) return;
                           if (event.key === "Escape" || event.key === "Enter") {
                             event.preventDefault();
                             event.stopPropagation();
-                            finishRename(event.key === "Enter");
+                            finishRename(event.key === "Enter", true);
                           }
                         }
                       }
@@ -465,13 +516,18 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
                         "button",
                         {
                           type: "button",
+                          id: `${tabId}-${item.originalIndex}`,
                           role: "tab",
                           "aria-selected": active,
-                          tabIndex: active ? 0 : -1,
+                          "aria-controls": item.panelId,
+                          tabIndex: item.id === seatId ? 0 : -1,
                           "data-tab-identity": item.id,
                           "aria-label": item.label,
                           className: browser_tab_strip_default.tab,
                           "aria-keyshortcuts": "ArrowLeft ArrowRight Home End Delete Shift+F10",
+                          onFocus: () => {
+                            focusedTab.current = item.id;
+                          },
                           onClick: () => {
                             if (!suppressClick.current) select(item.id);
                           },
@@ -499,14 +555,14 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
                               reopen();
                               return;
                             }
-                            const offset = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
-                            if (offset && event.altKey && event.shiftKey) {
+                            const offset = tabStep(event);
+                            if (offset && event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey) {
                               event.preventDefault();
                               const target = ranked[index + offset];
                               if (target) move(item.id, target.id);
                               return;
                             }
-                            const next = event.key === "Home" ? 0 : event.key === "End" ? ranked.length - 1 : offset ? (index + offset + ranked.length) % ranked.length : -1;
+                            const next = nextTabIndex(event, index, ranked.length);
                             if (next >= 0) {
                               event.preventDefault();
                               select(ranked[next].id, true);
@@ -521,12 +577,14 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
                       ) }),
                       /* @__PURE__ */ jsx(TooltipContent, { side: "bottom", align: "start", children: /* @__PURE__ */ jsxs("span", { children: [
                         item.label,
-                        isPinned ? " \xB7 Pinned" : ""
+                        isPinned ? ` \xB7 ${text.pinned}` : ""
                       ] }) })
                     ] }),
                     item.onClose && !isPinned ? /* @__PURE__ */ jsxs(Tooltip, { open: draggingId ? false : void 0, children: [
-                      /* @__PURE__ */ jsx(TooltipTrigger, { asChild: true, children: /* @__PURE__ */ jsx("button", { type: "button", "data-icon-button": "primary", "aria-label": item.closeLabel ?? `Close ${item.label}`, tabIndex: active ? 0 : -1, className: browser_tab_strip_default.close, onClick: () => close([item.id]), children: /* @__PURE__ */ jsx(XIcon, { className: "size-3", "aria-hidden": "true" }) }) }),
-                      /* @__PURE__ */ jsx(TooltipContent, { children: "Close tab \xB7 Delete when tab is focused" })
+                      /* @__PURE__ */ jsx(TooltipTrigger, { asChild: true, children: /* @__PURE__ */ jsx("button", { type: "button", "data-icon-button": "primary", "aria-label": item.closeLabel ?? text.close(item.label), tabIndex: item.id === seatId ? 0 : -1, onFocus: () => {
+                        focusedTab.current = item.id;
+                      }, className: browser_tab_strip_default.close, onClick: () => close([item.id]), children: /* @__PURE__ */ jsx(XIcon, { className: "size-3", "aria-hidden": "true" }) }) }),
+                      /* @__PURE__ */ jsx(TooltipContent, { children: text.closeHint })
                     ] }) : null
                   ]
                 },
@@ -537,25 +595,25 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
         ),
         menuPoint ? createPortal(/* @__PURE__ */ jsxs(DropdownMenu, { open: menuOpen, onOpenChange: setMenuOpen, children: [
           /* @__PURE__ */ jsx(DropdownMenuTrigger, { asChild: true, children: /* @__PURE__ */ jsx("span", { "aria-hidden": true, tabIndex: -1, className: "pointer-events-none fixed", style: { left: menuPoint.x, top: menuPoint.y, width: 0, height: 0 } }) }),
-          /* @__PURE__ */ jsxs(DropdownMenuContent, { "aria-label": "Tab actions", align: "start", sideOffset: 0, onCloseAutoFocus: (event) => {
+          /* @__PURE__ */ jsxs(DropdownMenuContent, { "aria-label": text.tabActions, align: "start", sideOffset: 0, onCloseAutoFocus: (event) => {
             event.preventDefault();
-            if (!renaming && !focusTab(menuReturnFocus.current ?? activeId)) recovery.current?.focus({ preventScroll: true });
+            if (!renaming && !focusTab(menuReturnFocus.current || seatId)) recovery.current?.focus({ preventScroll: true });
             menuReturnFocus.current = null;
           }, children: [
             context ? /* @__PURE__ */ jsxs(Fragment, { children: [
               /* @__PURE__ */ jsx(DropdownMenuLabel, { children: /* @__PURE__ */ jsx("span", { className: "block max-w-56 truncate", children: context.label }) }),
-              /* @__PURE__ */ jsx(DropdownMenuItem, { onSelect: () => setPinned((current) => current.includes(context.id) ? current.filter((id) => id !== context.id) : [...current, context.id]), children: pinned.includes(context.id) ? "Unpin tab" : "Pin tab" }),
-              context.onRename ? /* @__PURE__ */ jsx(DropdownMenuItem, { onSelect: () => setRenaming({ id: context.id, draft: context.label }), children: "Rename tab" }) : null,
+              /* @__PURE__ */ jsx(DropdownMenuItem, { onSelect: () => setPinned((current) => current.includes(context.id) ? current.filter((id) => id !== context.id) : [...current, context.id]), children: pinned.includes(context.id) ? text.unpin : text.pin }),
+              context.onRename ? /* @__PURE__ */ jsx(DropdownMenuItem, { onSelect: () => setRenaming({ id: context.id, draft: context.label }), children: text.renameTab }) : null,
               /* @__PURE__ */ jsxs(DropdownMenuItem, { disabled: !context.onClose, onSelect: () => close([context.id]), children: [
-                "Close tab",
-                /* @__PURE__ */ jsx("span", { className: "ml-auto text-muted-foreground", children: "Delete" })
+                text.closeTab,
+                /* @__PURE__ */ jsx("span", { className: "ml-auto shrink-0 text-muted-foreground", children: "Delete" })
               ] }),
-              /* @__PURE__ */ jsx(DropdownMenuItem, { disabled: !otherTabs.length, onSelect: () => close(otherTabs.map((item) => item.id)), children: "Close other tabs" }),
-              /* @__PURE__ */ jsx(DropdownMenuItem, { disabled: !rightTabs.length, onSelect: () => close(rightTabs.map((item) => item.id)), children: "Close tabs to the right" }),
+              /* @__PURE__ */ jsx(DropdownMenuItem, { disabled: !otherTabs.length, onSelect: () => close(otherTabs.map((item) => item.id)), children: text.closeOthers }),
+              /* @__PURE__ */ jsx(DropdownMenuItem, { disabled: !rightTabs.length, onSelect: () => close(rightTabs.map((item) => item.id)), children: text.closeRight }),
               /* @__PURE__ */ jsx(DropdownMenuItem, { disabled: !ranked[ranked.indexOf(context) - 1] || pinned.includes(ranked[ranked.indexOf(context) - 1].id) !== pinned.includes(context.id), onSelect: () => {
                 const index = ranked.findIndex((item) => item.id === context.id);
                 if (ranked[index - 1]) move(context.id, ranked[index - 1].id);
-              }, children: "Move tab left" }),
+              }, children: rtl ? text.moveRight : text.moveLeft }),
               /* @__PURE__ */ jsx(DropdownMenuItem, { disabled: !ranked[ranked.indexOf(context) + 1] || pinned.includes(ranked[ranked.indexOf(context) + 1].id) !== pinned.includes(context.id), onSelect: () => {
                 const next = ranked.map((item) => item.id);
                 const index = next.indexOf(context.id);
@@ -563,20 +621,20 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
                   [next[index], next[index + 1]] = [next[index + 1], next[index]];
                   setOrder(next);
                 }
-              }, children: "Move tab right" }),
+              }, children: rtl ? text.moveLeft : text.moveRight }),
               /* @__PURE__ */ jsx(DropdownMenuSeparator, {})
             ] }) : null,
             /* @__PURE__ */ jsxs(DropdownMenuItem, { disabled: !restore, onSelect: reopen, children: [
-              "Reopen closed tab",
-              /* @__PURE__ */ jsx("span", { className: "ml-auto text-muted-foreground", children: "Alt+Shift+T" })
+              text.reopen,
+              /* @__PURE__ */ jsx("span", { className: "ml-auto shrink-0 text-muted-foreground", children: "Alt+Shift+T" })
             ] }),
             ranked.length ? /* @__PURE__ */ jsxs(Fragment, { children: [
               /* @__PURE__ */ jsx(DropdownMenuSeparator, {}),
               /* @__PURE__ */ jsxs(DropdownMenuSub, { children: [
-                /* @__PURE__ */ jsx(DropdownMenuSubTrigger, { children: "Go to tab" }),
+                /* @__PURE__ */ jsx(DropdownMenuSubTrigger, { children: text.goTo }),
                 /* @__PURE__ */ jsx(DropdownMenuSubContent, { children: ranked.map((item) => /* @__PURE__ */ jsxs(DropdownMenuItem, { onSelect: () => select(item.id, true), children: [
                   /* @__PURE__ */ jsx("span", { className: "max-w-56 truncate", children: item.label }),
-                  item.id === activeId ? /* @__PURE__ */ jsx("span", { className: "ml-auto text-muted-foreground", children: "Selected" }) : null,
+                  item.id === activeId ? /* @__PURE__ */ jsx("span", { className: "ml-auto shrink-0 text-muted-foreground", children: text.selected }) : null,
                   pinned.includes(item.id) ? /* @__PURE__ */ jsx(PinIcon, { className: "size-3" }) : null
                 ] }, item.id)) })
               ] })

@@ -1,10 +1,13 @@
 "use client";
 import {
+  useDevicePosture
+} from "./chunk-4TKCZUDQ.js";
+import {
   useMobileViewport
 } from "./chunk-VIMKGHWB.js";
 import {
-  useDevicePosture
-} from "./chunk-4TKCZUDQ.js";
+  PortalContainerProvider
+} from "./chunk-JYDYYPNS.js";
 
 // src/components/mobile/sheet.tsx
 import * as React from "react";
@@ -41,6 +44,11 @@ function MobileSheet({
   const single = posture === "duo-closed" || posture === "duo-open";
   const [detent, setDetent] = React.useState(defaultDetent);
   const dialog = React.useRef(null);
+  const [container, setContainer] = React.useState(null);
+  const attach = React.useCallback((node) => {
+    dialog.current = node;
+    setContainer(node);
+  }, []);
   const previousFocusRef = React.useRef(null);
   const backdropDown = React.useRef(false);
   const drag = React.useRef(null);
@@ -121,7 +129,7 @@ function MobileSheet({
   return /* @__PURE__ */ jsx(
     "dialog",
     {
-      ref: dialog,
+      ref: attach,
       "aria-labelledby": titleId,
       "aria-describedby": description ? `${titleId}-desc` : void 0,
       className: "ods-mobile-sheet",
@@ -165,7 +173,7 @@ function MobileSheet({
           description && /* @__PURE__ */ jsx("p", { id: `${titleId}-desc`, children: description }),
           /* @__PURE__ */ jsx("div", { className: statusMessage ? void 0 : "ods-sr-only", "aria-live": "polite", "aria-atomic": "true", children: statusMessage && /* @__PURE__ */ jsx("p", { role: "status", children: statusMessage }) }),
           /* @__PURE__ */ jsx("div", { className: errorMessage ? void 0 : "ods-sr-only", "aria-live": "assertive", "aria-atomic": "true", children: errorMessage && /* @__PURE__ */ jsx("p", { role: "alert", children: errorMessage }) }),
-          children
+          /* @__PURE__ */ jsx(PortalContainerProvider, { container, children })
         ] })
       ] })
     }

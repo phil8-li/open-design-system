@@ -5,17 +5,45 @@ export type MotionSpringToken = {
 };
 export declare const motionSpring: (response: number, damping: number) => MotionSpringToken;
 export declare const motionTokens: {
-    readonly crossfade: MotionSpringToken;
-    readonly calm: MotionSpringToken;
-    readonly snappy: MotionSpringToken;
-    readonly navigation: MotionSpringToken;
-    readonly fullScreen: MotionSpringToken;
-    readonly lively: MotionSpringToken;
-    readonly sinkInRecede: MotionSpringToken;
+    readonly crossfade: {
+        readonly type: "spring";
+        readonly visualDuration: 0.15;
+        readonly bounce: 0;
+    };
+    readonly calm: {
+        readonly type: "spring";
+        readonly visualDuration: 0.24;
+        readonly bounce: 0;
+    };
+    readonly snappy: {
+        readonly type: "spring";
+        readonly visualDuration: 0.18;
+        readonly bounce: 0.07999999999999996;
+    };
+    readonly navigation: {
+        readonly type: "spring";
+        readonly visualDuration: 0.36;
+        readonly bounce: 0.07999999999999996;
+    };
+    readonly fullScreen: {
+        readonly type: "spring";
+        readonly visualDuration: 0.45;
+        readonly bounce: 0.09999999999999998;
+    };
+    readonly lively: {
+        readonly type: "spring";
+        readonly visualDuration: 0.3;
+        readonly bounce: 0.19999999999999996;
+    };
+    readonly sinkInRecede: {
+        readonly type: "spring";
+        readonly visualDuration: 0.24;
+        readonly bounce: 0.19999999999999996;
+    };
 };
 export declare const motionEase: {
     readonly reveal: readonly [0.22, 1, 0.36, 1];
-    readonly exit: readonly [0.4, 0, 1, 1];
+    readonly exit: readonly [0.23, 1, 0.32, 1];
     readonly strongOut: readonly [0.23, 1, 0.32, 1];
     readonly inOut: readonly [0.77, 0, 0.175, 1];
     readonly outGentle: readonly [0.25, 0.46, 0.45, 1];
@@ -65,8 +93,8 @@ export type SquircleRevealParams = {
 export declare const SQUIRCLE_REVEAL_DEFAULTS: {
     enterScale: number;
     exitScale: number;
-    duration: 0.25;
-    exitDuration: 0.15;
+    duration: number;
+    exitDuration: number;
     delay: number;
     opacityDuration: number;
 };
@@ -93,7 +121,7 @@ export declare const makeSquircleRevealVariants: (params?: SquircleRevealParams)
         readonly scale: number;
         readonly transition: {
             readonly duration: number;
-            readonly ease: readonly [0.4, 0, 1, 1];
+            readonly ease: readonly [0.23, 1, 0.32, 1];
         };
     };
 };
@@ -120,7 +148,7 @@ export declare const squircleSurfaceRevealVariants: {
         readonly scale: number;
         readonly transition: {
             readonly duration: number;
-            readonly ease: readonly [0.4, 0, 1, 1];
+            readonly ease: readonly [0.23, 1, 0.32, 1];
         };
     };
 };

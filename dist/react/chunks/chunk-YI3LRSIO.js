@@ -6,25 +6,28 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger
-} from "./chunk-VRUQ7U6R.js";
+} from "./chunk-WJSC4MOQ.js";
 import {
   useAppReducedMotion
 } from "./chunk-VFLZVBBY.js";
 import {
   motionTokens
-} from "./chunk-M2AS4OCN.js";
+} from "./chunk-S6HU3BIG.js";
+import {
+  useSharedRef
+} from "./chunk-KEIY7PP5.js";
 import {
   Button
-} from "./chunk-B4VNQUDW.js";
+} from "./chunk-HWEBPEI2.js";
 import {
   Input
-} from "./chunk-Z54EZGBQ.js";
+} from "./chunk-OQ2NBDWI.js";
 import {
   Separator
-} from "./chunk-EDCQR5I5.js";
+} from "./chunk-IS4CQ6DD.js";
 import {
   Skeleton
-} from "./chunk-IP7LPNCA.js";
+} from "./chunk-YISL6R3R.js";
 import {
   cn
 } from "./chunk-47LU6E6M.js";
@@ -167,17 +170,19 @@ function runRightPanelToggle() {
 }
 
 // src/lib/app-commands.ts
-var handlers = /* @__PURE__ */ new Map();
-function registerAppCommand(id, handler) {
-  handlers.set(id, handler);
+var stack2 = [];
+function registerAppCommand(id, handler, isActive = () => true) {
+  const claim = { id, handler, isActive };
+  stack2.push(claim);
   return () => {
-    if (handlers.get(id) === handler) handlers.delete(id);
+    const index = stack2.lastIndexOf(claim);
+    if (index !== -1) stack2.splice(index, 1);
   };
 }
 function runAppCommand(id) {
-  const handler = handlers.get(id);
-  if (!handler) return false;
-  handler();
+  const claim = stack2.findLast((item) => item.id === id && item.isActive());
+  if (!claim) return false;
+  claim.handler();
   return true;
 }
 
@@ -322,7 +327,7 @@ function useIsClient() {
 }
 var loadLiquidGlassSurface = () => import("./liquid-glass-surface-5S72MVXO.js");
 var LazyLiquidGlassSurface = /* @__PURE__ */ React2.lazy(loadLiquidGlassSurface);
-var loadSidebarMobileSheet = () => import("./sidebar-mobile-sheet-4ETFXJQS.js");
+var loadSidebarMobileSheet = () => import("./sidebar-mobile-sheet-D2RYOLHT.js");
 var LazySidebarMobileSheet = /* @__PURE__ */ React2.lazy(loadSidebarMobileSheet);
 var SidebarGlassBackdrop = /* @__PURE__ */ React2.memo(
   function SidebarGlassBackdrop2({
@@ -392,12 +397,37 @@ function SidebarProvider({
   open: openProp,
   onOpenChange: setOpenProp,
   collapseSpring = SIDEBAR_COLLAPSE_SPRING,
+  compactBelow = 600,
+  persistState = true,
   className,
   style,
   children,
+  ref: forwardedRef,
   ...props
 }) {
-  const isMobile = useIsMobile();
+  const wrapperRef = React2.useRef(null);
+  const setWrapper = React2.useCallback((node) => {
+    wrapperRef.current = node;
+  }, []);
+  const ref = useSharedRef(setWrapper, forwardedRef);
+  const [compact, setCompact] = React2.useState(false);
+  useIsomorphicLayoutEffect2(() => {
+    const wrapper = wrapperRef.current;
+    if (!wrapper || !(compactBelow > 0)) {
+      setCompact(false);
+      return;
+    }
+    const measure = () => {
+      const width = wrapper.offsetWidth;
+      if (width) setCompact(width < compactBelow);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer2 = new ResizeObserver(measure);
+    observer2.observe(wrapper);
+    return () => observer2.disconnect();
+  }, [compactBelow]);
+  const isMobile = useIsMobile() || compact;
   const [openMobile, setOpenMobile] = React2.useState(false);
   const [_open, _setOpen] = React2.useState(defaultOpen);
   const open = panelAvailable && (openProp ?? _open);
@@ -413,9 +443,11 @@ function SidebarProvider({
       } else {
         _setOpen(openState);
       }
-      document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+      if (persistState) {
+        document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+      }
     },
-    [setOpenProp, panelAvailable]
+    [setOpenProp, panelAvailable, persistState]
   );
   const toggleSidebar = React2.useCallback(() => {
     if (!panelAvailable) return;
@@ -439,12 +471,21 @@ function SidebarProvider({
       progress.jump(target);
     }
   }, [state, collapseTarget, progress, navigationKey, panelAvailable]);
+  const commandRef = React2.useRef({ isMobile, panelAvailable, toggleSidebar });
+  useIsomorphicLayoutEffect2(() => {
+    commandRef.current = { isMobile, panelAvailable, toggleSidebar };
+  });
   React2.useEffect(
-    () => registerAppCommand("toggle-sidebar", () => {
-      if (!isMobile) snapNextDesktopToggleRef.current = true;
-      toggleSidebar();
-    }),
-    [isMobile, toggleSidebar]
+    () => registerAppCommand(
+      "toggle-sidebar",
+      () => {
+        const { isMobile: isMobile2, toggleSidebar: toggleSidebar2 } = commandRef.current;
+        if (!isMobile2) snapNextDesktopToggleRef.current = true;
+        toggleSidebar2();
+      },
+      () => commandRef.current.panelAvailable
+    ),
+    []
   );
   React2.useEffect(() => {
     const handleKeyDown = (event) => {
@@ -503,6 +544,7 @@ function SidebarProvider({
   return /* @__PURE__ */ jsx2(SidebarActionsContext.Provider, { value: actionsValue, children: /* @__PURE__ */ jsx2(SidebarContext.Provider, { value: contextValue, children: /* @__PURE__ */ jsx2(
     "div",
     {
+      ref,
       "data-slot": "sidebar-wrapper",
       style: {
         "--sidebar-width": SIDEBAR_WIDTH,
@@ -526,6 +568,8 @@ function Sidebar({
   style,
   children,
   edgeOverlay,
+  mobileTitle = "Sidebar",
+  mobileDescription = "Displays the mobile sidebar.",
   dir,
   ...props
 }) {
@@ -591,6 +635,8 @@ function Sidebar({
         side,
         variant,
         width: SIDEBAR_WIDTH_MOBILE,
+        sheetTitle: mobileTitle,
+        sheetDescription: mobileDescription,
         className,
         style,
         renderFloating: renderMobileFloating,
@@ -660,6 +706,7 @@ var SIDEBAR_RAIL_CLASS = "absolute inset-y-0 z-20 hidden w-4 transition-[backgro
 function SidebarTrigger({
   className,
   onClick,
+  label = "Toggle sidebar",
   ...props
 }) {
   const { panelAvailable, panelOpen, toggleSidebar } = useSidebar();
@@ -680,22 +727,26 @@ function SidebarTrigger({
       ...props,
       children: [
         /* @__PURE__ */ jsx2(PanelLeftGlyph, { open: panelOpen }),
-        /* @__PURE__ */ jsx2("span", { className: "sr-only", children: "Toggle sidebar" })
+        /* @__PURE__ */ jsx2("span", { className: "sr-only", children: label })
       ]
     }
   );
 }
-function SidebarRail({ className, ...props }) {
+function SidebarRail({
+  className,
+  label = "Toggle sidebar",
+  ...props
+}) {
   const { toggleSidebar } = useSidebarActions();
   return /* @__PURE__ */ jsx2(
     "button",
     {
       "data-sidebar": "rail",
       "data-slot": "sidebar-rail",
-      "aria-label": "Toggle sidebar",
+      "aria-label": label,
       tabIndex: -1,
       onClick: toggleSidebar,
-      title: "Toggle sidebar",
+      title: label,
       className: className ? cn(SIDEBAR_RAIL_CLASS, className) : SIDEBAR_RAIL_CLASS,
       ...props
     }

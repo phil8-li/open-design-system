@@ -1,5 +1,8 @@
 "use client";
 import {
+  SEPARATOR_SLOT
+} from "./chunk-AON3I57L.js";
+import {
   cn
 } from "./chunk-47LU6E6M.js";
 
@@ -24,7 +27,7 @@ function Separator({
   return /* @__PURE__ */ jsx(
     SeparatorPrimitive.Root,
     {
-      "data-slot": "separator",
+      "data-slot": SEPARATOR_SLOT,
       "data-weight": thick ? "thick" : "hairline",
       "data-inset": !thick && inset ? "" : void 0,
       decorative,

@@ -1,10 +1,10 @@
 "use client";
 import {
   TabStrip
-} from "./chunk-OA4IPK5V.js";
+} from "./chunk-7ME2LPLS.js";
 import {
   BrowserTabStrip
-} from "./chunk-VUPLMDHG.js";
+} from "./chunk-EPE6AYOF.js";
 
 // src/components/ui/tab-strip.tsx
 import { jsx } from "react/jsx-runtime";
@@ -23,7 +23,8 @@ function TabStrip2({
         ariaLabel: props.ariaLabel,
         className: props.className,
         focusActiveTab: props.focusActiveTab,
-        sizing: browserSizing
+        sizing: browserSizing,
+        labels: props.labels
       }
     );
   }

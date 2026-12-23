@@ -7,7 +7,14 @@ var PortalContainerContext = React.createContext(void 0);
 function usePortalContainer() {
   return React.useContext(PortalContainerContext);
 }
+function PortalContainerProvider({
+  container,
+  children
+}) {
+  return /* @__PURE__ */ jsx(PortalContainerContext.Provider, { value: container, children });
+}
 
 export {
-  usePortalContainer
+  usePortalContainer,
+  PortalContainerProvider
 };

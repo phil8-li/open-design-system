@@ -18,12 +18,39 @@ function MobileList({
   retryLabel = "Retry"
 }) {
   const empty = !React.Children.toArray(children).length;
+  const list = React.useRef(null);
+  const retry = React.useRef(null);
+  const retryFocused = React.useRef(false);
+  React.useLayoutEffect(() => {
+    if (!retryFocused.current || retry.current) return;
+    retryFocused.current = false;
+    if (document.activeElement !== document.body || !list.current) return;
+    list.current.tabIndex = -1;
+    list.current.focus({ preventScroll: true });
+  });
+  const failure = !loading && error ? /* @__PURE__ */ jsxs(Fragment, { children: [
+    /* @__PURE__ */ jsx("p", { role: "alert", children: error }),
+    onRetry && /* @__PURE__ */ jsx(
+      "button",
+      {
+        ref: retry,
+        type: "button",
+        onClick: onRetry,
+        onFocus: () => {
+          retryFocused.current = true;
+        },
+        onBlur: () => {
+          retryFocused.current = false;
+        },
+        children: retryLabel
+      }
+    )
+  ] }) : null;
   return /* @__PURE__ */ jsxs("div", { className: "ods-mobile-list", "data-inset": inset, children: [
-    loading ? /* @__PURE__ */ jsx("p", { role: "status", children: loadingMessage }) : error ? /* @__PURE__ */ jsxs(Fragment, { children: [
-      /* @__PURE__ */ jsx("p", { role: "alert", children: error }),
-      onRetry && /* @__PURE__ */ jsx("button", { type: "button", onClick: onRetry, children: retryLabel })
-    ] }) : empty && emptyMessage ? /* @__PURE__ */ jsx("p", { role: "status", children: emptyMessage }) : null,
-    /* @__PURE__ */ jsx("ul", { "aria-label": label, "aria-busy": loading, children: !loading && !error && children })
+    !empty ? null : loading ? /* @__PURE__ */ jsx("p", { role: "status", children: loadingMessage }) : failure ?? (emptyMessage ? /* @__PURE__ */ jsx("p", { role: "status", children: emptyMessage }) : null),
+    /* @__PURE__ */ jsx("ul", { ref: list, "aria-label": label, "aria-busy": loading, children }),
+    !empty && /* @__PURE__ */ jsx("div", { className: "ods-sr-only", "aria-live": "polite", "aria-atomic": "true", children: loading && /* @__PURE__ */ jsx("p", { role: "status", children: loadingMessage }) }),
+    !empty && failure
   ] });
 }
 function MobileListItem({

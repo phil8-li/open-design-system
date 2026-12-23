@@ -2,62 +2,12 @@
 import {
   useMobileViewport
 } from "./chunk-VIMKGHWB.js";
+import {
+  useImeGuard
+} from "./chunk-42VIIGBL.js";
 
 // src/components/mobile/text-field.tsx
-import * as React2 from "react";
-
-// src/components/mobile/ime.ts
 import * as React from "react";
-function useImeGuard() {
-  const composing = React.useRef(false);
-  const justEnded = React.useRef(false);
-  const timer = React.useRef(null);
-  const clearTimer = React.useCallback(() => {
-    if (timer.current !== null) {
-      window.clearTimeout(timer.current);
-      timer.current = null;
-    }
-  }, []);
-  React.useLayoutEffect(() => clearTimer, [clearTimer]);
-  const onCompositionStart = React.useCallback(() => {
-    clearTimer();
-    composing.current = true;
-    justEnded.current = false;
-  }, [clearTimer]);
-  const onCompositionEnd = React.useCallback(() => {
-    composing.current = false;
-    justEnded.current = true;
-    clearTimer();
-    if (typeof window !== "undefined") {
-      timer.current = window.setTimeout(() => {
-        timer.current = null;
-        justEnded.current = false;
-      }, 16);
-    }
-  }, [clearTimer]);
-  const isComposingKeyDown = React.useCallback(
-    (event, guardedKeys) => {
-      const nativeComposing = Boolean(event.nativeEvent?.isComposing) || event.keyCode === 229 || event.key === "Process";
-      if (composing.current || nativeComposing) {
-        if (justEnded.current) {
-          justEnded.current = false;
-          clearTimer();
-        }
-        return true;
-      }
-      if (justEnded.current) {
-        justEnded.current = false;
-        clearTimer();
-        if (guardedKeys.includes(event.key)) return true;
-      }
-      return false;
-    },
-    [clearTimer]
-  );
-  return { onCompositionStart, onCompositionEnd, isComposingKeyDown };
-}
-
-// src/components/mobile/text-field.tsx
 import { jsx, jsxs } from "react/jsx-runtime";
 function MobileTextField({
   id,
@@ -77,12 +27,12 @@ function MobileTextField({
   inputRef,
   ...props
 }) {
-  const generated = React2.useId();
+  const generated = React.useId();
   const fieldId = id ?? generated;
-  const local = React2.useRef(null);
+  const local = React.useRef(null);
   const ref = inputRef ?? local;
   const ime = useImeGuard();
-  const [draft, setDraft] = React2.useState(defaultValue);
+  const [draft, setDraft] = React.useState(defaultValue);
   const { keyboardInset } = useMobileViewport();
   function keepVisible() {
     const el = ref.current;
@@ -93,7 +43,7 @@ function MobileTextField({
       el.scrollIntoView?.();
     }
   }
-  React2.useEffect(() => {
+  React.useEffect(() => {
     if (keyboardInset > 0 && ref.current && document.activeElement === ref.current) keepVisible();
   }, [keyboardInset]);
   function change(next) {
@@ -123,7 +73,7 @@ function MobileTextField({
       onSubmit(event.currentTarget.value);
     }
   };
-  const attach = React2.useCallback((el) => {
+  const attach = React.useCallback((el) => {
     ref.current = el;
   }, [ref]);
   return /* @__PURE__ */ jsxs("div", { className: "ods-mobile-field", children: [
@@ -142,6 +92,5 @@ function MobileTextField({
 }
 
 export {
-  useImeGuard,
   MobileTextField
 };

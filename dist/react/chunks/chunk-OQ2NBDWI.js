@@ -25,9 +25,9 @@ var inputVariants = /* @__PURE__ */ cva("", {
     },
     adornment: {
       none: "",
-      start: "pl-9",
-      end: "pr-9",
-      both: "pl-9 pr-9"
+      start: "ps-9",
+      end: "pe-9",
+      both: "ps-9 pe-9"
     }
   },
   defaultVariants: { variant: "default", controlSize: "default", adornment: "none" }
@@ -40,7 +40,7 @@ function getInputBaseClass(variant, controlSize, adornment) {
     if (adornment === void 0 || adornment === null || adornment === "none") {
       return INPUT_BASE_CLASS;
     }
-    return adornment === "start" ? `${INPUT_BASE_CLASS} pl-9` : adornment === "end" ? `${INPUT_BASE_CLASS} pr-9` : adornment === "both" ? `${INPUT_BASE_CLASS} pl-9 pr-9` : cn(INPUT_BASE_CLASS, inputVariants({ variant, controlSize, adornment }));
+    return adornment === "start" ? `${INPUT_BASE_CLASS} ps-9` : adornment === "end" ? `${INPUT_BASE_CLASS} pe-9` : adornment === "both" ? `${INPUT_BASE_CLASS} ps-9 pe-9` : cn(INPUT_BASE_CLASS, inputVariants({ variant, controlSize, adornment }));
   }
   const key = `${variant === null ? "" : variant ?? "default"}\0${controlSize === null ? "" : controlSize ?? "default"}\0${adornment === null ? "" : adornment ?? "none"}`;
   let cached = inputBaseClassCache.get(key);

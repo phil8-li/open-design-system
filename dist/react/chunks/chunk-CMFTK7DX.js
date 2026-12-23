@@ -1,13 +1,13 @@
 "use client";
 import {
-  usePortalContainer
-} from "./chunk-D7WNIMY6.js";
-import {
   Button
-} from "./chunk-B4VNQUDW.js";
+} from "./chunk-HWEBPEI2.js";
 import {
   cn
 } from "./chunk-47LU6E6M.js";
+import {
+  usePortalContainer
+} from "./chunk-JYDYYPNS.js";
 
 // src/components/ui/sheet.tsx
 import { Dialog as SheetPrimitive } from "radix-ui";
@@ -60,6 +60,7 @@ function SheetContent({
   children,
   side = "right",
   showCloseButton = true,
+  closeLabel = "Close",
   presentation = "drawer",
   style,
   ...props
@@ -95,7 +96,7 @@ function SheetContent({
               size: "icon-sm",
               children: [
                 /* @__PURE__ */ jsx(XIcon, {}),
-                /* @__PURE__ */ jsx("span", { className: "sr-only", children: "Close" })
+                /* @__PURE__ */ jsx("span", { className: "sr-only", children: closeLabel })
               ]
             }
           ) })
