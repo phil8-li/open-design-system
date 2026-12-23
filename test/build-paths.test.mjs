@@ -124,14 +124,18 @@ test("buildReact forced failure after bundling leaves every old chunk untouched"
   assert.ok(Object.keys(afterRecovery).length > 0)
 })
 
-test("setInstallPin refuses revisions missing documented exports and updates README + entity.json when complete", async t => {
+test("setInstallPin refuses revisions missing documented exports and updates README, entity.json and the landing page when complete", async t => {
   const dir = await realpath(await mkdtemp(join(tmpdir(), "ods-pin-test-")))
   t.after(() => rm(dir, { recursive: true, force: true }))
   await mkdir(join(dir, "scripts"), { recursive: true })
   await mkdir(join(dir, "docs"), { recursive: true })
+  await mkdir(join(dir, "site"), { recursive: true })
 
   const oldSha = "0".repeat(40)
   const oldShort = oldSha.slice(0, 7)
+  const landing = sha => `<button data-copy-text="npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/${sha}"></button>
+<code>npm install https://codeload.github.com/<wbr>phil8-li/open-design-system/tar.gz/<wbr>${sha}</code>\n`
+  await writeFile(join(dir, "site/index.html"), landing(oldSha))
   await writeFile(
     join(dir, "README.md"),
     `npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/${oldSha}\nUse @phil8-li/open-design-system/react and @phil8-li/open-design-system/react/button.css (included in \`${oldShort}\` above).\n`,
@@ -171,7 +175,8 @@ test("setInstallPin refuses revisions missing documented exports and updates REA
   const completeShort = completeSha.slice(0, 7)
 
   const updated = await setInstallPin({ root: dir, sha: completeSha })
-  assert.deepEqual(updated.updated.sort(), ["README.md", "scripts/entity.json"])
+  assert.deepEqual(updated.updated.sort(), ["README.md", "scripts/entity.json", "site/index.html"])
+  assert.equal(await readFile(join(dir, "site/index.html"), "utf8"), landing(completeSha))
   const readmeAfter = await readFile(join(dir, "README.md"), "utf8")
   const entityAfter = await readFile(join(dir, "scripts/entity.json"), "utf8")
   assert.match(readmeAfter, new RegExp(completeSha))
@@ -181,6 +186,11 @@ test("setInstallPin refuses revisions missing documented exports and updates REA
   assert.match(entityAfter, new RegExp(`"pinnedCommitShort": "${completeShort}"`))
   assert.doesNotMatch(entityAfter, new RegExp(oldShort))
   await setInstallPin({ root: dir, sha: completeSha, check: true })
+
+  // A stale command on the landing page must fail --check
+  await writeFile(join(dir, "site/index.html"), landing(oldSha))
+  await assert.rejects(() => setInstallPin({ root: dir, sha: completeSha, check: true }), /ODS_PIN_STALE \(site\/index\.html\)/)
+  await writeFile(join(dir, "site/index.html"), landing(completeSha))
 
   // Stale short SHA must fail --check
   await writeFile(join(dir, "scripts/entity.json"), entityAfter.replace(`"pinnedCommitShort": "${completeShort}"`, `"pinnedCommitShort": "${oldShort}"`))

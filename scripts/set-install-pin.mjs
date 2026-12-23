@@ -7,6 +7,7 @@ export const ROOT = realRoot(resolve(import.meta.dirname, ".."))
 const PKG_NAME = "@phil8-li/open-design-system"
 const SHA_RE = /^[0-9a-f]{40}$/
 const TARBALL_PIN_RE = /https:\/\/codeload\.github\.com\/phil8-li\/open-design-system\/tar\.gz\/([0-9a-f]{40})/g
+const LANDING_PIN_RE = /(open-design-system\/tar\.gz\/(?:<wbr>)?)[0-9a-f]{40}/g
 const ENTITY_PIN_RE = /("pinnedCommit"\s*:\s*")([0-9a-f]{40})(")/g
 const ENTITY_SHORT_PIN_RE = /("pinnedCommitShort"\s*:\s*")([0-9a-f]{7,40})(")/g
 const README_SHORT_PIN_RE = /(\(included in `)([0-9a-f]{7,40})(` above\))/g
@@ -103,9 +104,15 @@ export async function setInstallPin({ root = ROOT, sha, check = false } = {}) {
 
   const readmePath = join(root, "README.md")
   const entityPath = join(root, "scripts/entity.json")
-  const [readmeOld, entityOld] = await Promise.all([
+  // The landing page holds its install command by hand, once with <wbr> inside the address.
+  const landingPath = join(root, "site/index.html")
+  const [readmeOld, entityOld, landingOld] = await Promise.all([
     readFile(readmePath, "utf8"),
     readFile(entityPath, "utf8"),
+    readFile(landingPath, "utf8").catch(error => {
+      if (error.code === "ENOENT") return ""
+      throw error
+    }),
   ])
 
   const shortSha = sha.slice(0, 7)
@@ -131,6 +138,7 @@ export async function setInstallPin({ root = ROOT, sha, check = false } = {}) {
     .replace(TARBALL_PIN_RE, targetUrl)
     .replace(ENTITY_PIN_RE, `$1${sha}$3`)
     .replace(ENTITY_SHORT_PIN_RE, `$1${shortSha}$3`)
+  const landingNew = landingOld.replace(LANDING_PIN_RE, `$1${sha}`)
 
   if (!readmeNew.includes(targetUrl)) {
     throw new Error("ODS_PIN_TARGET (README.md): no tarball install URL found to update. Fix: add a codeload tarball URL to README.md")
@@ -164,6 +172,7 @@ export async function setInstallPin({ root = ROOT, sha, check = false } = {}) {
     const stale = []
     if (readmeOld !== readmeNew) stale.push("README.md")
     if (entityOld !== entityNew) stale.push("scripts/entity.json")
+    if (landingOld !== landingNew) stale.push("site/index.html")
     const foreign = [...findForeignPins(readmeOld, "README.md"), ...findForeignPins(entityOld, "scripts/entity.json")]
     if (stale.length > 0 || foreign.length > 0) {
       const detail = foreign.length > 0 ? ` (${foreign.join("; ")})` : ""
@@ -185,6 +194,10 @@ export async function setInstallPin({ root = ROOT, sha, check = false } = {}) {
   if (entityOld !== entityNew) {
     await atomicWriteFile(entityPath, entityNew)
     updated.push("scripts/entity.json")
+  }
+  if (landingOld !== landingNew) {
+    await atomicWriteFile(landingPath, landingNew)
+    updated.push("site/index.html")
   }
   return { sha, checked: false, documentedCount: documented.size, updated }
 }
