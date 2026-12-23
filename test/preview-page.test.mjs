@@ -523,6 +523,16 @@ test("preview/index.html runtime behavior in headless Chromium (kit.min.css, fal
         assert.equal(swatchInit.count, 33, "expected all 33 color swatches")
         assert.equal(swatchInit.allRgb, true, "all 33 swatches must have non-transparent computed colors")
 
+        // A running color transition recalculates styles in every frame until the second metrics call, so a slow
+        // machine counted frames here (3 to 89), not work. Without motion only the script's own recalcs remain:
+        // 2 when reads come before writes, 18 when they alternate.
+        await page.evalJs(`(() => {
+          const still = document.createElement("style")
+          still.id = "test-still"
+          still.textContent = "*, *::before, *::after { transition: none !important; animation: none !important }"
+          document.head.append(still)
+          return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+        })()`)
         const beforeToggle = await page.metrics()
         const darkVals = await page.evalJs(`(async () => {
           const darkBtn = document.querySelector('[data-appearance="dark"]')
@@ -536,6 +546,7 @@ test("preview/index.html runtime behavior in headless Chromium (kit.min.css, fal
         const toggleRecalcs = (afterToggle.RecalcStyleCount ?? 0) - (beforeToggle.RecalcStyleCount ?? 0)
         assert.notDeepEqual(darkVals, swatchInit.vals, "toggling appearance must update swatch values")
         assert.ok(toggleRecalcs <= 8, `batched paintSwatchValues should keep recalcs low (got ${toggleRecalcs})`)
+        await page.evalJs(`document.getElementById("test-still").remove()`)
 
         // Verify #icon-filter works cleanly with 0 DOM churn inside #icon-grid
         const filterResult = await page.evalJs(`(async () => {
