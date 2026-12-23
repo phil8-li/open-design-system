@@ -18,44 +18,31 @@ export const motionSpring = (
 // language), LIVELY (0.18–0.20, direct-manipulation payoffs). Every token below
 // lands on one rung — nothing sits between tiers.
 export const motionTokens = {
-  // — Flat —
-  crossfade: /* @__PURE__ */ motionSpring(0.15, 1), // bounce 0
-  calm: /* @__PURE__ */ motionSpring(0.24, 1), // bounce 0 — ordinary state/layout resolution
-  // — Settle (the default) —
-  snappy: /* @__PURE__ */ motionSpring(0.18, 0.92), // bounce 0.08
-  navigation: /* @__PURE__ */ motionSpring(0.36, 0.92), // bounce 0.08 — card-to-canvas travel, right-panel geometry
-  fullScreen: /* @__PURE__ */ motionSpring(0.45, 0.9), // bounce 0.10
-  // — Lively (earned personality) —
-  lively: /* @__PURE__ */ motionSpring(0.3, 0.8), // bounce 0.20 — drops, reorders, earned success
-  sinkInRecede: /* @__PURE__ */ motionSpring(0.24, 0.8), // bounce 0.20 — grid archive recede
-} as const
+  // @tokens motion-springs
+  crossfade: { type: "spring", visualDuration: 0.15, bounce: 0 },
+  calm: { type: "spring", visualDuration: 0.24, bounce: 0 },
+  snappy: { type: "spring", visualDuration: 0.18, bounce: 0.07999999999999996 },
+  navigation: { type: "spring", visualDuration: 0.36, bounce: 0.07999999999999996 },
+  fullScreen: { type: "spring", visualDuration: 0.45, bounce: 0.09999999999999998 },
+  lively: { type: "spring", visualDuration: 0.3, bounce: 0.19999999999999996 },
+  sinkInRecede: { type: "spring", visualDuration: 0.24, bounce: 0.19999999999999996 },
+  // @tokens end
+} as const satisfies Record<string, MotionSpringToken>
 
-// The two house EASING curves, tokenized so the "reveal" (settle-in) and "exit"
-// (accelerate-out) languages have ONE source of truth instead of magic arrays
-// copied across the reader, reveal, entrance, and details-transition components.
+// The house EASING curves, tokenized so the "reveal" (settle-in) and "exit"
+// (crisp ease-out) languages have ONE source of truth (`tokens/tokens.json`)
+// instead of magic arrays copied across components. `inOut` carries a secondary
+// mass; `outGentle` is an ease-out that keeps travelling; `emphasized` drives
+// lateral panel slides.
 export const motionEase = {
+  // @tokens motion-easing
   reveal: [0.22, 1, 0.36, 1],
-  exit: [0.4, 0, 1, 1],
+  exit: [0.23, 1, 0.32, 1],
   strongOut: [0.23, 1, 0.32, 1],
-  // The curve for a SECONDARY mass in transit — something being carried by an
-  // action rather than being the action. Both ends are slow and the middle is
-  // fast, which is what lets it hold still while the primary leads and still
-  // land instead of creeping: a quarter of the way in it has covered 7% of the
-  // distance, where `reveal` has already covered 63%. Used by the pins region's
-  // closing gap; reach for it whenever the thing moving is the consequence.
   inOut: [0.77, 0, 0.175, 1],
-  // An ease-out that KEEPS TRAVELLING. `reveal` and `strongOut` are strong
-  // ease-outs — half-way through their time they have spent 95% of their
-  // distance — which is right for something appearing and wrong for something
-  // that must still be visibly moving after the thing it carries has landed.
-  // This one is at 76% at half-time, so a quarter of the trip is still ahead.
-  // Reach for it when the element is a follower whose tail has to read as
-  // motion rather than as settling.
   outGentle: [0.25, 0.46, 0.45, 1],
-  // iOS-style emphasized curve for lateral panel slides (sidebar width, chat
-  // dock). Kept as a token so its one home is here; CSS references the mirrored
-  // --ease-emphasized var in globals.css.
   emphasized: [0.32, 0.72, 0, 1],
+  // @tokens end
 } as const
 
 // Bounded UI transitions, adapted from transitions.dev by purpose. A large
@@ -64,9 +51,11 @@ export const motionEase = {
 export const voiceInputMotion = { pressScale: 0.96, pressSeconds: 0.1, waveformSeconds: 0.06 } as const
 
 export const motionDuration = {
+  // @tokens motion-duration
   exit: 0.15,
   reveal: 0.25,
   resize: 0.32,
+  // @tokens end
 } as const
 
 export const motionTween = {
@@ -96,12 +85,14 @@ export type SquircleRevealParams = {
 }
 
 export const SQUIRCLE_REVEAL_DEFAULTS = {
+  // @tokens modal-reveal
   enterScale: 0.96,
   exitScale: 0.98,
-  duration: motionDuration.reveal,
-  exitDuration: motionDuration.exit,
+  duration: 0.25,
+  exitDuration: 0.15,
   delay: 0,
   opacityDuration: 0.18,
+  // @tokens end
 } satisfies Required<SquircleRevealParams>
 
 // Squircle-clipped surfaces need Motion to leave `filter` alone: the Safari /

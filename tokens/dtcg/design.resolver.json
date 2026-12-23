@@ -1,0 +1,56 @@
+{
+  "version": "2025.10",
+  "name": "Open Design System",
+  "description": "Token sets and modifiers for theme (light, dark) and platform (web, ios).",
+  "sets": {
+    "foundation": {
+      "description": "Mode-independent primitives, scales, motion, component, interaction, accessibility, and layout tokens.",
+      "sources": [
+        {
+          "$ref": "./foundation.tokens.json"
+        }
+      ]
+    }
+  },
+  "modifiers": {
+    "theme": {
+      "description": "Color appearance mode.",
+      "default": "light",
+      "contexts": {
+        "light": [
+          {
+            "$ref": "./light.tokens.json"
+          }
+        ],
+        "dark": [
+          {
+            "$ref": "./dark.tokens.json"
+          }
+        ]
+      }
+    },
+    "platform": {
+      "description": "Target platform overrides.",
+      "default": "web",
+      "contexts": {
+        "web": [],
+        "ios": [
+          {
+            "$ref": "./ios.tokens.json"
+          }
+        ]
+      }
+    }
+  },
+  "resolutionOrder": [
+    {
+      "$ref": "#/sets/foundation"
+    },
+    {
+      "$ref": "#/modifiers/theme"
+    },
+    {
+      "$ref": "#/modifiers/platform"
+    }
+  ]
+}

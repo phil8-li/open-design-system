@@ -1,0 +1,655 @@
+{
+  "$description": "Open Design System dark theme semantic color tokens (DTCG 2025.10).",
+  "color": {
+    "$type": "color",
+    "decorative-amber": {
+      "$value": "{primitive.amber-7813}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-decorative-amber"
+        }
+      }
+    },
+    "decorative-blue": {
+      "$value": "{primitive.blue-7216}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-decorative-blue"
+        }
+      }
+    },
+    "decorative-coral": {
+      "$value": "{primitive.coral-7315}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-decorative-coral"
+        }
+      }
+    },
+    "decorative-ochre": {
+      "$value": "{primitive.ochre-7709}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-decorative-ochre"
+        }
+      }
+    },
+    "decorative-green": {
+      "$value": "{primitive.green-7212}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-decorative-green"
+        }
+      }
+    },
+    "decorative-indigo": {
+      "$value": "{primitive.indigo-6817}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-decorative-indigo"
+        }
+      }
+    },
+    "decorative-lime": {
+      "$value": "{primitive.lime-8216}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-decorative-lime"
+        }
+      }
+    },
+    "decorative-teal": {
+      "$value": "{primitive.teal-7211}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-decorative-teal"
+        }
+      }
+    },
+    "decorative-violet": {
+      "$value": "{primitive.violet-7512}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-decorative-violet"
+        }
+      }
+    },
+    "identity-ink": {
+      "$value": "{primitive.neutral-922}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-identity-ink"
+        }
+      }
+    },
+    "identity-ink-ink": {
+      "$value": "{primitive.neutral-205}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-identity-ink-ink"
+        }
+      }
+    },
+    "identity-violet": {
+      "$value": "{primitive.violet-7512}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-identity-violet"
+        }
+      }
+    },
+    "identity-violet-ink": {
+      "$value": "{primitive.gray-1600}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-identity-violet-ink"
+        }
+      }
+    },
+    "identity-coral": {
+      "$value": "{primitive.coral-7315}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-identity-coral"
+        }
+      }
+    },
+    "identity-coral-ink": {
+      "$value": "{primitive.gray-1600}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-identity-coral-ink"
+        }
+      }
+    },
+    "identity-teal": {
+      "$value": "{primitive.teal-7211}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-identity-teal"
+        }
+      }
+    },
+    "identity-teal-ink": {
+      "$value": "{primitive.gray-1600}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-identity-teal-ink"
+        }
+      }
+    },
+    "identity-ochre": {
+      "$value": "{primitive.ochre-7709}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-identity-ochre"
+        }
+      }
+    },
+    "identity-ochre-ink": {
+      "$value": "{primitive.gray-1600}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-identity-ochre-ink"
+        }
+      }
+    },
+    "identity-indigo": {
+      "$value": "{primitive.indigo-6817}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-identity-indigo"
+        }
+      }
+    },
+    "identity-indigo-ink": {
+      "$value": "{primitive.gray-1600}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-identity-indigo-ink"
+        }
+      }
+    },
+    "identity-green": {
+      "$value": "{primitive.green-7212}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-identity-green"
+        }
+      }
+    },
+    "identity-green-ink": {
+      "$value": "{primitive.gray-1600}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-identity-green-ink"
+        }
+      }
+    },
+    "border-primary": {
+      "$value": "{primitive.paper-a10}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-border-primary"
+        }
+      }
+    },
+    "border-hairline": {
+      "$value": "{primitive.paper-a08}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-border-hairline"
+        }
+      }
+    },
+    "border-hairline-strong": {
+      "$value": "{primitive.paper-a50}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-border-hairline-strong"
+        }
+      }
+    },
+    "border-secondary": {
+      "$value": "{primitive.paper-a15}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-border-secondary"
+        }
+      }
+    },
+    "background-blur": {
+      "$value": "{primitive.slate-2400-a78}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-background-blur"
+        }
+      }
+    },
+    "background-blur-hover": {
+      "$value": "{primitive.slate-3200-a72}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-background-blur-hover"
+        }
+      }
+    },
+    "data-vis-negative": {
+      "$value": "{primitive.red-7017}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-data-vis-negative"
+        }
+      }
+    },
+    "data-vis-sequential-1": {
+      "$value": "{primitive.indigo-6219}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-data-vis-sequential-1"
+        }
+      }
+    },
+    "data-vis-sequential-2": {
+      "$value": "{primitive.indigo-6817}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-data-vis-sequential-2"
+        }
+      }
+    },
+    "data-vis-sequential-3": {
+      "$value": "{primitive.indigo-7414}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-data-vis-sequential-3"
+        }
+      }
+    },
+    "data-vis-sequential-4": {
+      "$value": "{primitive.indigo-8011}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-data-vis-sequential-4"
+        }
+      }
+    },
+    "data-vis-sequential-5": {
+      "$value": "{primitive.indigo-8608}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-data-vis-sequential-5"
+        }
+      }
+    },
+    "fixed-always-dark-weakest": {
+      "$value": "{primitive.ink-a35}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-fixed-always-dark-weakest"
+        }
+      }
+    },
+    "fixed-always-light-weakest": {
+      "$value": "{primitive.paper-a10}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-fixed-always-light-weakest"
+        }
+      }
+    },
+    "elevation-ink": {
+      "$value": "{primitive.elevation-ink-black}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-elevation-ink",
+          "channelTint": true
+        }
+      }
+    },
+    "background-inverse": {
+      "$value": "{primitive.neutral-922}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-background-inverse"
+        }
+      }
+    },
+    "border-focus": {
+      "$value": "{primitive.indigo-6219}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-border-focus"
+        }
+      }
+    },
+    "reading-code-surface": {
+      "$value": "{primitive.paper-a05}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-reading-code-surface"
+        }
+      }
+    },
+    "reading-highlight": {
+      "$value": "{primitive.citron-8212-a40}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-reading-highlight"
+        }
+      }
+    },
+    "text-icon-link": {
+      "$value": "{primitive.blue-7813}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-text-icon-link"
+        }
+      }
+    },
+    "reading-marker": {
+      "$value": "{primitive.paper-a34}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-reading-marker"
+        }
+      }
+    },
+    "reading-row-hover": {
+      "$value": "{primitive.paper-a06}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-reading-row-hover"
+        }
+      }
+    },
+    "reading-rule": {
+      "$value": "{primitive.paper-a10}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-reading-rule"
+        }
+      }
+    },
+    "reading-selection": {
+      "$value": "{primitive.blue-7813-a28}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-reading-selection"
+        }
+      }
+    },
+    "overlay-primary": {
+      "$value": "{primitive.gray-1600-a70}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-overlay-primary"
+        }
+      }
+    },
+    "scrollbar-thumb": {
+      "$value": "{primitive.paper-a28}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-scrollbar-thumb"
+        }
+      }
+    },
+    "scrollbar-thumb-hover": {
+      "$value": "{primitive.paper-a50}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-scrollbar-thumb-hover"
+        }
+      }
+    },
+    "status-alert": {
+      "$value": "{primitive.crimson-7019}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-status-alert"
+        }
+      }
+    },
+    "status-record": {
+      "$value": "{primitive.vermilion-6421}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-status-record"
+        }
+      }
+    },
+    "background-recessed": {
+      "$value": "{primitive.slate-1600}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-background-recessed"
+        }
+      }
+    },
+    "background-blur-strong": {
+      "$value": "{primitive.slate-2400-a90}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-background-blur-strong"
+        }
+      }
+    },
+    "background-primary-hover": {
+      "$value": "{primitive.neutral-205}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-background-primary-hover"
+        }
+      }
+    },
+    "background-primary": {
+      "$value": "{primitive.neutral-145}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-background-primary"
+        }
+      }
+    },
+    "background-elevated": {
+      "$value": "{primitive.neutral-205}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-background-elevated"
+        }
+      }
+    },
+    "background-blur-strongest": {
+      "$value": "{primitive.slate-1900-a98}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-background-blur-strongest"
+        }
+      }
+    },
+    "background-secondary": {
+      "$value": "{primitive.gray-1400}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-background-secondary"
+        }
+      }
+    },
+    "background-secondary-stronger": {
+      "$value": "{primitive.gray-1200}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-background-secondary-stronger"
+        }
+      }
+    },
+    "background-secondary-weak": {
+      "$value": "{primitive.slate-274}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-background-secondary-weak"
+        }
+      }
+    },
+    "background-secondary-weakest": {
+      "$value": "{primitive.slate-269}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-background-secondary-weakest"
+        }
+      }
+    },
+    "background-unseen": {
+      "$value": "{primitive.indigo-2701}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-background-unseen"
+        }
+      }
+    },
+    "background-unseen-hover": {
+      "$value": "{primitive.indigo-4301}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-background-unseen-hover"
+        }
+      }
+    },
+    "background-unseen-plate": {
+      "$value": "{primitive.indigo-3101}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-background-unseen-plate"
+        }
+      }
+    },
+    "text-icon-secondary": {
+      "$value": "{primitive.neutral-708}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-text-icon-secondary"
+        }
+      }
+    },
+    "text-icon-primary-weak": {
+      "$value": "{primitive.neutral-860}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-text-icon-primary-weak"
+        }
+      }
+    },
+    "text-icon-inverse": {
+      "$value": "{primitive.neutral-985}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-text-icon-inverse"
+        }
+      }
+    },
+    "text-icon-inverse-strong": {
+      "$value": "{primitive.neutral-205}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-text-icon-inverse-strong"
+        }
+      }
+    },
+    "text-icon-primary": {
+      "$value": "{primitive.neutral-985}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-text-icon-primary"
+        }
+      }
+    },
+    "text-icon-on-decorative": {
+      "$value": "{primitive.gray-1600}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-text-icon-on-decorative"
+        }
+      }
+    },
+    "decorative-on-chrome": {
+      "$value": "{primitive.indigos-indigo-01}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-decorative-on-chrome"
+        }
+      }
+    },
+    "background-chrome": {
+      "$value": "{primitive.gray-1200}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-background-chrome"
+        }
+      }
+    },
+    "text-icon-positive": {
+      "$value": "{primitive.green-7212}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-text-icon-positive"
+        }
+      }
+    },
+    "text-icon-warning": {
+      "$value": "{primitive.amber-7813}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-text-icon-warning"
+        }
+      }
+    },
+    "text-icon-alert": {
+      "$value": "{primitive.coral-7315}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-text-icon-alert"
+        }
+      }
+    },
+    "status-neutral": {
+      "$value": "{primitive.indigos-indigo-01}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-status-neutral"
+        }
+      }
+    },
+    "background-canvas": {
+      "$value": "{primitive.neutral-191}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-background-canvas"
+        }
+      }
+    },
+    "fixed-always-light": {
+      "$value": "{primitive.gray-white}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-fixed-always-light"
+        }
+      }
+    },
+    "fixed-always-light-weaker": {
+      "$value": "{primitive.paper-a75}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-fixed-always-light-weaker"
+        }
+      }
+    },
+    "fixed-always-dark": {
+      "$value": "{primitive.gray-1600}",
+      "$extensions": {
+        "io.github.phil8-li.open-design-system": {
+          "cssVar": "--sem-fixed-always-dark"
+        }
+      }
+    }
+  }
+}

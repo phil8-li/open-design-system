@@ -500,7 +500,7 @@ public enum DesignTokens {
         }
         public enum `readingRowHover` {
             public static let `light`: String = "oklch(0 0 0 / 4%)"
-            public static let `dark`: String = "var( --base-paper-a06 )"
+            public static let `dark`: String = "oklch(1 0 0 / 6%)"
             public static let `cssVar`: String = "--sem-reading-row-hover"
             public static let `lightRGBA`: RGBA = RGBA(red: 0, green: 0, blue: 0, alpha: 0.04)
             public static let `darkRGBA`: RGBA = RGBA(red: 1, green: 1, blue: 1, alpha: 0.06)
@@ -516,7 +516,7 @@ public enum DesignTokens {
         }
         public enum `readingSelection` {
             public static let `light`: String = "oklch(0.52 0.17 250 / 0.16)"
-            public static let `dark`: String = "var( --base-blue-7813-a28 )"
+            public static let `dark`: String = "oklch(0.78 0.13 240 / 0.28)"
             public static let `cssVar`: String = "--sem-reading-selection"
             public static let `lightRGBA`: RGBA = RGBA(red: 0, green: 0.41491, blue: 0.773262, alpha: 0.16)
             public static let `darkRGBA`: RGBA = RGBA(red: 0.374995, green: 0.759635, blue: 1, alpha: 0.28)
@@ -849,7 +849,7 @@ public enum DesignTokens {
         public enum `fontFamily` {
             public static let `sans`: String = "-apple-system, BlinkMacSystemFont, \u{22}SF Pro Text\u{22}, \u{22}SF Pro Display\u{22}, \u{22}SF Pro\u{22}, ui-sans-serif, system-ui, sans-serif"
             public static let `sansAlt`: String = "Inter, ui-sans-serif, system-ui, sans-serif"
-            public static let `mono`: String = "ui-monospace, SFMono-Regular, Menlo, monospace"
+            public static let `mono`: String = "ui-monospace, \u{22}SF Mono\u{22}, SFMono-Regular, Menlo, Consolas, monospace"
         }
         public enum `scale` {
             public enum `display` {
@@ -1065,6 +1065,39 @@ public enum DesignTokens {
             public static let `exitDuration`: Double = 0.15
             public static let `delay`: Double = 0
             public static let `opacityDuration`: Double = 0.18
+        }
+    }
+    public enum `component` {
+        public static let `rowHeight`: Double = 36
+        public static let `headerHeight`: Double = 56
+        public static let `sectionLabelHeight`: Double = 32
+        public static let `contentMax`: Double = 1240
+        public static let `contentMaxWide`: Double = 1320
+        public static let `pageGutter`: Double = 16
+        public static let `sectionBeat`: Double = 40
+    }
+    public enum `interaction` {
+        public static let `touchTarget`: Double = 44
+        public static let `hoverS`: Double = 0.15
+    }
+    public enum `accessibility` {
+        public static let `minTarget`: Double = 24
+        public static let `textContrast`: Double = 4.5
+        public static let `nonTextContrast`: Double = 3
+        public static let `textScaleMax`: Double = 2
+    }
+    public enum `layout` {
+        public enum `sizeClass` {
+            public static let `compact`: Double = 0
+            public static let `medium`: Double = 600
+            public static let `expanded`: Double = 840
+            public static let `large`: Double = 1200
+            public static let `extraLarge`: Double = 1600
+        }
+    }
+    public enum `platform` {
+        public enum `accessibility` {
+            public static let `minTarget`: Double = 44
         }
     }
 }

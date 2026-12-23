@@ -18,8 +18,27 @@ export const fontChoiceOptions: Record<string, FontChoice> = { "SF Pro": "sf", I
 export function normalizeFontChoice(value: unknown): FontChoice {
   return value === "inter" ? "inter" : "sf"
 }
-export const SF_PRO_STACK =
-  '-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "SF Pro", ui-sans-serif, system-ui, sans-serif'
+// @tokens type-rungs
+export const SF_PRO_STACK = "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"SF Pro\", ui-sans-serif, system-ui, sans-serif"
+
+export const SEMIBOLD_WEIGHT = 600
+
+const RUNGS = {
+  display: { size: 40, line: 44, weight: 650, tracking: -0.035, usage: "Marketing-scale hero titles. One per view, never in a lane." },
+  h1: { size: 36, line: 40, weight: 650, tracking: -0.035, usage: "Primary page or expanded-artifact title." },
+  h2: { size: 32, line: 36, weight: 650, tracking: -0.03, usage: "Section titles and the default minimized card title." },
+  h3: { size: 24, line: 26, weight: 650, tracking: -0.025, usage: "Sub-sections and dense card titles." },
+  h4: { size: 20, line: 22, weight: 650, tracking: -0.02, usage: "Small titling above grouped content." },
+  body: { size: 16, line: 26, weight: 400, tracking: -0.02, usage: "Default reading copy inside the reader, the lead paragraph, and the 16px chrome rung: dialog titles and prominent row text." },
+  bodySemibold: { size: 16, line: 26, weight: 600, tracking: -0.02, usage: "A run of reading copy given weight — a lede, a defined term." },
+  bodySm: { size: 14, line: 22, weight: 400, tracking: -0.01, usage: "Minimized card preview, secondary copy, and the UI workhorse: sidebar rows, buttons, tabs, menu items." },
+  bodySmSemibold: { size: 14, line: 22, weight: 600, tracking: -0.01, usage: "The emphasised line in secondary copy." },
+  caption: { size: 12, line: 16, weight: 500, tracking: 0, usage: "Metadata, timestamps, footnotes, and every 12px chrome label." },
+  captionSemibold: { size: 12, line: 16, weight: 600, tracking: 0, usage: "The micro-label register: table headers, kickers, badge text. A caps kicker is this token plus the component's own casing (EYEBROW)." },
+  badge: { size: 10, line: 10, weight: 500, tracking: 0, usage: "Compact counts and micro-meta only." },
+} as const
+// @tokens end
+
 export const fontStacks: Record<FontChoice, string | null> = {
   sf: null,
   inter: "var(--font-inter), ui-sans-serif, system-ui, sans-serif",
@@ -48,8 +67,8 @@ export type TypeToken =
 export type TypeKind = "heading" | "body" | "label"
 
 // The one weight a "Semi bold" variant paints at, for every register. Written
-// once so Body, Body Small and Caption cannot drift into 590/600/620.
-export const SEMIBOLD_WEIGHT = 600
+// once in the generated `type-rungs` region above so Body, Body Small and
+// Caption cannot drift into 590/600/620.
 
 export type TypeTokenDef = {
   label: string
@@ -104,114 +123,64 @@ export const typeTokenOrder: TypeToken[] = [
 export const typeTokens: Record<TypeToken, TypeTokenDef> = {
   display: {
     label: "Display",
-    size: 40,
-    line: 44,
+    ...RUNGS.display,
     kind: "heading",
-    weight: 650,
-    tracking: -0.035,
-    usage: "Marketing-scale hero titles. One per view, never in a lane.",
   },
   h1: {
     label: "Heading 1",
-    size: 36,
-    line: 40,
+    ...RUNGS.h1,
     kind: "heading",
-    weight: 650,
-    tracking: -0.035,
-    usage: "Primary page or expanded-artifact title.",
   },
   h2: {
     label: "Heading 2",
-    size: 32,
-    line: 36,
+    ...RUNGS.h2,
     kind: "heading",
-    weight: 650,
-    tracking: -0.03,
-    usage: "Section titles and the default minimized card title.",
   },
   h3: {
     label: "Heading 3",
-    size: 24,
-    line: 26,
+    ...RUNGS.h3,
     kind: "heading",
-    weight: 650,
-    tracking: -0.025,
-    usage: "Sub-sections and dense card titles.",
   },
   h4: {
     label: "Heading 4",
-    size: 20,
-    line: 22,
+    ...RUNGS.h4,
     kind: "heading",
-    weight: 650,
-    tracking: -0.02,
-    usage: "Small titling above grouped content.",
   },
   body: {
     label: "Body",
-    size: 16,
-    line: 26,
+    ...RUNGS.body,
     kind: "body",
-    weight: 400,
-    tracking: -0.02,
     utility: "text-body",
-    usage:
-      "Default reading copy inside the reader, the lead paragraph, and the " +
-      "16px chrome rung: dialog titles and prominent row text.",
   },
   bodySemibold: {
     label: "Body Semi bold",
-    size: 16,
-    line: 26,
+    ...RUNGS.bodySemibold,
     kind: "body",
-    weight: SEMIBOLD_WEIGHT,
-    tracking: -0.02,
     semibold: true,
-    usage: "A run of reading copy given weight — a lede, a defined term.",
   },
   bodySm: {
     label: "Body Small",
-    size: 14,
-    line: 22,
+    ...RUNGS.bodySm,
     kind: "body",
-    weight: 400,
-    tracking: -0.01,
     utility: "text-body-sm",
-    usage:
-      "Minimized card preview, secondary copy, and the UI workhorse: sidebar " +
-      "rows, buttons, tabs, menu items.",
   },
   bodySmSemibold: {
     label: "Body Small Semi bold",
-    size: 14,
-    line: 22,
+    ...RUNGS.bodySmSemibold,
     kind: "body",
-    weight: SEMIBOLD_WEIGHT,
-    tracking: -0.01,
     semibold: true,
-    usage: "The emphasised line in secondary copy.",
   },
   caption: {
     label: "Caption",
-    size: 12,
-    line: 16,
+    ...RUNGS.caption,
     kind: "label",
-    weight: 500,
-    tracking: 0,
     utility: "text-caption",
-    usage: "Metadata, timestamps, footnotes, and every 12px chrome label.",
   },
   captionSemibold: {
     label: "Caption Semi bold",
-    size: 12,
-    line: 16,
+    ...RUNGS.captionSemibold,
     kind: "label",
-    weight: SEMIBOLD_WEIGHT,
     semibold: true,
-    tracking: 0,
-    usage:
-      "The micro-label register: table headers, kickers, badge text. A caps " +
-      "kicker is this token plus the component's own casing (EYEBROW).",
   },
 }
 
@@ -237,9 +206,9 @@ export const chromeTokens: Record<ChromeToken, ChromeTokenDef> = {
   badge: {
     label: "Badge",
     utility: "text-badge",
-    size: 10,
-    line: 10,
-    tracking: 0,
+    size: RUNGS.badge.size,
+    line: RUNGS.badge.line,
+    tracking: RUNGS.badge.tracking,
     usage: "Badges and compact metadata only; the dedicated sub-12px role.",
   },
 }
@@ -260,11 +229,11 @@ export type TypeScaleSettings = {
 }
 
 export const typeScaleDefaults: TypeScaleSettings = {
-  base: 16,
-  headingWeight: 650,
+  base: RUNGS.body.size,
+  headingWeight: RUNGS.display.weight,
   headingLeading: 1,
   headingTracking: 0,
-  bodyWeight: 400,
+  bodyWeight: RUNGS.body.weight,
   bodyLeading: 1,
 }
 

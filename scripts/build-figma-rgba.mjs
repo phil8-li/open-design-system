@@ -1,4 +1,6 @@
-import { readFileSync, writeFileSync } from "node:fs"
+import { readFileSync, realpathSync, writeFileSync } from "node:fs"
+import { resolve } from "node:path"
+import { fileURLToPath } from "node:url"
 import { loadBasePalette, parseColorToRGBA } from "./build-swift.mjs"
 
 const tokensSource = new URL("../tokens/tokens.json", import.meta.url)
@@ -79,7 +81,16 @@ export function generateFigmaRgba({ tokens, figmaTokens, baseVars }) {
   }, null, 2) + "\n"
 }
 
-if (import.meta.main) {
+function isEntry() {
+  if (!process.argv[1]) return false
+  try {
+    return realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+}
+
+if (isEntry()) {
   const tokens = JSON.parse(readFileSync(tokensSource, "utf8"))
   const figmaTokens = JSON.parse(readFileSync(figmaSource, "utf8"))
   const baseVars = loadBasePalette(readFileSync(paletteSource, "utf8"))

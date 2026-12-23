@@ -1,0 +1,30 @@
+{
+  "$description": "Open Design System iOS platform overrides (DTCG 2025.10).",
+  "accessibility": {
+    "minTarget": {
+      "$type": "dimension",
+      "$value": {
+        "value": 44,
+        "unit": "px"
+      }
+    }
+  },
+  "$extensions": {
+    "io.github.phil8-li.open-design-system": {
+      "dynamicType": {
+        "display": "largeTitle",
+        "h1": "largeTitle",
+        "h2": "title",
+        "h3": "title2",
+        "h4": "title3",
+        "body": "body",
+        "bodySemibold": "body",
+        "bodySm": "subheadline",
+        "bodySmSemibold": "subheadline",
+        "caption": "caption",
+        "captionSemibold": "caption",
+        "badge": "caption2"
+      }
+    }
+  }
+}

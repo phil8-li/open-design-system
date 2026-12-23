@@ -6,7 +6,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
 import { promisify } from "node:util"
-import { generate, loadBasePalette, parseColorToRGBA } from "../scripts/build-swift.mjs"
+import { DYNAMIC_TYPE_STYLES, generate, loadBasePalette, parseColorToRGBA } from "../scripts/build-swift.mjs"
 import { generateFigmaRgba } from "../scripts/build-figma-rgba.mjs"
 
 const execFileAsync = promisify(execFile)
@@ -109,7 +109,13 @@ function extractEnumBlock(source, name) {
 }
 
 async function findChrome() {
-  for (const bin of ["google-chrome", "chromium", "chromium-browser"]) {
+  const candidates = [
+    ...(process.env.CHROME_BIN ? [process.env.CHROME_BIN] : []),
+    "google-chrome",
+    "chromium",
+    "chromium-browser",
+  ]
+  for (const bin of candidates) {
     try {
       await execFileAsync(bin, ["--version"], { timeout: 5000 })
       return bin
@@ -172,12 +178,27 @@ test("Swift identifiers cannot overwrite a role or inject source, and generate()
     () => generate({ typography: { scale: { mystery: { size: 12, lineHeight: 16, weight: 400, trackingEm: 0 } } } }),
     /DynamicTypeStyle/,
   )
-  assert.throws(() => generate(tokens, { baseVars: new Map() }), /Unresolved/)
+  // Resolved tokens.json needs no palette lookup; explicit var() still fails closed without baseVars.
+  assert.equal(generate(tokens, { baseVars: new Map() }), shippedSwift)
+  assert.throws(
+    () => generate({ color: { bad: { light: "var(--base-paper-a06)", dark: "#fff", cssVar: "--sem-bad" } } }, { baseVars: new Map() }),
+    /Unresolved/,
+  )
   assert.throws(
     () => generate({ color: { bad: { light: "var(--base-missing)", dark: "#fff", cssVar: "--sem-bad" } } }),
     /Unresolved/,
   )
   assert.equal(generate({ radius: { roles: { a: "sm" } } }).includes("undefined"), false)
+
+  // $platform.ios.dynamicType matches the exported DYNAMIC_TYPE_STYLES default, and platform overrides emit cleanly.
+  assert.deepEqual(tokens.$platform.ios.dynamicType, DYNAMIC_TYPE_STYLES)
+  const withoutPlatform = structuredClone(tokens)
+  delete withoutPlatform.$platform
+  const generatedNoPlatform = generate(withoutPlatform, { baseVars })
+  assert.ok(generatedNoPlatform.includes("public static let `dynamicTypeStyle`: DynamicTypeStyle = .largeTitle"))
+  assert.equal(generatedNoPlatform.includes("public enum `platform` {"), false)
+  const platformBlock = extractEnumBlock(shippedSwift, "platform")
+  assert.ok(platformBlock.includes("public static let `minTarget`: Double = 44"))
 })
 
 test("loadBasePalette and parseColorToRGBA handle all formats and fail closed on invalid inputs", () => {

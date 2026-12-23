@@ -1,4 +1,6 @@
-import { readFileSync, writeFileSync } from "node:fs"
+import { readFileSync, realpathSync, writeFileSync } from "node:fs"
+import { resolve } from "node:path"
+import { fileURLToPath } from "node:url"
 
 const source = new URL("../tokens/tokens.json", import.meta.url)
 const paletteSource = new URL("../css/palette.css", import.meta.url)
@@ -18,7 +20,7 @@ const RESERVED_ROOT_NAMES = new Set([
   "SpringSpec",
 ])
 
-const DYNAMIC_TYPE_STYLES = {
+export const DYNAMIC_TYPE_STYLES = {
   display: "largeTitle",
   h1: "largeTitle",
   h2: "title",
@@ -32,6 +34,18 @@ const DYNAMIC_TYPE_STYLES = {
   captionSemibold: "caption",
   badge: "caption2",
 }
+
+export const VALID_DYNAMIC_TYPE_STYLES = new Set([
+  "largeTitle",
+  "title",
+  "title2",
+  "title3",
+  "headline",
+  "body",
+  "subheadline",
+  "caption",
+  "caption2",
+])
 
 function clamp(value, min, max) {
   return value < min ? min : value > max ? max : value
@@ -668,8 +682,8 @@ function fields(object, indent, path, ctx) {
         const tintArg = isTint ? ", isChannelTint: true" : ""
         childLines.push(`${childIndent}public static let \`semantic\`: AdaptiveColor = AdaptiveColor(light: \`lightRGBA\`, dark: \`darkRGBA\`, cssVar: \`cssVar\`${tintArg})`)
       } else if (pathKey === "typography.scale" && isTypographyRung(value)) {
-        const style = DYNAMIC_TYPE_STYLES[name]
-        if (!style) {
+        const style = ctx.dynamicTypeStyles[name]
+        if (!style || !VALID_DYNAMIC_TYPE_STYLES.has(style)) {
           throw new Error("Missing DynamicTypeStyle mapping for typography rung " + key)
         }
         claimName(childUsed, "dynamicTypeStyle", `${key}.dynamicTypeStyle`)
@@ -721,8 +735,13 @@ function fields(object, indent, path, ctx) {
 
 export function generate(tokens, options = {}) {
   let cachedBaseVars
+  const iosPlatform = isPlainObject(tokens?.$platform?.ios) ? tokens.$platform.ios : undefined
+  const dynamicTypeStyles = isPlainObject(iosPlatform?.dynamicType)
+    ? iosPlatform.dynamicType
+    : DYNAMIC_TYPE_STYLES
   const ctx = {
     radiusLadder: isPlainObject(tokens?.radius) ? tokens.radius.ladder : undefined,
+    dynamicTypeStyles,
     getBaseVars() {
       if (options.baseVars !== undefined) return options.baseVars
       if (options.paletteCss !== undefined) {
@@ -734,6 +753,20 @@ export function generate(tokens, options = {}) {
     },
   }
 
+  const rootLines = fields(tokens, "    ", [], ctx)
+  if (iosPlatform) {
+    const platformTree = Object.fromEntries(
+      Object.entries(iosPlatform).filter(([k]) => k !== "dynamicType" && !k.startsWith("$")),
+    )
+    if (Object.keys(platformTree).length > 0) {
+      if (Object.prototype.hasOwnProperty.call(tokens, "platform")) {
+        throw new Error("Invalid or duplicate Swift name platform")
+      }
+      const platformLines = fields(platformTree, "        ", ["platform"], ctx)
+      rootLines.push("    public enum `platform` {", ...platformLines, "    }")
+    }
+  }
+
   return [
     "// Generated from tokens/tokens.json and css/palette.css by npm run build:swift.",
     "// Existing string and numeric properties retain source CSS syntax and units.",
@@ -743,7 +776,7 @@ export function generate(tokens, options = {}) {
     "public enum DesignTokens {",
     CORE_TYPES,
     "",
-    ...fields(tokens, "    ", [], ctx),
+    ...rootLines,
     "}",
     "",
     PLATFORM_BRIDGES,
@@ -751,7 +784,16 @@ export function generate(tokens, options = {}) {
   ].join("\n")
 }
 
-if (import.meta.main) {
+function isEntry() {
+  if (!process.argv[1]) return false
+  try {
+    return realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+}
+
+if (isEntry()) {
   const tokens = JSON.parse(readFileSync(source, "utf8"))
   const baseVars = loadBasePalette(readFileSync(paletteSource, "utf8"))
   writeFileSync(target, generate(tokens, { baseVars }))
