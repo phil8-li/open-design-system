@@ -251,7 +251,8 @@ export function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, class
     }
     if (focusPending.current === "__empty__") { recovery.current?.focus({ preventScroll: true }); focusPending.current = null }
     if (!renaming && (focusPending.current || (focusActiveTab && lastFocusedSelection.current !== activeId))) {
-      focusTab(focusPending.current ?? activeId)
+      // A tab without an id is known by its label, which a rename changes.
+      if (!focusTab(focusPending.current ?? activeId) && seatId) focusTab(seatId)
       focusPending.current = null
       lastFocusedSelection.current = activeId
     }
@@ -290,10 +291,11 @@ export function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, class
     setMenuPoint(point ?? { x: box?.left ?? 0, y: box?.bottom ?? 0 })
     setMenuOpen(true)
   }
-  const finishRename = (commit: boolean) => {
+  const finishRename = (commit: boolean, keepFocus: boolean) => {
     if (!renaming) return
     if (commit && renaming.draft.trim()) ranked.find(item => item.id === renaming.id)?.onRename?.(renaming.draft.trim())
-    focusPending.current = renaming.id
+    // A press outside the field ends the rename and keeps the focus it took.
+    if (keepFocus) focusPending.current = renaming.id
     setRenaming(null)
   }
   const mixed = renaming !== null || ranked.some(item => item.onClose && !pinned.includes(item.id))
@@ -340,7 +342,7 @@ export function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, class
           onAuxClick={event => { if (event.button === 1) { event.preventDefault(); close([item.id]) } }}>
           {renaming?.id === item.id ? <input className={styles.rename} aria-label={text.titleField} autoFocus value={renaming.draft}
             onFocus={event => { focusedTab.current = item.id; event.currentTarget.select() }} onCompositionStart={ime.onCompositionStart} onCompositionEnd={ime.onCompositionEnd} onChange={event => setRenaming({ ...renaming, draft: event.target.value })}
-            onBlur={() => finishRename(true)} onKeyDown={event => { if (ime.isComposingKeyDown(event, ["Enter", "Escape"])) return; if (event.key === "Escape" || event.key === "Enter") { event.preventDefault(); event.stopPropagation(); finishRename(event.key === "Enter") } }} /> :
+            onBlur={() => finishRename(true, false)} onKeyDown={event => { if (ime.isComposingKeyDown(event, ["Enter", "Escape"])) return; if (event.key === "Escape" || event.key === "Enter") { event.preventDefault(); event.stopPropagation(); finishRename(event.key === "Enter", true) } }} /> :
             <Tooltip open={draggingId ? false : undefined}><TooltipTrigger asChild><button type="button" id={`${tabId}-${item.originalIndex}`} role="tab" aria-selected={active} aria-controls={item.panelId} tabIndex={item.id === seatId ? 0 : -1}
               data-tab-identity={item.id} aria-label={item.label} className={styles.tab}
               aria-keyshortcuts="ArrowLeft ArrowRight Home End Delete Shift+F10"

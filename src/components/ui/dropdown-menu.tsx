@@ -37,9 +37,6 @@ const DROPDOWN_MENU_SUB_CONTENT_PREFIX =
   "z-[150] max-h-(--radix-dropdown-menu-content-available-height) w-max min-w-[min(9rem,var(--radix-dropdown-menu-content-available-width))] max-w-(--radix-dropdown-menu-content-available-width) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto data-[state=closed]:overflow-hidden border border-border/55 p-1.5 text-popover-foreground shadow-[0_14px_44px_rgb(0_0_0_/_0.12)]"
 const DROPDOWN_MENU_SUB_TRIGGER_CHEVRON_CLASS = `ml-auto ${iconSize.inline.class}`
 
-// The event Radix sends from an item before it runs the item's `onSelect`.
-const ITEM_SELECT = "menu.itemSelect"
-
 function DropdownMenu({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
@@ -103,14 +100,7 @@ function DropdownMenuSurface({
   // rectangle makes bottom-aligned Profile and top-aligned Workspace fly up.
   // warmHover preserves immediate dismissal only; travel belongs to tooltips
   // and destination previews, never interactive dropdown menus.
-  const release = useInertBackground()
-  const contentRef = React.useRef<HTMLDivElement | null>(null)
-  const setContent = React.useCallback((node: HTMLDivElement | null) => {
-    contentRef.current?.removeEventListener(ITEM_SELECT, release, true)
-    contentRef.current = node
-    node?.addEventListener(ITEM_SELECT, release, true)
-  }, [release])
-  const ref = useSharedRef<HTMLDivElement>(setContent, forwardedRef)
+  const ref = useSharedRef<HTMLDivElement>(useInertBackground(), forwardedRef)
   return (
     <DropdownMenuPrimitive.Content
       ref={ref}
