@@ -13,6 +13,7 @@ const execFileAsync = promisify(execFile)
 const PRIMITIVES = ["button", "cell", "input", "separator", "skeleton", "textarea"]
 export const PLAIN_ENTRIES = {
   "dist/catalog.js": "src/catalog/index.tsx",
+  "dist/task-store.js": "src/components/ui/task-store.ts",
 }
 const INTERACTIVE_ENTRIES = {
   "react/mobile": "src/components/mobile/index.ts",
@@ -23,6 +24,8 @@ const INTERACTIVE_ENTRIES = {
   "react/dropdown-menu": "src/components/ui/dropdown-menu.tsx",
   "react/sheet": "src/components/ui/sheet.tsx",
   "react/collapsible": "src/components/ui/collapsible.tsx",
+  "react/layout-scope": "src/components/ui/layout-scope.tsx",
+  "react/task": "src/components/ui/task-surface.tsx",
 }
 const INTERNAL_SPLIT_ENTRIES = {
   "react/liquid-glass": "src/components/mobile/liquid-glass.tsx",
@@ -260,13 +263,11 @@ async function runTypesEmit(root, force) {
     if (kept.length === 0) {
       throw new Error("tsc emitted no declaration files under dist/types")
     }
-    // Every public `types` target must exist; never replace or record an inventory missing one.
+    // Every public `types` target that this build writes must exist; never replace or record an inventory missing one.
     const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"))
     for (const target of Object.values(pkg.exports ?? {})) {
-      if (target && typeof target === "object" && typeof target.types === "string") {
-        const targetPath = force && target.types.startsWith("./dist/types/")
-          ? join(emitDir, target.types.slice("./dist/types/".length))
-          : join(root, target.types)
+      if (typeof target?.types === "string" && target.types.startsWith("./dist/types/")) {
+        const targetPath = join(emitDir, target.types.slice("./dist/types/".length))
         await stat(targetPath).catch(() => {
           throw new Error(`Declaration build is missing public types target ${target.types}`)
         })

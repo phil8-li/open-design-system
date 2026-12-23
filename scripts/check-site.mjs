@@ -65,12 +65,17 @@ function walkFiles(dir) {
       break;
     } catch {}
   }
+  // A new folder is fine only when a public export points into it. Nothing may leave the list.
+  const targets = Object.values(pkg.exports).flatMap((t) => (typeof t === "string" ? [t] : Object.values(t)));
+  const removed = (reference ?? []).filter((f) => !files.includes(f));
+  const added = files.filter((f) => reference && !reference.includes(f));
+  const unused = added.filter((f) => !targets.some((t) => t === `./${f}` || t.startsWith(`./${f}/`)));
   if (leaked.length) {
     fail("package-files", `landing or tooling paths leaked into package.json#files: ${leaked.join(", ")}`);
-  } else if (reference && JSON.stringify(files) !== JSON.stringify(reference)) {
-    fail("package-files", `package.json#files differs from ${refName}: ${JSON.stringify(files)}`);
+  } else if (removed.length || unused.length) {
+    fail("package-files", `package.json#files differs from ${refName}: removed ${JSON.stringify(removed)}, added without an export ${JSON.stringify(unused)}`);
   } else {
-    pass("package-files", `${files.length} entries${reference ? ` match ${refName}` : ""}, no landing paths`);
+    pass("package-files", `${files.length} entries${reference ? ` cover ${refName}` : ""}${added.length ? `, added with an export: ${added.join(", ")}` : ""}, no landing paths`);
   }
 }
 

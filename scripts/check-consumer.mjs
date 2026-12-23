@@ -140,6 +140,43 @@ export function BaselineConsumerApp(): React.JSX.Element {
 }
 `
 
+// The entries that came after the baseline. Only an archive that exports them compiles this file.
+const CURRENT_FIXTURE_TSX = `import * as React from "react"
+import { Button, LayoutScope, PortalContainerProvider, Sheet, SheetContent, SheetTitle, Sidebar, SidebarProvider, SidebarRail, SidebarTrigger, TabStrip, usePortalContainer } from "@phil8-li/open-design-system/react"
+import { LayoutScope as SubLayoutScope } from "@phil8-li/open-design-system/react/layout-scope"
+import { TaskSurface, useTask } from "@phil8-li/open-design-system/react/task"
+import { createTaskStore, describeTask, idleTask, reduceTask, type TaskSnapshot, type TaskStore } from "@phil8-li/open-design-system/task-store"
+import { accessibility, color, layout } from "@phil8-li/open-design-system/tokens"
+import { validateTree, type Registry, type RegistryIssue } from "@phil8-li/open-design-system/registry/validate"
+
+export const store: TaskStore = createTaskStore({ maxTasks: 10 })
+export const saved: TaskSnapshot = store.snapshot()
+export const role: "--sem-text-icon-primary" = color["text-icon-primary"].cssVar
+export const numbers: readonly number[] = [accessibility.minTarget, layout.sizeClass.medium]
+export const check = (tree: unknown, registry: Registry): RegistryIssue[] => validateTree(tree, registry, { maxDepth: 8 })
+export const failed: boolean = describeTask(reduceTask(idleTask("a"), { type: "start", mode: "load" })).busy
+
+function Report() {
+  const task = useTask(store, "report")
+  usePortalContainer()
+  return <TaskSurface label="Report" task={task} onCancel={() => store.cancel("report")}>Text</TaskSurface>
+}
+
+export function CurrentConsumerApp(): React.JSX.Element {
+  return (
+    <LayoutScope role="region" aria-label="Panel">
+      <SubLayoutScope><Report /></SubLayoutScope>
+      <PortalContainerProvider container={null}><Button>Save</Button></PortalContainerProvider>
+      <Sheet><SheetContent closeLabel="Fermer"><SheetTitle>Titre</SheetTitle></SheetContent></Sheet>
+      <SidebarProvider compactBelow={480} persistState={false}>
+        <Sidebar mobileTitle="Menu" mobileDescription="Pages" /><SidebarTrigger label="Menu" /><SidebarRail label="Menu" />
+      </SidebarProvider>
+      <TabStrip ariaLabel="Views" layoutIdScope="v" activeIndex={0} onSelect={() => {}} items={[{ id: "a", label: "A", panelId: "panel-a" }]} labels={{}} />
+    </LayoutScope>
+  )
+}
+`
+
 const CONSUMER_TSCONFIG = {
   compilerOptions: {
     target: "ES2022",
@@ -150,7 +187,7 @@ const CONSUMER_TSCONFIG = {
     noEmit: true,
     skipLibCheck: true,
   },
-  include: ["fixture.tsx"],
+  include: ["*.tsx"],
 }
 
 async function packCheckout(root, destDir) {
@@ -282,7 +319,8 @@ async function verifyInstalledPackage(root, consumerDir, pkgDest, { checkAllExpo
     JSON.parse(stdout.trim())
   }
 
-  // Strict NodeNext TypeScript check on the baseline 6f2f6f1 consumer fixture.
+  // Strict NodeNext TypeScript check: the baseline 6f2f6f1 fixture always, the current one when its entries exist.
+  if (exportsMap["./react/task"]) await writeFile(join(consumerDir, "current.tsx"), CURRENT_FIXTURE_TSX)
   const tscBin = join(root, "node_modules/typescript/bin/tsc")
   await execFileAsync(process.execPath, [tscBin, "-p", "tsconfig.json"], { cwd: consumerDir })
 
