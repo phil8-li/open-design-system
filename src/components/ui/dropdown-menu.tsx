@@ -344,12 +344,26 @@ function DropdownMenuSubContent({
   className,
   style,
   sideOffset = SUBMENU_SIDE_OFFSET,
+  ref: forwardedRef,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent>) {
+  // On a phone, or with large text, neither side of the menu has room and Radix
+  // would open the submenu outside the window. It then overlaps its menu by the
+  // missing width.
+  const [room, setRoom] = React.useState(Infinity)
+  const measure = React.useCallback((node: HTMLDivElement | null) => {
+    const trigger = node && document.getElementById(node.getAttribute("aria-labelledby") ?? "")
+    if (!trigger) return
+    const { left, right } = trigger.getBoundingClientRect()
+    const windowWidth = document.documentElement.clientWidth
+    setRoom(Math.max(left, windowWidth - right) - Math.min(node.offsetWidth, windowWidth))
+  }, [])
+  const ref = useSharedRef<HTMLDivElement>(measure, forwardedRef)
   return (
     <DropdownMenuPrimitive.SubContent
+      ref={ref}
       data-slot="dropdown-menu-sub-content"
-      sideOffset={sideOffset}
+      sideOffset={Math.min(sideOffset, room)}
       className={
         className
           ? cn(DROPDOWN_MENU_SUB_CONTENT_PREFIX, className, surfaceMotion.menu, MENU_SURFACE_CLASS, CONTEXT_SURFACE_RADIUS_CLASS)

@@ -459,7 +459,7 @@ export function TabStrip({
                 }
               }}
               className={cn(
-                "min-w-0 shrink-0 bg-transparent font-medium text-foreground outline-none focus-visible:-outline-offset-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                "min-w-0 shrink-0 bg-transparent font-medium text-foreground outline-none focus-visible:outline-hidden focus-visible:outline-offset-0 focus-visible:ring-2 focus-visible:ring-ring",
                 pill ? spec.pillItem : spec.item,
                 closable && spec.closePad
               )}
@@ -519,7 +519,7 @@ export function TabStrip({
                 else onSelect(index)
               }}
               style={{ fontSize: textSize }}
-              className={`relative inline-flex items-center shrink-0 whitespace-nowrap font-medium outline-none transition-colors focus-visible:-outline-offset-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`relative inline-flex items-center shrink-0 whitespace-nowrap font-medium outline-none transition-colors focus-visible:outline-hidden focus-visible:outline-offset-0 focus-visible:ring-2 focus-visible:ring-ring ${
                 pill ? spec.pillItem : spec.item
               }${closable ? ` ${spec.closePad}` : ""} ${
                 active
@@ -580,7 +580,7 @@ export function TabStrip({
                     : undefined
                 }
                 onClick={tab.onClose}
-                className="corner-round grid size-6 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:-outline-offset-2 focus-visible:outline-hidden"
+                className="corner-round grid size-6 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:outline-offset-0"
               >
                 <XIcon
                   style={{

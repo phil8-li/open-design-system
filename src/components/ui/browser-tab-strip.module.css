@@ -149,10 +149,10 @@
 .root[data-sizing="end"] .list::before { content: ""; margin-left: auto; margin-right: calc(var(--spacing) * -0.5); }
 
 /* Forced colors give every seat the same border and drop fills and shoulders.
-   The selected seat gets a system color; its shoulders leave. */
+   The selected seat keeps a system color and an underlined label. */
 @media (forced-colors: active) {
   .item { border-color: Canvas; }
-  .item[data-active="true"] { border-color: Highlight; box-shadow: none; }
-  .item[data-active="true"] .tab { box-shadow: none; border-block-start: 3px solid Highlight; }
+  .item[data-active="true"] { border-color: Highlight; }
+  .item[data-active="true"] .label { text-decoration: underline 2px; text-underline-offset: 3px; }
   .item[data-active="true"]::before, .item[data-active="true"]::after { display: none; }
 }
