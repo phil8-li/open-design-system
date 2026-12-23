@@ -32,8 +32,8 @@ Load one ODS stylesheet per page whenever possible. If two bundles on the same p
 
 ## Host-only classes not included in the tiers
 
-Classes that no ODS component renders are excluded from the tier sheets. If your host application applies any of these classes directly in its own markup, load the full compiled pair (`@phil8-li/open-design-system/compiled-tailwind.css` and `@phil8-li/open-design-system/react.css`) instead of a tier sheet:
+Classes that no ODS component renders are excluded from the tier sheets. If your host application applies any of these classes directly in its own markup, load the full compiled pair (`@phil8-li/open-design-system/compiled-tailwind.css` and `@phil8-li/open-design-system/react.css`) instead of a tier sheet (list verified against `listDroppedHostClasses` in `scripts/build-styles.mjs`):
 
-- Reading and document layout: `.doc-body`, `.doc-block`, `.doc-heading`, `.doc-media`, `.bn-root`, `.bn-editor`
-- Workspace chrome and shell: `.workspace-themed-sidebar`, `.workspace-canvas-material`, `.workspace-live-halo`, `.workspace-skip-link`, `.shell-titlebar-band`, `.mac-shell-panel-header`, `.mac-shell-panel-switch`, `.mac-shell-sidebar-identity`
-- Hero, framing, and utility helpers: `.dashed-frame`, `.hero-eyebrow`, `.hero-drift`, `.comp-legend-row`, `.turn-working-label`, `.defer-offscreen`, `.elev-1`, `.elev-2`, `.elev-3`, `.elev-4`, `.elev-ring-2`, `.elev-ring-3`
+- Reading, document, and editor layout: `.doc-body`, `.doc-block`, `.doc-heading`, `.doc-media`, `.bn-root`, `.bn-editor`, `.project-editor-theme`, `.project-note-editor`
+- Workspace chrome and shell: `.workspace-themed-sidebar`, `.workspace-canvas-material`, `.workspace-live-halo`, `.workspace-skip-link`, `.shell-titlebar-band`, `.left-panel-toggle`, `.mac-shell-panel-header`, `.mac-shell-panel-switch`, `.mac-shell-sidebar-identity`, `.add-stage-placement`, `.add-stage-placement__actions`
+- Hero, framing, surface, and helper classes: `.dashed-frame`, `.hero-eyebrow`, `.hero-drift`, `.comp-legend-row`, `.turn-working-label`, `.defer-offscreen`, `.tnum`, `.bg-card`, `.elev-1`, `.elev-2`, `.elev-3`, `.elev-4`, `.elev-ring-2`, `.elev-ring-3`

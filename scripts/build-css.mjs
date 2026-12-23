@@ -10,7 +10,14 @@ export const KEEP_CLASSES = []
 const CACHE_SCHEMA_VERSION = 2
 const SCRIPT_PATH = fileURLToPath(import.meta.url)
 const ALWAYS_SKIP_DIRS = new Set([".git", "node_modules"])
-const ROOT_SKIP_DIRS = new Set([".git", "node_modules", ".catalog-build", ".catalog-cache"])
+const ROOT_SKIP_DIRS = new Set([".git", "node_modules", ".catalog-build", ".catalog-cache", "registry"])
+const NEGATED_SCRIPTS = [
+  "build-registry.mjs",
+  "build-styles.mjs",
+  "check-consumer.mjs",
+  "entry.mjs",
+  "set-install-pin.mjs",
+]
 const TMP_SUFFIX_RE = /\.tmp\.\d+\.[a-z0-9]+$/
 
 function sha256(data) {
@@ -217,10 +224,15 @@ export async function buildCss({ root = ROOT, force = false } = {}) {
   ).concat(compiler.sources)
   sources.push({ base: dirname(process.execPath), pattern: basename(process.execPath), negated: true })
   sources.push({ base: dirname(inputCssPath), pattern: basename(inputCssPath), negated: false })
-  // Never scan our own previous output: candidates read back out of an old dist/tailwind.css
-  // or derived dist/react/*.css tier sheets would keep utilities alive after their sources were deleted.
+  // Never scan our own previous output or non-UI metadata/build tools: candidates read back out of
+  // an old dist/tailwind.css, derived tier sheets, registry contracts, or build scripts would leak
+  // unrelated utility rules into the published stylesheet.
   sources.push({ base: dirname(outputPath), pattern: basename(outputPath), negated: true })
   sources.push({ base: join(absRoot, "dist/react"), pattern: "*.css", negated: true })
+  sources.push({ base: join(absRoot, "registry"), pattern: "**/*", negated: true })
+  for (const scriptName of NEGATED_SCRIPTS) {
+    sources.push({ base: join(absRoot, "scripts"), pattern: scriptName, negated: true })
+  }
   const scanner = new Scanner({ sources })
   const scanned = scanner.scan()
   const candidates = KEEP_CLASSES.length > 0 ? [...new Set([...scanned, ...KEEP_CLASSES])] : scanned

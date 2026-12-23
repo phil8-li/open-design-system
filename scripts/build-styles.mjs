@@ -100,6 +100,65 @@ function isTokenHostSelector(selector) {
   return false
 }
 
+function extractVariantAttributes(items, outSet) {
+  for (const text of items) {
+    if (typeof text !== "string") continue
+    for (const match of text.matchAll(/(?:^|[^a-z0-9])(data|aria)-\[([a-z0-9-]+)/g)) {
+      outSet.add(`${match[1]}-${match[2]}`)
+    }
+  }
+}
+
+function compareSpec(a, b) {
+  if (a[0] !== b[0]) return a[0] - b[0]
+  if (a[1] !== b[1]) return a[1] - b[1]
+  return a[2] - b[2]
+}
+
+function maxSelectorListSpec(selectors) {
+  let max = [0, 0, 0]
+  if (!Array.isArray(selectors)) return max
+  for (const sel of selectors) {
+    const s = selectorSpecificity(sel)
+    if (compareSpec(s, max) > 0) max = s
+  }
+  return max
+}
+
+function selectorSpecificity(selector) {
+  let a = 0
+  let b = 0
+  let c = 0
+  if (!Array.isArray(selector)) return [0, 0, 0]
+  for (const part of selector) {
+    if (!part || typeof part !== "object") continue
+    if (part.type === "id") {
+      a++
+    } else if (part.type === "class" || part.type === "attribute") {
+      b++
+    } else if (part.type === "type" || part.type === "pseudo-element") {
+      c++
+    } else if (part.type === "pseudo-class") {
+      if (part.kind === "where") {
+        // :where() always has zero specificity.
+      } else if ((part.kind === "is" || part.kind === "not" || part.kind === "has") && Array.isArray(part.selectors)) {
+        const m = maxSelectorListSpec(part.selectors)
+        a += m[0]
+        b += m[1]
+        c += m[2]
+      } else if ((part.kind === "nth-child" || part.kind === "nth-last-child") && Array.isArray(part.of)) {
+        const m = maxSelectorListSpec(part.of)
+        a += m[0]
+        b += 1 + m[1]
+        c += m[2]
+      } else {
+        b++
+      }
+    }
+  }
+  return [a, b, c]
+}
+
 function filterSelector(selector, classes, attributes) {
   const out = []
   for (const part of selector) {
@@ -121,21 +180,33 @@ function filterSelector(selector, classes, attributes) {
       continue
     }
     if (part.type === "pseudo-class" && NESTED_LIST_PSEUDOS.has(part.kind) && Array.isArray(part.selectors)) {
-      const keptArms = []
-      for (const arm of part.selectors) {
-        const filteredArm = filterSelector(arm, classes, attributes)
-        if (filteredArm) keptArms.push(filteredArm)
-      }
-      if (keptArms.length === 0) {
-        if (part.kind === "not") {
-          // A negation whose arms never appear in this tier is vacuously true; keep it
-          // intact to preserve exact specificity and host opt-outs.
-          out.push(part)
-          continue
-        }
+      const filteredArms = part.selectors.map(arm => filterSelector(arm, classes, attributes))
+      const hasMatch = filteredArms.some(Boolean)
+      if (!hasMatch && part.kind !== "not") {
         return null
       }
-      out.push({ ...part, selectors: keptArms })
+      if (part.kind === "where") {
+        out.push({ ...part, selectors: filteredArms.filter(Boolean) })
+        continue
+      }
+      // :is(), :not(), and :has() take the specificity of their strongest arm.
+      // Always retain the strongest original arm(s) so cascade specificity never drops
+      // and tier outputs remain strictly monotone (button ⊆ primitives ⊆ desktop).
+      const armSpecs = part.selectors.map(selectorSpecificity)
+      const origMax = maxSelectorListSpec(part.selectors)
+      const finalArms = []
+      for (let i = 0; i < part.selectors.length; i++) {
+        if (compareSpec(armSpecs[i], origMax) === 0) {
+          finalArms.push(part.selectors[i])
+        } else if (filteredArms[i]) {
+          finalArms.push(filteredArms[i])
+        }
+      }
+      if (finalArms.length === 0) {
+        out.push(part)
+        continue
+      }
+      out.push({ ...part, selectors: finalArms })
       continue
     }
     out.push(part)
@@ -238,6 +309,7 @@ export function pickStyles(fullCss, { classes, attributes, strings } = {}) {
   const { lightningcss } = loadTools()
   const classSet = toSet(classes)
   const attrSet = toSet(attributes)
+  extractVariantAttributes(classSet, attrSet)
   const seedVars = extractCustomPropertyNames(strings)
   const codeBuf = Buffer.from(fullCss, "utf8")
 
@@ -784,11 +856,73 @@ async function collectTierTokens(root, entryPoints) {
   for (const match of fullText.matchAll(/\b(?:data|aria)-[a-z0-9-]+/g)) {
     attributes.add(match[0])
   }
+  extractVariantAttributes([fullText], attributes)
+  extractVariantAttributes(classes, attributes)
   for (const match of fullText.matchAll(/--[a-z][a-z0-9-]*/g)) {
     strings.add(match[0])
   }
 
   return { inputPaths, classes, attributes, strings }
+}
+
+export function listDroppedHostClasses(fullCss, tierCss) {
+  const { lightningcss } = loadTools()
+  function collectByLayer(cssText) {
+    const nonUtil = new Set()
+    const util = new Set()
+    function walkSel(sel, bucket) {
+      for (const part of sel) {
+        if (part.type === "class") bucket.add(part.name)
+        else if (part.type === "pseudo-class" && Array.isArray(part.selectors)) {
+          for (const sub of part.selectors) walkSel(sub, bucket)
+        }
+      }
+    }
+    lightningcss.transform({
+      filename: "host-classes.css",
+      code: Buffer.from(cssText, "utf8"),
+      visitor: {
+        StyleSheet(ss) {
+          function walk(rules, inUtil) {
+            for (const rule of rules) {
+              if (rule.type === "layer-block") {
+                walk(rule.value.rules ?? [], inUtil || rule.value.name?.[0] === "utilities")
+              } else if (rule.type === "style") {
+                for (const sel of rule.value.selectors) walkSel(sel, inUtil ? util : nonUtil)
+                if (rule.value.rules?.length) walk(rule.value.rules, inUtil)
+              } else if (rule.value?.rules) {
+                walk(rule.value.rules, inUtil)
+              }
+            }
+          }
+          walk(ss.rules, false)
+        },
+      },
+    })
+    return { nonUtil, util }
+  }
+  const full = collectByLayer(fullCss)
+  const tier = collectByLayer(tierCss)
+  return [...full.nonUtil].filter(c => !tier.nonUtil.has(c) && !tier.util.has(c)).sort()
+}
+
+export function verifyScannedClassesKept(tierCss, fullCss, scannedClasses, { path, tier }) {
+  const fullNames = extractCssClassNames(fullCss)
+  const tierNames = extractCssClassNames(tierCss)
+  const dropped = []
+  for (const name of scannedClasses) {
+    if (fullNames.has(name) && !tierNames.has(name)) {
+      dropped.push(name)
+    }
+  }
+  if (dropped.length > 0) {
+    throw makeStyleError(
+      "ODS_STYLE_TIER",
+      path,
+      `tier "${tier}" dropped rule(s) for scanned source class(es) present in the full sheet: ${dropped.sort().join(", ")}`,
+      "Ensure collectTierTokens extracts every attribute/class variant required by the tier's own selectors",
+    )
+  }
 }
 
 function scopeUtilitiesLayer(cssText, tier) {
@@ -825,6 +959,7 @@ export async function buildStyles({ root = ROOT, check = false } = {}) {
     const finalCss = header + scopeUtilitiesLayer(css, tier)
 
     // Fail-closed verification before writing anything.
+    verifyScannedClassesKept(finalCss, fullCss, tokens.classes, { path: outRel, tier })
     verifyVarClosure(finalCss, fullCss, { path: outRel, tier })
     verifySubsequence(finalCss, fullCss, {
       code: "ODS_STYLE_ORDER",

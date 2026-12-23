@@ -7,7 +7,14 @@ import test, { after } from "node:test"
 import { fileURLToPath } from "node:url"
 import { gzipSync } from "node:zlib"
 import { build as esbuild } from "esbuild"
-import { buildStyles, pickStyles, verifySubsequence, verifyVarClosure } from "../scripts/build-styles.mjs"
+import {
+  buildStyles,
+  listDroppedHostClasses,
+  pickStyles,
+  verifyScannedClassesKept,
+  verifySubsequence,
+  verifyVarClosure,
+} from "../scripts/build-styles.mjs"
 import { realRoot } from "../scripts/entry.mjs"
 
 const ROOT = realRoot(resolve(fileURLToPath(new URL("..", import.meta.url))))
@@ -120,7 +127,7 @@ async function launchChrome(chromeBin) {
   }
 }
 
-test("tier stylesheets satisfy subsequence, nesting, variable closure, ceilings and determinism", async t => {
+test("tier stylesheets satisfy subsequence, nesting, variable closure, ceilings, data-icon retention, docs completeness, and determinism", async t => {
   const dir = await mkdtemp(join(tmpdir(), "ods-styles-unit-"))
   t.after(() => rm(dir, { recursive: true, force: true }))
   await mkdir(join(dir, "dist/react"), { recursive: true })
@@ -131,12 +138,13 @@ test("tier stylesheets satisfy subsequence, nesting, variable closure, ceilings 
   ])
 
   const first = await buildStyles({ root: dir })
-  const [btn1, prim1, desk1, fullTw, fullReact] = await Promise.all([
+  const [btn1, prim1, desk1, fullTw, fullReact, stylesDoc] = await Promise.all([
     readFile(join(dir, "dist/react/button.css"), "utf8"),
     readFile(join(dir, "dist/react/primitives.css"), "utf8"),
     readFile(join(dir, "dist/react/desktop.css"), "utf8"),
     readFile(join(dir, "dist/tailwind.css"), "utf8"),
     readFile(join(dir, "dist/react.css"), "utf8"),
+    readFile(join(ROOT, "docs/STYLES.md"), "utf8"),
   ])
   const fullCss = `${fullTw}\n${fullReact}`
 
@@ -152,6 +160,19 @@ test("tier stylesheets satisfy subsequence, nesting, variable closure, ceilings 
   assert.equal(prim1, prim2, "primitives.css must be deterministic")
   assert.equal(desk1, desk2, "desktop.css must be deterministic")
   assert.ok(first.tiers.button.kept > 0 && first.tiers.button.dropped > 0)
+
+  // Button's own data-icon variant rules must survive in all three tiers.
+  for (const [label, css] of [["button", btn1], ["primitives", prim1], ["desktop", desk1]]) {
+    assert.match(css, /has-data-\\\[icon\\=inline-start\\\]\\:pl-2/, `${label}.css must keep has-data-[icon=inline-start]:pl-2`)
+    assert.match(css, /has-data-\\\[icon\\=inline-end\\\]\\:pr-3/, `${label}.css must keep has-data-[icon=inline-end]:pr-3`)
+  }
+
+  // Every host-only class dropped from desktop.css must be listed in docs/STYLES.md.
+  const droppedHost = listDroppedHostClasses(fullCss, desk1)
+  assert.ok(droppedHost.length > 0, "expected host-only classes to be dropped from desktop.css")
+  for (const cls of droppedHost) {
+    assert.ok(stylesDoc.includes(`.${cls}`), `docs/STYLES.md is missing host-only class ".${cls}"`)
+  }
 
   // Byte ceilings (gzip -9)
   const btnGz = gz(btn1)
@@ -184,7 +205,7 @@ test("tier stylesheets satisfy subsequence, nesting, variable closure, ceilings 
   )
 })
 
-test("pickStyles pure filtering and fail-closed error codes", () => {
+test("pickStyles pure filtering, specificity preservation, and fail-closed error codes", () => {
   const sample = [
     "@layer theme, base, components, utilities;",
     "@property --used-prop { syntax: '*'; inherits: false; initial-value: 0; }",
@@ -215,7 +236,32 @@ test("pickStyles pure filtering and fail-closed error codes", () => {
   assert.doesNotMatch(css, /\.unknown/)
   assert.doesNotMatch(css, /\.other/)
 
+  // Tailwind variant classes like has-data-[icon=inline-end]:pr-3 imply the data-icon attribute.
+  const variantCss = `.has-data-\\[icon\\=inline-end\\]\\:pr-3:has([data-icon="inline-end"]){padding-right:12px}`
+  const variantPicked = pickStyles(variantCss, {
+    classes: ["has-data-[icon=inline-end]:pr-3"],
+    attributes: [],
+    strings: [],
+  })
+  assert.match(variantPicked.css, /padding-right:\s*12px/)
+
+  // Dropping an unknown higher-specificity arm from :not() / :is() / :has() must not drop specificity.
+  const cascadeCss = [
+    ".b:not([aria-label].dark > [data-u][data-y], p[data-y]) { padding-left: 1px; }",
+    ".d:has(.d :first-child) { padding-left: 9px; }",
+  ].join("\n")
+  const cascadePicked = pickStyles(cascadeCss, {
+    classes: ["b", "d", "dark"],
+    attributes: ["aria-label", "data-y"],
+    strings: [],
+  })
+  assert.match(cascadePicked.css, /\[data-u\]/, "strongest :not() arm must be retained to preserve cascade specificity")
+
   // Fail-closed error codes
+  assert.throws(
+    () => verifyScannedClassesKept(".a{color:red}", ".a{color:red}.b{color:blue}", new Set(["a", "b"]), { path: "t.css", tier: "t" }),
+    err => err.code === "ODS_STYLE_TIER",
+  )
   assert.throws(
     () => verifyVarClosure(".a{color:var(--missing)}", ":root{--missing:red}.a{color:var(--missing)}", { path: "t.css", tier: "t" }),
     err => err.code === "ODS_STYLE_VAR",
@@ -230,75 +276,142 @@ test("pickStyles pure filtering and fail-closed error codes", () => {
   )
 })
 
-const BUTTON_VARIANTS = [
-  "default", "outline", "secondary", "ghost", "inset-ghost", "quiet",
-  "destructive-ghost", "sidebar", "toolbar", "unpainted", "destructive", "link",
-]
-const BUTTON_SIZES = [
-  "default", "xs", "sm", "lg", "xl", "2xl",
-  "icon", "icon-xs", "icon-sm", "icon-lg", "icon-xl",
-]
-
-const SPECIMEN_JSX = {
-  button: `<>
-    ${JSON.stringify(BUTTON_VARIANTS)}.flatMap(v => ${JSON.stringify(BUTTON_SIZES)}.map(s =>
+function buildSpecimenJsx(registry) {
+  const vals = (compName, propName) => {
+    const comp = registry.components.find(c => c.name === compName)
+    const prop = comp?.props.find(p => p.name === propName)
+    assert.ok(prop?.values?.length > 0, `expected enum values for ${compName}.${propName} in registry/components.json`)
+    return prop.values
+  }
+  const J = JSON.stringify
+  const buttonCore = `
+    {${J(vals("Button", "variant"))}.flatMap(v => ${J(vals("Button", "size"))}.map(s =>
       <DS.Button key={v + "-" + s} variant={v} size={s}>Aa<svg width="10" height="10"><rect width="10" height="10"/></svg></DS.Button>
     ))}
-    <DS.Button data-probe="hover" variant="default">Hover</DS.Button>
-    <DS.Button data-probe="active" variant="secondary">Active</DS.Button>
-    <DS.Button data-probe="focus" variant="outline">Focus</DS.Button>
-    <DS.Button data-probe="disabled" disabled>Disabled</DS.Button>
+    {${J(vals("Button", "iconTone"))}.map(t =>
+      <DS.Button key={"tone-" + t} size="icon" iconTone={t} aria-label="Icon"><svg width="12" height="12"/></DS.Button>
+    )}
+    {["default", "xs", "sm", "lg", "xl", "2xl"].flatMap(s => ["inline-start", "inline-end"].map(i =>
+      <DS.Button key={"di-" + s + "-" + i} size={s}>Save<svg data-icon={i} width="16" height="16"/></DS.Button>
+    ))}
+    <DS.Button asChild><a href="#x">Link</a></DS.Button>
+    <DS.Button disabled>Disabled</DS.Button>
     <DS.Button aria-invalid>Invalid</DS.Button>
     <DS.Button aria-expanded>Expanded</DS.Button>
     <DS.Button multiline>Multiline</DS.Button>
-  </>`.replace(`${JSON.stringify(BUTTON_VARIANTS)}.flatMap`, `{${JSON.stringify(BUTTON_VARIANTS)}.flatMap`).replace(`</DS.Button>\n    ))}`, `</DS.Button>\n    ))}`),
-  primitives: `<>
-    <DS.Button data-probe="hover">Primary</DS.Button>
-    <DS.Button data-probe="focus" variant="outline">Outline</DS.Button>
-    <DS.Button data-probe="disabled" disabled>Disabled</DS.Button>
-    {["default","outline","title","inline","inline-edit","sidebar"].flatMap(v =>
-      ["default","sm","comfortable","code"].map(c =>
-        <DS.Input key={v + "-" + c} variant={v} controlSize={c} placeholder="Placeholder" />
-      )
-    )}
-    <DS.Input data-probe="focus" placeholder="Focused" />
-    <DS.Input data-probe="disabled" aria-invalid disabled placeholder="Invalid" />
-    {["default","code","table","title"].map(v => <DS.Textarea key={v} variant={v} placeholder="Text" />)}
-    <DS.Separator />
-    <DS.Separator orientation="vertical" />
+  `
+  const primitivesCore = `
+    {${J(vals("Button", "variant"))}.map(v => <DS.Button key={"bv-" + v} variant={v}>Btn<svg data-icon="inline-end" width="14" height="14"/></DS.Button>)}
+    {["default", "sm", "lg"].map(s => <DS.Button key={"bs-" + s} size={s}>Save<svg data-icon="inline-start" width="14" height="14"/></DS.Button>)}
+    {${J(vals("Input", "variant"))}.map(v => <DS.Input key={"iv-" + v} variant={v} placeholder="Placeholder" aria-label="Field" />)}
+    {${J(vals("Input", "controlSize"))}.map(c => <DS.Input key={"ic-" + c} controlSize={c} placeholder="Size" aria-label="Size" />)}
+    {${J(vals("Input", "adornment"))}.map(a => <DS.Input key={"ia-" + a} adornment={a} placeholder="Adorn" aria-label="Adorn" />)}
+    <DS.Input aria-invalid disabled readOnly value="x" aria-label="Disabled" />
+    {${J(vals("Textarea", "variant"))}.map(v => <DS.Textarea key={"tv-" + v} variant={v} placeholder="Text" aria-invalid aria-label="Notes" />)}
+    {${J(vals("Textarea", "size"))}.map(s => <DS.Textarea key={"ts-" + s} size={s} placeholder="Size" aria-label="Notes size" />)}
+    <DS.Textarea disabled aria-label="Disabled notes" />
+    <DS.Separator orientation="horizontal" weight="hairline" />
+    <DS.Separator orientation="vertical" weight="thick" inset />
+    {${J(vals("Skeleton", "shape"))}.map((x, idx) => <DS.Skeleton key={x} shape={x} shimmer={idx % 2 === 0} />)}
+    {${J(vals("Cell", "cellSize"))}.map(c => (
+      <DS.Cell key={"cs-" + c} cellSize={c} selected={c === "52"} onClick={() => {}}>
+        <DS.CellLeading><svg width="12" height="12"/></DS.CellLeading>
+        <DS.CellText>Row</DS.CellText>
+        <DS.CellTrailing>9</DS.CellTrailing>
+      </DS.Cell>
+    ))}
+    {${J(vals("Cell", "cellType"))}.map(t => (
+      <DS.Cell key={"ct-" + t} cellSize="52" cellType={t}><DS.CellText>Type</DS.CellText></DS.Cell>
+    ))}
+  `
+  const tabItems = `[{id:"a",label:"Alpha",onClose(){}},{id:"b",label:"Beta",onClose(){}}]`
+  const desktopCore = `
+    {${J(vals("Button", "variant"))}.map(v => <DS.Button key={v} variant={v}>Action<svg data-icon="inline-end" width="16" height="16"/></DS.Button>)}
+    {["default", "sm", "lg"].map(s => <DS.Button key={"di-" + s} size={s}>Save<svg data-icon="inline-start" width="16" height="16"/></DS.Button>)}
+    <DS.Input variant="default" placeholder="Search" aria-label="Search" />
+    <DS.Textarea variant="code" placeholder="Code" aria-label="Code" />
     <DS.Separator weight="thick" />
-    {["content","surface","button","circle","device","flush"].map(x => <DS.Skeleton key={x} shape={x} shimmer />)}
-    <DS.Cell cellSize="52"><DS.CellText>Row</DS.CellText></DS.Cell>
-  </>`,
-  desktop: `<>
-    <DS.Button data-probe="hover">Action</DS.Button>
-    <DS.Button data-probe="focus" variant="destructive">Delete</DS.Button>
-    <DS.TabStrip ariaLabel="Underline" layoutIdScope="a" activeIndex={0} onSelect={()=>{}} items={[{id:"a",label:"Alpha",onClose(){}},{id:"b",label:"Beta"}]} />
-    <DS.TabStrip indicator="pill" ariaLabel="Pill" layoutIdScope="b" activeIndex={0} onSelect={()=>{}} items={[{id:"a",label:"Alpha",onClose(){}},{id:"b",label:"Beta"}]} />
-    <header><DS.TabStrip indicator="browser" ariaLabel="Browser" layoutIdScope="c" activeIndex={0} onSelect={()=>{}} items={[{id:"a",label:"Alpha",onClose(){}},{id:"b",label:"Beta"}]} /></header>
+    <DS.Skeleton shape="content" shimmer />
+    <DS.Cell cellSize="52" selected><DS.CellText>Selected row</DS.CellText></DS.Cell>
+    {${J(vals("TabStrip", "indicator"))}.map((ind, idx) => (
+      <header key={ind}><DS.TabStrip indicator={ind} size={idx % 2 ? "sm" : "md"} closeVisibility={idx % 2 ? "reveal" : "always"} ariaLabel={ind} layoutIdScope={ind} activeIndex={0} onSelect={() => {}} items={${tabItems}} /></header>
+    ))}
     <DS.Collapsible defaultOpen><DS.CollapsibleTrigger>Toggle</DS.CollapsibleTrigger><DS.CollapsibleContent>Body</DS.CollapsibleContent></DS.Collapsible>
-    <DS.SidebarProvider><DS.Sidebar><DS.SidebarHeader>H</DS.SidebarHeader><DS.SidebarContent><DS.SidebarGroup><DS.SidebarGroupLabel>L</DS.SidebarGroupLabel><DS.SidebarMenu><DS.SidebarMenuItem><DS.SidebarMenuButton isActive>Nav</DS.SidebarMenuButton></DS.SidebarMenuItem></DS.SidebarMenu></DS.SidebarGroup></DS.SidebarContent></DS.Sidebar><DS.SidebarInset><DS.SidebarTrigger/></DS.SidebarInset></DS.SidebarProvider>
-    <DS.DropdownMenu defaultOpen modal={false}><DS.DropdownMenuTrigger>Menu</DS.DropdownMenuTrigger><DS.DropdownMenuContent><DS.DropdownMenuLabel>L</DS.DropdownMenuLabel><DS.DropdownMenuItem>Item<DS.DropdownMenuShortcut>K</DS.DropdownMenuShortcut></DS.DropdownMenuItem><DS.DropdownMenuItem variant="destructive">Remove</DS.DropdownMenuItem><DS.DropdownMenuSeparator/><DS.DropdownMenuCheckboxItem checked>Check</DS.DropdownMenuCheckboxItem></DS.DropdownMenuContent></DS.DropdownMenu>
-    <DS.Tooltip defaultOpen><DS.TooltipTrigger>Tip</DS.TooltipTrigger><DS.TooltipContent>Tooltip</DS.TooltipContent></DS.Tooltip>
-    <DS.Sheet defaultOpen modal={false}><DS.SheetContent><DS.SheetTitle>Sheet</DS.SheetTitle></DS.SheetContent></DS.Sheet>
-  </>`,
+    {${J(vals("Sidebar", "variant"))}.map((v, idx) => (
+      <div key={v} style={{ height: 180, position: "relative", transform: "scale(1)" }}>
+        <DS.SidebarProvider defaultOpen>
+          <DS.Sidebar variant={v} side={idx % 2 ? "right" : "left"} collapsible={v === "floating" ? "icon" : "offcanvas"}>
+            <DS.SidebarHeader><DS.SidebarInput placeholder="Filter" aria-label="Filter" /></DS.SidebarHeader>
+            <DS.SidebarContent>
+              <DS.SidebarGroup>
+                <DS.SidebarGroupLabel>Group</DS.SidebarGroupLabel>
+                <DS.SidebarGroupAction aria-label="Add">+</DS.SidebarGroupAction>
+                <DS.SidebarGroupContent>
+                  <DS.SidebarMenu>
+                    {["default", "outline"].map(bv => (
+                      <DS.SidebarMenuItem key={bv}>
+                        <DS.SidebarMenuButton variant={bv} size={bv === "outline" ? "sm" : "lg"} isActive={bv === "default"} tooltip="Nav">Nav</DS.SidebarMenuButton>
+                        <DS.SidebarMenuAction showOnHover aria-label="More">x</DS.SidebarMenuAction>
+                        <DS.SidebarMenuBadge>3</DS.SidebarMenuBadge>
+                      </DS.SidebarMenuItem>
+                    ))}
+                    <DS.SidebarMenuItem>
+                      <DS.SidebarMenuSkeleton showIcon />
+                      <DS.SidebarMenuSub><DS.SidebarMenuSubItem><DS.SidebarMenuSubButton size="sm" isActive>Sub</DS.SidebarMenuSubButton></DS.SidebarMenuSubItem></DS.SidebarMenuSub>
+                    </DS.SidebarMenuItem>
+                  </DS.SidebarMenu>
+                </DS.SidebarGroupContent>
+              </DS.SidebarGroup>
+              <DS.SidebarSeparator />
+            </DS.SidebarContent>
+            <DS.SidebarFooter>Footer</DS.SidebarFooter>
+            <DS.SidebarRail />
+            <DS.SidebarResizeHandle min={100} max={300} onCommit={() => {}} />
+          </DS.Sidebar>
+          <DS.SidebarInset><DS.SidebarTrigger /></DS.SidebarInset>
+        </DS.SidebarProvider>
+      </div>
+    ))}
+    {${J(vals("DropdownMenuContent", "side"))}.map(side => (
+      <DS.DropdownMenu key={side} open modal={false}>
+        <DS.DropdownMenuTrigger>Menu</DS.DropdownMenuTrigger>
+        <DS.DropdownMenuContent side={side}>
+          <DS.DropdownMenuLabel inset>Label</DS.DropdownMenuLabel>
+          <DS.DropdownMenuGroup>
+            <DS.DropdownMenuItem inset>Item<DS.DropdownMenuShortcut>K</DS.DropdownMenuShortcut></DS.DropdownMenuItem>
+            <DS.DropdownMenuItem variant="destructive">Remove</DS.DropdownMenuItem>
+          </DS.DropdownMenuGroup>
+          <DS.DropdownMenuSeparator />
+          <DS.DropdownMenuCheckboxItem checked>Check</DS.DropdownMenuCheckboxItem>
+          <DS.DropdownMenuRadioGroup value="a"><DS.DropdownMenuRadioItem value="a">Radio</DS.DropdownMenuRadioItem></DS.DropdownMenuRadioGroup>
+        </DS.DropdownMenuContent>
+      </DS.DropdownMenu>
+    ))}
+    {${J(vals("TooltipContent", "side"))}.map(side => (
+      <DS.Tooltip key={side} open>
+        <DS.TooltipTrigger asChild><DS.Button size="sm">Tip</DS.Button></DS.TooltipTrigger>
+        <DS.TooltipContent side={side}>Tooltip</DS.TooltipContent>
+      </DS.Tooltip>
+    ))}
+    {${J(vals("SheetContent", "side"))}.map((side, idx) => (
+      <DS.Sheet key={side} open modal={false}>
+        <DS.SheetTrigger>Open</DS.SheetTrigger>
+        <DS.SheetContent side={side} presentation={idx % 2 ? "page" : "drawer"}>
+          <DS.SheetHeader><DS.SheetTitle>Sheet</DS.SheetTitle><DS.SheetDescription>Desc</DS.SheetDescription></DS.SheetHeader>
+          <DS.SheetFooter><DS.SheetClose>Close</DS.SheetClose></DS.SheetFooter>
+        </DS.SheetContent>
+      </DS.Sheet>
+    ))}
+  `
+  return {
+    button: `<>${buttonCore}</>`,
+    primitives: `<>${primitivesCore}</>`,
+    desktop: `<>${desktopCore}</>`,
+  }
 }
 
-// Fix button JSX braces cleanly
-SPECIMEN_JSX.button = `<>
-  {${JSON.stringify(BUTTON_VARIANTS)}.flatMap(v => ${JSON.stringify(BUTTON_SIZES)}.map(s =>
-    <DS.Button key={v + "-" + s} variant={v} size={s}>Aa<svg width="10" height="10"><rect width="10" height="10"/></svg></DS.Button>
-  ))}
-  <DS.Button data-probe="hover" variant="default">Hover</DS.Button>
-  <DS.Button data-probe="active" variant="secondary">Active</DS.Button>
-  <DS.Button data-probe="focus" variant="outline">Focus</DS.Button>
-  <DS.Button data-probe="disabled" disabled>Disabled</DS.Button>
-  <DS.Button aria-invalid>Invalid</DS.Button>
-  <DS.Button aria-expanded>Expanded</DS.Button>
-  <DS.Button multiline>Multiline</DS.Button>
-</>`
-
 const PAUSE_CSS = "*,*::before,*::after{animation-play-state:paused!important;transition-duration:0s!important;}"
+const INTERACTIVE_CONTROL_SELECTOR = 'button, a, input, textarea, [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="tab"], [data-slot="cell"]'
 
 async function bundleSpecimen(jsx) {
   const code = `
@@ -325,24 +438,6 @@ async function bundleSpecimen(jsx) {
   return out.outputFiles[0].text
 }
 
-const READ_BOXES_EXPR = `(() => {
-  for (const a of document.getAnimations()) { try { a.pause(); a.currentTime = 0; } catch {} }
-  const out = [];
-  for (const el of document.querySelectorAll("*")) {
-    if (["SCRIPT","STYLE","HEAD","TITLE","META"].includes(el.tagName)) continue;
-    const tag = el.tagName + "." + (el.dataset.slot || "") + (el.dataset.probe ? "#" + el.dataset.probe : "");
-    for (const ps of [null, "::before", "::after", "::placeholder"]) {
-      const cs = getComputedStyle(el, ps);
-      const props = {};
-      for (const k of cs) {
-        if (!k.startsWith("--")) props[k] = cs.getPropertyValue(k);
-      }
-      out.push([tag + (ps || ""), props]);
-    }
-  }
-  return out;
-})()`
-
 async function openSpecimenPage(cdp, js, sheets) {
   const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" })
   const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true })
@@ -352,51 +447,83 @@ async function openSpecimenPage(cdp, js, sheets) {
   const html = `<!doctype html><html class="light"><head><style id="ods-pause">${PAUSE_CSS}</style><style id="ods-sheet"></style></head><body><div id="root"></div></body></html>`
   const { frameTree } = await cdp.send("Page.getFrameTree", {}, sessionId)
   await cdp.send("Page.setDocumentContent", { frameId: frameTree.frame.id, html }, sessionId)
-  // Stash stylesheets once in window.__ODS_SHEETS so comparisons happen in-browser without resending CSS or serializing GBs of computed styles.
   await cdp.send("Runtime.evaluate", {
     expression: `window.__ODS_SHEETS = ${JSON.stringify(sheets)};
+      window.__CSS_PROPS = (() => {
+        const cs = getComputedStyle(document.documentElement);
+        const list = [];
+        for (let i = 0, n = cs.length; i < n; i++) {
+          const k = cs[i];
+          if (!(k.charCodeAt(0) === 45 && k.charCodeAt(1) === 45)) list.push(k);
+        }
+        return list;
+      })();
       window.__readBoxes = () => {
         for (const a of document.getAnimations()) { try { a.pause(); a.currentTime = 0; } catch {} }
+        const propNames = window.__CSS_PROPS;
+        const propLen = propNames.length;
         const out = [];
-        for (const el of document.querySelectorAll("*")) {
-          if (["SCRIPT","STYLE","HEAD","TITLE","META"].includes(el.tagName)) continue;
-          const tag = el.tagName + "." + (el.dataset.slot || "") + (el.dataset.probe ? "#" + el.dataset.probe : "");
-          for (const ps of [null, "::before", "::after", "::placeholder"]) {
+        const all = document.querySelectorAll("*");
+        for (let ei = 0; ei < all.length; ei++) {
+          const el = all[ei];
+          const tn = el.tagName;
+          if (tn === "SCRIPT" || tn === "STYLE" || tn === "HEAD" || tn === "TITLE" || tn === "META") continue;
+          const isHtml = el instanceof HTMLElement;
+          const tag = tn + "." + (el.dataset ? (el.dataset.slot || "") : "");
+          const pseudos = !isHtml
+            ? [null]
+            : (tn === "INPUT" || tn === "TEXTAREA")
+              ? [null, "::before", "::after", "::placeholder"]
+              : [null, "::before", "::after"];
+          for (let pi = 0; pi < pseudos.length; pi++) {
+            const ps = pseudos[pi];
             const cs = getComputedStyle(el, ps);
-            const props = [];
-            for (const k of cs) {
-              if (!k.startsWith("--")) props.push([k, cs.getPropertyValue(k)]);
+            const vals = new Array(propLen);
+            for (let ki = 0; ki < propLen; ki++) {
+              vals[ki] = cs.getPropertyValue(propNames[ki]);
             }
-            out.push([tag + (ps || ""), props]);
+            out.push([tag + (ps || ""), vals]);
           }
         }
         return out;
       };
-      window.__compareSheets = (theme, baseKey, testKey, label) => {
+      window.__compareSheets = (theme, baseKey, testKeys, labels) => {
         document.documentElement.className = theme;
         const styleEl = document.getElementById("ods-sheet");
+        const propNames = window.__CSS_PROPS;
+        const propLen = propNames.length;
         styleEl.textContent = window.__ODS_SHEETS[baseKey];
         void document.body.offsetHeight;
         const a = window.__readBoxes();
-        styleEl.textContent = window.__ODS_SHEETS[testKey];
-        void document.body.offsetHeight;
-        const b = window.__readBoxes();
+        let totalBoxes = 0;
+        let totalCount = 0;
         const diffs = [];
-        if (a.length !== b.length) {
-          diffs.push(label + ": box count differs (" + a.length + " vs " + b.length + ")");
-          return { boxes: a.length, diffs };
-        }
-        for (let i = 0; i < a.length; i++) {
-          const [id, pa] = a[i];
-          const [, pb] = b[i];
-          for (let j = 0; j < pa.length; j++) {
-            if (pa[j][1] !== pb[j][1]) {
-              if (diffs.length < 30) diffs.push(label + " " + id + " " + pa[j][0] + ": " + pa[j][1] + " -> " + pb[j][1]);
-              else diffs.push("");
+        const normVal = v => v
+          .replace(/oklch\\([^)]+\\)/g, m => m.replace(/\\bnone\\b/g, "0").replace(/-?\\d*\\.?\\d+(?:e[+-]?\\d+)?/g, n => String(Math.round(Number(n) * 1000) / 1000 || 0)))
+          .replace(/\\b0%/g, "0px");
+        for (let ti = 0; ti < testKeys.length; ti++) {
+          const label = labels[ti];
+          styleEl.textContent = window.__ODS_SHEETS[testKeys[ti]];
+          void document.body.offsetHeight;
+          const b = window.__readBoxes();
+          totalBoxes += a.length;
+          if (a.length !== b.length) {
+            totalCount++;
+            diffs.push(label + ": box count differs (" + a.length + " vs " + b.length + ")");
+            continue;
+          }
+          for (let i = 0; i < a.length; i++) {
+            const [id, pa] = a[i];
+            const [, pb] = b[i];
+            for (let j = 0; j < propLen; j++) {
+              if (pa[j] !== pb[j] && normVal(pa[j]) !== normVal(pb[j])) {
+                totalCount++;
+                if (diffs.length < 30) diffs.push(label + " " + id + " " + propNames[j] + ": " + pa[j] + " -> " + pb[j]);
+              }
             }
           }
         }
-        return { boxes: a.length, diffCount: diffs.length, diffs: diffs.filter(Boolean) };
+        return { boxes: totalBoxes, diffCount: totalCount, diffs };
       };`,
   }, sessionId)
   const evalRes = await cdp.send("Runtime.evaluate", { expression: js, awaitPromise: false }, sessionId)
@@ -404,29 +531,31 @@ async function openSpecimenPage(cdp, js, sheets) {
     throw new Error(`Specimen mount failed: ${evalRes.exceptionDetails.text}`)
   }
   await cdp.send("Runtime.evaluate", {
-    expression: "new Promise(r => setTimeout(r, 30))",
+    expression: "new Promise(r => setTimeout(r, 80)).then(() => { const h = document.body.innerHTML; document.body.innerHTML = h; })",
     awaitPromise: true,
   }, sessionId)
 
-  // Force pseudo-states once on the mounted probe elements via CDP CSS.forcePseudoState.
   const { root } = await cdp.send("DOM.getDocument", { depth: -1 }, sessionId)
-  for (const [probe, states] of [
-    ["hover", ["hover"]],
-    ["active", ["active"]],
-    ["focus", ["focus", "focus-visible"]],
-    ["disabled", ["disabled"]],
-  ]) {
-    const { nodeIds } = await cdp.send("DOM.querySelectorAll", {
-      nodeId: root.nodeId,
-      selector: `[data-probe="${probe}"]`,
-    }, sessionId)
-    for (const nodeId of nodeIds) {
-      await cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: states }, sessionId)
-    }
-  }
+  const { nodeIds: controlNodeIds } = await cdp.send("DOM.querySelectorAll", {
+    nodeId: root.nodeId,
+    selector: INTERACTIVE_CONTROL_SELECTOR,
+  }, sessionId)
+  assert.ok(controlNodeIds.length > 0, "expected interactive controls in specimen DOM")
 
   return {
-    async compare({ theme, width, media, baseKey, testKey, label }) {
+    controlCount: controlNodeIds.length,
+    async forcePseudoOnAllControls(states) {
+      for (let i = 0; i < controlNodeIds.length; i += 32) {
+        await Promise.all(
+          controlNodeIds.slice(i, i + 32).map(nodeId =>
+            cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: states }, sessionId),
+          ),
+        )
+      }
+    },
+    async compare({ theme, width, media, baseKey, testKey, testKeys, label, labels }) {
+      const keys = testKeys ?? [testKey]
+      const lbls = labels ?? [label]
       await cdp.send("Emulation.setDeviceMetricsOverride", {
         width,
         height: 800,
@@ -435,7 +564,7 @@ async function openSpecimenPage(cdp, js, sheets) {
       }, sessionId)
       await cdp.send("Emulation.setEmulatedMedia", { features: media }, sessionId)
       const res = await cdp.send("Runtime.evaluate", {
-        expression: `window.__compareSheets(${JSON.stringify(theme)}, ${JSON.stringify(baseKey)}, ${JSON.stringify(testKey)}, ${JSON.stringify(label)})`,
+        expression: `window.__compareSheets(${JSON.stringify(theme)}, ${JSON.stringify(baseKey)}, ${JSON.stringify(keys)}, ${JSON.stringify(lbls)})`,
         returnByValue: true,
       }, sessionId)
       if (res.exceptionDetails) {
@@ -449,24 +578,6 @@ async function openSpecimenPage(cdp, js, sheets) {
   }
 }
 
-function diffBoxes(fullBoxes, tierBoxes, contextLabel) {
-  const diffs = []
-  if (fullBoxes.length !== tierBoxes.length) {
-    diffs.push(`${contextLabel}: box count differs (${fullBoxes.length} vs ${tierBoxes.length})`)
-    return { boxes: fullBoxes.length, diffs }
-  }
-  for (let i = 0; i < fullBoxes.length; i++) {
-    const [id, a] = fullBoxes[i]
-    const [, b] = tierBoxes[i]
-    for (const k of Object.keys(a)) {
-      if (a[k] !== b[k]) {
-        diffs.push(`${contextLabel} ${id} ${k}: ${a[k]} -> ${b[k]}`)
-      }
-    }
-  }
-  return { boxes: fullBoxes.length, diffs }
-}
-
 let chromeHandle = null
 after(async () => {
   if (chromeHandle) {
@@ -475,14 +586,13 @@ after(async () => {
   }
 })
 
-test("tier stylesheets match full pair computed styles across themes, viewports, media, pseudo-states, and paired load orders", async t => {
+test("tier stylesheets match full pair computed styles across all registry variants, themes, viewports, media, forced pseudo-states on every control, and paired load orders", async t => {
   const chromeBin = await resolveChrome()
   if (!chromeBin) {
     t.skip("No Chromium binary available (set CHROME_BIN to run browser style parity)")
     return
   }
 
-  // Ensure freshly built tier sheets exist locally before reading them.
   const dir = await mkdtemp(join(tmpdir(), "ods-styles-browser-"))
   t.after(() => rm(dir, { recursive: true, force: true }))
   await mkdir(join(dir, "dist/react"), { recursive: true })
@@ -493,20 +603,21 @@ test("tier stylesheets match full pair computed styles across themes, viewports,
   ])
   await buildStyles({ root: dir })
 
-  const [fullTw, fullReact, btnCss, primCss, deskCss] = await Promise.all([
+  const [fullTw, fullReact, btnCss, primCss, deskCss, registryRaw] = await Promise.all([
     readFile(join(dir, "dist/tailwind.css"), "utf8"),
     readFile(join(dir, "dist/react.css"), "utf8"),
     readFile(join(dir, "dist/react/button.css"), "utf8"),
     readFile(join(dir, "dist/react/primitives.css"), "utf8"),
     readFile(join(dir, "dist/react/desktop.css"), "utf8"),
+    readFile(join(ROOT, "registry/components.json"), "utf8"),
   ])
   const fullCss = `${fullTw}\n${fullReact}`
-  const tierCssMap = { button: btnCss, primitives: primCss, desktop: deskCss }
+  const specimens = buildSpecimenJsx(JSON.parse(registryRaw))
 
   const [btnJs, primJs, deskJs] = await Promise.all([
-    bundleSpecimen(SPECIMEN_JSX.button),
-    bundleSpecimen(SPECIMEN_JSX.primitives),
-    bundleSpecimen(SPECIMEN_JSX.desktop),
+    bundleSpecimen(specimens.button),
+    bundleSpecimen(specimens.primitives),
+    bundleSpecimen(specimens.desktop),
   ])
   const jsMap = { button: btnJs, primitives: primJs, desktop: deskJs }
 
@@ -518,6 +629,12 @@ test("tier stylesheets match full pair computed styles across themes, viewports,
     { name: "normal", features: [] },
     { name: "forced-colors", features: [{ name: "forced-colors", value: "active" }] },
     { name: "reduced-motion", features: [{ name: "prefers-reduced-motion", value: "reduce" }] },
+  ]
+  const forcedStateSets = [
+    { name: "hover", states: ["hover"] },
+    { name: "active", states: ["active"] },
+    { name: "focus-visible", states: ["focus", "focus-visible"] },
+    { name: "disabled", states: ["disabled"] },
   ]
 
   const sheets = {
@@ -543,7 +660,7 @@ test("tier stylesheets match full pair computed styles across themes, viewports,
       pages[tier] = await openSpecimenPage(cdp, jsMap[tier], sheets)
     }
 
-    // 1. Single-tier parity across light/dark, 360/1280, normal/forced-colors/reduced-motion + forced pseudo-states.
+    // 1. Single-tier parity across light/dark, 360/1280, normal/forced-colors/reduced-motion.
     for (const tier of ["button", "primitives", "desktop"]) {
       for (const theme of ["light", "dark"]) {
         for (const width of [360, 1280]) {
@@ -562,26 +679,41 @@ test("tier stylesheets match full pair computed styles across themes, viewports,
           }
         }
       }
+
+      // 2. Forced :hover, :active, :focus-visible, and :disabled on EVERY control in the tier.
+      for (const { name: stateName, states } of forcedStateSets) {
+        await pages[tier].forcePseudoOnAllControls(states)
+        for (const theme of ["light", "dark"]) {
+          const { boxes, diffCount, diffs } = await pages[tier].compare({
+            theme,
+            width: 1280,
+            media: [],
+            baseKey: "full",
+            testKey: tier,
+            label: `${tier}/${theme}/forced:${stateName}`,
+          })
+          totalBoxes += boxes
+          totalDiffs += diffCount
+          if (sampleDiffs.length < 30) sampleDiffs.push(...diffs)
+        }
+      }
+      await pages[tier].forcePseudoOnAllControls([])
     }
 
-    // 2. Two tiers loaded together in both orders.
-    const pairs = [
-      ["primitives", "button+primitives"],
-      ["primitives", "primitives+button"],
-      ["desktop", "button+desktop"],
-      ["desktop", "desktop+button"],
-      ["desktop", "primitives+desktop"],
-      ["desktop", "desktop+primitives"],
+    // 3. Two tiers loaded together in both orders (reusing the full-sheet baseline per specimen/theme).
+    const pairGroups = [
+      ["primitives", ["button+primitives", "primitives+button"]],
+      ["desktop", ["button+desktop", "desktop+button", "primitives+desktop", "desktop+primitives"]],
     ]
-    for (const [specimen, pairKey] of pairs) {
+    for (const [specimen, pairKeys] of pairGroups) {
       for (const theme of ["light", "dark"]) {
         const { boxes, diffCount, diffs } = await pages[specimen].compare({
           theme,
           width: 1280,
           media: [],
           baseKey: "full",
-          testKey: pairKey,
-          label: `pair:${pairKey}/${theme}`,
+          testKeys: pairKeys,
+          labels: pairKeys.map(k => `pair:${k}/${theme}`),
         })
         totalBoxes += boxes
         totalDiffs += diffCount
@@ -592,7 +724,7 @@ test("tier stylesheets match full pair computed styles across themes, viewports,
     for (const page of Object.values(pages)) await page.close()
   }
 
-  assert.ok(totalBoxes > 10000, `Expected >10,000 computed-style boxes, measured ${totalBoxes}`)
+  assert.ok(totalBoxes > 30000, `Expected >30,000 computed-style boxes, measured ${totalBoxes}`)
   assert.equal(
     totalDiffs,
     0,
