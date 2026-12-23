@@ -6,7 +6,7 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test, { after } from "node:test"
-import { setFlagsFromString } from "node:v8"
+import { getHeapSpaceStatistics, setFlagsFromString } from "node:v8"
 import { runInNewContext } from "node:vm"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { build } from "esbuild"
@@ -428,7 +428,14 @@ const soak = Number(process.env.ODS_SOAK_SECONDS ?? 0)
 test("soak: start, stream, stop and remove keep the heap flat", { skip: soak > 0 ? false : "set ODS_SOAK_SECONDS=<n>", timeout: soak * 1_000 + 60_000 }, async t => {
   setFlagsFromString("--expose-gc")
   const gc = runInNewContext("gc")
-  const heap = () => { for (let i = 0; i < 4; i++) gc(); return process.memoryUsage().heapUsed }
+  // Node.js keeps its own tables for AbortController in the large object space. They grow in steps of
+  // 256 KB without any store, so the limit is for the other spaces. A task that stays in memory shows there.
+  const heap = () => {
+    for (let i = 0; i < 4; i++) gc()
+    const spaces = Object.fromEntries(getHeapSpaceStatistics().map(space => [space.space_name, space.space_used_size]))
+    const total = Object.values(spaces).reduce((sum, size) => sum + size, 0)
+    return { total, own: total - spaces.large_object_space }
+  }
   const { store, frame } = manual({ maxTasks: 100 })
   let cycle = 0
   const work = () => {
@@ -449,17 +456,18 @@ test("soak: start, stream, stop and remove keep the heap flat", { skip: soak > 0
   const seconds = () => (performance.now() - began) / 1_000
   // The engine frees about 1 MB some seconds after the start. One early value would hide a leak of
   // that size, so the end is compared with the lowest value of the first half.
-  let lowest = Infinity, half = 0
+  let lowest = { own: Infinity }, half = 0
   for (let sample = 1; seconds() < soak;) {
     for (let i = 0; i < 500; i++) work()
     await new Promise(setImmediate)
     if (seconds() < sample * soak / 20) continue
     sample++
-    if (seconds() <= soak / 2) { lowest = Math.min(lowest, heap()); half = cycle }
+    if (seconds() <= soak / 2) { const now = heap(); if (now.own < lowest.own) lowest = now; half = cycle }
   }
   frame()
-  const growth = heap() - lowest
+  const last = heap()
+  const growth = last.own - lowest.own
   assert.ok(store.ids().length <= 100)
-  t.diagnostic(`ran ${seconds().toFixed(1)} s of real time, ${cycle} cycles, ${cycle - half} of them after the last early sample, heap growth after GC ${growth} B`)
+  t.diagnostic(`ran ${seconds().toFixed(1)} s of real time, ${cycle} cycles, ${cycle - half} of them after the last early sample, heap growth after GC ${growth} B, ${last.total - lowest.total} B with the large object space`)
   assert.ok(growth <= 200_000, `heap grew by ${growth} B`)
 })
