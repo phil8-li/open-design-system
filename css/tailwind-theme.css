@@ -148,10 +148,10 @@
 
   /* Adaptive container size classes (@medium:, @expanded:, @large:, @extra-large:). */
   /* @tokens layout */
-  --container-compact: 0px;
-  --container-medium: 600px;
-  --container-expanded: 840px;
-  --container-large: 1200px;
-  --container-extra-large: 1600px;
+  --container-compact: 0rem;
+  --container-medium: 37.5rem;
+  --container-expanded: 52.5rem;
+  --container-large: 75rem;
+  --container-extra-large: 100rem;
   /* @tokens end */
 }

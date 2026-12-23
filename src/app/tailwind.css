@@ -129,7 +129,9 @@
      browser's serif. An `html` selector is left alone, and being unlayered it
      still outranks this `@layer theme` default. */
   --font-sans: var(--font-sans);
+  /* @tokens font-mono */
   --font-mono: var(--font-geist-mono, ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace);
+  /* @tokens end */
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -193,11 +195,11 @@
 @theme {
   /* Adaptive container size classes (@medium:, @expanded:, @large:, @extra-large:). */
   /* @tokens layout */
-  --container-compact: 0px;
-  --container-medium: 600px;
-  --container-expanded: 840px;
-  --container-large: 1200px;
-  --container-extra-large: 1600px;
+  --container-compact: 0rem;
+  --container-medium: 37.5rem;
+  --container-expanded: 52.5rem;
+  --container-large: 75rem;
+  --container-extra-large: 100rem;
   /* @tokens end */
 }
 
@@ -209,59 +211,83 @@
  * selector aligned with the @theme inline font mapping.
  */
 html {
-  --font-sans:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
-    "SF Pro", ui-sans-serif, system-ui, sans-serif;
+  /* @tokens font-sans */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "SF Pro", ui-sans-serif, system-ui, sans-serif;
+  /* @tokens end */
+}
+
+/*
+ * Component geometry, spacing, icon sizes, and durations live in @layer theme
+ * so that unlayered host :root overrides and earlier portable stylesheets win
+ * while standalone consumers of dist/tailwind.css still receive every token.
+ */
+@layer theme {
+  :root {
+    /* Floating dialogs, action buttons, spacing, icon sizes and layout metrics
+       generated from tokens/tokens.json. */
+    /* @tokens component */
+    --action-button-radius: var(--radius-2xl);
+    --modal-radius: var(--radius-5xl);
+    --row-radius: var(--radius-xl);
+    --radius-pill: 999px;
+    --row-height: 36px;
+    --header-height: 56px;
+    --section-label-height: 32px;
+    --touch-target: 44px;
+    --min-target: 24px;
+    --content-max: 1240px;
+    --content-max-wide: 1320px;
+    --page-gutter: 16px;
+    --section-beat: 40px;
+    /* @tokens end */
+
+    /* @tokens space */
+    --space-3xs: 2px;
+    --space-2xs: 4px;
+    --space-xs: 6px;
+    --space-sm: 8px;
+    --space-md: 12px;
+    --space-lg: 16px;
+    --space-xl: 20px;
+    --space-2xl: 24px;
+    --space-3xl: 28px;
+    --space-4xl: 32px;
+    --space-5xl: 40px;
+    /* @tokens end */
+
+    /* @tokens icon */
+    --icon-marker: 12px;
+    --icon-inline: 14px;
+    --icon-action: 16px;
+    --icon-chrome: 18px;
+    --icon-header: 20px;
+    --icon-feature: 24px;
+    --icon-stroke-width: 2;
+    --icon-stroke-quiet: 1.75;
+    /* @tokens end */
+
+    /* @tokens duration */
+    --duration-exit: 150ms;
+    --duration-reveal: 250ms;
+    --duration-resize: 320ms;
+    --duration-hover: 150ms;
+    /* @tokens end */
+  }
+
+  /* Page gutter: responsive breakpoints matching css/base.css. Kept inside
+     @layer theme so an unlayered host :root override still wins. */
+  @media (min-width: 768px) { :root { --page-gutter: 32px; } }
+  @media (min-width: 1024px) { :root { --page-gutter: 40px; } }
 }
 
 :root {
   /* Runtime host preference, not a typography rung or saved design setting. */
   --native-text-scale: 1;
-  /* Floating dialogs, action buttons, spacing, icon sizes and layout metrics
-     generated from tokens/tokens.json. */
-  /* @tokens component */
-  --action-button-radius: var(--radius-2xl);
-  --modal-radius: var(--radius-5xl);
-  --row-radius: var(--radius-xl);
-  --radius-pill: 999px;
-  --row-height: 36px;
-  --header-height: 56px;
-  --section-label-height: 32px;
-  --touch-target: 44px;
-  --min-target: 24px;
-  --content-max: 1240px;
-  --content-max-wide: 1320px;
-  --page-gutter: 16px;
-  --section-beat: 40px;
-  /* @tokens end */
-
-  /* @tokens space */
-  --space-3xs: 2px;
-  --space-2xs: 4px;
-  --space-xs: 6px;
-  --space-sm: 8px;
-  --space-md: 12px;
-  --space-lg: 16px;
-  --space-xl: 20px;
-  --space-2xl: 24px;
-  --space-3xl: 28px;
-  --space-4xl: 32px;
-  --space-5xl: 40px;
-  /* @tokens end */
-
-  /* @tokens icon */
-  --icon-marker: 12px;
-  --icon-inline: 14px;
-  --icon-action: 16px;
-  --icon-chrome: 18px;
-  --icon-header: 20px;
-  --icon-feature: 24px;
-  --icon-stroke-width: 2;
-  --icon-stroke-quiet: 1.75;
-  /* @tokens end */
-
-  /* Motion curves and durations generated from tokens/tokens.json. Unlayered
-     so --ease-in-out outranks Tailwind's @layer theme default. */
+  /* Motion curves generated from tokens/tokens.json. Unlayered so
+     --ease-in-out outranks Tailwind's @layer theme default.
+     iOS-style emphasized easing for lateral panel slides (sidebar width, chat
+     dock). Mirrors motionEase.emphasized in src/lib/motion-tokens.ts — one home
+     for the curve so the CSS copies can't drift. */
   /* @tokens ease */
   --ease-reveal: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-exit: cubic-bezier(0.23, 1, 0.32, 1);
@@ -269,13 +295,6 @@ html {
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-out-gentle: cubic-bezier(0.25, 0.46, 0.45, 1);
   --ease-emphasized: cubic-bezier(0.32, 0.72, 0, 1);
-  /* @tokens end */
-
-  /* @tokens duration */
-  --duration-exit: 150ms;
-  --duration-reveal: 250ms;
-  --duration-resize: 320ms;
-  --duration-hover: 150ms;
   /* @tokens end */
   --background: var(--sem-background-primary);
   --foreground: var(--sem-text-icon-primary);
@@ -660,6 +679,17 @@ html {
    * chrome utilities are declared near the top of this file. tokens/tokens.json
    * owns both registers (emitted identically to css/tokens.css and here).
    */
+  /* Only the tuning routes mount the hook that publishes the full set, so this
+     block is the floor the product actually renders on. A token declared in
+     typography.ts and MISSING here does not fail — it degrades to inheritance,
+     which always looks like a design decision. That is how `h5` shipped as a
+     paragraph for a while; the type-scale floor test now fails on absence and
+     on drift. H5 and Body/Large are gone from the ramp entirely as of 21 Aug
+     2026 — their call sites read H4 and Body. */
+  /* Caption, Body Small and Body each have a second spelling in the @theme
+     block above — `text-caption`, `text-body-sm`, `text-body` — for call sites
+     that write a class rather than `typeStyle()`. Two emissions, one number:
+     the type-scale floor check asserts they agree rather than trusting them to. */
   /* @tokens type */
   --type-display-size: calc(40px * var(--native-text-scale, 1));
   --type-display-leading: calc(44px * var(--native-text-scale, 1));
@@ -782,6 +812,81 @@ html {
  */
 :root {
   /* Base palette rungs (Tier 1) generated from tokens/tokens.json $primitive. */
+  /*
+   * Gray/300 and Gray/500 supply secondary rest and stronger interaction fills.
+   * Gray/200 sits between Gray/100 and Gray/300 for the leading glyph plate. The
+   * plate needs visible separation from the row hover without a border; keep its
+   * weak rung distinct from the quieter muted wash.
+   */
+  /*
+   * The primary overlay uses the established near-black rung at 70% alpha.
+   * It is static across light and dark appearances.
+   */
+  /*
+   * Weak fixed-light ink has its own alpha rung. It serves foreground content;
+   * the nearby overlay alpha serves a scrim. Similar values do not make those
+   * roles interchangeable.
+   */
+  /*
+   * Unseen-notification wash values for light and dark mode. Both use the same
+   * indigo hue with different lightness. Keep the stored hex values to avoid an
+   * unnecessary color-space round trip during a documentation-only change.
+   */
+  /* The dark half of the GLYPH PLATE standing on that tint. The plate is an
+     absolute rung (--sem-background-secondary-weak, src/lib/glyph-plate.ts),
+     and against every surface in the app it clears it — dark's plate is
+     rgb(37,40,44) on a rgb(10,10,10) canvas. Against the unseen tint it does
+     not: rgb(37,40,44) on rgb(36,39,46) is a 1/255 difference, so the trailing
+     type glyph lost its square and stopped matching the preview thumbnail
+     beside it in the same column.
+     The plate LIFTS out of the tint rather than sinking into it, in both
+     modes, because down is already spoken for — that is the direction the
+     hover takes (--base-indigo-4301 here, --base-indigo-9302 in light), and a
+     plate deriving downward would land on the hover and vanish under the
+     cursor instead of at rest. Same lift on both halves: light goes 0.958 ->
+     1.000, which is why its half is plain white and not a chosen value, and
+     this goes 0.273 -> 0.313. Measured oklch(0.313 0.013 267) — the pair's hue
+     to a tenth of a degree. Moves with --base-indigo-2701. */
+  /* The dark half of the unseen wash WITH the cursor on it. Not picked: derived
+     as (the dark row hover #333333) + (the unseen tint minus the dark canvas),
+     which is the same step the theme's own hover takes, carrying the tint's
+     cast. Measured oklch(0.431 0.012 267) — the pair's hue to a tenth of a
+     degree. See --base-indigo-9302 for the light half. */
+  /* The light half of the hovered pair — see --base-indigo-4301. Same
+     derivation: (the light row hover #f5f5f5) + (#ebf1ff minus white).
+     Measured oklch(0.928 0.020 267), one lightness step under the rest tint on
+     the same hue and the same chroma. */
+  /* The two lower rungs of the DARK secondary-surface ladder — the glyph plate
+     and the quiet wash under it. They lived in the neutral ramp as
+     --base-neutral-274 / --base-neutral-269 until 2026-08-25 and were literally
+     achromatic there, which broke the family: light runs #f0f2f5 / #f3f5f7 /
+     #f8f9f9, all faintly cool, while dark ran #25292e (hue 254, C 0.0109) and
+     then two greys. Worse, at #272727 and #262626 they were 1/255 apart, so the
+     three-rung ladder AGENTS.md requires did not exist in dark, and the red
+     channel actually went backwards (0x25 -> 0x27 -> 0x26).
+     Each rung keeps its L to the digit; the only thing added is the family's
+     own hue, taken from the ladder's own top rung. Now #24282C and #24262A,
+     monotonic against #25292E on every channel, and -weak still clears the 0.32
+     dark row hover by 0.046 L, which is the property the plate has to have.
+
+     NAMED WITH THREE DIGITS ON PURPOSE. The four-digit L/C form COLLIDES for
+     this pair — 0.274 and 0.269 both round to L 27, and 0.009 and 0.008 both
+     round to C 01, so both would be `--base-slate-2701`. The other documented
+     rung form in this block is the plain L·1000 one (`985 is L 0.985`), which
+     is what these two already wore in the neutral ramp; reusing it keeps the
+     rung number equal to the value, keeps the two apart, and makes the diff
+     read as a family move rather than a value change. The chroma is not in the
+     name, which is true of every slate rung here — the C digits of
+     --base-slate-5100 (C 0.018) and --base-slate-1600 (C 0.003) are "00" too;
+     in this family the hue is carried by the word `slate`, not by the digits. */
+  /* Elevation ink (2). These are OKLCH COMPONENT TRIPLETS, not whole colours:
+     they are consumed as oklch(var(--sem-elevation-ink) / <alpha>) so one rung
+     can serve a whole shadow ladder at eight different alphas. That shape is
+     also why they were invisible to the tier gate until 2026-08-07 — the literal
+     colour check only fires on a value that is a WHOLE colour literal, and a
+     bare `L C H` triplet is not one, so `--sh` sat off the ladder in both modes
+     and no gate said so. Named for the ink, not on the L/C rung ladder,
+     precisely because a triplet is not interchangeable with a colour rung. */
   /* @tokens base */
   --base-gray-white: #ffffff;
   --base-gray-100: #f8f9f9;
@@ -898,11 +1003,140 @@ html {
   /* @tokens end */
 
   /*
-   * Semantic tier (Tier 2): exactly one var(--base-...) reference per role.
-   * Role names describe purpose, while component names stay on component aliases.
-   * These declarations provide light-mode values; dark mode overrides the same
-   * names in place below. Mode-fixed roles ($fixedRoles) are intentionally
-   * omitted from .dark because their grounds do not flip with appearance.
+   * Semantic tier: exactly one var(--base-...) reference per role. Role names
+   * describe purpose, while component names stay on component aliases. These
+   * declarations provide light-mode values; dark mode overrides the same names
+   * in place. Mode-fixed roles ($fixedRoles) are intentionally omitted from
+   * .dark because their grounds do not flip with appearance.
+   */
+  /* The hairline at its INTERACTIVE strength — the same edge, raised until it
+     reads as an affordance. The two appearances are deliberately NOT the same
+     alpha: this one is ink on a near-white plate, where a 1px line carries far
+     more weight per unit alpha than the dark theme's light ink on a mid-grey
+     one. Matched by eye at the rendered 1px on the rail's 28px portrait, not
+     by copying the number across. */
+  /*
+   * Translucent background material has three ordered opacity steps. These
+   * roles are paired with the surface's backdrop filter; they do not choose
+   * where a component mounts. Keep the opacity order consistent in both modes.
+   * The simulator foreground uses the shared primary-weak text role.
+   */
+  /*
+   * The elevation rims consume the weakest fixed-light and fixed-dark roles.
+   * Their alpha values describe this app's ladder position. Keep foreground ink,
+   * rim and scrim roles separate even when their values are close.
+   */
+  /*
+   * The primary overlay is static across appearances. There is deliberately
+   * no dark-mode override: modal content receives the same veil in either mode.
+   */
+  /*
+   * Recessed is an opaque surface below the page. It is separate from the
+   * translucent background ladder used by controls that float above it.
+   */
+  /*
+   * A surface role and an inverse foreground role can currently share values
+   * without sharing purpose. Keep their aliases independent so repainting a
+   * surface cannot also change the ink drawn on it.
+   */
+  /*
+   * Secondary supplies button and selected-tab fills; stronger is its
+   * interaction step. The leading glyph plate uses weak. Muted and accent use
+   * weakest for quiet washes. Preserve this ordering instead of collapsing
+   * nearby grays into one role.
+   */
+  /*
+   * The weak secondary rung belongs to the leading glyph plate. It separates
+   * the mark from the hovered row while reading lighter than a button or selected
+   * tab. Quiet background washes continue to use muted/weakest.
+   */
+  /* The tint a notification row wears until the reader has seen it. It sits
+     next to the secondary ladder above and is deliberately NOT a fourth rung
+     on it, which is the whole decision: that ladder is neutral, and a neutral
+     can only say more-recessed or less-recessed. It has no way to say NEW. So
+     the unseen state is carried by hue instead of by another grey, and having
+     a hue is also what keeps it out of the fight at the near-white end of the
+     ladder, where the three rungs already span 8/255 end to end (#f0f2f5 to
+     #f8f9f9) and a fourth would have nowhere to stand.
+     Quiet on purpose. This is a wash BEHIND body text that stays the same ink,
+     so it has to read as a state without reading as a highlight — the pale end
+     of the ramp, not the saturated indigo --sem-border-focus wears. And it is
+     not a hover: a hover is a transient answer to the cursor, this is a
+     persistent property of the row, and a row can be both at once. Two roles,
+     never one. Do not collapse it into --sem-background-secondary-*, and do
+     not borrow it as a general-purpose accent wash; it means one thing. */
+  /* "A row can be both at once" is the sentence above, and this is the value
+     that makes it true. A list row's hover is a single background declaration,
+     so the hover and the unseen state were competing for one slot and the
+     cursor won: an unread row under the pointer went to --sidebar-accent
+     (#f5f5f5) and became indistinguishable from a read one, in both modes.
+     The compound state gets its own value rather than a blend at the call
+     site. It is derived, not chosen — the step this theme's row hover already
+     takes from the canvas, applied to the unseen tint instead of to white — so
+     the hover feels the same on an unread row as on a read one while the tint
+     survives it. Both halves move with their partner: change
+     --sem-background-unseen and this must be re-derived, or the cursor starts
+     reporting a different colour of "new". */
+  /* Third and last member of the same pair: the glyph plate's face while it is
+     standing on that tint. Same argument as the hover above — the tint changes
+     the surface, and anything whose whole job is to separate ITSELF from the
+     surface has to be told about it. The plate is 8/255 clear of the row hover
+     it was tuned against and 1/255 clear of this, so on an unread row the
+     trailing type glyph stopped reading as a 36px square at all.
+     White, and derived rather than chosen: the plate lifts out of the tint by
+     the same optical step in both modes (see --base-indigo-3101), and in light
+     that step lands exactly on the page. Re-derive both halves if
+     --sem-background-unseen moves. */
+  /*
+   * Primary-weak foreground is shared by card-preview body copy and simulator
+   * controls. Those are two presentations of one semantic ink step. Use this role
+   * rather than restating its color at either call site.
+   */
+  /* Ink ON a solid --sem-decorative-* fill (the avatar initial, a hue-filled
+     pill). Not --sem-text-icon-inverse: that role follows the PAGE, and the
+     nine decorative fills do not — they are lifted in dark so they can also
+     serve as ink on #0a0a0a, which turns every one of them into a bright plate.
+     Measured on the dark nine: white lands at 1.61–3.00:1 (lime worst), the
+     same near-black lands at 6.37–11.37:1. So the ink has to flip with the
+     fill, and it needs its own name to do that without dragging the primary
+     button's foreground along with it.
+     Light stays white on purpose — this is a byte-identical swap there. Amber
+     (2.50) and lime (2.21) already fail in LIGHT under a 1px text shadow; that
+     is a pre-existing light-mode problem, and this role is now the one place a
+     human can fix it.
+
+     This is also the answer to "why did the on-something inks look alike in
+     light and differ in dark?". They did not, really: four of the five
+     white-in-light roles — on chrome, on the focus ring, on the three status
+     chips — were the same white in BOTH modes and are now the one name
+     --sem-fixed-always-light. This role is the only genuine flip in the group,
+     and it flips because its ground does. */
+  /* Mode-fixed roles (10 names, six of them genuinely fixed) — the fixed six
+     are painted ON the themed chrome (which the appearance does not touch) or
+     ON a filled chip, and both grounds keep their colour in dark.
+     --sem-background-canvas left the group when dark became reachable: the
+     content canvas is the surface you READ on, so it has to follow the
+     appearance. The status-as-text trio left with it — they paint on the page,
+     not on a chip, and .dark lifts all three. Both are overridden below. */
+  /*
+   * The unthemed chrome ground is a single opaque fallback. Workspace theme
+   * roles can independently steer chrome, translucent materials and tool
+   * surfaces; those decisions stay on their --workspace-theme-* contracts.
+   */
+  /* Status spoken as text ON THE PAGE, where the surface is light and the ink
+     has to carry the 4.5:1 itself — the other case from the white ink on a
+     filled status chip, which is --sem-fixed-always-light below. Both orphan
+     rungs adopted here were already declared at exactly the L/C step this
+     needs. */
+  /*
+   * A decorative accent and a status may currently share values. Their roles
+   * remain distinct so future status changes do not repaint decoration.
+   */
+  /*
+   * Fixed foregrounds stay light or dark independently of appearance because
+   * their grounds are independently themed or filled. The weaker light step uses
+   * alpha for muted foreground content; the weakest rim step is a separate role.
+   * Keep that ordering and each role's current consumers intact.
    */
   /* @tokens sem */
   --sem-decorative-amber: var(--base-amber-7213);
@@ -1431,6 +1665,69 @@ html[data-workspace-theme],
 
 .dark {
   /* Dark semantic role overrides (74 roles; $fixedRoles stay static). */
+  /* The content canvas sits above the page on its own neutral rung; workspace
+     themes continue to colour the surrounding chrome. */
+  /*
+   * Dark-mode secondary surface steps. Keep the lower weak and weakest rungs
+   * in the same cool-neutral family and preserve the existing interaction order.
+   */
+  /* The glyph plate, which had NO dark value until the appearance switch made
+     dark reachable — it kept the light #f3f5f7 and drew a white square under
+     every list row's leading mark. Its one owner is src/lib/glyph-plate.ts;
+     this is the rung that owner resolves to in dark. */
+  /* The dark half of the unseen tint, the same hue as light to a third of a
+     degree. What it does NOT get here is a lightness of its own: measured, it
+     is L 0.273, which lands between --base-slate-269 and --base-slate-274, so
+     in dark it separates from the secondary rungs beside it on hue and chroma
+     alone (267 at C 0.014, against their 254 at C 0.008-0.009). That is on
+     purpose and it is why the pair could not have been built out of the
+     neutral ladder: the thing the row has to say is "new", and lightness is
+     already spoken for by depth. It still lifts clear of the dark page, which
+     is L 0.145. */
+  /* The hovered half of the same pair in dark — see the light block. Derived
+     the same way, from dark's own row hover (L 0.321) and dark's canvas
+     (L 0.145), so the cursor's lift is the theme's lift and not a second
+     opinion about it. */
+  /* The plate's face on the tint in dark — see the light block for the role and
+     --base-indigo-3101 for the derivation. This is the half that made the bug
+     visible: in light the plate is 1.3% of luminance off the tint and merely
+     faint, in dark it is 1/255 and simply gone. */
+  /* The focus ring keeps its hue across the mode flip. Light is #3849da; dark
+     held oklch(0.556 0 0) — a grey shadcn default nobody chose — until
+     2026-08-25, so the one role whose whole job is to say "this is focused"
+     stopped being indigo the moment the page went dark. This is the indigo rung
+     the data-vis ramp already holds, no new primitive; on the #0a0a0a dark page
+     it also lifts contrast 4.18:1 -> 5.17:1. Load-bearing: --ring reads this,
+     and 123 ring-ring / outline-ring sites read --ring. */
+  /* Dark --primary is near-white, so its foreground is the deep surface ink.
+     Same value as --sem-background-elevated, deliberately NOT chained to it: they
+     are different roles that happen to coincide in both modes today. */
+  /* No --sidebar-ring here. This block used to carry a second copy of the same
+     grey shadcn default the focus ring wore, and being a later rule at equal
+     specificity it silently overrode `:root`'s
+     `--sidebar-ring: var(--workspace-theme-accent)` (the comment above that
+     declaration derives why the ring must be the chrome-grounded token).
+     The panel ring was therefore the theme's accent in light and a flat grey in
+     dark, everywhere outside .workspace-themed-sidebar, which re-declares it on
+     the element itself and so was never affected. Removed 2026-08-25: one ring
+     token, one derivation, both modes. */
+  /* The interactive rung. Higher than the light theme's because it is light ink
+     over the dark plate an avatar wears here, which is mid-grey rather than
+     near-white: the same alpha that reads as a hard outline on paper barely
+     separates from that plate. See the light value for the pairing rule. */
+  /* Mirrors the light step: one rung softer than the primary ink (0.985). Dark
+     is deferred, so this is the least-invented value available rather than a
+     designed one. The card-preview body ink and the simulator control's ink
+     each declared this same rung under their own name until 2026-08-24; see
+     the role's :root declaration. */
+  /* Dark needs no lightness split: measured against both dark surfaces the
+     decorative hues already carry 6.00–9.84:1, so status text and its mark stay
+     the same colour here. The light-mode split is a light-mode problem. */
+  /* Indigo chart ramp, lifted so the shades read on dark surfaces. The five
+     --chart-N aliases on :root read these roles and re-resolve here, because
+     .dark lands on the same element as :root. */
+  /* On dark surfaces a cast shadow barely shows, so elevation is carried by a
+     top rim-light + a heavier ambient. Pure-black ink reads best here. */
   /* @tokens sem-dark */
   --sem-decorative-amber: var(--base-amber-7813);
   --sem-decorative-blue: var(--base-blue-7216);
@@ -1542,7 +1839,26 @@ html[data-workspace-theme],
   --elev-overlay: 0 18px 54px rgb(0 0 0 / 0.36);
   --elev-modal: 0 24px 70px rgb(0 0 0 / 0.42);
   --elev-tooltip: 0 14px 40px rgb(0 0 0 / 0.36);
-  /* Dark glass compresses the specular ramp anchored on --rim-light. */
+  /* The ring is the only one of the pair that needs new bytes here.
+     `--chat-specular-edge` does not, and the reason is the ONE case the tier
+     check exempts: `.dark` is only ever set on <html>, the same element `:root`
+     matches, so `var(--rim-light)` inside the :root declaration substitutes
+     against the value winning ON THAT ELEMENT — which is `.dark`'s white-10%,
+     not the white-70% one rung up. `--elev-1..4` ride the same seam. Measured
+     on the running build, the composer's top rim reads #515151 in Dark; a
+     leaked :root 70% would read ~#b9b9b9. Put `.dark` on anything BELOW <html>
+     and both of those break together.
+
+     The ring gets new bytes because a dark specular is not the light one turned
+     down evenly.
+     Apple's dark glass COMPRESSES the ramp: the key light still lands on the
+     top edge, but the shoulders and sides have to stay legible or the capsule
+     loses its shape against the canvas, and the bottom bounce has to fall well
+     below the top or the edge reads as a drawn outline — which is exactly what
+     the 85→12→45 light ramp did here. Anchored on `--rim-light` (white 10% in
+     Dark) so the chat rim and the elevation scale's rim are lit by one budget:
+     top 10%, shoulders 4.5%, sides 3.5%, bounce 6%, which composite to
+     #2b2b2b / #1e1e1e / #1c1c1c / #222 over the #141414 popover fill. */
   --chat-specular-ring: linear-gradient(
     180deg,
     var(--rim-light) 0%,

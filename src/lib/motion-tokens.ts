@@ -29,11 +29,28 @@ export const motionTokens = {
   // @tokens end
 } as const satisfies Record<string, MotionSpringToken>
 
-// The house EASING curves, tokenized so the "reveal" (settle-in) and "exit"
-// (crisp ease-out) languages have ONE source of truth (`tokens/tokens.json`)
-// instead of magic arrays copied across components. `inOut` carries a secondary
-// mass; `outGentle` is an ease-out that keeps travelling; `emphasized` drives
-// lateral panel slides.
+// The two house EASING curves, tokenized so the "reveal" (settle-in) and "exit"
+// (accelerate-out) languages have ONE source of truth instead of magic arrays
+// copied across the reader, reveal, entrance, and details-transition components.
+//
+// `inOut`: The curve for a SECONDARY mass in transit — something being carried
+// by an action rather than being the action. Both ends are slow and the middle
+// is fast, which is what lets it hold still while the primary leads and still
+// land instead of creeping: a quarter of the way in it has covered 7% of the
+// distance, where `reveal` has already covered 63%. Used by the pins region's
+// closing gap; reach for it whenever the thing moving is the consequence.
+//
+// `outGentle`: An ease-out that KEEPS TRAVELLING. `reveal` and `strongOut` are
+// strong ease-outs — half-way through their time they have spent 95% of their
+// distance — which is right for something appearing and wrong for something
+// that must still be visibly moving after the thing it carries has landed.
+// This one is at 76% at half-time, so a quarter of the trip is still ahead.
+// Reach for it when the element is a follower whose tail has to read as
+// motion rather than as settling.
+//
+// `emphasized`: iOS-style emphasized curve for lateral panel slides (sidebar
+// width, chat dock). Kept as a token so its one home is here; CSS references
+// the mirrored --ease-emphasized var in globals.css.
 export const motionEase = {
   // @tokens motion-easing
   reveal: [0.22, 1, 0.36, 1],

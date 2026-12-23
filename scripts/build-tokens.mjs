@@ -5,6 +5,7 @@ import { transformSync } from "esbuild"
 import ts from "typescript"
 import { generateFigmaRgba } from "./build-figma-rgba.mjs"
 import {
+  DYNAMIC_TYPE_STYLES,
   VALID_DYNAMIC_TYPE_STYLES,
   generate as generateSwift,
   loadBasePalette,
@@ -13,13 +14,33 @@ import {
 
 export const ROOT = realpathSync(resolve(import.meta.dirname, ".."))
 const MAX_SOURCE_BYTES = 1024 * 1024
+const MAX_JSON_DEPTH = 16
 
 const ALLOWED_TOP_DOLLAR = new Set(["$description", "$primitive", "$fixedRoles", "$platform"])
-const VALID_NAME_RE = /^[^.${}\s:;'"/\\]+$/
+const VALID_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9_-]*$/
+const SWIFT_IDENT_RE = /^[a-zA-Z][a-zA-Z0-9_]*$/
+const JS_IDENT_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/
 const VALID_CSS_VAR_RE = /^--[a-zA-Z0-9-]+$/
 const HEX_RE = /^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
 const OKLCH_RE = /^oklch\(\s*([^)]+?)\s*\)$/i
 const BARE_TRIPLET_RE = /^\s*([+-]?(?:\d+\.?\d*|\.\d+))\s+([+-]?(?:\d+\.?\d*|\.\d+))\s+([+-]?(?:\d+\.?\d*|\.\d+))\s*$/
+const UNSAFE_CSS_VALUE_RE = /[;{}\n\r]|\/\*|\*\//
+
+const RESERVED_SWIFT_ROOT_NAMES = new Set([
+  "RGBA", "AdaptiveColor", "Units", "DynamicTypeStyle", "TypographyRole", "CubicBezier", "SpringSpec", "platform",
+])
+const SUPPORTED_PLATFORMS = new Set(["ios"])
+const ALLOWED_COMPONENT_KEYS = new Set([
+  "rowHeight", "headerHeight", "sectionLabelHeight", "contentMax", "contentMaxWide", "pageGutter", "sectionBeat",
+])
+const ALLOWED_INTERACTION_KEYS = new Set(["touchTarget", "hoverS"])
+const ALLOWED_ACCESSIBILITY_KEYS = new Set(["minTarget", "textContrast", "nonTextContrast", "textScaleMax"])
+const ALLOWED_RADIUS_ROLE_KEYS = new Set(["actionButton", "modal", "card", "menu", "menuItem", "navRow"])
+const LADDER_RADIUS_ROLE_KEYS = ["actionButton", "modal", "card", "menu", "navRow"]
+const ALLOWED_FONT_FAMILY_KEYS = new Set(["sans", "sansAlt", "mono"])
+const ALLOWED_MODAL_REVEAL_KEYS = new Set([
+  "enterScale", "exitScale", "duration", "exitDuration", "delay", "opacityDuration",
+])
 
 const EXTENSION_NS = "io.github.phil8-li.open-design-system"
 
@@ -187,19 +208,35 @@ function parseColorForDtcg(expr, tokenPath) {
   )
 }
 
-function assertName(key, parentPath) {
+function swiftName(key) {
+  return key.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase()).replace(/^(?=\d)/, "x")
+}
+
+function formatJsKey(key) {
+  return JS_IDENT_RE.test(key) ? key : JSON.stringify(key)
+}
+
+function assertName(key, parentPath, { requireSwift = true } = {}) {
   const fullPath = parentPath ? `${parentPath}.${key}` : key
   if (typeof key !== "string" || key.length === 0 || key.startsWith("$") || !VALID_NAME_RE.test(key)) {
     throw new TokenError(
       "ODS_TOKEN_NAME",
       fullPath,
       `Invalid token or group name ${JSON.stringify(key)}`,
-      "Use non-empty names without '.', '{', '}', whitespace, quotes, slashes, or a leading '$'",
+      "Use letters, digits, '-' and '_' only, starting with a letter or digit and without a leading '$'",
+    )
+  }
+  if (requireSwift && !SWIFT_IDENT_RE.test(swiftName(key))) {
+    throw new TokenError(
+      "ODS_TOKEN_NAME",
+      fullPath,
+      `Token name ${JSON.stringify(key)} cannot map to a valid Swift identifier`,
+      "Use letters, digits, '_', or single '-' followed by a lowercase letter or digit",
     )
   }
 }
 
-function assertFiniteNumber(value, path, { nonNegative = false } = {}) {
+function assertFiniteNumber(value, path, { nonNegative = false, positive = false, min, max } = {}) {
   if (typeof value !== "number" || !Number.isFinite(value)) {
     throw new TokenError(
       "ODS_TOKEN_VALUE",
@@ -208,12 +245,36 @@ function assertFiniteNumber(value, path, { nonNegative = false } = {}) {
       "Set a finite JSON number at this token path",
     )
   }
+  if (positive && value <= 0) {
+    throw new TokenError(
+      "ODS_TOKEN_VALUE",
+      path,
+      `Expected a positive number (> 0), got ${value}`,
+      "Use a number > 0",
+    )
+  }
   if (nonNegative && value < 0) {
     throw new TokenError(
       "ODS_TOKEN_VALUE",
       path,
       `Expected a non-negative number, got ${value}`,
       "Use a number >= 0",
+    )
+  }
+  if (min !== undefined && value < min) {
+    throw new TokenError(
+      "ODS_TOKEN_VALUE",
+      path,
+      `Expected a number >= ${min}, got ${value}`,
+      `Use a number in [${min}, ${max ?? "Infinity"}]`,
+    )
+  }
+  if (max !== undefined && value > max) {
+    throw new TokenError(
+      "ODS_TOKEN_VALUE",
+      path,
+      `Expected a number <= ${max}, got ${value}`,
+      `Use a number in [${min ?? "-Infinity"}, ${max}]`,
     )
   }
 }
@@ -229,19 +290,127 @@ function assertNonEmptyString(value, path) {
   }
 }
 
-function validateNamesRecursive(node, path) {
-  if (!isPlainObject(node)) return
-  for (const [key, value] of Object.entries(node)) {
-    assertName(key, path)
-    if (isPlainObject(value)) {
-      validateNamesRecursive(value, path ? `${path}.${key}` : key)
+function assertAllowedKeys(obj, allowedSet, path) {
+  for (const key of Object.keys(obj)) {
+    if (!allowedSet.has(key)) {
+      throw new TokenError(
+        "ODS_TOKEN_NAME",
+        `${path}.${key}`,
+        `Unknown key ${JSON.stringify(key)} in fixed token group "${path}"`,
+        `Use only the supported keys: ${[...allowedSet].join(", ")}`,
+      )
+    }
+  }
+}
+
+function assertUniqueKebab(obj, path) {
+  const seen = new Map()
+  for (const key of Object.keys(obj)) {
+    const k = kebab(key)
+    if (seen.has(k)) {
+      throw new TokenError(
+        "ODS_TOKEN_NAME",
+        `${path}.${key}`,
+        `Key ${JSON.stringify(key)} collides with ${JSON.stringify(seen.get(k))} in CSS custom property naming ("${k}")`,
+        "Use distinct token names that do not share the same kebab-case spelling",
+      )
+    }
+    seen.set(k, key)
+  }
+}
+
+function validateTreeDepthAndNames(root) {
+  // Iterative traversal prevents stack overflow on deeply nested JSON inputs.
+  const stack = []
+  const rootSwiftUsed = new Set(RESERVED_SWIFT_ROOT_NAMES)
+
+  for (const [key, value] of Object.entries(root)) {
+    if (key.startsWith("$")) {
+      if (!ALLOWED_TOP_DOLLAR.has(key)) {
+        throw new TokenError(
+          "ODS_TOKEN_NAME",
+          key,
+          `Unsupported leading '$' key ${JSON.stringify(key)}`,
+          `Use only ${[...ALLOWED_TOP_DOLLAR].join(", ")} for root metadata, or remove the leading '$'`,
+        )
+      }
+      if (isPlainObject(value) || Array.isArray(value)) {
+        stack.push({ node: value, path: key, depth: 1, checkNames: false })
+      }
+    } else {
+      assertName(key, "")
+      const sw = swiftName(key)
+      if (rootSwiftUsed.has(sw)) {
+        throw new TokenError(
+          "ODS_TOKEN_NAME",
+          key,
+          `Top-level key ${JSON.stringify(key)} collides with reserved or duplicate Swift name "${sw}"`,
+          "Choose a distinct top-level group name",
+        )
+      }
+      rootSwiftUsed.add(sw)
+      if (isPlainObject(value) || Array.isArray(value)) {
+        stack.push({ node: value, path: key, depth: 1, checkNames: true })
+      }
+    }
+  }
+
+  while (stack.length > 0) {
+    const { node, path, depth, checkNames } = stack.pop()
+    if (depth > MAX_JSON_DEPTH) {
+      throw new TokenError(
+        "ODS_TOKEN_JSON",
+        path,
+        `JSON nesting depth exceeds maximum allowed depth (${MAX_JSON_DEPTH})`,
+        `Keep tokens/tokens.json nesting within ${MAX_JSON_DEPTH} levels`,
+      )
+    }
+    if (Array.isArray(node)) {
+      for (let i = 0; i < node.length; i++) {
+        const item = node[i]
+        if (isPlainObject(item) || Array.isArray(item)) {
+          stack.push({ node: item, path: `${path}[${i}]`, depth: depth + 1, checkNames: false })
+        }
+      }
+      continue
+    }
+    if (!isPlainObject(node)) continue
+    const swiftUsed = checkNames ? new Set() : null
+    for (const [key, value] of Object.entries(node)) {
+      if (checkNames) {
+        assertName(key, path)
+        const sw = swiftName(key)
+        if (swiftUsed.has(sw)) {
+          throw new TokenError(
+            "ODS_TOKEN_NAME",
+            `${path}.${key}`,
+            `Key ${JSON.stringify(key)} maps to duplicate Swift identifier "${sw}"`,
+            "Rename one of the colliding keys so each has a unique Swift identifier",
+          )
+        }
+        swiftUsed.add(sw)
+      }
+      if (isPlainObject(value) || Array.isArray(value)) {
+        stack.push({ node: value, path: `${path}.${key}`, depth: depth + 1, checkNames })
+      }
     }
   }
 }
 
 function validatePlatformPath(overrideNode, baseNode, path) {
+  const swiftUsed = new Set()
   for (const [key, value] of Object.entries(overrideNode)) {
     assertName(key, path)
+    const sw = swiftName(key)
+    if (swiftUsed.has(sw)) {
+      throw new TokenError(
+        "ODS_TOKEN_NAME",
+        `${path}.${key}`,
+        `Platform override key ${JSON.stringify(key)} maps to duplicate Swift identifier "${sw}"`,
+        "Use distinct override keys",
+      )
+    }
+    swiftUsed.add(sw)
     const nextPath = `${path}.${key}`
     if (!isPlainObject(baseNode) || !Object.prototype.hasOwnProperty.call(baseNode, key)) {
       throw new TokenError(
@@ -263,13 +432,30 @@ function validatePlatformPath(overrideNode, baseNode, path) {
       }
       validatePlatformPath(value, baseVal, nextPath)
     } else if (typeof value === "number") {
-      assertFiniteNumber(value, nextPath)
+      assertFiniteNumber(value, nextPath, { nonNegative: true })
       if (typeof baseVal !== "number") {
         throw new TokenError(
           "ODS_TOKEN_PLATFORM",
           nextPath,
           `Platform override is a number but base token is ${typeof baseVal}`,
           "Match the value type of the base token",
+        )
+      }
+    } else if (Array.isArray(value)) {
+      if (!Array.isArray(baseVal)) {
+        throw new TokenError(
+          "ODS_TOKEN_PLATFORM",
+          nextPath,
+          `Platform override is an array but base token is ${typeof baseVal}`,
+          "Match the value type of the base token",
+        )
+      }
+      if (value.length !== 4 || !value.every(n => typeof n === "number" && Number.isFinite(n)) || value[0] < 0 || value[0] > 1 || value[2] < 0 || value[2] > 1) {
+        throw new TokenError(
+          "ODS_TOKEN_VALUE",
+          nextPath,
+          "Platform easing override must be 4 finite numbers with x1 and x2 in [0, 1]",
+          "Set [x1, y1, x2, y2] with 0 <= x1, x2 <= 1",
         )
       }
     } else if (typeof value === "string") {
@@ -282,12 +468,20 @@ function validatePlatformPath(overrideNode, baseNode, path) {
           "Match the value type of the base token",
         )
       }
+      if ((nextPath.endsWith(".unit")) && value !== "px") {
+        throw new TokenError(
+          "ODS_TOKEN_VALUE",
+          nextPath,
+          `Unsupported unit ${JSON.stringify(value)}`,
+          'Use "px" so CSS and DTCG units agree',
+        )
+      }
     } else {
       throw new TokenError(
         "ODS_TOKEN_VALUE",
         nextPath,
         `Unsupported platform override value type ${typeof value}`,
-        "Use a finite number, string, or nested object matching the base token tree",
+        "Use a finite number, string, array, or nested object matching the base token tree",
       )
     }
   }
@@ -326,22 +520,8 @@ function validateSource(rawOrObject) {
     )
   }
 
-  // Validate top-level keys (only documented $ metadata keys may start with '$').
-  for (const key of Object.keys(source)) {
-    if (key.startsWith("$")) {
-      if (!ALLOWED_TOP_DOLLAR.has(key)) {
-        throw new TokenError(
-          "ODS_TOKEN_NAME",
-          key,
-          `Unsupported leading '$' key ${JSON.stringify(key)}`,
-          `Use only ${[...ALLOWED_TOP_DOLLAR].join(", ")} for root metadata, or remove the leading '$'`,
-        )
-      }
-    } else {
-      assertName(key, "")
-      validateNamesRecursive(source[key], key)
-    }
-  }
+  // Validate depth, top-level keys, and identifier/Swift collisions iteratively.
+  validateTreeDepthAndNames(source)
 
   // Validate $primitive
   if (!isPlainObject(source.$primitive) || Object.keys(source.$primitive).length === 0) {
@@ -355,7 +535,7 @@ function validateSource(rawOrObject) {
   const valueToRung = new Map()
   const primitiveDtcg = new Map()
   for (const [rung, val] of Object.entries(source.$primitive)) {
-    assertName(rung, "$primitive")
+    assertName(rung, "$primitive", { requireSwift: false })
     if (typeof val !== "string" || val.trim() === "") {
       throw new TokenError(
         "ODS_TOKEN_COLOR",
@@ -466,7 +646,14 @@ function validateSource(rawOrObject) {
   }
 
   // Validate spacing
-  assertNonEmptyString(source.spacing.unit, "spacing.unit")
+  if (source.spacing.unit !== "px") {
+    throw new TokenError(
+      "ODS_TOKEN_VALUE",
+      "spacing.unit",
+      `Unsupported spacing.unit ${JSON.stringify(source.spacing.unit)}`,
+      'Set spacing.unit to "px" so CSS, TypeScript, Swift, Figma, and DTCG share one unit',
+    )
+  }
   assertFiniteNumber(source.spacing.grid, "spacing.grid", { nonNegative: true })
   if (!isPlainObject(source.spacing.scale) || Object.keys(source.spacing.scale).length === 0) {
     throw new TokenError("ODS_TOKEN_VALUE", "spacing.scale", "Missing or empty spacing.scale", "Define spacing steps under spacing.scale")
@@ -476,10 +663,25 @@ function validateSource(rawOrObject) {
   }
 
   // Validate radius
-  assertNonEmptyString(source.radius.unit, "radius.unit")
+  if (source.radius.unit !== "px") {
+    throw new TokenError(
+      "ODS_TOKEN_VALUE",
+      "radius.unit",
+      `Unsupported radius.unit ${JSON.stringify(source.radius.unit)}`,
+      'Set radius.unit to "px" so CSS, TypeScript, Swift, Figma, and DTCG share one unit',
+    )
+  }
   assertFiniteNumber(source.radius.pill, "radius.pill", { nonNegative: true })
   if (!isPlainObject(source.radius.ladder) || Object.keys(source.radius.ladder).length === 0) {
     throw new TokenError("ODS_TOKEN_VALUE", "radius.ladder", "Missing or empty radius.ladder", "Define radius rungs under radius.ladder")
+  }
+  if (Object.prototype.hasOwnProperty.call(source.radius.ladder, "pill")) {
+    throw new TokenError(
+      "ODS_TOKEN_NAME",
+      "radius.ladder.pill",
+      'radius.ladder key "pill" collides with radius.pill (--radius-pill)',
+      "Edit radius.pill instead of adding a \"pill\" key inside radius.ladder",
+    )
   }
   for (const [k, v] of Object.entries(source.radius.ladder)) {
     assertFiniteNumber(v, `radius.ladder.${k}`, { nonNegative: true })
@@ -487,7 +689,8 @@ function validateSource(rawOrObject) {
   if (!isPlainObject(source.radius.roles)) {
     throw new TokenError("ODS_TOKEN_VALUE", "radius.roles", "Missing radius.roles", "Define radius.roles mapping role names to ladder keys")
   }
-  for (const roleKey of ["actionButton", "modal", "card", "menu", "navRow"]) {
+  assertAllowedKeys(source.radius.roles, ALLOWED_RADIUS_ROLE_KEYS, "radius.roles")
+  for (const roleKey of LADDER_RADIUS_ROLE_KEYS) {
     const targetKey = source.radius.roles[roleKey]
     if (typeof targetKey !== "string" || !Object.prototype.hasOwnProperty.call(source.radius.ladder, targetKey)) {
       throw new TokenError(
@@ -498,18 +701,32 @@ function validateSource(rawOrObject) {
       )
     }
   }
+  if (source.radius.roles.menuItem !== undefined) {
+    assertNonEmptyString(source.radius.roles.menuItem, "radius.roles.menuItem")
+  }
 
   // Validate typography
   if (!isPlainObject(source.typography.fontFamily)) {
     throw new TokenError("ODS_TOKEN_VALUE", "typography.fontFamily", "Missing typography.fontFamily", "Define sans, sansAlt, and mono stacks")
   }
-  for (const key of ["sans", "sansAlt", "mono"]) {
-    assertNonEmptyString(source.typography.fontFamily[key], `typography.fontFamily.${key}`)
+  assertAllowedKeys(source.typography.fontFamily, ALLOWED_FONT_FAMILY_KEYS, "typography.fontFamily")
+  for (const key of ALLOWED_FONT_FAMILY_KEYS) {
+    const stack = source.typography.fontFamily[key]
+    assertNonEmptyString(stack, `typography.fontFamily.${key}`)
+    if (UNSAFE_CSS_VALUE_RE.test(stack)) {
+      throw new TokenError(
+        "ODS_TOKEN_VALUE",
+        `typography.fontFamily.${key}`,
+        `Font family stack contains disallowed CSS syntax characters (${JSON.stringify(stack)})`,
+        "Remove ';', '{', '}', comments, and newlines from typography.fontFamily values",
+      )
+    }
   }
   assertFiniteNumber(source.typography.eyebrowTrackingEm, "typography.eyebrowTrackingEm")
   if (!isPlainObject(source.typography.scale)) {
     throw new TokenError("ODS_TOKEN_VALUE", "typography.scale", "Missing typography.scale", "Define typography scale rungs")
   }
+  assertUniqueKebab(source.typography.scale, "typography.scale")
   for (const rung of REQUIRED_TYPE_RUNGS) {
     if (!Object.prototype.hasOwnProperty.call(source.typography.scale, rung)) {
       throw new TokenError("ODS_TOKEN_VALUE", `typography.scale.${rung}`, `Missing required typography rung "${rung}"`, `Add "${rung}" to typography.scale`)
@@ -519,9 +736,9 @@ function validateSource(rawOrObject) {
     if (!isPlainObject(spec)) {
       throw new TokenError("ODS_TOKEN_VALUE", `typography.scale.${rung}`, "Typography rung must be an object", "Provide { size, lineHeight, weight, trackingEm, usage }")
     }
-    assertFiniteNumber(spec.size, `typography.scale.${rung}.size`, { nonNegative: true })
-    assertFiniteNumber(spec.lineHeight, `typography.scale.${rung}.lineHeight`, { nonNegative: true })
-    assertFiniteNumber(spec.weight, `typography.scale.${rung}.weight`, { nonNegative: true })
+    assertFiniteNumber(spec.size, `typography.scale.${rung}.size`, { positive: true })
+    assertFiniteNumber(spec.lineHeight, `typography.scale.${rung}.lineHeight`, { positive: true })
+    assertFiniteNumber(spec.weight, `typography.scale.${rung}.weight`, { min: 1, max: 1000 })
     assertFiniteNumber(spec.trackingEm, `typography.scale.${rung}.trackingEm`)
     if (spec.usage !== undefined) assertNonEmptyString(spec.usage, `typography.scale.${rung}.usage`)
   }
@@ -545,6 +762,7 @@ function validateSource(rawOrObject) {
   if (!isPlainObject(source.motion.easing) || Object.keys(source.motion.easing).length === 0) {
     throw new TokenError("ODS_TOKEN_VALUE", "motion.easing", "Missing or empty motion.easing", "Define cubic-bezier easing arrays")
   }
+  assertUniqueKebab(source.motion.easing, "motion.easing")
   for (const [k, arr] of Object.entries(source.motion.easing)) {
     if (!Array.isArray(arr) || arr.length !== 4 || !arr.every(n => typeof n === "number" && Number.isFinite(n))) {
       throw new TokenError(
@@ -554,9 +772,26 @@ function validateSource(rawOrObject) {
         "Set [x1, y1, x2, y2] with finite numbers",
       )
     }
+    if (arr[0] < 0 || arr[0] > 1 || arr[2] < 0 || arr[2] > 1) {
+      throw new TokenError(
+        "ODS_TOKEN_VALUE",
+        `motion.easing.${k}`,
+        `Easing x control points (${arr[0]}, ${arr[2]}) must stay within [0, 1] for CSS cubic-bezier() and DTCG`,
+        "Set x1 and x2 to numbers between 0 and 1 inclusive",
+      )
+    }
   }
   if (!isPlainObject(source.motion.durationS) || Object.keys(source.motion.durationS).length === 0) {
     throw new TokenError("ODS_TOKEN_VALUE", "motion.durationS", "Missing or empty motion.durationS", "Define motion durations in seconds")
+  }
+  assertUniqueKebab(source.motion.durationS, "motion.durationS")
+  if (Object.prototype.hasOwnProperty.call(source.motion.durationS, "hover")) {
+    throw new TokenError(
+      "ODS_TOKEN_NAME",
+      "motion.durationS.hover",
+      'motion.durationS key "hover" collides with interaction.hoverS (--duration-hover)',
+      "Edit interaction.hoverS instead of adding a \"hover\" key inside motion.durationS",
+    )
   }
   for (const [k, v] of Object.entries(source.motion.durationS)) {
     assertFiniteNumber(v, `motion.durationS.${k}`, { nonNegative: true })
@@ -574,32 +809,28 @@ function validateSource(rawOrObject) {
   if (!isPlainObject(source.motion.modalReveal)) {
     throw new TokenError("ODS_TOKEN_VALUE", "motion.modalReveal", "Missing motion.modalReveal", "Define modalReveal timing and scale tokens")
   }
-  for (const k of ["enterScale", "exitScale", "duration", "exitDuration", "delay", "opacityDuration"]) {
+  assertAllowedKeys(source.motion.modalReveal, ALLOWED_MODAL_REVEAL_KEYS, "motion.modalReveal")
+  for (const k of ALLOWED_MODAL_REVEAL_KEYS) {
     assertFiniteNumber(source.motion.modalReveal[k], `motion.modalReveal.${k}`, { nonNegative: true })
   }
 
   // Validate component, interaction, accessibility, layout
-  for (const k of ["rowHeight", "headerHeight", "sectionLabelHeight", "contentMax", "contentMaxWide", "pageGutter", "sectionBeat"]) {
+  assertAllowedKeys(source.component, ALLOWED_COMPONENT_KEYS, "component")
+  for (const k of ALLOWED_COMPONENT_KEYS) {
     assertFiniteNumber(source.component[k], `component.${k}`, { nonNegative: true })
   }
-  for (const [k, v] of Object.entries(source.component)) {
-    assertFiniteNumber(v, `component.${k}`, { nonNegative: true })
-  }
-  for (const k of ["touchTarget", "hoverS"]) {
+  assertAllowedKeys(source.interaction, ALLOWED_INTERACTION_KEYS, "interaction")
+  for (const k of ALLOWED_INTERACTION_KEYS) {
     assertFiniteNumber(source.interaction[k], `interaction.${k}`, { nonNegative: true })
   }
-  for (const [k, v] of Object.entries(source.interaction)) {
-    assertFiniteNumber(v, `interaction.${k}`, { nonNegative: true })
-  }
-  for (const k of ["minTarget", "textContrast", "nonTextContrast", "textScaleMax"]) {
+  assertAllowedKeys(source.accessibility, ALLOWED_ACCESSIBILITY_KEYS, "accessibility")
+  for (const k of ALLOWED_ACCESSIBILITY_KEYS) {
     assertFiniteNumber(source.accessibility[k], `accessibility.${k}`, { nonNegative: true })
-  }
-  for (const [k, v] of Object.entries(source.accessibility)) {
-    assertFiniteNumber(v, `accessibility.${k}`, { nonNegative: true })
   }
   if (!isPlainObject(source.layout.sizeClass) || Object.keys(source.layout.sizeClass).length === 0) {
     throw new TokenError("ODS_TOKEN_VALUE", "layout.sizeClass", "Missing or empty layout.sizeClass", "Define adaptive width classes under layout.sizeClass")
   }
+  assertUniqueKebab(source.layout.sizeClass, "layout.sizeClass")
   for (const [k, v] of Object.entries(source.layout.sizeClass)) {
     assertFiniteNumber(v, `layout.sizeClass.${k}`, { nonNegative: true })
   }
@@ -611,6 +842,14 @@ function validateSource(rawOrObject) {
     }
     for (const [plat, overrides] of Object.entries(source.$platform)) {
       assertName(plat, "$platform")
+      if (!SUPPORTED_PLATFORMS.has(plat)) {
+        throw new TokenError(
+          "ODS_TOKEN_PLATFORM",
+          `$platform.${plat}`,
+          `Unsupported platform "${plat}" (no output target consumes it)`,
+          `Use only supported platforms (${[...SUPPORTED_PLATFORMS].join(", ")}) or remove $platform.${plat}`,
+        )
+      }
       if (!isPlainObject(overrides)) {
         throw new TokenError("ODS_TOKEN_PLATFORM", `$platform.${plat}`, "Platform entry must be an object", "Provide override groups matching the base tree")
       }
@@ -644,10 +883,48 @@ function validateSource(rawOrObject) {
               )
             }
           }
+        } else if (groupKey === "color") {
+          if (isPlainObject(groupVal)) {
+            for (const [role, entry] of Object.entries(groupVal)) {
+              if (isPlainObject(entry)) {
+                if (entry.light !== undefined) parseColorForDtcg(entry.light, `$platform.${plat}.color.${role}.light`)
+                if (entry.dark !== undefined) parseColorForDtcg(entry.dark, `$platform.${plat}.color.${role}.dark`)
+              }
+            }
+          }
+          throw new TokenError(
+            "ODS_TOKEN_PLATFORM",
+            `$platform.${plat}.color`,
+            "Platform-specific color overrides are not supported by the mode-independent DTCG platform modifier",
+            "Edit semantic colors in the top-level color group instead of $platform.ios.color",
+          )
+        } else if (groupKey === "typography") {
+          throw new TokenError(
+            "ODS_TOKEN_PLATFORM",
+            `$platform.${plat}.typography`,
+            "Platform typography overrides use $platform.ios.dynamicType rather than $platform.ios.typography",
+            "Map typography rungs under $platform.ios.dynamicType",
+          )
         } else {
           validatePlatformPath({ [groupKey]: groupVal }, source, `$platform.${plat}`)
         }
       }
+    }
+  }
+
+  // Ensure every typography.scale rung has a DynamicTypeStyle mapping for Swift generation.
+  const effectiveDynamicType = isPlainObject(source.$platform?.ios?.dynamicType)
+    ? source.$platform.ios.dynamicType
+    : DYNAMIC_TYPE_STYLES
+  for (const rung of Object.keys(source.typography.scale)) {
+    const mapped = effectiveDynamicType[rung]
+    if (typeof mapped !== "string" || !VALID_DYNAMIC_TYPE_STYLES.has(mapped)) {
+      throw new TokenError(
+        "ODS_TOKEN_PLATFORM",
+        `$platform.ios.dynamicType.${rung}`,
+        `Missing DynamicTypeStyle mapping for typography rung "${rung}"`,
+        `Map "${rung}" in $platform.ios.dynamicType to one of: ${[...VALID_DYNAMIC_TYPE_STYLES].join(", ")}`,
+      )
     }
   }
 
@@ -852,7 +1129,15 @@ function buildTailwindTextInlineLines(source) {
 }
 
 function buildLayoutThemeLines(source) {
-  return Object.entries(source.layout.sizeClass).map(([k, v]) => `--container-${kebab(k)}: ${v}px;`)
+  return Object.entries(source.layout.sizeClass).map(([k, v]) => `--container-${kebab(k)}: ${pxToRem(v)};`)
+}
+
+function buildFontCssLines(source) {
+  return [
+    `--font-sans: ${source.typography.fontFamily.sans.trim()};`,
+    `--font-sans-alt: ${source.typography.fontFamily.sansAlt.trim()};`,
+    `--font-mono: ${source.typography.fontFamily.mono.trim()};`,
+  ]
 }
 
 function buildRadiusLadderLines(source) {
@@ -1064,8 +1349,12 @@ function updateFigmaTokens(source, existingRaw) {
     )
   }
 
-  const colorByVar = new Map(Object.entries(source.color).map(([, entry]) => [entry.cssVar, entry]))
+  const colorByVar = new Map(Object.entries(source.color).map(([role, entry]) => [entry.cssVar, { role, ...entry }]))
   const formatFigmaColor = val => (BARE_TRIPLET_RE.test(val) ? `oklch(${val.trim()})` : val.trim())
+
+  const seenColorVars = new Set()
+  const seenSpacing = new Set()
+  const seenRadius = new Set()
 
   const collections = (doc.collections ?? []).map(col => {
     if (col.name === "Color") {
@@ -1073,7 +1362,18 @@ function updateFigmaTokens(source, existingRaw) {
         ...col,
         tokens: col.tokens.map(item => {
           const role = colorByVar.get(item.cssVar)
-          if (!role) return item
+          if (!role) {
+            if (typeof item.cssVar === "string" && item.cssVar.startsWith("--sem-")) {
+              throw new TokenError(
+                "ODS_TOKEN_VALUE",
+                "figma/tokens.figma.json",
+                `Color collection contains stale semantic token ${JSON.stringify(item.name)} (${item.cssVar}) not present in tokens/tokens.json`,
+                `Remove ${item.cssVar} from figma/tokens.figma.json or restore it in tokens/tokens.json`,
+              )
+            }
+            return item
+          }
+          seenColorVars.add(item.cssVar)
           return {
             ...item,
             light: formatFigmaColor(role.light),
@@ -1087,7 +1387,15 @@ function updateFigmaTokens(source, existingRaw) {
         ...col,
         tokens: col.tokens.map(item => {
           const key = item.name.startsWith("spacing/") ? item.name.slice("spacing/".length) : item.name
-          if (!Object.prototype.hasOwnProperty.call(source.spacing.scale, key)) return item
+          if (!Object.prototype.hasOwnProperty.call(source.spacing.scale, key)) {
+            throw new TokenError(
+              "ODS_TOKEN_VALUE",
+              "figma/tokens.figma.json",
+              `Spacing collection contains stale token ${JSON.stringify(item.name)} not present in spacing.scale`,
+              `Remove ${JSON.stringify(item.name)} from figma/tokens.figma.json or restore spacing.scale.${key}`,
+            )
+          }
+          seenSpacing.add(key)
           return { ...item, value: source.spacing.scale[key] }
         }),
       }
@@ -1097,8 +1405,19 @@ function updateFigmaTokens(source, existingRaw) {
         ...col,
         tokens: col.tokens.map(item => {
           const key = item.name.startsWith("radius/") ? item.name.slice("radius/".length) : item.name
-          if (key === "pill") return { ...item, value: source.radius.pill }
-          if (!Object.prototype.hasOwnProperty.call(source.radius.ladder, key)) return item
+          if (key === "pill") {
+            seenRadius.add("pill")
+            return { ...item, value: source.radius.pill }
+          }
+          if (!Object.prototype.hasOwnProperty.call(source.radius.ladder, key)) {
+            throw new TokenError(
+              "ODS_TOKEN_VALUE",
+              "figma/tokens.figma.json",
+              `Radius collection contains stale token ${JSON.stringify(item.name)} not present in radius.ladder`,
+              `Remove ${JSON.stringify(item.name)} from figma/tokens.figma.json or restore radius.ladder.${key}`,
+            )
+          }
+          seenRadius.add(key)
           return { ...item, value: source.radius.ladder[key] }
         }),
       }
@@ -1106,9 +1425,49 @@ function updateFigmaTokens(source, existingRaw) {
     return col
   })
 
+  for (const [role, entry] of Object.entries(source.color)) {
+    if (!seenColorVars.has(entry.cssVar)) {
+      throw new TokenError(
+        "ODS_TOKEN_VALUE",
+        "figma/tokens.figma.json",
+        `Color collection is missing semantic token "${role}" (${entry.cssVar})`,
+        `Add a Figma entry with cssVar "${entry.cssVar}", name, and scope to figma/tokens.figma.json`,
+      )
+    }
+  }
+  for (const key of Object.keys(source.spacing.scale)) {
+    if (!seenSpacing.has(key)) {
+      throw new TokenError(
+        "ODS_TOKEN_VALUE",
+        "figma/tokens.figma.json",
+        `Spacing collection is missing token "spacing/${key}"`,
+        `Add "spacing/${key}" to the Spacing collection in figma/tokens.figma.json`,
+      )
+    }
+  }
+  for (const key of [...Object.keys(source.radius.ladder), "pill"]) {
+    if (!seenRadius.has(key)) {
+      throw new TokenError(
+        "ODS_TOKEN_VALUE",
+        "figma/tokens.figma.json",
+        `Radius collection is missing token "radius/${key}"`,
+        `Add "radius/${key}" to the Radius collection in figma/tokens.figma.json`,
+      )
+    }
+  }
+
+  const seenTypeStyles = new Set()
   const textStyles = (doc.textStyles ?? []).map(item => {
     const key = item.cssPrefix?.startsWith("--type-") ? item.cssPrefix.slice("--type-".length) : null
-    if (!key || !Object.prototype.hasOwnProperty.call(source.typography.scale, key)) return item
+    if (!key || !Object.prototype.hasOwnProperty.call(source.typography.scale, key)) {
+      throw new TokenError(
+        "ODS_TOKEN_VALUE",
+        "figma/tokens.figma.json",
+        `textStyles contains stale entry ${JSON.stringify(item.name)} (${item.cssPrefix}) not present in typography.scale`,
+        "Remove the stale textStyles entry from figma/tokens.figma.json or restore the typography.scale rung",
+      )
+    }
+    seenTypeStyles.add(key)
     const spec = source.typography.scale[key]
     return {
       ...item,
@@ -1121,6 +1480,7 @@ function updateFigmaTokens(source, existingRaw) {
 
   const uiTextStyles = (doc.uiTextStyles ?? []).map(item => {
     if (item.name === "Badge" && source.typography.scale.badge) {
+      seenTypeStyles.add("badge")
       const spec = source.typography.scale.badge
       return {
         ...item,
@@ -1131,14 +1491,52 @@ function updateFigmaTokens(source, existingRaw) {
     }
     return item
   })
+  for (const rung of Object.keys(source.typography.scale)) {
+    if (!seenTypeStyles.has(rung)) {
+      throw new TokenError(
+        "ODS_TOKEN_VALUE",
+        "figma/tokens.figma.json",
+        `textStyles is missing typography rung "${rung}" (--type-${rung})`,
+        `Add a textStyles entry with cssPrefix "--type-${rung}" to figma/tokens.figma.json`,
+      )
+    }
+  }
 
+  const seenIcons = new Set()
   const iconScale = (doc.iconScale ?? []).map(item => {
-    if (!Object.prototype.hasOwnProperty.call(source.icon.size, item.name)) return item
+    if (!Object.prototype.hasOwnProperty.call(source.icon.size, item.name)) {
+      throw new TokenError(
+        "ODS_TOKEN_VALUE",
+        "figma/tokens.figma.json",
+        `iconScale contains stale entry ${JSON.stringify(item.name)} not present in icon.size`,
+        `Remove ${JSON.stringify(item.name)} from iconScale in figma/tokens.figma.json or restore icon.size.${item.name}`,
+      )
+    }
+    seenIcons.add(item.name)
     return { ...item, value: source.icon.size[item.name].px }
   })
+  for (const key of Object.keys(source.icon.size)) {
+    if (!seenIcons.has(key)) {
+      throw new TokenError(
+        "ODS_TOKEN_VALUE",
+        "figma/tokens.figma.json",
+        `iconScale is missing icon size "${key}"`,
+        `Add "${key}" to iconScale in figma/tokens.figma.json`,
+      )
+    }
+  }
 
+  const seenSprings = new Set()
   const motion = (doc.motion ?? []).map(item => {
-    if (!Object.prototype.hasOwnProperty.call(source.motion.spring, item.name)) return item
+    if (!Object.prototype.hasOwnProperty.call(source.motion.spring, item.name)) {
+      throw new TokenError(
+        "ODS_TOKEN_VALUE",
+        "figma/tokens.figma.json",
+        `motion contains stale spring ${JSON.stringify(item.name)} not present in motion.spring`,
+        `Remove ${JSON.stringify(item.name)} from motion in figma/tokens.figma.json or restore motion.spring.${item.name}`,
+      )
+    }
+    seenSprings.add(item.name)
     const sp = source.motion.spring[item.name]
     return {
       ...item,
@@ -1146,6 +1544,16 @@ function updateFigmaTokens(source, existingRaw) {
       bounce: roundTo(sp.bounce, 4),
     }
   })
+  for (const key of Object.keys(source.motion.spring)) {
+    if (!seenSprings.has(key)) {
+      throw new TokenError(
+        "ODS_TOKEN_VALUE",
+        "figma/tokens.figma.json",
+        `motion is missing spring "${key}"`,
+        `Add "${key}" to motion in figma/tokens.figma.json`,
+      )
+    }
+  }
 
   const motionEasing = Object.entries(source.motion.easing).map(([name, value]) => ({
     name,
@@ -1274,7 +1682,7 @@ function buildDtcgFiles(source, valueToRung, primitiveDtcg, colorDtcg) {
       },
       $extensions: {
         [EXTENSION_NS]: {
-          cssVar: `--type-${kebab(k)}`,
+          cssPrefix: `--type-${kebab(k)}`,
           trackingEm: spec.trackingEm,
           lineHeightPx: spec.lineHeight,
         },
@@ -1434,7 +1842,7 @@ function buildDtcgFiles(source, valueToRung, primitiveDtcg, colorDtcg) {
     }
   }
 
-  // 4. ios.tokens.json
+  // 4. ios.tokens.json — emit every supported $platform.ios override group
   const iosSource = source.$platform?.ios ?? {}
   const iosDoc = {
     $description: "Open Design System iOS platform overrides (DTCG 2025.10).",
@@ -1445,6 +1853,98 @@ function buildDtcgFiles(source, valueToRung, primitiveDtcg, colorDtcg) {
       iosDoc.accessibility[k] = k === "minTarget"
         ? { $type: "dimension", $value: dim(v) }
         : { $type: "number", $value: v }
+    }
+  }
+  if (isPlainObject(iosSource.component)) {
+    iosDoc.component = { $type: "dimension" }
+    for (const [k, v] of Object.entries(iosSource.component)) {
+      iosDoc.component[k] = { $value: dim(v) }
+    }
+  }
+  if (isPlainObject(iosSource.interaction)) {
+    iosDoc.interaction = {}
+    if (iosSource.interaction.touchTarget !== undefined) {
+      iosDoc.interaction.touchTarget = { $type: "dimension", $value: dim(iosSource.interaction.touchTarget) }
+    }
+    if (iosSource.interaction.hoverS !== undefined) {
+      iosDoc.interaction.hover = { $type: "duration", $value: ms(iosSource.interaction.hoverS) }
+    }
+  }
+  if (isPlainObject(iosSource.spacing)) {
+    iosDoc.spacing = { $type: "dimension" }
+    if (iosSource.spacing.grid !== undefined) iosDoc.spacing.grid = { $value: dim(iosSource.spacing.grid) }
+    if (isPlainObject(iosSource.spacing.scale)) {
+      iosDoc.spacing.scale = {}
+      for (const [k, v] of Object.entries(iosSource.spacing.scale)) {
+        iosDoc.spacing.scale[k] = { $value: dim(v) }
+      }
+    }
+  }
+  if (isPlainObject(iosSource.radius)) {
+    iosDoc.radius = { $type: "dimension" }
+    if (iosSource.radius.pill !== undefined) iosDoc.radius.pill = { $value: dim(iosSource.radius.pill) }
+    if (isPlainObject(iosSource.radius.ladder)) {
+      iosDoc.radius.ladder = {}
+      for (const [k, v] of Object.entries(iosSource.radius.ladder)) {
+        iosDoc.radius.ladder[k] = { $value: dim(v) }
+      }
+    }
+    if (isPlainObject(iosSource.radius.roles)) {
+      iosDoc.radius.roles = {}
+      for (const [k, v] of Object.entries(iosSource.radius.roles)) {
+        iosDoc.radius.roles[k] = { $value: `{radius.ladder.${v}}` }
+      }
+    }
+  }
+  if (isPlainObject(iosSource.icon)) {
+    iosDoc.icon = {}
+    if (iosSource.icon.grid !== undefined) iosDoc.icon.grid = { $type: "dimension", $value: dim(iosSource.icon.grid) }
+    if (iosSource.icon.strokeWidth !== undefined) iosDoc.icon.strokeWidth = { $type: "number", $value: iosSource.icon.strokeWidth }
+    if (iosSource.icon.strokeWidthQuiet !== undefined) iosDoc.icon.strokeWidthQuiet = { $type: "number", $value: iosSource.icon.strokeWidthQuiet }
+    if (isPlainObject(iosSource.icon.size)) {
+      iosDoc.icon.size = { $type: "dimension" }
+      for (const [k, v] of Object.entries(iosSource.icon.size)) {
+        if (isPlainObject(v) && v.px !== undefined) iosDoc.icon.size[k] = { $value: dim(v.px) }
+      }
+    }
+  }
+  if (isPlainObject(iosSource.layout) && isPlainObject(iosSource.layout.sizeClass)) {
+    iosDoc.layout = { sizeClass: { $type: "dimension" } }
+    for (const [k, v] of Object.entries(iosSource.layout.sizeClass)) {
+      iosDoc.layout.sizeClass[k] = { $value: dim(v) }
+    }
+  }
+  if (isPlainObject(iosSource.motion)) {
+    iosDoc.motion = {}
+    if (isPlainObject(iosSource.motion.easing)) {
+      iosDoc.motion.easing = { $type: "cubicBezier" }
+      for (const [k, arr] of Object.entries(iosSource.motion.easing)) {
+        iosDoc.motion.easing[k] = { $value: arr }
+      }
+    }
+    if (isPlainObject(iosSource.motion.durationS)) {
+      iosDoc.motion.duration = { $type: "duration" }
+      for (const [k, v] of Object.entries(iosSource.motion.durationS)) {
+        iosDoc.motion.duration[k] = { $value: ms(v) }
+      }
+    }
+    if (isPlainObject(iosSource.motion.spring)) {
+      iosDoc.motion.spring = { $type: "number" }
+      for (const [k, sp] of Object.entries(iosSource.motion.spring)) {
+        iosDoc.motion.spring[k] = {}
+        if (sp.visualDuration !== undefined) iosDoc.motion.spring[k].visualDuration = { $value: sp.visualDuration }
+        if (sp.bounce !== undefined) iosDoc.motion.spring[k].bounce = { $value: sp.bounce }
+      }
+    }
+    if (isPlainObject(iosSource.motion.modalReveal)) {
+      iosDoc.motion.modalReveal = {}
+      const mr = iosSource.motion.modalReveal
+      if (mr.enterScale !== undefined) iosDoc.motion.modalReveal.enterScale = { $type: "number", $value: mr.enterScale }
+      if (mr.exitScale !== undefined) iosDoc.motion.modalReveal.exitScale = { $type: "number", $value: mr.exitScale }
+      if (mr.duration !== undefined) iosDoc.motion.modalReveal.duration = { $type: "duration", $value: ms(mr.duration) }
+      if (mr.exitDuration !== undefined) iosDoc.motion.modalReveal.exitDuration = { $type: "duration", $value: ms(mr.exitDuration) }
+      if (mr.delay !== undefined) iosDoc.motion.modalReveal.delay = { $type: "duration", $value: ms(mr.delay) }
+      if (mr.opacityDuration !== undefined) iosDoc.motion.modalReveal.opacityDuration = { $type: "duration", $value: ms(mr.opacityDuration) }
     }
   }
   if (isPlainObject(iosSource.dynamicType)) {
@@ -1516,6 +2016,7 @@ export function compileTokens(rawOrObject, { files } = {}) {
   out.set("css/palette.css", paletteCss)
 
   // Shared CSS region lines
+  const fontLines = buildFontCssLines(source)
   const typeLines = buildSharedTypeCssLines(source)
   const radiusLadderLines = buildRadiusLadderLines(source)
   const spaceLines = buildSpaceLines(source)
@@ -1523,6 +2024,25 @@ export function compileTokens(rawOrObject, { files } = {}) {
   const easeLines = buildEaseLines(source)
   const durationLines = buildDurationLines(source)
   const layoutLines = buildLayoutThemeLines(source)
+
+  const assertUniqueCssLines = (filePath, lineLists) => {
+    const seen = new Set()
+    for (const lines of lineLists) {
+      for (const line of lines) {
+        const m = line.match(/^(--[a-zA-Z0-9-]+)\s*:/)
+        if (!m) continue
+        if (seen.has(m[1])) {
+          throw new TokenError(
+            "ODS_TOKEN_NAME",
+            `${filePath}:${m[1]}`,
+            `Duplicate CSS custom property "${m[1]}" generated in ${filePath}`,
+            "Ensure every token maps to a unique CSS custom property name",
+          )
+        }
+        seen.add(m[1])
+      }
+    }
+  }
 
   // 2. css/tokens.css
   const tokensCssRadiusLines = [
@@ -1533,6 +2053,10 @@ export function compileTokens(rawOrObject, { files } = {}) {
     `--modal-radius: var(--radius-${source.radius.roles.modal});`,
     `--row-radius: var(--radius-${source.radius.roles.navRow});`,
   ]
+  const tokensCssComponentLines = buildComponentLines(source)
+  assertUniqueCssLines("css/tokens.css", [
+    tokensCssRadiusLines, spaceLines, tokensCssComponentLines, fontLines, typeLines, iconLines, easeLines, durationLines,
+  ])
   out.set(
     "css/tokens.css",
     replaceRegions(
@@ -1541,7 +2065,8 @@ export function compileTokens(rawOrObject, { files } = {}) {
       {
         radius: tokensCssRadiusLines,
         space: spaceLines,
-        component: buildComponentLines(source),
+        component: tokensCssComponentLines,
+        font: fontLines,
         type: typeLines,
         icon: iconLines,
         ease: easeLines,
@@ -1571,6 +2096,10 @@ export function compileTokens(rawOrObject, { files } = {}) {
   const semDarkLines = Object.entries(source.color)
     .filter(([role]) => !fixedRoles.has(role))
     .map(([, entry]) => `${entry.cssVar}: ${resolveCssColorExpr(entry.dark, valueToRung)};`)
+  const tailwindComponentLines = buildComponentLines(source, { includeRadiusRoles: true })
+  assertUniqueCssLines("src/app/tailwind.css", [
+    radiusLadderLines, tailwindComponentLines, spaceLines, iconLines, easeLines, durationLines, typeLines, baseLines, semLines,
+  ])
 
   out.set(
     "src/app/tailwind.css",
@@ -1579,9 +2108,11 @@ export function compileTokens(rawOrObject, { files } = {}) {
       getFileContent(files, "src/app/tailwind.css"),
       {
         text: buildTailwindTextInlineLines(source),
+        "font-mono": [`--font-mono: var(--font-geist-mono, ${source.typography.fontFamily.mono.trim()});`],
+        "font-sans": [`--font-sans: ${source.typography.fontFamily.sans.trim()};`],
         radius: radiusLadderLines,
         layout: layoutLines,
-        component: buildComponentLines(source, { includeRadiusRoles: true }),
+        component: tailwindComponentLines,
         space: spaceLines,
         icon: iconLines,
         ease: easeLines,
@@ -1614,13 +2145,13 @@ export function compileTokens(rawOrObject, { files } = {}) {
       getFileContent(files, "src/lib/motion-tokens.ts"),
       {
         "motion-springs": Object.entries(source.motion.spring).map(
-          ([k, sp]) => `${k}: { type: "spring", visualDuration: ${sp.visualDuration}, bounce: ${sp.bounce} },`,
+          ([k, sp]) => `${formatJsKey(k)}: { type: "spring", visualDuration: ${sp.visualDuration}, bounce: ${sp.bounce} },`,
         ),
         "motion-easing": Object.entries(source.motion.easing).map(
-          ([k, arr]) => `${k}: [${arr.join(", ")}],`,
+          ([k, arr]) => `${formatJsKey(k)}: [${arr.join(", ")}],`,
         ),
         "motion-duration": Object.entries(source.motion.durationS).map(
-          ([k, v]) => `${k}: ${v},`,
+          ([k, v]) => `${formatJsKey(k)}: ${v},`,
         ),
         "modal-reveal": [
           `enterScale: ${mr.enterScale},`,
@@ -1644,7 +2175,7 @@ export function compileTokens(rawOrObject, { files } = {}) {
       {
         "icon-sizes": [
           "const ICON_PX = {",
-          ...Object.entries(source.icon.size).map(([k, v]) => `  ${k}: ${v.px},`),
+          ...Object.entries(source.icon.size).map(([k, v]) => `  ${formatJsKey(k)}: ${v.px},`),
           "} as const",
         ],
         "icon-stroke": [`export const ICON_STROKE_QUIET = ${source.icon.strokeWidthQuiet}`],
@@ -1656,7 +2187,7 @@ export function compileTokens(rawOrObject, { files } = {}) {
   // 11. src/lib/typography.ts
   const rungLines = Object.entries(source.typography.scale).map(
     ([k, spec]) =>
-      `  ${k}: { size: ${spec.size}, line: ${spec.lineHeight}, weight: ${spec.weight}, tracking: ${spec.trackingEm}, usage: ${JSON.stringify(spec.usage ?? "")} },`,
+      `  ${formatJsKey(k)}: { size: ${spec.size}, line: ${spec.lineHeight}, weight: ${spec.weight}, tracking: ${spec.trackingEm}, usage: ${JSON.stringify(spec.usage ?? "")} },`,
   )
   out.set(
     "src/lib/typography.ts",
@@ -1680,7 +2211,17 @@ export function compileTokens(rawOrObject, { files } = {}) {
 
   // 12. tokens/DesignTokens.swift
   const baseVars = loadBasePalette(paletteCss)
-  out.set("tokens/DesignTokens.swift", generateSwift(source, { baseVars }))
+  try {
+    out.set("tokens/DesignTokens.swift", generateSwift(source, { baseVars }))
+  } catch (err) {
+    if (err instanceof TokenError) throw err
+    throw new TokenError(
+      "ODS_TOKEN_VALUE",
+      "tokens/DesignTokens.swift",
+      `Swift generation failed: ${err instanceof Error ? err.message : String(err)}`,
+      "Fix the invalid token name or value in tokens/tokens.json",
+    )
+  }
 
   // 13-14. figma/tokens.figma.json & figma/token-rgba.json
   const existingFigma = getFileContent(files, "figma/tokens.figma.json")
@@ -1694,7 +2235,17 @@ export function compileTokens(rawOrObject, { files } = {}) {
   }
   const figmaUpdated = updateFigmaTokens(source, existingFigma)
   out.set("figma/tokens.figma.json", figmaUpdated.serialized)
-  out.set("figma/token-rgba.json", generateFigmaRgba({ tokens: source, figmaTokens: figmaUpdated.parsed, baseVars }))
+  try {
+    out.set("figma/token-rgba.json", generateFigmaRgba({ tokens: source, figmaTokens: figmaUpdated.parsed, baseVars }))
+  } catch (err) {
+    if (err instanceof TokenError) throw err
+    throw new TokenError(
+      "ODS_TOKEN_VALUE",
+      "figma/token-rgba.json",
+      `Figma RGBA generation failed: ${err instanceof Error ? err.message : String(err)}`,
+      "Update figma/tokens.figma.json so its color tokens match tokens/tokens.json",
+    )
+  }
 
   // 15-19. tokens/dtcg/*
   const dtcgFiles = buildDtcgFiles(source, valueToRung, primitiveDtcg, colorDtcg)
@@ -1754,19 +2305,36 @@ export async function buildTokens({ root = ROOT, check = false } = {}) {
   }
 
   if (!check && changed.length > 0) {
+    // Phase 1: stage all temporary files before replacing any target file on disk.
+    const staged = []
     let seq = 0
-    for (const rel of changed) {
-      const abs = join(resolvedRoot, rel)
-      const dir = dirname(abs)
-      mkdirSync(dir, { recursive: true })
-      const tmp = `${abs}.tmp.${process.pid}.${++seq}`
-      try {
+    try {
+      for (const rel of changed) {
+        const abs = join(resolvedRoot, rel)
+        mkdirSync(dirname(abs), { recursive: true })
+        const tmp = `${abs}.tmp.${process.pid}.${++seq}`
         writeFileSync(tmp, outputs.get(rel), "utf8")
-        renameSync(tmp, abs)
-      } catch (err) {
-        try { unlinkSync(tmp) } catch {}
-        throw err
+        staged.push({ tmp, abs })
       }
+    } catch (err) {
+      for (const item of staged) {
+        try { unlinkSync(item.tmp) } catch {}
+      }
+      throw err
+    }
+    // Phase 2: atomically rename each staged file into place.
+    try {
+      for (let i = 0; i < staged.length; i++) {
+        renameSync(staged[i].tmp, staged[i].abs)
+        staged[i].renamed = true
+      }
+    } catch (err) {
+      for (const item of staged) {
+        if (!item.renamed) {
+          try { unlinkSync(item.tmp) } catch {}
+        }
+      }
+      throw err
     }
   }
 

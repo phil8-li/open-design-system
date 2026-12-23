@@ -37,9 +37,9 @@ On the committed source, all 81 light and 81 dark values match a `$primitive` ru
 | Output | Mode | Contents |
 | --- | --- | --- |
 | `css/palette.css` | Whole file | Tier 1 `--base-*` (112), Tier 2 light `--sem-*` (81), dark `--sem-*` (74) |
-| `css/tokens.css` | Marked regions | `radius`, `space`, `component`, `type`, `icon`, `ease`, `duration` |
-| `css/tailwind-theme.css` | Marked regions | `type` (`--text-*`), `layout` (`--container-*`) |
-| `src/app/tailwind.css` | Marked regions | `base`, `sem`, `sem-dark`, `radius`, `text`, `type`, `ease`, `duration`, `space`, `icon`, `component`, `layout` |
+| `css/tokens.css` | Marked regions | `radius`, `space`, `component`, `font`, `type`, `icon`, `ease`, `duration` |
+| `css/tailwind-theme.css` | Marked regions | `type` (`--text-*`), `layout` (`--container-*` in `rem`) |
+| `src/app/tailwind.css` | Marked regions | `base`, `sem`, `sem-dark`, `radius`, `text`, `font-mono`, `font-sans`, `type`, `ease`, `duration`, `space`, `icon`, `component`, `layout` |
 | `tokens/tokens.ts` | Whole file | All token groups with `as const` literal types, including all 81 `color` roles |
 | `tokens/index.js` | Whole file | ESM JavaScript entry compiled from `tokens/tokens.ts` (works in Node 22, 24, 26) |
 | `tokens/index.d.ts` | Whole file | Strict NodeNext TypeScript declarations with literal types |
@@ -62,6 +62,11 @@ Files that combine prose comments or hand-written aliases with generated values 
 
 Edit values in `tokens/tokens.json`, not inside a marked region. Keep design rationale comments outside the markers.
 
+### Adding or removing tokens in Figma-tracked groups
+
+`figma/tokens.figma.json` preserves Figma-specific display names and variable scopes while `build:tokens` keeps its values in sync with `tokens/tokens.json`.
+When adding or removing a token in `color`, `spacing.scale`, `radius.ladder`, `typography.scale`, `icon.size`, or `motion.spring`, add or remove its matching entry in `figma/tokens.figma.json` as well; otherwise `build:tokens` fails closed with `ODS_TOKEN_VALUE`.
+
 ## JavaScript and TypeScript usage
 
 ```js
@@ -83,16 +88,19 @@ Under strict `NodeNext` TypeScript, every property resolves to its exact literal
 - `ios.tokens.json`: platform overrides (`accessibility.minTarget: 44px` and Dynamic Type mapping).
 - `design.resolver.json`: DTCG 2025.10 Resolver defining `sets.foundation` and `modifiers` for `theme` (`light`, `dark`) and `platform` (`web`, `ios`).
 
-Every color value carries `colorSpace` (`"srgb"` or `"oklch"`), `components`, `alpha`, and a 6-digit sRGB fallback `hex`. Package-specific metadata (`cssVar`, `channelTint`, spring tuples, `dynamicType`) lives under `$extensions["io.github.phil8-li.open-design-system"]`.
+Every color value carries `colorSpace` (`"srgb"` or `"oklch"`), `components`, `alpha`, and a 6-digit sRGB fallback `hex`. Package-specific metadata (`cssVar`, `cssPrefix` on `typography.scale.*`, `channelTint`, spring tuples, `dynamicType`) lives under `$extensions["io.github.phil8-li.open-design-system"]`.
 
 ## CSS route parity
 
-Both CSS routes (`css/index.css` and `dist/tailwind.css`) emit the same typography variable set:
+Both CSS routes (`css/index.css` and `dist/tailwind.css`) emit the same typography, font-family, and geometry variable set:
 
+- Font stacks (`--font-sans`, `--font-mono`, plus `--font-sans-alt` in `css/tokens.css`). In `dist/tailwind.css`, `--font-mono` keeps the `var(--font-geist-mono, ...)` wrapper.
 - Both camelCase (`--type-bodySm-size`) and kebab-case (`--type-body-sm-size`) spellings.
 - Strong-weight aliases (`--type-body-strong-weight`, `--type-body-sm-strong-weight`, `--type-caption-strong-weight`).
 - Native text scaling via `calc(<N>px * var(--native-text-scale, 1))`.
-- Shared `--action-button-radius`, `--ease-*` (unlayered `--ease-in-out`), `--duration-*`, `--space-*`, `--icon-*`, and component geometry variables.
+- Container size classes (`--container-medium` through `--container-extra-large`) emitted in `rem` so `@medium:` and `@expanded:` sort cleanly alongside Tailwind's built-in container variants.
+- Shared `--action-button-radius`, `--ease-*` (unlayered `--ease-in-out`), `--duration-*`, `--space-*`, `--icon-*`, and component geometry variables (including responsive `--page-gutter` breakpoints at 768 px and 1024 px).
+- In `src/app/tailwind.css` (`dist/tailwind.css`), the newly added `component`, `space`, `icon`, and `duration` regions and responsive `--page-gutter` rules live inside `@layer theme`, so any unlayered host `:root` override or earlier portable stylesheet wins while standalone consumers still receive every token. `--ease-*` remains unlayered so `--ease-in-out` overrides Tailwind's default.
 
 ## Compiler API, limits, and error codes
 
@@ -100,19 +108,19 @@ Both CSS routes (`css/index.css` and `dist/tailwind.css`) emit the same typograp
 
 - `TokenError`: subclass of `Error` with `code` and `path`; every message states path, reason, and fix.
 - `compileTokens(source, { files })`: pure function returning `Map<relativePath, string>`.
-- `buildTokens({ root, check })`: resolves symlinks with `realpathSync`, computes every output in memory before writing, and writes each changed file atomically via temporary file plus rename.
+- `buildTokens({ root, check })`: resolves symlinks with `realpathSync`, computes every output in memory, stages all temporary files before replacing any output file, and renames each staged file into place.
 
-Limits: one source file (`tokens/tokens.json`), maximum 1 MB (`1,048,576` bytes).
+Limits: one source file (`tokens/tokens.json`), maximum 1 MB (`1,048,576` bytes), maximum JSON nesting depth 16.
 
 | Code | Trigger |
 | --- | --- |
-| `ODS_TOKEN_JSON` | Invalid JSON, non-object root, or source larger than 1 MB |
-| `ODS_TOKEN_VALUE` | Non-finite number, missing required group/field, invalid easing tuple, or invalid radius role |
-| `ODS_TOKEN_COLOR` | Unknown color syntax or unresolved `var(...)` in `tokens/tokens.json` |
+| `ODS_TOKEN_JSON` | Invalid JSON, non-object root, nesting depth > 16, or source larger than 1 MB |
+| `ODS_TOKEN_VALUE` | Non-finite or out-of-range number (type size/lineHeight <= 0, font weight outside 1..1000, easing x outside 0..1), non-`px` spacing/radius unit, missing required group/field, invalid radius role, or missing/stale entry in `figma/tokens.figma.json` |
+| `ODS_TOKEN_COLOR` | Unknown color syntax or unresolved `var(...)` in `tokens/tokens.json` or `$platform` |
 | `ODS_TOKEN_PRIMITIVE` | Missing/empty `$primitive` or two primitive rungs with the same value |
-| `ODS_TOKEN_NAME` | Token name containing `.`, `{`, `}`, whitespace, quotes, slashes, or an unsupported leading `$` |
+| `ODS_TOKEN_NAME` | Token name outside `[A-Za-z0-9_-]` or invalid/colliding Swift or CSS variable name, unknown key in a fixed group, or an unsupported leading `$` |
 | `ODS_TOKEN_REGION` | Missing, duplicate, nested, stray, or unclosed `@tokens` region |
 | `ODS_TOKEN_FIXED_ROLE` | Unknown, duplicate, or mode-differing role in `$fixedRoles` |
-| `ODS_TOKEN_PLATFORM` | Override path under `$platform` missing from the base tree, or invalid `DynamicTypeStyle` |
+| `ODS_TOKEN_PLATFORM` | Unsupported platform, override path under `$platform` missing from the base tree, or missing/invalid `DynamicTypeStyle` |
 
-Any error aborts before writing, leaving every file on disk unchanged.
+Validation, compilation, and staging errors abort before any target file is replaced, cleaning up all temporary files and leaving every output file on disk unchanged. If a process is terminated mid-rename, re-running `npm run build:tokens` repairs the tree.

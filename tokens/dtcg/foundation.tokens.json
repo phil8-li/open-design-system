@@ -2270,7 +2270,7 @@
         },
         "$extensions": {
           "io.github.phil8-li.open-design-system": {
-            "cssVar": "--type-display",
+            "cssPrefix": "--type-display",
             "trackingEm": -0.035,
             "lineHeightPx": 44
           }
@@ -2293,7 +2293,7 @@
         },
         "$extensions": {
           "io.github.phil8-li.open-design-system": {
-            "cssVar": "--type-h1",
+            "cssPrefix": "--type-h1",
             "trackingEm": -0.035,
             "lineHeightPx": 40
           }
@@ -2316,7 +2316,7 @@
         },
         "$extensions": {
           "io.github.phil8-li.open-design-system": {
-            "cssVar": "--type-h2",
+            "cssPrefix": "--type-h2",
             "trackingEm": -0.03,
             "lineHeightPx": 36
           }
@@ -2339,7 +2339,7 @@
         },
         "$extensions": {
           "io.github.phil8-li.open-design-system": {
-            "cssVar": "--type-h3",
+            "cssPrefix": "--type-h3",
             "trackingEm": -0.025,
             "lineHeightPx": 26
           }
@@ -2362,7 +2362,7 @@
         },
         "$extensions": {
           "io.github.phil8-li.open-design-system": {
-            "cssVar": "--type-h4",
+            "cssPrefix": "--type-h4",
             "trackingEm": -0.02,
             "lineHeightPx": 22
           }
@@ -2385,7 +2385,7 @@
         },
         "$extensions": {
           "io.github.phil8-li.open-design-system": {
-            "cssVar": "--type-body",
+            "cssPrefix": "--type-body",
             "trackingEm": -0.02,
             "lineHeightPx": 26
           }
@@ -2408,7 +2408,7 @@
         },
         "$extensions": {
           "io.github.phil8-li.open-design-system": {
-            "cssVar": "--type-body-semibold",
+            "cssPrefix": "--type-body-semibold",
             "trackingEm": -0.02,
             "lineHeightPx": 26
           }
@@ -2431,7 +2431,7 @@
         },
         "$extensions": {
           "io.github.phil8-li.open-design-system": {
-            "cssVar": "--type-body-sm",
+            "cssPrefix": "--type-body-sm",
             "trackingEm": -0.01,
             "lineHeightPx": 22
           }
@@ -2454,7 +2454,7 @@
         },
         "$extensions": {
           "io.github.phil8-li.open-design-system": {
-            "cssVar": "--type-body-sm-semibold",
+            "cssPrefix": "--type-body-sm-semibold",
             "trackingEm": -0.01,
             "lineHeightPx": 22
           }
@@ -2477,7 +2477,7 @@
         },
         "$extensions": {
           "io.github.phil8-li.open-design-system": {
-            "cssVar": "--type-caption",
+            "cssPrefix": "--type-caption",
             "trackingEm": 0,
             "lineHeightPx": 16
           }
@@ -2500,7 +2500,7 @@
         },
         "$extensions": {
           "io.github.phil8-li.open-design-system": {
-            "cssVar": "--type-caption-semibold",
+            "cssPrefix": "--type-caption-semibold",
             "trackingEm": 0,
             "lineHeightPx": 16
           }
@@ -2523,7 +2523,7 @@
         },
         "$extensions": {
           "io.github.phil8-li.open-design-system": {
-            "cssVar": "--type-badge",
+            "cssPrefix": "--type-badge",
             "trackingEm": 0,
             "lineHeightPx": 10
           }
