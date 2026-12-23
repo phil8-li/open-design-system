@@ -41,7 +41,9 @@ export function MobileList({
       {!empty ? null : loading ? <p role="status">{loadingMessage}</p>
         : failure ?? (emptyMessage ? <p role="status">{emptyMessage}</p> : null)}
       <ul ref={list} aria-label={label} aria-busy={loading}>{children}</ul>
-      {!empty && <p role="status" className="ods-sr-only">{loading ? loadingMessage : null}</p>}
+      {!empty && <div className="ods-sr-only" aria-live="polite" aria-atomic="true">
+        {loading && <p role="status">{loadingMessage}</p>}
+      </div>}
       {!empty && failure}
     </div>
   )
