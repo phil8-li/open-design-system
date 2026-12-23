@@ -142,6 +142,7 @@ test("buildRegistry fails on every invalid contract condition", async t => {
     ["transition prop: trigger unknown prop", c => { c.transitions[0].trigger = "prop:noSuchProp" }, /transition trigger.*unknown prop/],
     ["unexported import subpath", c => { c.import = "@phil8-li/open-design-system/react/no-such-entry" }, /is not exported in package\.json/],
     ["invalid aria-* nativeProp", c => c.nativeProps.push("aria-no-such"), /not a valid ARIA attribute/],
+    ["example with a prop that a tree cannot set", c => { c.example = '<Button style={{ color: "red" }}>Save</Button>' }, /example sets "style" on Button/],
     ["example renders another component", c => { c.example = "<Separator />" }, /example does not render "Button"/],
   ]
   for (const [label, mutate, pattern] of refCases) {

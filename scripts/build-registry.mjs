@@ -348,12 +348,15 @@ function exportMatches(exportsMap, subpath) {
   return false
 }
 
+/** Each component tag of an example, with the attribute names written on it. */
 function collectExampleJsxTags(exampleCode) {
   const sf = ts.createSourceFile("__example__.tsx", `const _x = (${exampleCode})`, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TSX)
-  const tags = new Set()
+  const tags = new Map()
   function visit(node) {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
-      tags.add(node.tagName.getText(sf))
+      const tag = node.tagName.getText(sf)
+      if (!tags.has(tag)) tags.set(tag, new Set())
+      for (const attr of node.attributes.properties) if (ts.isJsxAttribute(attr)) tags.get(tag).add(attr.name.getText(sf))
     }
     ts.forEachChild(node, visit)
   }
@@ -1004,6 +1007,16 @@ export async function buildRegistry({ root = ROOT, check = false } = {}) {
         states: ["default"],
         transitions: [],
       })
+    }
+  }
+
+  // An example is also a model for a tree, so it uses only props that validateTree accepts.
+  const entryByName = new Map(registryComponents.map(c => [c.name, c]))
+  for (const { fileRel, contract } of contracts) {
+    for (const [tag, attributes] of collectExampleJsxTags(contract.example)) {
+      const entry = entryByName.get(tag)
+      const refused = entry && [...attributes].find(a => a !== "key" && !entry.nativeProps.includes(a) && !entry.props.some(p => p.name === a))
+      if (refused) throw makeRegistryError(fileRel, `example sets "${refused}" on ${tag}, which validateTree refuses`, `Use a declared prop or nativeProp in the example of ${fileRel}`)
     }
   }
 

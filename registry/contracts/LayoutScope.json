@@ -68,5 +68,5 @@
   },
   "states": [],
   "transitions": [],
-  "example": "<LayoutScope role=\"region\" aria-label=\"Details\" style={{ width: 360, height: 600 }}>\n  <DropdownMenu>\n    <DropdownMenuTrigger>Actions</DropdownMenuTrigger>\n    <DropdownMenuContent>\n      <DropdownMenuItem>Rename</DropdownMenuItem>\n    </DropdownMenuContent>\n  </DropdownMenu>\n</LayoutScope>"
+  "example": "<LayoutScope role=\"region\" aria-label=\"Details\" className=\"details-panel\">\n  <DropdownMenu>\n    <DropdownMenuTrigger>Actions</DropdownMenuTrigger>\n    <DropdownMenuContent>\n      <DropdownMenuItem>Rename</DropdownMenuItem>\n    </DropdownMenuContent>\n  </DropdownMenu>\n</LayoutScope>"
 }
