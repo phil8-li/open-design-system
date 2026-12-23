@@ -1,8 +1,8 @@
 // Many tasks at the same time, each with its own identity, stop signal and
 // listeners. There is no React here. The store holds states, never content, and
 // it does not fetch, retry or save.
-import { describeTask, idleTask, reduceTask } from "./task-state.js"
-import type { TaskContent, TaskEvent, TaskPhase, TaskState } from "./task-state.js"
+import { TASK_TRANSITIONS, describeTask, idleTask, reduceTask } from "./task-state.js"
+import type { TaskContent, TaskEvent, TaskState } from "./task-state.js"
 
 export * from "./task-state.js"
 
@@ -76,65 +76,74 @@ type Listeners = Set<{ call: () => void }>
 
 const VERSION = 1
 const MAX_ID_LENGTH = 256
-const PHASES: readonly TaskPhase[] = [
-  "idle", "loading", "pending", "streaming", "done", "interrupted", "failed", "cancelled",
-]
-const CONTENTS: readonly TaskContent[] = ["none", "partial", "complete"]
-
 const isId = (id: unknown): id is string =>
   typeof id === "string" && id.length > 0 && id.length <= MAX_ID_LENGTH
-const isText = (value: unknown) => value === null || typeof value === "string"
+const ID_RULE = `a string of 1 to ${MAX_ID_LENGTH} characters`
+
+type Rule = [valid: (value: unknown) => boolean, expected: string]
+const oneOf = (values: readonly string[]): Rule => [
+  value => values.includes(value as string),
+  `one of ${values.join(", ")}`,
+]
+const CONTENT = oneOf(["none", "partial", "complete"] satisfies TaskContent[])
+const FLAG: Rule = [value => typeof value === "boolean", "true or false"]
+const TEXT: Rule = [value => value === null || typeof value === "string", "a string or null"]
+
+/** Every field of a saved task. snapshot() writes these and restore() checks them. */
+const FIELDS: Record<keyof TaskRecord, Rule> = {
+  id: [isId, ID_RULE],
+  phase: oneOf(Object.keys(TASK_TRANSITIONS)),
+  attempt: [value => Number.isSafeInteger(value) && Number(value) >= 0, "a whole number of 0 or more"],
+  content: CONTENT,
+  confirmed: CONTENT,
+  optimistic: FLAG,
+  recoverable: FLAG,
+  cursor: TEXT,
+  errorCode: TEXT,
+}
+const FIELD_NAMES = Object.keys(FIELDS) as (keyof TaskRecord)[]
+
+const asObject = (value: unknown) =>
+  (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>
 
 function onNextFrame(flush: () => void) {
   if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => flush())
   else queueMicrotask(flush)
 }
 
-// Checks one saved task and gives the state to restore. Unknown fields are ignored.
-function readRecord(value: unknown, path: string): TaskState {
-  const record = (typeof value === "object" && value !== null ? value : {}) as Record<
-    keyof TaskRecord,
-    unknown
-  >
-  const rules: [keyof TaskRecord, boolean, string][] = [
-    ["id", isId(record.id), `a string of 1 to ${MAX_ID_LENGTH} characters`],
-    ["phase", PHASES.includes(record.phase as TaskPhase), `one of ${PHASES.join(", ")}`],
-    ["attempt", Number.isSafeInteger(record.attempt) && Number(record.attempt) >= 0, "a whole number of 0 or more"],
-    ["content", CONTENTS.includes(record.content as TaskContent), `one of ${CONTENTS.join(", ")}`],
-    ["confirmed", CONTENTS.includes(record.confirmed as TaskContent), `one of ${CONTENTS.join(", ")}`],
-    ["optimistic", typeof record.optimistic === "boolean", "true or false"],
-    ["recoverable", typeof record.recoverable === "boolean", "true or false"],
-    ["cursor", isText(record.cursor), "a string or null"],
-    ["errorCode", isText(record.errorCode), "a string or null"],
-  ]
-  for (const [key, valid, expected] of rules) {
-    if (!valid) throw broken(`${path}.${key}`, `must be ${expected}`)
-  }
-  const saved = record as TaskRecord
-  const state: TaskState = {
-    ...idleTask(saved.id),
-    phase: saved.phase,
-    attempt: saved.attempt,
-    content: saved.content,
-    confirmed: saved.confirmed,
-    optimistic: saved.optimistic,
-    recoverable: saved.recoverable,
-    cursor: saved.cursor,
-    error: saved.errorCode === null ? null : { code: saved.errorCode },
-  }
-  const { busy, interrupted } = describeTask(state)
-  if (saved.optimistic ? !busy && !interrupted : saved.content !== saved.confirmed) {
-    throw broken(`${path}.optimistic`, `does not agree with "phase", "content" and "confirmed"`)
-  }
-  // The work stopped with the page that ran it.
-  return busy ? { ...state, phase: "interrupted", recoverable: true } : state
-}
-
 function broken(path: string, reason: string) {
   return new TaskError(
     "ODS_TASK_SNAPSHOT",
-    `Task snapshot: ${path} ${reason}. Pass the value that snapshot() returned. Nothing was restored.`
+    `restore(): ${path} ${reason}. Nothing was restored. Pass the value that snapshot() returned.`
   )
+}
+
+function writeRecord(state: TaskState) {
+  const saved = { ...state, errorCode: state.error?.code ?? null }
+  return Object.fromEntries(FIELD_NAMES.map(name => [name, saved[name]])) as TaskRecord
+}
+
+// Checks one saved task and gives the state to restore. Unknown fields are ignored.
+function readRecord(value: unknown, path: string): TaskState {
+  const record = asObject(value)
+  for (const name of FIELD_NAMES) {
+    const [valid, expected] = FIELDS[name]
+    if (!valid(record[name])) throw broken(`${path}.${name}`, `must be ${expected}`)
+  }
+  const { errorCode, ...saved } = Object.fromEntries(
+    FIELD_NAMES.map(name => [name, record[name]])
+  ) as TaskRecord
+  const state: TaskState = {
+    ...idleTask(saved.id),
+    ...saved,
+    error: errorCode === null ? null : { code: errorCode },
+  }
+  const { busy, interrupted } = describeTask(state)
+  if (saved.optimistic ? !busy && !interrupted : saved.content !== saved.confirmed) {
+    throw broken(`${path}.optimistic`, "does not agree with phase, content and confirmed")
+  }
+  // The work stopped with the page that ran it.
+  return busy ? { ...state, phase: "interrupted", recoverable: true } : state
 }
 
 export function createTaskStore({
@@ -231,8 +240,7 @@ export function createTaskStore({
     if (free.length < excess) {
       throw new TaskError(
         "ODS_TASK_LIMIT",
-        `The task store holds ${tasks.size} of ${maxTasks} tasks and has no space for ${count} more. ` +
-          "Every task left is running, recoverable or on screen. Call remove() for tasks that you no longer need, or raise maxTasks."
+        `The store holds ${tasks.size} of ${maxTasks} tasks and has no space for ${count} more: the rest are running, recoverable or watched. Call remove() for old tasks or raise maxTasks.`
       )
     }
     for (const id of free) tasks.delete(id)
@@ -244,7 +252,7 @@ export function createTaskStore({
       if (!isId(id)) {
         throw new TaskError(
           "ODS_TASK_ID",
-          `start(): the task id must be a string of 1 to ${MAX_ID_LENGTH} characters. Pass a short id of your own, not the content.`
+          `start(): id must be ${ID_RULE}. Pass a short id, not the content.`
         )
       }
       let entry = tasks.get(id)
@@ -316,27 +324,14 @@ export function createTaskStore({
     subscribeIds: listener => add(idListeners, listener),
     snapshot: () => ({
       version: VERSION,
-      tasks: Array.from(tasks.values(), ({ state }) => ({
-        id: state.id,
-        phase: state.phase,
-        attempt: state.attempt,
-        content: state.content,
-        confirmed: state.confirmed,
-        optimistic: state.optimistic,
-        recoverable: state.recoverable,
-        cursor: state.cursor,
-        errorCode: state.error?.code ?? null,
-      })),
+      tasks: Array.from(tasks.values(), ({ state }) => writeRecord(state)),
     }),
     restore(data) {
-      const { version, tasks: records } = (typeof data === "object" && data !== null ? data : {}) as {
-        version?: unknown
-        tasks?: unknown
-      }
+      const { version, tasks: records } = asObject(data)
       if (Number.isSafeInteger(version) && Number(version) > VERSION) {
         throw new TaskError(
           "ODS_TASK_VERSION",
-          `Task snapshot: version is ${version} and this package reads up to ${VERSION}. Keep the data and install a newer package. Nothing was restored.`
+          `restore(): version is ${version} and this package reads up to ${VERSION}. Nothing was restored. Keep the data and install a newer package.`
         )
       }
       if (version !== VERSION) throw broken("version", `must be ${VERSION}`)
@@ -344,7 +339,7 @@ export function createTaskStore({
       if (records.length > maxTasks) {
         throw new TaskError(
           "ODS_TASK_LIMIT",
-          `Task snapshot: tasks holds ${records.length} tasks and this store holds at most ${maxTasks}. Raise maxTasks. Nothing was restored.`
+          `restore(): tasks has ${records.length} entries and this store holds ${maxTasks}. Nothing was restored. Raise maxTasks.`
         )
       }
       const seen = new Set<string>()

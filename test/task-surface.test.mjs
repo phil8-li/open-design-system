@@ -220,7 +220,8 @@ async function open(source, { html = "", width = 800, height = 900, media = [], 
   const name = `/page-${++serial}`
   const bundled = await build({
     stdin: { contents: PRELUDE + source, resolveDir: root, loader: "tsx" },
-    bundle: true, write: false, format: "esm", platform: "browser", jsx: "automatic", target: "es2022", logLevel: "silent",
+    // A component may import a stylesheet, and then esbuild needs a folder and returns two files.
+    outdir: dir, bundle: true, write: false, format: "esm", platform: "browser", jsx: "automatic", target: "es2022", logLevel: "silent",
     define: { "process.env.NODE_ENV": '"development"' },
     plugins: [{ name: "sources", setup(b) {
       b.onResolve({ filter: /^@phil8-li\/open-design-system\// }, ({ path }) => SOURCES[path] && { path: SOURCES[path] })
@@ -228,8 +229,9 @@ async function open(source, { html = "", width = 800, height = 900, media = [], 
       b.onLoad({ filter: /.*/, namespace: "example" }, ({ path }) => ({ contents: examples[Number(path.at(-1))], loader: "tsx", resolveDir: root }))
     } }],
   })
-  pages.set(`${name}.js`, bundled.outputFiles[0].text)
-  pages.set(name, `<!doctype html><html lang="en" ${html}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Tasks</title><style>${css}</style></head><body><main id="root"></main><script type="module" src="${name}.js"></script></body></html>`)
+  const output = type => bundled.outputFiles.find(file => file.path.endsWith(type))?.text ?? ""
+  pages.set(`${name}.js`, output(".js"))
+  pages.set(name, `<!doctype html><html lang="en" ${html}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Tasks</title><style>${css}${output(".css")}</style></head><body><main id="root"></main><script type="module" src="${name}.js"></script></body></html>`)
   const { targetId } = await send("Target.createTarget", { url: "about:blank" })
   const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true })
   const errors = []
@@ -534,7 +536,7 @@ test("the touch area is 44 px, and the visible button stays 32 px", { skip }, as
   await page.frame()
   const seen = await page.evaluate(() => {
     const button = document.querySelector("[data-slot=task-action]"), r = button.getBoundingClientRect(), x = r.x + r.width / 2
-    return { coarse: matchMedia("(pointer: coarse)").matches, height: r.height, hits: [r.y - 5, r.y + r.height + 5].map(y => document.elementFromPoint(x, y) === button) }
+    return { coarse: matchMedia("(pointer: coarse)").matches, height: r.height, hits: [r.y - 5.9, r.y + r.height + 5.9].map(y => document.elementFromPoint(x, y) === button) }
   })
   assert.deepEqual(seen, { coarse: true, height: 32, hits: [true, true] })
   await page.close()

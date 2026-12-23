@@ -226,6 +226,8 @@ Save the content yourself, together with its cursor. A task that was running com
 
 `restore` checks the whole snapshot first. It skips a task that already exists and returns its id in `skipped`. If it throws, the store did not change and you still have the data.
 
+Test `error.code`, not `instanceof TaskError`: each of the two imports has its own copy of the class. A store works with both.
+
 | Code of `TaskError` | Cause | What to do |
 | --- | --- | --- |
 | `ODS_TASK_ID` | The id is not a string of 1 to 256 characters | Pass a short id |
