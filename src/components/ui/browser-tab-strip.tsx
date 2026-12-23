@@ -237,7 +237,7 @@ export function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, class
     // React sends no blur when it removes the focused element, so the name of a
     // tab that the caller took away is still here.
     if (focusedTab.current !== null && document.activeElement === document.body) {
-      focusPending.current ??= liveIds.includes(focusedTab.current) ? focusedTab.current : activeId || "__empty__"
+      focusPending.current ??= liveIds.includes(focusedTab.current) ? focusedTab.current : seatId || "__empty__"
       focusedTab.current = null
     }
     const active = Array.from(list.current?.querySelectorAll<HTMLElement>('[data-browser-tab]') ?? [])
@@ -249,7 +249,7 @@ export function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, class
       else if (active.offsetLeft + active.offsetWidth > strip.scrollLeft + strip.clientWidth)
         strip.scrollLeft = active.offsetLeft + active.offsetWidth - strip.clientWidth
     }
-    if (focusPending.current === "__empty__") { recovery.current?.focus({ preventScroll: true }); focusPending.current = null }
+    if (focusPending.current === "__empty__" && !seatId) { recovery.current?.focus({ preventScroll: true }); focusPending.current = null }
     if (!renaming && (focusPending.current || (focusActiveTab && lastFocusedSelection.current !== activeId))) {
       // A tab without an id is known by its label, which a rename changes.
       if (!focusTab(focusPending.current ?? activeId) && seatId) focusTab(seatId)
@@ -285,7 +285,7 @@ export function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, class
   const actions = (id: string | null, point?: { x: number; y: number }) => {
     const node = Array.from(list.current?.querySelectorAll<HTMLElement>('[data-browser-tab]') ?? []).find(node => node.dataset.browserTab === id)
     const box = (node ?? list.current)?.getBoundingClientRect()
-    menuReturnFocus.current = id ?? activeId
+    menuReturnFocus.current = id ?? seatId
     setContextId(id)
     setRtl(Boolean(list.current) && getComputedStyle(list.current!).direction === "rtl")
     setMenuPoint(point ?? { x: box?.left ?? 0, y: box?.bottom ?? 0 })
@@ -376,7 +376,7 @@ export function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, class
       <DropdownMenuTrigger asChild><span aria-hidden tabIndex={-1} className="pointer-events-none fixed" style={{ left: menuPoint.x, top: menuPoint.y, width: 0, height: 0 }} /></DropdownMenuTrigger>
       <DropdownMenuContent aria-label={text.tabActions} align="start" sideOffset={0} onCloseAutoFocus={event => {
         event.preventDefault()
-        if (!renaming && !focusTab(menuReturnFocus.current ?? activeId)) recovery.current?.focus({ preventScroll: true })
+        if (!renaming && !focusTab(menuReturnFocus.current || seatId)) recovery.current?.focus({ preventScroll: true })
         menuReturnFocus.current = null
       }}>
         {context ? <>
