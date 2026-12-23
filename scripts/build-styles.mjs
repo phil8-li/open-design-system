@@ -17,7 +17,8 @@ export const TIERS = {
     "src/components/ui/skeleton.tsx",
     "src/components/ui/textarea.tsx",
   ],
-  desktop: ["src/components/ui/index.ts", "src/components/ui/task-surface.tsx"],
+  // A mobile page loads desktop.css beside these two sheets, so it must define every token that they read.
+  desktop: ["src/components/ui/index.ts", "src/components/ui/task-surface.tsx", "css/liquid-glass.css", "css/mobile-first.css"],
 }
 
 const TIER_ORDER = ["button", "primitives", "desktop"]

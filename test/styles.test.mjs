@@ -135,6 +135,7 @@ test("tier stylesheets satisfy subsequence, nesting, variable closure, ceilings,
   await mkdir(join(dir, "dist/react"), { recursive: true })
   await Promise.all([
     cp(join(ROOT, "src"), join(dir, "src"), { recursive: true }),
+    cp(join(ROOT, "css"), join(dir, "css"), { recursive: true }),
     cp(join(ROOT, "dist/tailwind.css"), join(dir, "dist/tailwind.css")),
     cp(join(ROOT, "dist/react.css"), join(dir, "dist/react.css")),
   ])
@@ -637,6 +638,7 @@ test("tier stylesheets match full pair computed styles across all registry varia
   await mkdir(join(dir, "dist/react"), { recursive: true })
   await Promise.all([
     cp(join(ROOT, "src"), join(dir, "src"), { recursive: true }),
+    cp(join(ROOT, "css"), join(dir, "css"), { recursive: true }),
     cp(join(ROOT, "dist/tailwind.css"), join(dir, "dist/tailwind.css")),
     cp(join(ROOT, "dist/react.css"), join(dir, "dist/react.css")),
   ])
@@ -769,4 +771,101 @@ test("tier stylesheets match full pair computed styles across all registry varia
     0,
     `Found ${totalDiffs} computed-style differences across ${totalBoxes} boxes:\n${sampleDiffs.slice(0, 20).join("\n")}`,
   )
+})
+
+// The mobile sheets take their colors from the stylesheet beside them. Without a token they fall back to a
+// system color, which stays light on a dark page that does not set `color-scheme`.
+const MOBILE_SHEETS = ["css/liquid-glass.css", "css/mobile-tokens.css", "css/mobile-controls.css", "css/mobile-primitives.css"]
+// Each setup that docs/STYLES.md names for a page with mobile parts. A host Tailwind build compiles to the same sheet as the pair.
+const MOBILE_SETUPS = {
+  "react/desktop.css": ["dist/react/desktop.css"],
+  "compiled-tailwind.css": ["dist/tailwind.css", "dist/react.css"],
+  "tailwind.css": ["src/app/tailwind.css", "dist/react.css"],
+  "css/index.css": ["css/palette.css", "css/tokens.css", "css/base.css", "css/interactions.css"],
+}
+const readAll = async files => (await Promise.all(files.map(file => readFile(join(ROOT, file), "utf8")))).join("\n").replace(/\/\*[\s\S]*?\*\//g, "")
+
+/** Tokens that the mobile sheets read and do not define, each with its fallback. */
+async function mobileTokens() {
+  const css = await readAll(MOBILE_SHEETS)
+  const own = new Set(css.match(/--[\w-]+(?=\s*:)/g))
+  const reads = new Map()
+  for (const [, name, fallback = ""] of css.matchAll(/var\(\s*(--[\w-]+)\s*(?:,\s*(var\(\s*--[\w-]+|[^,()]+))?/g)) {
+    if (!own.has(name)) reads.set(name, fallback.replace(/^var\(\s*/, "").trim())
+  }
+  // MobileSheet writes this one while a finger drags it.
+  assert.equal(reads.get("--ods-dy"), "0px")
+  reads.delete("--ods-dy")
+  return reads
+}
+
+test("each documented setup defines every token that the mobile sheets read", async () => {
+  const reads = await mobileTokens()
+  for (const name of ["--card", "--popover", "--muted", "--foreground"]) assert.ok(reads.has(name), `the scan finds ${name}`)
+  const guide = await readFile(join(ROOT, "docs/STYLES.md"), "utf8")
+  const section = guide.slice(guide.indexOf("## Pages with mobile parts")).split("\n## ")[0]
+  for (const [entry, files] of Object.entries(MOBILE_SETUPS)) {
+    assert.ok(section.includes(`open-design-system/${entry}\``), `docs/STYLES.md names ${entry} for mobile parts`)
+    const defined = new Set((await readAll(files)).match(/--[\w-]+(?=\s*:)/g))
+    const missing = [...reads].filter(([name, fallback]) => !defined.has(name) && !defined.has(fallback)).map(([name]) => name)
+    assert.deepEqual(missing, [], `${entry} lacks tokens that the mobile sheets read`)
+  }
+})
+
+test("a sheet and an inset list are dark on a dark page that does not set color-scheme", async t => {
+  const chromeBin = await resolveChrome()
+  if (!chromeBin) return t.skip("No Chromium binary available (set CHROME_BIN to run the mobile color check)")
+  const [reads, mobileCss] = [await mobileTokens(), await readAll(MOBILE_SHEETS)]
+  const setups = {}
+  // src/app/tailwind.css needs a Tailwind build. dist/tailwind.css is that build.
+  for (const [entry, files] of Object.entries(MOBILE_SETUPS)) if (entry !== "tailwind.css") setups[entry] = `${await readAll(files)}\n${mobileCss}`
+  const script = await esbuild({
+    stdin: {
+      contents: `
+        import { createRoot } from "react-dom/client"
+        import { flushSync } from "react-dom"
+        import { MobileList, MobileListItem, MobileSheet } from "./dist/react/mobile.js"
+        flushSync(() => createRoot(document.getElementById("root")).render(<>
+          <MobileList label="Notes"><MobileListItem title="One" /></MobileList>
+          <MobileSheet open onOpenChange={() => {}} title="Reply">Body</MobileSheet>
+        </>))`,
+      resolveDir: ROOT, loader: "tsx",
+    },
+    bundle: true, write: false, format: "iife", platform: "browser", jsx: "automatic", logLevel: "silent",
+    define: { "process.env.NODE_ENV": '"production"' },
+  })
+  const chrome = await launchChrome(chromeBin)
+  const cdp = await SimpleCdp.connect(chrome.wsUrl)
+  t.after(async () => { cdp.close(); await chrome.stop() })
+  const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" })
+  const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true })
+  // The system is light, so a system color cannot pass by chance.
+  await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] }, sessionId)
+  await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 800, deviceScaleFactor: 1, mobile: true }, sessionId)
+  const evaluate = async expression => {
+    const { result, exceptionDetails } = await cdp.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }, sessionId)
+    assert.equal(exceptionDetails, undefined, exceptionDetails?.exception?.description)
+    return result.value
+  }
+  await evaluate(`document.documentElement.innerHTML = '<head><style id="sheet"></style></head><body><div id="root"></div></body>'`)
+  await evaluate(script.outputFiles[0].text)
+  for (const [entry, css] of Object.entries(setups)) {
+    for (const [theme, surface] of [["light", "#ffffff"], ["dark", "#171717"]]) {
+      const page = await evaluate(`(() => {
+        document.documentElement.className = ${JSON.stringify(theme)}
+        document.getElementById("sheet").textContent = ${JSON.stringify(css)}
+        const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })
+        const hex = color => { context.clearRect(0, 0, 1, 1); context.fillStyle = color; context.fillRect(0, 0, 1, 1); return "#" + [...context.getImageData(0, 0, 1, 1).data].slice(0, 3).map(n => n.toString(16).padStart(2, "0")).join("") }
+        const style = getComputedStyle(document.documentElement)
+        const background = selector => hex(getComputedStyle(document.querySelector(selector)).backgroundColor)
+        return {
+          scheme: style.colorScheme,
+          sheet: background(".ods-mobile-panel"),
+          list: background(".ods-mobile-list[data-inset=true]"),
+          empty: ${JSON.stringify([...reads])}.filter(([name, fallback]) => !style.getPropertyValue(name).trim() && !style.getPropertyValue(fallback).trim()).map(([name]) => name),
+        }
+      })()`)
+      assert.deepEqual(page, { scheme: "normal", sheet: surface, list: surface, empty: [] }, `${entry}, ${theme}`)
+    }
+  }
 })

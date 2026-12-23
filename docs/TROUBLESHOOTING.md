@@ -26,6 +26,10 @@ By symptom. If you have a code that starts with `ODS_`, go to [Limits](LIMITS.md
 
 **Buttons are square, or code is not in a fixed-width font.** That is 0.1.0 with the compiled stylesheet. Upgrade.
 
+**A phone sheet is white on a dark page.** The page loads the mobile stylesheets without the colors, or with `react/button.css` or `react/primitives.css`. Load one of the four in [Styles](STYLES.md#pages-with-mobile-parts).
+
+**Scrollbars stay light on a dark page.** No stylesheet of the package sets `color-scheme`. Add `html.dark { color-scheme: dark }`.
+
 **Mobile controls have no layout.** They need `css/liquid-glass.css` and `css/mobile-first.css` too. See [Mobile](mobile.md).
 
 **My Tailwind build does not know `bg-chrome` or `rounded-3xl` differs.** Import `tailwind.css` from the package, or `css/tailwind-theme.css` after `tailwindcss`.

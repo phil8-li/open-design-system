@@ -11,7 +11,18 @@ Load **one** stylesheet for a page. There are three small ones, each inside the 
 | `@phil8-li/open-design-system/react/desktop.css` | All 12 desktop component families, `LayoutScope` and `TaskSurface` | 14.7 kB | Full desktop apps |
 | `@phil8-li/open-design-system/compiled-tailwind.css` with `@phil8-li/open-design-system/react.css` | The same, all utilities in the compiled sheet and the classes for host pages | 23.0 kB | Pages that use those classes in their own markup |
 
-For mobile components (`@phil8-li/open-design-system/react/mobile`), load `desktop.css` alongside `@phil8-li/open-design-system/css/liquid-glass.css` and `@phil8-li/open-design-system/css/mobile-first.css`.
+## Pages with mobile parts
+
+Load `@phil8-li/open-design-system/css/liquid-glass.css` and `@phil8-li/open-design-system/css/mobile-first.css`, and before them **one** stylesheet that defines the colors:
+
+| Before the two mobile sheets | When |
+| --- | --- |
+| `@phil8-li/open-design-system/react/desktop.css` | The page has desktop components too |
+| `@phil8-li/open-design-system/css/index.css` | The page has only mobile parts |
+| `@phil8-li/open-design-system/compiled-tailwind.css` with `react.css` | You use the complete pair |
+| `@phil8-li/open-design-system/tailwind.css` with `react.css` | You have your own Tailwind build |
+
+`react/button.css` and `react/primitives.css` are not enough: they lack colors that the mobile sheets read. Without them a phone sheet takes the colors of the browser, and it is white on a dark page.
 
 ## With your own Tailwind build
 
