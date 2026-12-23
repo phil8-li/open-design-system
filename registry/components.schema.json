@@ -99,6 +99,20 @@
                     "object"
                   ]
                 },
+                "types": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "enum",
+                      "boolean",
+                      "number",
+                      "string",
+                      "node",
+                      "action",
+                      "object"
+                    ]
+                  }
+                },
                 "values": {
                   "type": "array",
                   "items": {
@@ -234,6 +248,12 @@
             "additionalProperties": true,
             "properties": {
               "parents": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "ancestors": {
                 "type": "array",
                 "items": {
                   "type": "string"

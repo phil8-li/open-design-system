@@ -4,6 +4,23 @@
   "styles": ["@phil8-li/open-design-system/react/desktop.css"],
   "purpose": "Non-interactive floating hint anchored to a trigger control on hover or keyboard focus.",
   "parts": ["TooltipTrigger", "TooltipContent", "TooltipProvider"],
+  "partSpecs": {
+    "TooltipProvider": {
+      "purpose": "Shared hover-delay and warm-hover context provider for Tooltip instances.",
+      "accessibility": { "role": "none", "name": "none" },
+      "composition": { "children": ["any"] }
+    },
+    "TooltipTrigger": {
+      "purpose": "Anchor control that opens a Tooltip on hover or keyboard focus.",
+      "accessibility": { "role": "button", "name": "from-children" },
+      "composition": { "ancestors": ["Tooltip"], "children": ["any"] }
+    },
+    "TooltipContent": {
+      "purpose": "Floating non-interactive tooltip text panel anchored to TooltipTrigger.",
+      "accessibility": { "role": "tooltip", "name": "from-children" },
+      "composition": { "ancestors": ["Tooltip"], "children": ["any"] }
+    }
+  },
   "capabilities": ["overlay", "portal", "hover-hint", "keyboard-hint"],
   "nativeProps": [
     "aria-label",
@@ -23,6 +40,7 @@
   },
   "composition": {
     "parents": [],
+    "ancestors": ["TooltipProvider"],
     "children": ["TooltipTrigger", "TooltipContent", "any"],
     "notInside": ["Tooltip", "TooltipContent"]
   },

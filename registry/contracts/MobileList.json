@@ -7,6 +7,13 @@
   ],
   "purpose": "Touch-friendly grouped list with inset framing, loading, empty, and retryable error states.",
   "parts": ["MobileListItem"],
+  "partSpecs": {
+    "MobileListItem": {
+      "purpose": "Touch-sized row item inside a MobileList.",
+      "accessibility": { "role": "listitem", "name": "optional", "required": ["title"] },
+      "composition": { "children": [] }
+    }
+  },
   "capabilities": ["list", "loading-state", "empty-state", "error-retry"],
   "nativeProps": [
     "aria-describedby",

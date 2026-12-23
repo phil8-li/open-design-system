@@ -2,7 +2,11 @@
 const SUPPORTED_VERSION = 1
 const DEFAULT_MAX_DEPTH = 64
 const DEFAULT_MAX_NODES = 10_000
-const FORBIDDEN_PROP_RE = /^(?:dangerouslySetInnerHTML|style|on[A-Z].*)$/
+const MAX_ISSUES = 1000
+const ALWAYS_FORBIDDEN_PROP_RE = /^(?:dangerouslySetInnerHTML|style)$/
+const DEEP_FORBIDDEN_KEY_RE = /^(?:dangerouslySetInnerHTML|style|__html|__proto__|constructor|prototype)$/
+const EVENT_HANDLER_PROP_RE = /^on[A-Z].*$/
+const FORBIDDEN_NATIVE_PROP_RE = /^(?:dangerouslySetInnerHTML|style|on[A-Z].*)$/
 const NAME_PROPS = ["aria-label", "aria-labelledby", "title", "label"]
 const ICON_ONLY_BUTTON_SIZES = new Set(["icon", "icon-xs", "icon-sm", "icon-lg", "icon-xl"])
 
@@ -11,29 +15,70 @@ function issue(path, code, message, fix) {
 }
 
 function isPlainObject(v) {
-  if (v === null || typeof v !== "object" || Array.isArray(v)) return false
-  const proto = Object.getPrototypeOf(v)
-  return proto === Object.prototype || proto === null
+  try {
+    if (v === null || typeof v !== "object" || Array.isArray(v)) return false
+    const proto = Object.getPrototypeOf(v)
+    return proto === Object.prototype || proto === null
+  } catch {
+    return false
+  }
+}
+
+function safeGet(obj, key) {
+  try {
+    return { ok: true, value: obj[key] }
+  } catch (err) {
+    return { ok: false, error: err }
+  }
+}
+
+function safeOwnKeys(obj) {
+  try {
+    return { ok: true, keys: Object.keys(obj) }
+  } catch (err) {
+    return { ok: false, error: err }
+  }
+}
+
+function safeIsArray(v) {
+  try {
+    return Array.isArray(v)
+  } catch {
+    return false
+  }
 }
 
 function isValidAction(val) {
   if (!isPlainObject(val)) return false
-  const keys = Object.keys(val)
-  return keys.length === 1 && keys[0] === "$action" && typeof val.$action === "string" && val.$action.trim().length > 0
+  const kRes = safeOwnKeys(val)
+  if (!kRes.ok || kRes.keys.length !== 1 || kRes.keys[0] !== "$action") return false
+  const vRes = safeGet(val, "$action")
+  return vRes.ok && typeof vRes.value === "string" && vRes.value.trim().length > 0
 }
 
 function isNonEmptyString(v) {
   return typeof v === "string" && v.trim().length > 0
 }
 
-function hasTextInChildren(children) {
-  if (!Array.isArray(children)) return false
-  for (const child of children) {
+function hasTextInChildren(children, maxScan) {
+  if (!safeIsArray(children)) return false
+  const lenRes = safeGet(children, "length")
+  if (!lenRes.ok || typeof lenRes.value !== "number") return false
+  const limit = Math.min(lenRes.value, maxScan)
+  for (let i = 0; i < limit; i++) {
+    const cRes = safeGet(children, i)
+    if (!cRes.ok) continue
+    const child = cRes.value
     if (isNonEmptyString(child)) return true
-    if (isPlainObject(child) && Array.isArray(child.children)) {
-      // Shallow check of immediate text children inside wrapper parts (e.g. CellText)
-      for (const nested of child.children) {
-        if (isNonEmptyString(nested)) return true
+    if (isPlainObject(child)) {
+      const nestedRes = safeGet(child, "children")
+      if (nestedRes.ok && safeIsArray(nestedRes.value)) {
+        const nLenRes = safeGet(nestedRes.value, "length")
+        const nLim = nLenRes.ok && typeof nLenRes.value === "number" ? Math.min(nLenRes.value, 64) : 0
+        for (let j = 0; j < nLim; j++) {
+          const ncRes = safeGet(nestedRes.value, j)
+          if (ncRes.ok && isNonEmptyString(ncRes.value)) return true
+        }
       }
     }
   }
@@ -68,327 +113,674 @@ function buildLookup(registry) {
   return byName
 }
 
+function inspectObjectPropSafety(rootVal, rootPath, maxSteps, pushIssue) {
+  const stack = [{ val: rootVal, path: rootPath, depth: 0 }]
+  const active = new Set()
+  let steps = 0
+
+  while (stack.length > 0) {
+    const frame = stack.pop()
+    if (frame.exit) {
+      active.delete(frame.val)
+      continue
+    }
+    const { val, path, depth } = frame
+    if (val === null || typeof val !== "object") continue
+
+    steps++
+    if (steps > maxSteps) {
+      pushIssue(issue(
+        path,
+        "ODS_LIMIT",
+        `Object prop traversal exceeded limit ${maxSteps}`,
+        "Pass smaller plain JSON objects as prop values",
+      ))
+      return "limit"
+    }
+    if (active.has(val)) {
+      pushIssue(issue(
+        path,
+        "ODS_LIMIT",
+        "Cycle detected inside object prop",
+        "Remove circular references from prop values",
+      ))
+      return "limit"
+    }
+    if (depth > 32) {
+      pushIssue(issue(
+        path,
+        "ODS_LIMIT",
+        "Object prop nesting exceeds maximum depth 32",
+        "Flatten nested object prop values",
+      ))
+      return "limit"
+    }
+
+    active.add(val)
+    stack.push({ exit: true, val })
+
+    if (safeIsArray(val)) {
+      const lenRes = safeGet(val, "length")
+      if (!lenRes.ok || typeof lenRes.value !== "number") {
+        pushIssue(issue(path, "ODS_PROP_TYPE", "Could not read array length on object prop", "Pass a plain JSON array"))
+        continue
+      }
+      const len = lenRes.value
+      for (let i = Math.min(len, maxSteps) - 1; i >= 0; i--) {
+        const elRes = safeGet(val, i)
+        if (!elRes.ok) {
+          pushIssue(issue(`${path}[${i}]`, "ODS_PROP_TYPE", "Reading array element threw an error", "Pass plain JSON values without throwing getters"))
+          continue
+        }
+        if (elRes.value !== null && typeof elRes.value === "object") {
+          stack.push({ val: elRes.value, path: `${path}[${i}]`, depth: depth + 1 })
+        }
+      }
+      if (len > maxSteps) {
+        pushIssue(issue(path, "ODS_LIMIT", `Array prop length ${len} exceeds limit ${maxSteps}`, "Reduce array prop length"))
+        return "limit"
+      }
+      continue
+    }
+
+    const keysRes = safeOwnKeys(val)
+    if (!keysRes.ok) {
+      pushIssue(issue(path, "ODS_PROP_TYPE", "Could not enumerate keys on object prop", "Pass a plain JSON object"))
+      continue
+    }
+    for (const k of keysRes.keys) {
+      const kPath = `${path}.${k}`
+      if (DEEP_FORBIDDEN_KEY_RE.test(k)) {
+        pushIssue(issue(
+          kPath,
+          "ODS_UNKNOWN_PROP",
+          `Unsafe key "${k}" is not allowed inside object props`,
+          `Remove "${k}" from ${path}`,
+        ))
+        continue
+      }
+      const vRes = safeGet(val, k)
+      if (!vRes.ok) {
+        pushIssue(issue(
+          kPath,
+          "ODS_PROP_TYPE",
+          `Reading property "${k}" threw an error`,
+          "Pass plain JSON values without throwing getters",
+        ))
+        continue
+      }
+      const nested = vRes.value
+      if (EVENT_HANDLER_PROP_RE.test(k)) {
+        if (!isValidAction(nested)) {
+          pushIssue(issue(
+            kPath,
+            "ODS_PROP_TYPE",
+            `Event handler "${k}" inside object prop must be { "$action": "<name>" }`,
+            `Pass { "$action": "actionName" } or remove "${k}"`,
+          ))
+        }
+        continue
+      }
+      if (nested !== null && typeof nested === "object") {
+        stack.push({ val: nested, path: kPath, depth: depth + 1 })
+      }
+    }
+  }
+  return "ok"
+}
+
+function validatePropValue(spec, key, val, propPath, compName, maxObjSteps, nestedNodeProps, pushIssue) {
+  const acceptedTypes = Array.isArray(spec.types) && spec.types.length > 0 ? spec.types : [spec.type]
+  const allows = t => acceptedTypes.includes(t)
+
+  // Fast-path: check if `val` satisfies any accepted type in the union.
+  if (typeof val === "boolean" && allows("boolean")) return "ok"
+  if (typeof val === "number" && Number.isFinite(val) && allows("number")) return "ok"
+  if (typeof val === "string" && allows("string")) {
+    if (spec.required && !val.trim()) {
+      pushIssue(issue(propPath, "ODS_PROP_VALUE", `Required string prop "${key}" on "${compName}" must not be empty`, `Provide a non-empty "${key}" string`))
+    }
+    return "ok"
+  }
+  if ((typeof val === "string" || typeof val === "number") && allows("enum")) {
+    if (!Array.isArray(spec.values) || spec.values.includes(val)) return "ok"
+    pushIssue(issue(
+      propPath,
+      "ODS_PROP_VALUE",
+      `Prop "${key}" on "${compName}" received "${String(val)}"`,
+      `Use one of: ${spec.values.join(", ")}`,
+    ))
+    return "ok"
+  }
+  if (allows("action") && isValidAction(val)) return "ok"
+  if (allows("node")) {
+    if (isPlainObject(val)) {
+      nestedNodeProps.push({ node: val, path: propPath })
+      return "ok"
+    }
+    if (typeof val === "string" || typeof val === "number" || typeof val === "boolean" || val === null) {
+      return "ok"
+    }
+  }
+  if (allows("object") && val !== null && typeof val === "object") {
+    return inspectObjectPropSafety(val, propPath, maxObjSteps, pushIssue)
+  }
+
+  // Value did not match any accepted type; produce a specific diagnostic.
+  if (acceptedTypes.length === 1) {
+    switch (acceptedTypes[0]) {
+      case "enum":
+        pushIssue(issue(propPath, "ODS_PROP_TYPE", `Prop "${key}" on "${compName}" must be a string or number`, `Use one of: ${(spec.values ?? []).join(", ")}`))
+        return "ok"
+      case "boolean":
+        pushIssue(issue(propPath, "ODS_PROP_TYPE", `Prop "${key}" on "${compName}" must be a boolean`, "Pass true or false"))
+        return "ok"
+      case "number":
+        pushIssue(issue(propPath, "ODS_PROP_TYPE", `Prop "${key}" on "${compName}" must be a finite number`, "Pass a finite number"))
+        return "ok"
+      case "string":
+        pushIssue(issue(propPath, "ODS_PROP_TYPE", `Prop "${key}" on "${compName}" must be a string`, "Pass a string value"))
+        return "ok"
+      case "action":
+        pushIssue(issue(propPath, "ODS_PROP_TYPE", `Action prop "${key}" on "${compName}" must be { "$action": "<name>" }`, `Pass { "$action": "actionName" }`))
+        return "ok"
+      case "node":
+        pushIssue(issue(propPath, "ODS_PROP_TYPE", `Node prop "${key}" on "${compName}" must be a primitive or component node`, "Pass a string or a RegistryNode object"))
+        return "ok"
+      case "object":
+        pushIssue(issue(propPath, "ODS_PROP_TYPE", `Prop "${key}" on "${compName}" must be an object or array`, "Pass a valid object or array value"))
+        return "ok"
+      default:
+        return "ok"
+    }
+  }
+
+  const expected = acceptedTypes.map(t => (t === "enum" && Array.isArray(spec.values) ? spec.values.map(v => JSON.stringify(v)).join(" | ") : t)).join(" | ")
+  pushIssue(issue(
+    propPath,
+    "ODS_PROP_TYPE",
+    `Prop "${key}" on "${compName}" must match ${expected}`,
+    `Pass a value matching ${expected}`,
+  ))
+  return "ok"
+}
+
 export function validateTree(tree, registry, limits = {}) {
   const byName = buildLookup(registry)
   const maxDepth = typeof limits?.maxDepth === "number" && limits.maxDepth >= 0 ? limits.maxDepth : DEFAULT_MAX_DEPTH
   const maxNodes = typeof limits?.maxNodes === "number" && limits.maxNodes >= 0 ? limits.maxNodes : DEFAULT_MAX_NODES
+  const maxObjSteps = Math.max(256, Math.min(maxNodes, 10_000))
 
   const issues = []
-  if (!isPlainObject(tree)) {
-    issues.push(issue(
-      "$",
-      "ODS_UNKNOWN_COMPONENT",
-      "Root tree must be a component node object with a string \"component\" field",
-      "Pass an object of the form { component: \"Button\", props: {}, children: [] }",
-    ))
-    return issues
+  let capped = false
+  const pushIssue = iss => {
+    if (issues.length < MAX_ISSUES) {
+      issues.push(iss)
+    } else if (!capped) {
+      capped = true
+    }
   }
 
-  let visitedNodes = 0
-  const activeObjects = new Set()
-  const ancestorNames = []
-  const stack = [{ type: "enter", node: tree, path: "$", depth: 0, parentInfo: null }]
-
-  while (stack.length > 0) {
-    const frame = stack.pop()
-    if (frame.type === "exit") {
-      activeObjects.delete(frame.node)
-      if (frame.pushedName) ancestorNames.pop()
-      continue
-    }
-
-    const { node, path, depth, parentInfo } = frame
-
-    if (activeObjects.has(node)) {
-      issues.push(issue(
-        path,
-        "ODS_LIMIT",
-        "Cycle detected in component tree",
-        "Remove circular references from children or node props",
-      ))
-      continue
-    }
-
-    if (depth > maxDepth) {
-      issues.push(issue(
-        path,
-        "ODS_LIMIT",
-        `Tree depth ${depth} exceeds limit ${maxDepth}`,
-        `Flatten the tree to depth <= ${maxDepth}`,
-      ))
-      continue
-    }
-
-    visitedNodes++
-    if (visitedNodes > maxNodes) {
-      issues.push(issue(
-        path,
-        "ODS_LIMIT",
-        `Tree node count exceeds limit ${maxNodes}`,
-        `Reduce the tree to at most ${maxNodes} nodes`,
-      ))
-      break
-    }
-
-    if (!isPlainObject(node) || typeof node.component !== "string" || !node.component) {
-      issues.push(issue(
-        path,
+  try {
+    if (!isPlainObject(tree)) {
+      pushIssue(issue(
+        "$",
         "ODS_UNKNOWN_COMPONENT",
-        "Node must be an object with a non-empty string \"component\" field",
-        "Set \"component\" to a component name from registry/components.json",
+        "Root tree must be a component node object with a string \"component\" field",
+        "Pass an object of the form { component: \"Button\", props: {}, children: [] }",
       ))
-      continue
+      return issues
     }
 
-    const entry = byName.get(node.component)
-    if (!entry) {
-      issues.push(issue(
-        path,
-        "ODS_UNKNOWN_COMPONENT",
-        `Unknown component "${node.component}"`,
-        "Use a component name exported in registry/components.json",
-      ))
-      continue
-    }
+    let visitedNodes = 0
+    const activeObjects = new Set()
+    const ancestors = [] // Array<{ name: string, asChild: boolean }>
+    const stack = [{ type: "enter", node: tree, path: "$", depth: 0, parentInfo: null }]
 
-    const { comp, propMap, nativeSet } = entry
-    const composition = comp.composition ?? { parents: [], children: [], notInside: [] }
+    while (stack.length > 0 && !capped) {
+      const frame = stack.pop()
 
-    // Composition checks
-    if (parentInfo) {
-      const parentComp = parentInfo.comp
-      if (Array.isArray(composition.parents) && composition.parents.length > 0 && !composition.parents.includes(parentComp.name)) {
-        issues.push(issue(
-          path,
-          "ODS_NESTING",
-          `"${comp.name}" cannot be a direct child of "${parentComp.name}"`,
-          `Place "${comp.name}" inside one of: ${composition.parents.join(", ")}`,
-        ))
+      if (frame.type === "iter") {
+        // Cursor over children and nested node props: stack size stays O(maxDepth).
+        const { children, childLen, allowedChildren, parentEntry, parentPath, childDepth, nestedNodeProps } = frame
+        let pushedNext = false
+
+        while (frame.childIndex < childLen) {
+          const idx = frame.childIndex++
+          const childPath = `${parentPath}.children[${idx}]`
+          const cRes = safeGet(children, idx)
+          if (!cRes.ok) {
+            pushIssue(issue(
+              childPath,
+              "ODS_PROP_TYPE",
+              `Reading child at index ${idx} threw an error`,
+              "Pass a plain array of component nodes or strings",
+            ))
+            if (capped) break
+            continue
+          }
+          const child = cRes.value
+          if (typeof child === "string") {
+            visitedNodes++
+            if (visitedNodes > maxNodes) {
+              pushIssue(issue(
+                childPath,
+                "ODS_LIMIT",
+                `Tree node count exceeds limit ${maxNodes}`,
+                `Reduce the tree to at most ${maxNodes} nodes`,
+              ))
+              return issues
+            }
+            if (Array.isArray(allowedChildren)) {
+              if (allowedChildren.length === 0) {
+                pushIssue(issue(
+                  childPath,
+                  "ODS_NESTING",
+                  `"${parentEntry.comp.name}" does not accept children`,
+                  `Remove children from "${parentEntry.comp.name}"`,
+                ))
+              } else if (!allowedChildren.includes("any") && !allowedChildren.includes("text")) {
+                pushIssue(issue(
+                  childPath,
+                  "ODS_NESTING",
+                  `"${parentEntry.comp.name}" does not allow raw text children`,
+                  `Use an allowed child component: ${allowedChildren.join(", ")}`,
+                ))
+              }
+            }
+            if (capped) break
+            continue
+          }
+          // Component child node: re-push cursor first, then push child enter frame on top.
+          stack.push(frame)
+          stack.push({
+            type: "enter",
+            node: child,
+            path: childPath,
+            depth: childDepth,
+            parentInfo: parentEntry,
+          })
+          pushedNext = true
+          break
+        }
+
+        if (pushedNext || capped) continue
+
+        if (frame.npIndex < nestedNodeProps.length) {
+          const np = nestedNodeProps[frame.npIndex++]
+          stack.push(frame)
+          stack.push({
+            type: "enter",
+            node: np.node,
+            path: np.path,
+            depth: childDepth,
+            parentInfo: null,
+          })
+          continue
+        }
+
+        // Done with all children and nested node props of this node.
+        activeObjects.delete(frame.node)
+        ancestors.pop()
+        continue
       }
-      const parentAllowedChildren = parentComp.composition?.children
-      if (Array.isArray(parentAllowedChildren) && parentAllowedChildren.length > 0 && !parentAllowedChildren.includes("any") && !parentAllowedChildren.includes(comp.name)) {
-        issues.push(issue(
-          path,
-          "ODS_NESTING",
-          `"${parentComp.name}" does not allow child component "${comp.name}"`,
-          `Use an allowed child of "${parentComp.name}": ${parentAllowedChildren.join(", ")}`,
-        ))
-      }
-    } else if (Array.isArray(composition.parents) && composition.parents.length > 0) {
-      issues.push(issue(
-        path,
-        "ODS_NESTING",
-        `"${comp.name}" requires a parent component`,
-        `Wrap "${comp.name}" inside one of: ${composition.parents.join(", ")}`,
-      ))
-    }
 
-    if (Array.isArray(composition.notInside) && composition.notInside.length > 0) {
-      for (const anc of ancestorNames) {
-        if (composition.notInside.includes(anc)) {
-          issues.push(issue(
+      const { node, path, depth, parentInfo } = frame
+
+      visitedNodes++
+      if (visitedNodes > maxNodes) {
+        pushIssue(issue(
+          path,
+          "ODS_LIMIT",
+          `Tree node count exceeds limit ${maxNodes}`,
+          `Reduce the tree to at most ${maxNodes} nodes`,
+        ))
+        return issues
+      }
+
+      if (activeObjects.has(node)) {
+        pushIssue(issue(
+          path,
+          "ODS_LIMIT",
+          "Cycle detected in component tree",
+          "Remove circular references from children or node props",
+        ))
+        return issues
+      }
+
+      if (depth > maxDepth) {
+        pushIssue(issue(
+          path,
+          "ODS_LIMIT",
+          `Tree depth ${depth} exceeds limit ${maxDepth}`,
+          `Flatten the tree to depth <= ${maxDepth}`,
+        ))
+        return issues
+      }
+
+      if (!isPlainObject(node)) {
+        pushIssue(issue(
+          path,
+          "ODS_UNKNOWN_COMPONENT",
+          "Node must be an object with a non-empty string \"component\" field",
+          "Set \"component\" to a component name from registry/components.json",
+        ))
+        continue
+      }
+
+      const compNameRes = safeGet(node, "component")
+      if (!compNameRes.ok) {
+        pushIssue(issue(
+          path,
+          "ODS_PROP_TYPE",
+          "Reading node \"component\" property threw an error",
+          "Pass a plain object with a string \"component\" field",
+        ))
+        continue
+      }
+      const compName = compNameRes.value
+      if (typeof compName !== "string" || !compName) {
+        pushIssue(issue(
+          path,
+          "ODS_UNKNOWN_COMPONENT",
+          "Node must be an object with a non-empty string \"component\" field",
+          "Set \"component\" to a component name from registry/components.json",
+        ))
+        continue
+      }
+
+      const entry = byName.get(compName)
+      if (!entry) {
+        pushIssue(issue(
+          path,
+          "ODS_UNKNOWN_COMPONENT",
+          `Unknown component "${compName}"`,
+          "Use a component name exported in registry/components.json",
+        ))
+        continue
+      }
+
+      const { comp, propMap, nativeSet } = entry
+      const composition = comp.composition ?? { parents: [], ancestors: [], children: ["any"], notInside: [] }
+
+      // Composition checks: immediate parent, required ancestors, parent's allowed children, notInside
+      if (parentInfo) {
+        const parentComp = parentInfo.comp
+        if (Array.isArray(composition.parents) && composition.parents.length > 0 && !composition.parents.includes(parentComp.name)) {
+          pushIssue(issue(
             path,
             "ODS_NESTING",
-            `"${comp.name}" cannot be nested inside "${anc}"`,
-            `Move "${comp.name}" outside "${anc}"`,
+            `"${comp.name}" cannot be a direct child of "${parentComp.name}"`,
+            `Place "${comp.name}" inside one of: ${composition.parents.join(", ")}`,
+          ))
+        }
+        const parentAllowedChildren = parentComp.composition?.children
+        if (Array.isArray(parentAllowedChildren)) {
+          if (parentAllowedChildren.length === 0) {
+            pushIssue(issue(
+              path,
+              "ODS_NESTING",
+              `"${parentComp.name}" does not accept children`,
+              `Remove children from "${parentComp.name}"`,
+            ))
+          } else if (!parentAllowedChildren.includes("any") && !parentAllowedChildren.includes(comp.name)) {
+            pushIssue(issue(
+              path,
+              "ODS_NESTING",
+              `"${parentComp.name}" does not allow child component "${comp.name}"`,
+              `Use an allowed child of "${parentComp.name}": ${parentAllowedChildren.join(", ")}`,
+            ))
+          }
+        }
+      } else if (Array.isArray(composition.parents) && composition.parents.length > 0) {
+        pushIssue(issue(
+          path,
+          "ODS_NESTING",
+          `"${comp.name}" requires a parent component`,
+          `Wrap "${comp.name}" inside one of: ${composition.parents.join(", ")}`,
+        ))
+      }
+
+      if (Array.isArray(composition.ancestors) && composition.ancestors.length > 0) {
+        const hasAncestor = ancestors.some(a => composition.ancestors.includes(a.name))
+        if (!hasAncestor) {
+          pushIssue(issue(
+            path,
+            "ODS_NESTING",
+            `"${comp.name}" must be used inside ${composition.ancestors.join(" or ")}`,
+            `Wrap "${comp.name}" inside ${composition.ancestors.join(" or ")}`,
+          ))
+        }
+      }
+
+      if (Array.isArray(composition.notInside) && composition.notInside.length > 0) {
+        for (const anc of ancestors) {
+          if (!composition.notInside.includes(anc.name)) continue
+          // A Radix *Trigger with asChild merges its trigger props onto its child instead of
+          // rendering a nested <button>, so e.g. <TooltipTrigger asChild><Button>...</Button></TooltipTrigger> is valid.
+          if (anc.asChild && anc.name.endsWith("Trigger")) continue
+          pushIssue(issue(
+            path,
+            "ODS_NESTING",
+            `"${comp.name}" cannot be nested inside "${anc.name}"`,
+            `Move "${comp.name}" outside "${anc.name}"`,
           ))
           break
         }
       }
-    }
 
-    // Validate props
-    const rawProps = node.props === undefined ? {} : node.props
-    if (!isPlainObject(rawProps)) {
-      issues.push(issue(
-        `${path}.props`,
-        "ODS_PROP_TYPE",
-        `props on "${comp.name}" must be a plain object`,
-        "Pass an object map of prop names to values",
-      ))
-    }
-
-    const propsObj = isPlainObject(rawProps) ? rawProps : {}
-    const nestedNodeProps = []
-
-    for (const [key, val] of Object.entries(propsObj)) {
-      if (val === undefined) continue
-      const propPath = `${path}.props.${key}`
-      const spec = propMap.get(key)
-      if (spec) {
-        switch (spec.type) {
-          case "enum":
-            if (typeof val !== "string" && typeof val !== "number") {
-              issues.push(issue(propPath, "ODS_PROP_TYPE", `Prop "${key}" on "${comp.name}" must be a string or number`, `Use one of: ${(spec.values ?? []).join(", ")}`))
-            } else if (Array.isArray(spec.values) && !spec.values.includes(val)) {
-              issues.push(issue(propPath, "ODS_PROP_VALUE", `Prop "${key}" on "${comp.name}" received "${String(val)}"`, `Use one of: ${spec.values.join(", ")}`))
-            }
-            break
-          case "boolean":
-            if (typeof val !== "boolean") {
-              issues.push(issue(propPath, "ODS_PROP_TYPE", `Prop "${key}" on "${comp.name}" must be a boolean`, "Pass true or false"))
-            }
-            break
-          case "number":
-            if (typeof val !== "number" || !Number.isFinite(val)) {
-              issues.push(issue(propPath, "ODS_PROP_TYPE", `Prop "${key}" on "${comp.name}" must be a finite number`, "Pass a finite number"))
-            }
-            break
-          case "string":
-            if (typeof val !== "string") {
-              issues.push(issue(propPath, "ODS_PROP_TYPE", `Prop "${key}" on "${comp.name}" must be a string`, "Pass a string value"))
-            } else if (spec.required && !val.trim()) {
-              issues.push(issue(propPath, "ODS_PROP_VALUE", `Required string prop "${key}" on "${comp.name}" must not be empty`, `Provide a non-empty "${key}" string`))
-            }
-            break
-          case "action":
-            if (!isValidAction(val)) {
-              issues.push(issue(propPath, "ODS_PROP_TYPE", `Action prop "${key}" on "${comp.name}" must be { "$action": "<name>" }`, `Pass { "$action": "actionName" }`))
-            }
-            break
-          case "node":
-            if (isPlainObject(val)) {
-              nestedNodeProps.push({ node: val, path: propPath })
-            } else if (typeof val !== "string" && typeof val !== "number" && typeof val !== "boolean" && val !== null) {
-              issues.push(issue(propPath, "ODS_PROP_TYPE", `Node prop "${key}" on "${comp.name}" must be a primitive or component node`, "Pass a string or a RegistryNode object"))
-            }
-            break
-          case "object":
-            if (val === null || typeof val !== "object") {
-              issues.push(issue(propPath, "ODS_PROP_TYPE", `Prop "${key}" on "${comp.name}" must be an object or array`, "Pass a valid object or array value"))
-            }
-            break
-          default:
-            break
-        }
-        continue
-      }
-
-      if (nativeSet.has(key) && !FORBIDDEN_PROP_RE.test(key)) {
-        if (typeof val !== "string" && typeof val !== "number" && typeof val !== "boolean") {
-          issues.push(issue(propPath, "ODS_PROP_TYPE", `Native prop "${key}" on "${comp.name}" must be a string, number, or boolean`, "Pass a primitive value"))
-        }
-        continue
-      }
-
-      issues.push(issue(
-        propPath,
-        "ODS_UNKNOWN_PROP",
-        `Prop "${key}" is not allowed on "${comp.name}"`,
-        `Remove "${key}" or use a declared prop/nativeProp of "${comp.name}"`,
-      ))
-    }
-
-    // Required props check (skip "children" when node.children is provided)
-    for (const [key, spec] of propMap) {
-      if (!spec.required) continue
-      if (key === "children" && Array.isArray(node.children) && node.children.length > 0) continue
-      if (propsObj[key] === undefined) {
-        issues.push(issue(
-          `${path}.props.${key}`,
-          "ODS_PROP_VALUE",
-          `Missing required prop "${key}" on "${comp.name}"`,
-          `Add prop "${key}" to "${comp.name}"`,
+      // Validate props
+      const rawPropsRes = safeGet(node, "props")
+      if (!rawPropsRes.ok) {
+        pushIssue(issue(
+          `${path}.props`,
+          "ODS_PROP_TYPE",
+          `Reading props on "${comp.name}" threw an error`,
+          "Pass a plain object map of prop names to values",
         ))
       }
-    }
-
-    // Accessible name check (ODS_MISSING_NAME)
-    const a11y = comp.accessibility
-    if (a11y) {
-      const hasNameProp = NAME_PROPS.some(k => isNonEmptyString(propsObj[k]))
-      const hasRequiredA11yProp = Array.isArray(a11y.required) && a11y.required.length > 0
-        && a11y.required.some(k => isNonEmptyString(propsObj[k]))
-      const hasText = hasTextInChildren(node.children)
-      const isIconOnlyButton = comp.name === "Button" && typeof propsObj.size === "string" && ICON_ONLY_BUTTON_SIZES.has(propsObj.size)
-
-      if (a11y.name === "required") {
-        if (!hasNameProp && !hasRequiredA11yProp) {
-          const hint = a11y.required?.length ? a11y.required.join(" or ") : "aria-label"
-          issues.push(issue(
-            path,
-            "ODS_MISSING_NAME",
-            `"${comp.name}" requires an accessible name`,
-            `Provide ${hint} on "${comp.name}"`,
-          ))
-        }
-      } else if (isIconOnlyButton) {
-        if (!hasNameProp && !hasText) {
-          issues.push(issue(
-            path,
-            "ODS_MISSING_NAME",
-            `Icon-only Button (size="${propsObj.size}") requires an accessible name`,
-            `Add "aria-label" or text content to Button`,
-          ))
-        }
-      } else if (a11y.name === "from-children") {
-        if (!hasText && !hasNameProp) {
-          issues.push(issue(
-            path,
-            "ODS_MISSING_NAME",
-            `"${comp.name}" requires visible text children or an accessible name prop`,
-            `Add text children or "aria-label" to "${comp.name}"`,
-          ))
-        }
-      }
-    }
-
-    // Validate children array shape & enqueue child nodes iteratively
-    const children = node.children
-    const childFrames = []
-    if (children !== undefined) {
-      if (!Array.isArray(children)) {
-        issues.push(issue(
-          `${path}.children`,
+      const rawProps = rawPropsRes.ok ? (rawPropsRes.value === undefined ? {} : rawPropsRes.value) : {}
+      const propsArePlain = isPlainObject(rawProps)
+      if (!propsArePlain) {
+        pushIssue(issue(
+          `${path}.props`,
           "ODS_PROP_TYPE",
-          `children on "${comp.name}" must be an array`,
-          "Pass an array of component nodes or strings",
+          `props on "${comp.name}" must be a plain object`,
+          "Pass an object map of prop names to values",
+        ))
+      }
+
+      const propsObj = propsArePlain ? rawProps : {}
+      const readProps = new Map()
+      const nestedNodeProps = []
+
+      const propKeysRes = safeOwnKeys(propsObj)
+      if (!propKeysRes.ok) {
+        pushIssue(issue(
+          `${path}.props`,
+          "ODS_PROP_TYPE",
+          `Could not enumerate props on "${comp.name}"`,
+          "Pass a plain JSON object for props",
         ))
       } else {
-        const allowedChildren = composition.children
-        for (let i = 0; i < children.length; i++) {
-          const child = children[i]
-          const childPath = `${path}.children[${i}]`
-          if (typeof child === "string") {
-            if (Array.isArray(allowedChildren) && allowedChildren.length > 0 && !allowedChildren.includes("any") && !allowedChildren.includes("text")) {
-              issues.push(issue(
-                childPath,
-                "ODS_NESTING",
-                `"${comp.name}" does not allow raw text children`,
-                `Use an allowed child component: ${allowedChildren.join(", ")}`,
-              ))
+        for (const key of propKeysRes.keys) {
+          const propPath = `${path}.props.${key}`
+          const vRes = safeGet(propsObj, key)
+          if (!vRes.ok) {
+            pushIssue(issue(
+              propPath,
+              "ODS_PROP_TYPE",
+              `Reading prop "${key}" on "${comp.name}" threw an error`,
+              "Pass plain JSON values without throwing getters",
+            ))
+            continue
+          }
+          const val = vRes.value
+          if (val === undefined) continue
+          readProps.set(key, val)
+
+          // Hard security boundary: never permit dangerouslySetInnerHTML or style even if a
+          // malformed external registry lists them.
+          if (ALWAYS_FORBIDDEN_PROP_RE.test(key)) {
+            pushIssue(issue(
+              propPath,
+              "ODS_UNKNOWN_PROP",
+              `Prop "${key}" is not allowed on "${comp.name}"`,
+              `Remove "${key}" from "${comp.name}"`,
+            ))
+            continue
+          }
+
+          const spec = propMap.get(key)
+          if (spec) {
+            if (EVENT_HANDLER_PROP_RE.test(key)) {
+              const accepted = Array.isArray(spec.types) ? spec.types : [spec.type]
+              if (!accepted.includes("action")) {
+                pushIssue(issue(
+                  propPath,
+                  "ODS_UNKNOWN_PROP",
+                  `Prop "${key}" is not allowed on "${comp.name}"`,
+                  `Remove "${key}" or declare it as an action prop`,
+                ))
+                continue
+              }
             }
+            const status = validatePropValue(spec, key, val, propPath, comp.name, maxObjSteps, nestedNodeProps, pushIssue)
+            if (status === "limit") return issues
+            continue
+          }
+
+          if (nativeSet.has(key) && !FORBIDDEN_NATIVE_PROP_RE.test(key)) {
+            if (typeof val !== "string" && typeof val !== "number" && typeof val !== "boolean") {
+              pushIssue(issue(propPath, "ODS_PROP_TYPE", `Native prop "${key}" on "${comp.name}" must be a string, number, or boolean`, "Pass a primitive value"))
+            }
+            continue
+          }
+
+          pushIssue(issue(
+            propPath,
+            "ODS_UNKNOWN_PROP",
+            `Prop "${key}" is not allowed on "${comp.name}"`,
+            `Remove "${key}" or use a declared prop/nativeProp of "${comp.name}"`,
+          ))
+        }
+      }
+
+      // Inspect children field safely
+      const childrenRes = safeGet(node, "children")
+      let childrenArr = null
+      let childrenLen = 0
+      if (!childrenRes.ok) {
+        pushIssue(issue(
+          `${path}.children`,
+          "ODS_PROP_TYPE",
+          `Reading children on "${comp.name}" threw an error`,
+          "Pass a plain array of component nodes or strings",
+        ))
+      } else if (childrenRes.value !== undefined) {
+        if (!safeIsArray(childrenRes.value)) {
+          pushIssue(issue(
+            `${path}.children`,
+            "ODS_PROP_TYPE",
+            `children on "${comp.name}" must be an array`,
+            "Pass an array of component nodes or strings",
+          ))
+        } else {
+          const lenRes = safeGet(childrenRes.value, "length")
+          if (!lenRes.ok || typeof lenRes.value !== "number") {
+            pushIssue(issue(
+              `${path}.children`,
+              "ODS_PROP_TYPE",
+              `Could not read children.length on "${comp.name}"`,
+              "Pass a plain array of component nodes or strings",
+            ))
           } else {
-            childFrames.push({
-              type: "enter",
-              node: child,
-              path: childPath,
-              depth: depth + 1,
-              parentInfo: entry,
-            })
+            childrenArr = childrenRes.value
+            childrenLen = lenRes.value
           }
         }
       }
-    }
 
-    for (const np of nestedNodeProps) {
-      childFrames.push({
-        type: "enter",
-        node: np.node,
-        path: np.path,
-        depth: depth + 1,
-        parentInfo: null,
-      })
-    }
+      // Required props check (skip "children" when node.children is provided)
+      for (const [key, spec] of propMap) {
+        if (!spec.required) continue
+        if (key === "children" && childrenArr && childrenLen > 0) continue
+        if (!readProps.has(key)) {
+          pushIssue(issue(
+            `${path}.props.${key}`,
+            "ODS_PROP_VALUE",
+            `Missing required prop "${key}" on "${comp.name}"`,
+            `Add prop "${key}" to "${comp.name}"`,
+          ))
+        }
+      }
 
-    if (childFrames.length > 0) {
-      activeObjects.add(node)
-      ancestorNames.push(comp.name)
-      stack.push({ type: "exit", node, pushedName: true })
-      for (let i = childFrames.length - 1; i >= 0; i--) {
-        stack.push(childFrames[i])
+      // Accessible name check (ODS_MISSING_NAME)
+      const a11y = comp.accessibility
+      if (a11y) {
+        const hasNameProp = NAME_PROPS.some(k => isNonEmptyString(readProps.get(k)))
+        const hasRequiredA11yProp = Array.isArray(a11y.required) && a11y.required.length > 0
+          && a11y.required.some(k => isNonEmptyString(readProps.get(k)))
+        const hasText = childrenArr ? hasTextInChildren(childrenArr, Math.min(childrenLen, maxNodes + 1)) : false
+        const sizeVal = readProps.get("size")
+        const isIconOnlyButton = comp.name === "Button" && typeof sizeVal === "string" && ICON_ONLY_BUTTON_SIZES.has(sizeVal)
+
+        if (a11y.name === "required") {
+          if (!hasNameProp && !hasRequiredA11yProp) {
+            const hint = a11y.required?.length ? a11y.required.join(" or ") : "aria-label"
+            pushIssue(issue(
+              path,
+              "ODS_MISSING_NAME",
+              `"${comp.name}" requires an accessible name`,
+              `Provide ${hint} on "${comp.name}"`,
+            ))
+          }
+        } else if (isIconOnlyButton) {
+          if (!hasNameProp && !hasText) {
+            pushIssue(issue(
+              path,
+              "ODS_MISSING_NAME",
+              `Icon-only Button (size="${sizeVal}") requires an accessible name`,
+              `Add "aria-label" or text content to Button`,
+            ))
+          }
+        } else if (a11y.name === "from-children") {
+          if (!hasText && !hasNameProp) {
+            pushIssue(issue(
+              path,
+              "ODS_MISSING_NAME",
+              `"${comp.name}" requires visible text children or an accessible name prop`,
+              `Add text children or "aria-label" to "${comp.name}"`,
+            ))
+          }
+        }
+      }
+
+      if ((childrenArr && childrenLen > 0) || nestedNodeProps.length > 0) {
+        activeObjects.add(node)
+        ancestors.push({ name: comp.name, asChild: readProps.get("asChild") === true })
+        stack.push({
+          type: "iter",
+          node,
+          children: childrenArr,
+          childLen: childrenLen,
+          childIndex: 0,
+          allowedChildren: composition.children,
+          parentEntry: entry,
+          parentPath: path,
+          childDepth: depth + 1,
+          nestedNodeProps,
+          npIndex: 0,
+        })
       }
     }
+  } catch {
+    pushIssue(issue(
+      "$",
+      "ODS_PROP_TYPE",
+      "Component tree threw while being inspected",
+      "Pass plain JSON-serializable objects without throwing getters or proxies",
+    ))
   }
 
   return issues

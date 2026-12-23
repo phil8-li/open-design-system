@@ -40,7 +40,7 @@
   },
   "composition": {
     "parents": [],
-    "children": [],
+    "children": ["any"],
     "notInside": ["Button", "TooltipTrigger"]
   },
   "layout": {

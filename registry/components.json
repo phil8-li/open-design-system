@@ -209,7 +209,9 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "children": [
+          "any"
+        ],
         "notInside": [
           "Button",
           "TooltipTrigger"
@@ -277,7 +279,7 @@
       "props": [
         {
           "name": "as",
-          "type": "object",
+          "type": "string",
           "required": false,
           "description": ""
         },
@@ -418,12 +420,12 @@
       "styles": [
         "@phil8-li/open-design-system/react/primitives.css"
       ],
-      "purpose": "Subcomponent of Cell.",
+      "purpose": "Leading visual slot (icon or avatar) inside a Cell.",
       "parts": [],
       "props": [
         {
           "name": "as",
-          "type": "object",
+          "type": "string",
           "required": false,
           "description": ""
         }
@@ -445,7 +447,7 @@
       "actions": [],
       "accessibility": {
         "role": "none",
-        "name": "optional",
+        "name": "none",
         "required": [],
         "targetMin": 24,
         "wcag": [
@@ -458,7 +460,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "Cell"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -478,12 +485,12 @@
       "styles": [
         "@phil8-li/open-design-system/react/primitives.css"
       ],
-      "purpose": "Subcomponent of Cell.",
+      "purpose": "Primary and secondary text container inside a Cell.",
       "parts": [],
       "props": [
         {
           "name": "as",
-          "type": "object",
+          "type": "string",
           "required": false,
           "description": ""
         }
@@ -505,7 +512,7 @@
       "actions": [],
       "accessibility": {
         "role": "none",
-        "name": "optional",
+        "name": "from-children",
         "required": [],
         "targetMin": 24,
         "wcag": [
@@ -518,7 +525,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "Cell"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -538,12 +550,12 @@
       "styles": [
         "@phil8-li/open-design-system/react/primitives.css"
       ],
-      "purpose": "Subcomponent of Cell.",
+      "purpose": "Trailing metadata or action slot inside a Cell.",
       "parts": [],
       "props": [
         {
           "name": "as",
-          "type": "object",
+          "type": "string",
           "required": false,
           "description": ""
         }
@@ -578,7 +590,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "Cell"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -721,7 +738,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Collapsible.",
+      "purpose": "Expandable body panel owned by a Collapsible.",
       "parts": [],
       "props": [
         {
@@ -766,7 +783,7 @@
         }
       ],
       "accessibility": {
-        "role": "none",
+        "role": "region",
         "name": "optional",
         "required": [],
         "targetMin": 24,
@@ -779,7 +796,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "Collapsible"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -799,7 +821,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Collapsible.",
+      "purpose": "Interactive control that toggles a Collapsible panel.",
       "parts": [],
       "props": [
         {
@@ -838,8 +860,8 @@
         }
       ],
       "accessibility": {
-        "role": "none",
-        "name": "optional",
+        "role": "button",
+        "name": "from-children",
         "required": [],
         "targetMin": 24,
         "wcag": [
@@ -851,7 +873,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "Collapsible"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -1016,7 +1043,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of DropdownMenu.",
+      "purpose": "Toggleable checkbox item inside a DropdownMenu.",
       "parts": [],
       "props": [
         {
@@ -1027,7 +1054,14 @@
         },
         {
           "name": "checked",
-          "type": "object",
+          "type": "boolean",
+          "types": [
+            "boolean",
+            "enum"
+          ],
+          "values": [
+            "indeterminate"
+          ],
           "required": false,
           "description": ""
         },
@@ -1091,8 +1125,8 @@
         }
       ],
       "accessibility": {
-        "role": "none",
-        "name": "optional",
+        "role": "menuitemcheckbox",
+        "name": "from-children",
         "required": [],
         "targetMin": 24,
         "wcag": [
@@ -1106,7 +1140,13 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "DropdownMenuContent",
+          "DropdownMenuSubContent"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -1126,7 +1166,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of DropdownMenu.",
+      "purpose": "Floating menu surface anchored to DropdownMenuTrigger.",
       "parts": [],
       "props": [
         {
@@ -1172,7 +1212,11 @@
         },
         {
           "name": "collisionPadding",
-          "type": "object",
+          "type": "number",
+          "types": [
+            "number",
+            "object"
+          ],
           "required": false,
           "description": ""
         },
@@ -1298,7 +1342,7 @@
         }
       ],
       "accessibility": {
-        "role": "none",
+        "role": "menu",
         "name": "optional",
         "required": [],
         "targetMin": 24,
@@ -1313,7 +1357,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "DropdownMenu"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -1333,7 +1382,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of DropdownMenu.",
+      "purpose": "Semantic group of related menu items.",
       "parts": [],
       "props": [
         {
@@ -1372,7 +1421,7 @@
         }
       ],
       "accessibility": {
-        "role": "none",
+        "role": "group",
         "name": "optional",
         "required": [],
         "targetMin": 24,
@@ -1387,7 +1436,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "DropdownMenu"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -1407,7 +1461,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of DropdownMenu.",
+      "purpose": "Selectable action item inside a DropdownMenu.",
       "parts": [],
       "props": [
         {
@@ -1481,8 +1535,8 @@
         }
       ],
       "accessibility": {
-        "role": "none",
-        "name": "optional",
+        "role": "menuitem",
+        "name": "from-children",
         "required": [],
         "targetMin": 24,
         "wcag": [
@@ -1496,7 +1550,13 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "DropdownMenuContent",
+          "DropdownMenuSubContent"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -1516,7 +1576,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of DropdownMenu.",
+      "purpose": "Non-interactive section heading inside a DropdownMenu.",
       "parts": [],
       "props": [
         {
@@ -1562,7 +1622,7 @@
       ],
       "accessibility": {
         "role": "none",
-        "name": "optional",
+        "name": "from-children",
         "required": [],
         "targetMin": 24,
         "wcag": [
@@ -1576,7 +1636,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "DropdownMenu"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -1596,7 +1661,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of DropdownMenu.",
+      "purpose": "Portal container for DropdownMenu overlay content.",
       "parts": [],
       "props": [
         {
@@ -1633,7 +1698,7 @@
       "actions": [],
       "accessibility": {
         "role": "none",
-        "name": "optional",
+        "name": "none",
         "required": [],
         "targetMin": 24,
         "wcag": [
@@ -1647,7 +1712,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "DropdownMenu"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -1667,7 +1737,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of DropdownMenu.",
+      "purpose": "Single-selection radio group inside a DropdownMenu.",
       "parts": [],
       "props": [
         {
@@ -1718,7 +1788,7 @@
         }
       ],
       "accessibility": {
-        "role": "none",
+        "role": "group",
         "name": "optional",
         "required": [],
         "targetMin": 24,
@@ -1733,7 +1803,13 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "DropdownMenuContent",
+          "DropdownMenuSubContent"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -1753,7 +1829,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of DropdownMenu.",
+      "purpose": "Radio option inside a DropdownMenuRadioGroup.",
       "parts": [],
       "props": [
         {
@@ -1822,8 +1898,8 @@
         }
       ],
       "accessibility": {
-        "role": "none",
-        "name": "optional",
+        "role": "menuitemradio",
+        "name": "from-children",
         "required": [],
         "targetMin": 24,
         "wcag": [
@@ -1837,7 +1913,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "DropdownMenuRadioGroup"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -1857,7 +1938,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of DropdownMenu.",
+      "purpose": "Visual divider between groups of menu items.",
       "parts": [],
       "props": [
         {
@@ -1896,8 +1977,8 @@
         }
       ],
       "accessibility": {
-        "role": "none",
-        "name": "optional",
+        "role": "separator",
+        "name": "none",
         "required": [],
         "targetMin": 24,
         "wcag": [
@@ -1911,6 +1992,9 @@
       },
       "composition": {
         "parents": [],
+        "ancestors": [
+          "DropdownMenu"
+        ],
         "children": [],
         "notInside": []
       },
@@ -1931,7 +2015,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of DropdownMenu.",
+      "purpose": "Keyboard shortcut hint aligned to the trailing edge of a menu item.",
       "parts": [],
       "props": [
         {
@@ -1979,7 +2063,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "DropdownMenu"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -1999,7 +2088,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of DropdownMenu.",
+      "purpose": "Nested submenu root inside a DropdownMenu.",
       "parts": [],
       "props": [
         {
@@ -2042,7 +2131,7 @@
       "actions": [],
       "accessibility": {
         "role": "none",
-        "name": "optional",
+        "name": "none",
         "required": [],
         "targetMin": 24,
         "wcag": [
@@ -2056,7 +2145,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "DropdownMenu"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -2076,7 +2170,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of DropdownMenu.",
+      "purpose": "Floating surface for a nested DropdownMenuSub.",
       "parts": [],
       "props": [
         {
@@ -2121,7 +2215,11 @@
         },
         {
           "name": "collisionPadding",
-          "type": "object",
+          "type": "number",
+          "types": [
+            "number",
+            "object"
+          ],
           "required": false,
           "description": ""
         },
@@ -2223,7 +2321,7 @@
         }
       ],
       "accessibility": {
-        "role": "none",
+        "role": "menu",
         "name": "optional",
         "required": [],
         "targetMin": 24,
@@ -2238,7 +2336,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "DropdownMenuSub"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -2258,7 +2361,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of DropdownMenu.",
+      "purpose": "Menu item that opens a nested DropdownMenuSub.",
       "parts": [],
       "props": [
         {
@@ -2315,8 +2418,8 @@
         }
       ],
       "accessibility": {
-        "role": "none",
-        "name": "optional",
+        "role": "menuitem",
+        "name": "from-children",
         "required": [],
         "targetMin": 24,
         "wcag": [
@@ -2330,7 +2433,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "DropdownMenuSub"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -2350,7 +2458,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of DropdownMenu.",
+      "purpose": "Interactive trigger control that opens a DropdownMenu.",
       "parts": [],
       "props": [
         {
@@ -2389,8 +2497,8 @@
         }
       ],
       "accessibility": {
-        "role": "none",
-        "name": "optional",
+        "role": "button",
+        "name": "from-children",
         "required": [],
         "targetMin": 24,
         "wcag": [
@@ -2404,7 +2512,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "DropdownMenu"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -2493,7 +2606,9 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "children": [
+          "any"
+        ],
         "notInside": [
           "Button"
         ]
@@ -2699,7 +2814,6 @@
             "none",
             "start"
           ],
-          "default": "none",
           "required": false,
           "description": ""
         },
@@ -2712,7 +2826,6 @@
             "default",
             "sm"
           ],
-          "default": "default",
           "required": false,
           "description": ""
         },
@@ -2739,7 +2852,6 @@
             "sidebar",
             "title"
           ],
-          "default": "default",
           "required": false,
           "description": ""
         }
@@ -2867,7 +2979,7 @@
       "styles": [
         "@phil8-li/open-design-system/css/liquid-glass.css"
       ],
-      "purpose": "Subcomponent of LiquidGlassBar.",
+      "purpose": "Circular 44px touch action button inside a LiquidGlassBar.",
       "parts": [],
       "props": [
         {
@@ -2901,8 +3013,8 @@
         }
       ],
       "accessibility": {
-        "role": "none",
-        "name": "optional",
+        "role": "button",
+        "name": "from-children",
         "required": [],
         "targetMin": 44,
         "wcag": [
@@ -2914,7 +3026,9 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -3013,7 +3127,7 @@
       "styles": [
         "@phil8-li/open-design-system/css/liquid-glass.css"
       ],
-      "purpose": "Subcomponent of LiquidGlassBar.",
+      "purpose": "Translucent rounded pill container inside a LiquidGlassBar.",
       "parts": [],
       "props": [
         {
@@ -3047,7 +3161,7 @@
         }
       ],
       "accessibility": {
-        "role": "none",
+        "role": "group",
         "name": "optional",
         "required": [],
         "targetMin": 44,
@@ -3060,7 +3174,9 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -3377,12 +3493,25 @@
         "@phil8-li/open-design-system/react/desktop.css",
         "@phil8-li/open-design-system/css/mobile-first.css"
       ],
-      "purpose": "Subcomponent of MobileList.",
+      "purpose": "Touch-sized row item inside a MobileList.",
       "parts": [],
       "props": [
         {
           "name": "current",
-          "type": "object",
+          "type": "boolean",
+          "types": [
+            "boolean",
+            "enum"
+          ],
+          "values": [
+            "date",
+            "false",
+            "location",
+            "page",
+            "step",
+            "time",
+            "true"
+          ],
           "required": false,
           "description": ""
         },
@@ -3462,9 +3591,11 @@
         }
       ],
       "accessibility": {
-        "role": "none",
+        "role": "listitem",
         "name": "optional",
-        "required": [],
+        "required": [
+          "title"
+        ],
         "targetMin": 44,
         "wcag": [
           "1.3.1",
@@ -3876,7 +4007,9 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "children": [
+          "any"
+        ],
         "notInside": [
           "TooltipContent"
         ]
@@ -4185,7 +4318,7 @@
         "@phil8-li/open-design-system/css/liquid-glass.css",
         "@phil8-li/open-design-system/css/mobile-first.css"
       ],
-      "purpose": "Subcomponent of MobileVoiceRecorder.",
+      "purpose": "Transcript review and retry/confirm panel paired with MobileVoiceRecorder.",
       "parts": [],
       "props": [
         {
@@ -4257,7 +4390,11 @@
         },
         {
           "name": "resetKey",
-          "type": "object",
+          "type": "number",
+          "types": [
+            "number",
+            "string"
+          ],
           "required": false,
           "description": ""
         },
@@ -4293,7 +4430,7 @@
       ],
       "actions": [],
       "accessibility": {
-        "role": "none",
+        "role": "region",
         "name": "optional",
         "required": [],
         "targetMin": 44,
@@ -4849,7 +4986,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sheet.",
+      "purpose": "Interactive control that closes the enclosing Sheet.",
       "parts": [],
       "props": [
         {
@@ -4888,8 +5025,8 @@
         }
       ],
       "accessibility": {
-        "role": "none",
-        "name": "optional",
+        "role": "button",
+        "name": "from-children",
         "required": [],
         "targetMin": 24,
         "wcag": [
@@ -4903,7 +5040,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "Sheet"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -4923,7 +5065,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sheet.",
+      "purpose": "Dialog panel surface rendered inside a Sheet.",
       "parts": [],
       "props": [
         {
@@ -5041,7 +5183,7 @@
         }
       ],
       "accessibility": {
-        "role": "none",
+        "role": "dialog",
         "name": "optional",
         "required": [],
         "targetMin": 24,
@@ -5056,7 +5198,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "Sheet"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -5076,7 +5223,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sheet.",
+      "purpose": "Supporting description linked to the enclosing Sheet dialog.",
       "parts": [],
       "props": [
         {
@@ -5130,7 +5277,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "Sheet"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -5150,7 +5302,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sheet.",
+      "purpose": "Bottom action bar inside a Sheet.",
       "parts": [],
       "props": [
         {
@@ -5198,7 +5350,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "Sheet"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -5218,7 +5375,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sheet.",
+      "purpose": "Top header container for SheetTitle and SheetDescription.",
       "parts": [],
       "props": [
         {
@@ -5266,7 +5423,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "Sheet"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -5286,7 +5448,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sheet.",
+      "purpose": "Accessible heading that names the enclosing Sheet dialog.",
       "parts": [],
       "props": [
         {
@@ -5325,8 +5487,8 @@
         }
       ],
       "accessibility": {
-        "role": "none",
-        "name": "optional",
+        "role": "heading",
+        "name": "from-children",
         "required": [],
         "targetMin": 24,
         "wcag": [
@@ -5340,7 +5502,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "Sheet"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -5360,7 +5527,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sheet.",
+      "purpose": "Interactive trigger that opens a Sheet.",
       "parts": [],
       "props": [
         {
@@ -5399,8 +5566,8 @@
         }
       ],
       "accessibility": {
-        "role": "none",
-        "name": "optional",
+        "role": "button",
+        "name": "from-children",
         "required": [],
         "targetMin": 24,
         "wcag": [
@@ -5414,7 +5581,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "Sheet"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -5592,7 +5764,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Scrollable middle region holding SidebarGroup sections.",
       "parts": [],
       "props": [
         {
@@ -5642,7 +5814,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -5662,7 +5839,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Pinned bottom section inside a Sidebar.",
       "parts": [],
       "props": [
         {
@@ -5712,7 +5889,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -5732,7 +5914,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Logical section inside SidebarContent.",
       "parts": [],
       "props": [
         {
@@ -5767,7 +5949,7 @@
         }
       ],
       "accessibility": {
-        "role": "none",
+        "role": "group",
         "name": "optional",
         "required": [],
         "targetMin": 24,
@@ -5782,7 +5964,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -5802,7 +5989,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Compact icon action aligned with SidebarGroupLabel.",
       "parts": [],
       "props": [
         {
@@ -5844,7 +6031,7 @@
         }
       ],
       "accessibility": {
-        "role": "none",
+        "role": "button",
         "name": "optional",
         "required": [],
         "targetMin": 24,
@@ -5859,7 +6046,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -5879,7 +6071,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Body container for a SidebarGroup.",
       "parts": [],
       "props": [
         {
@@ -5929,7 +6121,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -5949,7 +6146,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Heading label for a SidebarGroup.",
       "parts": [],
       "props": [
         {
@@ -5992,7 +6189,7 @@
       ],
       "accessibility": {
         "role": "none",
-        "name": "optional",
+        "name": "from-children",
         "required": [],
         "targetMin": 24,
         "wcag": [
@@ -6006,7 +6203,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -6026,7 +6228,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Pinned top section inside a Sidebar.",
       "parts": [],
       "props": [
         {
@@ -6076,7 +6278,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -6096,7 +6303,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Compact search or filter Input styled for Sidebar headers.",
       "parts": [],
       "props": [
         {
@@ -6140,7 +6347,6 @@
             "sidebar",
             "title"
           ],
-          "default": "default",
           "required": false,
           "description": ""
         }
@@ -6150,8 +6356,15 @@
         "aria-labelledby",
         "className",
         "data-testid",
+        "defaultValue",
+        "disabled",
         "id",
-        "role"
+        "name",
+        "placeholder",
+        "readOnly",
+        "role",
+        "type",
+        "value"
       ],
       "capabilities": [
         "collapsible",
@@ -6170,9 +6383,13 @@
         }
       ],
       "accessibility": {
-        "role": "none",
-        "name": "optional",
-        "required": [],
+        "role": "textbox",
+        "name": "required",
+        "required": [
+          "aria-label",
+          "aria-labelledby",
+          "id"
+        ],
         "targetMin": 24,
         "wcag": [
           "1.3.1",
@@ -6185,6 +6402,9 @@
       },
       "composition": {
         "parents": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
         "children": [],
         "notInside": []
       },
@@ -6205,7 +6425,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Main content canvas beside a Sidebar inside SidebarProvider.",
       "parts": [],
       "props": [
         {
@@ -6240,7 +6460,7 @@
         }
       ],
       "accessibility": {
-        "role": "none",
+        "role": "main",
         "name": "optional",
         "required": [],
         "targetMin": 24,
@@ -6255,7 +6475,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -6275,7 +6500,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Navigation list inside a SidebarGroup.",
       "parts": [],
       "props": [
         {
@@ -6310,7 +6535,7 @@
         }
       ],
       "accessibility": {
-        "role": "none",
+        "role": "list",
         "name": "optional",
         "required": [],
         "targetMin": 24,
@@ -6325,7 +6550,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -6345,7 +6575,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Secondary inline action button inside a SidebarMenuItem.",
       "parts": [],
       "props": [
         {
@@ -6394,7 +6624,7 @@
         }
       ],
       "accessibility": {
-        "role": "none",
+        "role": "button",
         "name": "optional",
         "required": [],
         "targetMin": 24,
@@ -6409,7 +6639,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -6429,7 +6664,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Count or status badge inside a SidebarMenuItem.",
       "parts": [],
       "props": [
         {
@@ -6479,7 +6714,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -6499,7 +6739,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Primary clickable navigation control inside a SidebarMenuItem with optional collapsed tooltip.",
       "parts": [],
       "props": [
         {
@@ -6536,7 +6776,11 @@
         },
         {
           "name": "tooltip",
-          "type": "object",
+          "type": "string",
+          "types": [
+            "string",
+            "object"
+          ],
           "required": false,
           "description": ""
         },
@@ -6577,8 +6821,8 @@
         }
       ],
       "accessibility": {
-        "role": "none",
-        "name": "optional",
+        "role": "button",
+        "name": "from-children",
         "required": [],
         "targetMin": 24,
         "wcag": [
@@ -6592,7 +6836,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -6612,7 +6861,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Single navigation row inside a SidebarMenu.",
       "parts": [],
       "props": [
         {
@@ -6647,7 +6896,7 @@
         }
       ],
       "accessibility": {
-        "role": "none",
+        "role": "listitem",
         "name": "optional",
         "required": [],
         "targetMin": 24,
@@ -6662,7 +6911,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -6682,7 +6936,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Loading placeholder row inside a SidebarMenu.",
       "parts": [],
       "props": [
         {
@@ -6725,7 +6979,7 @@
       ],
       "accessibility": {
         "role": "none",
-        "name": "optional",
+        "name": "none",
         "required": [],
         "targetMin": 24,
         "wcag": [
@@ -6739,6 +6993,9 @@
       },
       "composition": {
         "parents": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
         "children": [],
         "notInside": []
       },
@@ -6759,7 +7016,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Nested sub-navigation list inside a SidebarMenuItem.",
       "parts": [],
       "props": [
         {
@@ -6794,7 +7051,7 @@
         }
       ],
       "accessibility": {
-        "role": "none",
+        "role": "list",
         "name": "optional",
         "required": [],
         "targetMin": 24,
@@ -6809,7 +7066,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -6829,7 +7091,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Link control inside a SidebarMenuSubItem.",
       "parts": [],
       "props": [
         {
@@ -6889,8 +7151,8 @@
         }
       ],
       "accessibility": {
-        "role": "none",
-        "name": "optional",
+        "role": "link",
+        "name": "from-children",
         "required": [],
         "targetMin": 24,
         "wcag": [
@@ -6904,7 +7166,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -6924,7 +7191,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Single row inside a SidebarMenuSub.",
       "parts": [],
       "props": [
         {
@@ -6959,7 +7226,7 @@
         }
       ],
       "accessibility": {
-        "role": "none",
+        "role": "listitem",
         "name": "optional",
         "required": [],
         "targetMin": 24,
@@ -6974,7 +7241,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -6994,7 +7266,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Context and responsive-width provider required by Sidebar and its interactive controls.",
       "parts": [],
       "props": [
         {
@@ -7068,7 +7340,7 @@
       ],
       "accessibility": {
         "role": "none",
-        "name": "optional",
+        "name": "none",
         "required": [],
         "targetMin": 24,
         "wcag": [
@@ -7082,7 +7354,9 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -7102,7 +7376,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Edge drag/click rail that toggles Sidebar collapse.",
       "parts": [],
       "props": [
         {
@@ -7137,7 +7411,7 @@
         }
       ],
       "accessibility": {
-        "role": "none",
+        "role": "button",
         "name": "optional",
         "required": [],
         "targetMin": 24,
@@ -7152,6 +7426,9 @@
       },
       "composition": {
         "parents": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
         "children": [],
         "notInside": []
       },
@@ -7172,7 +7449,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Draggable edge handle for resizing Sidebar width.",
       "parts": [],
       "props": [
         {
@@ -7225,7 +7502,7 @@
         }
       ],
       "accessibility": {
-        "role": "none",
+        "role": "separator",
         "name": "optional",
         "required": [],
         "targetMin": 24,
@@ -7240,6 +7517,9 @@
       },
       "composition": {
         "parents": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
         "children": [],
         "notInside": []
       },
@@ -7260,7 +7540,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Horizontal divider styled for Sidebar sections.",
       "parts": [],
       "props": [
         {
@@ -7333,8 +7613,8 @@
         }
       ],
       "accessibility": {
-        "role": "none",
-        "name": "optional",
+        "role": "separator",
+        "name": "none",
         "required": [],
         "targetMin": 24,
         "wcag": [
@@ -7348,6 +7628,9 @@
       },
       "composition": {
         "parents": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
         "children": [],
         "notInside": []
       },
@@ -7368,7 +7651,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Sidebar.",
+      "purpose": "Toolbar icon button that toggles the enclosing SidebarProvider.",
       "parts": [],
       "props": [
         {
@@ -7388,6 +7671,7 @@
             "primary",
             "trailing"
           ],
+          "default": "chrome",
           "required": false,
           "description": "Contrast surface for an icon-only action. Ink belongs to the shared owner."
         },
@@ -7419,7 +7703,7 @@
             "xl",
             "xs"
           ],
-          "default": "default",
+          "default": "icon-sm",
           "required": false,
           "description": ""
         },
@@ -7440,7 +7724,7 @@
             "toolbar",
             "unpainted"
           ],
-          "default": "default",
+          "default": "ghost",
           "required": false,
           "description": ""
         }
@@ -7470,7 +7754,7 @@
         }
       ],
       "accessibility": {
-        "role": "none",
+        "role": "button",
         "name": "optional",
         "required": [],
         "targetMin": 24,
@@ -7485,6 +7769,9 @@
       },
       "composition": {
         "parents": [],
+        "ancestors": [
+          "SidebarProvider"
+        ],
         "children": [],
         "notInside": []
       },
@@ -7827,7 +8114,6 @@
             "sm",
             "sm-reading"
           ],
-          "default": "default",
           "required": false,
           "description": ""
         },
@@ -7840,7 +8126,6 @@
             "table",
             "title"
           ],
-          "default": "default",
           "required": false,
           "description": ""
         }
@@ -8045,6 +8330,9 @@
       },
       "composition": {
         "parents": [],
+        "ancestors": [
+          "TooltipProvider"
+        ],
         "children": [
           "TooltipContent",
           "TooltipTrigger",
@@ -8096,7 +8384,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Tooltip.",
+      "purpose": "Floating non-interactive tooltip text panel anchored to TooltipTrigger.",
       "parts": [],
       "props": [
         {
@@ -8148,7 +8436,11 @@
         },
         {
           "name": "collisionPadding",
-          "type": "object",
+          "type": "number",
+          "types": [
+            "number",
+            "object"
+          ],
           "required": false,
           "description": ""
         },
@@ -8248,8 +8540,8 @@
         }
       ],
       "accessibility": {
-        "role": "none",
-        "name": "optional",
+        "role": "tooltip",
+        "name": "from-children",
         "required": [],
         "targetMin": null,
         "wcag": [
@@ -8261,7 +8553,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "Tooltip"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -8281,7 +8578,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Tooltip.",
+      "purpose": "Shared hover-delay and warm-hover context provider for Tooltip instances.",
       "parts": [],
       "props": [
         {
@@ -8323,7 +8620,7 @@
       "actions": [],
       "accessibility": {
         "role": "none",
-        "name": "optional",
+        "name": "none",
         "required": [],
         "targetMin": null,
         "wcag": [
@@ -8335,7 +8632,9 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {
@@ -8355,7 +8654,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css"
       ],
-      "purpose": "Subcomponent of Tooltip.",
+      "purpose": "Anchor control that opens a Tooltip on hover or keyboard focus.",
       "parts": [],
       "props": [
         {
@@ -8392,8 +8691,8 @@
         }
       ],
       "accessibility": {
-        "role": "none",
-        "name": "optional",
+        "role": "button",
+        "name": "from-children",
         "required": [],
         "targetMin": null,
         "wcag": [
@@ -8405,7 +8704,12 @@
       },
       "composition": {
         "parents": [],
-        "children": [],
+        "ancestors": [
+          "Tooltip"
+        ],
+        "children": [
+          "any"
+        ],
         "notInside": []
       },
       "layout": {

@@ -33,12 +33,12 @@ An empty array (`[]`) means the tree is valid. `validateTree` never throws on ma
 ### Action props and security boundary
 
 - Action props (such as `onClick` or `onOpenChange`) accept only `{ "$action": "<name>" }`.
-- Props outside `props` and `nativeProps` are refused with `ODS_UNKNOWN_PROP`. `dangerouslySetInnerHTML`, `style`, and raw `on*` strings cannot pass.
+- Props outside `props` and `nativeProps` are refused with `ODS_UNKNOWN_PROP`. `dangerouslySetInnerHTML`, `style`, and raw `on*` strings cannot pass at top level or nested inside object props.
 - `validateTree` checks structural and contract rules only. It does not render components, and it does not decide what an action is authorized to do: the host application owns action execution and authorization.
 
 ### Limits and error codes
 
-Default traversal limits: `maxDepth = 64`, `maxNodes = 10000`. Traversal is iterative and detects cycles.
+Default traversal limits: `maxDepth = 64`, `maxNodes = 10000` (counting both element nodes and text children, stopping on the first `ODS_LIMIT`, and capping output at 1,000 issues). Traversal is iterative with `O(maxDepth)` stack depth, detects cycles, and catches throwing getters.
 
 | Code | Meaning |
 | --- | --- |

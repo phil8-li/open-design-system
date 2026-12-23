@@ -8,6 +8,13 @@
   ],
   "purpose": "Press-and-hold or tap-to-toggle voice capture control with slide-to-cancel, hands-free lock, transcription progress, retry, and confirmation panel.",
   "parts": ["MobileVoiceConfirmationPanel"],
+  "partSpecs": {
+    "MobileVoiceConfirmationPanel": {
+      "purpose": "Transcript review and retry/confirm panel paired with MobileVoiceRecorder.",
+      "accessibility": { "role": "region", "name": "optional" },
+      "composition": { "children": [] }
+    }
+  },
   "capabilities": ["voice-capture", "gesture-cancel", "lock-recording", "retry", "confirmation"],
   "nativeProps": [
     "aria-label",

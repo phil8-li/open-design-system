@@ -7,8 +7,10 @@ export const ROOT = realRoot(resolve(import.meta.dirname, ".."))
 export const REGISTRY_VERSION = 1
 
 const FORBIDDEN_NATIVE_PROP_RE = /^(?:dangerouslySetInnerHTML|style|on[A-Z].*)$/
+const FORBIDDEN_EXTRACTED_PROP_RE = /^(?:dangerouslySetInnerHTML|style)$/
 const ALLOWED_RESPONDS = new Set(["none", "container", "window"])
 const ALLOWED_NAME_MODES = new Set(["required", "optional", "from-children", "none"])
+const PROP_TYPE_ORDER = ["boolean", "number", "string", "enum", "node", "action", "object"]
 
 async function atomicWriteFile(filePath, content) {
   await mkdir(dirname(filePath), { recursive: true })
@@ -45,20 +47,25 @@ function resolveSymbol(checker, sym) {
   return (sym.flags & ts.SymbolFlags.Alias) ? checker.getAliasedSymbol(sym) : sym
 }
 
-function extractParameterDefaults(decl) {
-  const defaults = {}
+function unwrapComponentFn(decl) {
   let fn = decl
   if (ts.isVariableDeclaration(decl) && decl.initializer) {
     let init = decl.initializer
-    // Unwrap forwardRef(...) or memo(...)
     while (ts.isCallExpression(init) && init.arguments.length > 0) {
       init = init.arguments[0]
     }
     fn = init
   }
   if (!fn || (!ts.isFunctionDeclaration(fn) && !ts.isArrowFunction(fn) && !ts.isFunctionExpression(fn))) {
-    return defaults
+    return null
   }
+  return fn
+}
+
+function extractParameterDefaults(decl) {
+  const defaults = {}
+  const fn = unwrapComponentFn(decl)
+  if (!fn) return defaults
   const param = fn.parameters?.[0]
   if (!param || !ts.isObjectBindingPattern(param.name)) return defaults
   for (const el of param.name.elements) {
@@ -82,39 +89,129 @@ function evalLiteralNode(node) {
   return undefined
 }
 
-function extractCvaDefaults(sourceFile) {
+function extractJsxForwardDefaults(decl) {
   const defaults = {}
+  const fn = unwrapComponentFn(decl)
+  if (!fn) return defaults
+  const param = fn.parameters?.[0]
+  if (!param) return defaults
+  let restName = null
+  if (ts.isObjectBindingPattern(param.name)) {
+    for (const el of param.name.elements) {
+      if (el.dotDotDotToken && ts.isIdentifier(el.name)) {
+        restName = el.name.text
+        break
+      }
+    }
+  } else if (ts.isIdentifier(param.name)) {
+    restName = param.name.text
+  }
+  if (!restName) return defaults
+
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(sourceFile) === "cva" && node.arguments.length >= 2) {
-      const cfg = node.arguments[1]
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const attrs = node.attributes.properties
+      const spreadIdx = attrs.findIndex(
+        a => ts.isJsxSpreadAttribute(a) && ts.isIdentifier(a.expression) && a.expression.text === restName,
+      )
+      if (spreadIdx > 0) {
+        for (let i = 0; i < spreadIdx; i++) {
+          const attr = attrs[i]
+          if (!ts.isJsxAttribute(attr)) continue
+          const key = attr.name.getText()
+          let val
+          if (!attr.initializer) {
+            val = true
+          } else if (ts.isStringLiteral(attr.initializer)) {
+            val = attr.initializer.text
+          } else if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
+            val = evalLiteralNode(attr.initializer.expression)
+          }
+          if (val !== undefined && defaults[key] === undefined) defaults[key] = val
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(fn)
+  return defaults
+}
+
+function extractCvaDefaults(sourceFile, decl) {
+  const cvaByVarName = new Map()
+  function collectCvas(node) {
+    if (
+      ts.isVariableDeclaration(node)
+      && ts.isIdentifier(node.name)
+      && node.initializer
+      && ts.isCallExpression(node.initializer)
+      && node.initializer.expression.getText(sourceFile) === "cva"
+      && node.initializer.arguments.length >= 2
+    ) {
+      const cfg = node.initializer.arguments[1]
       if (ts.isObjectLiteralExpression(cfg)) {
+        const defs = {}
         for (const prop of cfg.properties) {
           if (ts.isPropertyAssignment(prop) && prop.name.getText(sourceFile) === "defaultVariants" && ts.isObjectLiteralExpression(prop.initializer)) {
             for (const dp of prop.initializer.properties) {
               if (ts.isPropertyAssignment(dp)) {
                 const key = dp.name.getText(sourceFile).replace(/^["']|["']$/g, "")
                 const val = evalLiteralNode(dp.initializer)
-                if (val !== undefined && defaults[key] === undefined) defaults[key] = val
+                if (val !== undefined) defs[key] = val
               }
             }
           }
         }
+        cvaByVarName.set(node.name.text, defs)
       }
     }
-    ts.forEachChild(node, visit)
+    ts.forEachChild(node, collectCvas)
   }
-  visit(sourceFile)
+  collectCvas(sourceFile)
+
+  const defaults = {}
+  if (cvaByVarName.size === 0 || !decl) return defaults
+  function findUsedCvas(node) {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+      const defs = cvaByVarName.get(node.expression.text)
+      if (defs) {
+        for (const [k, v] of Object.entries(defs)) {
+          if (defaults[k] === undefined) defaults[k] = v
+        }
+      }
+    }
+    ts.forEachChild(node, findUsedCvas)
+  }
+  findUsedCvas(decl)
   return defaults
 }
 
 function classifyPropType(checker, type) {
   // Strip null & undefined from unions
   const nonNull = checker.getNonNullableType(type)
+
+  // Polymorphic type parameter (e.g. `Cell<T extends React.ElementType = "div">` -> `as?: T`)
+  if (nonNull.isTypeParameter()) {
+    const constraint = checker.getBaseConstraintOfType(nonNull)
+    if (constraint) {
+      const cText = checker.typeToString(constraint)
+      if (/\bElementType\b|\bIntrinsicElements\b/.test(cText)) {
+        return { type: "string" }
+      }
+      return classifyPropType(checker, constraint)
+    }
+    return { type: "string" }
+  }
+
   if (nonNull.getCallSignatures().length > 0) {
     return { type: "action" }
   }
   if (nonNull.isUnion()) {
-    const members = nonNull.types.filter(t => !(t.flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Null)))
+    const members = nonNull.types.filter(t => !(t.flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Null | ts.TypeFlags.Never)))
+    const text = checker.typeToString(nonNull)
+    if (/\bRefObject\b|\bRefCallback\b|\bScrollRef\b|\bLegacyRef\b|\bMutableRefObject\b|\bRef<|\bDO_NOT_USE_OR_YOU_WILL_BE_FIRED_CALLBACK_REF/.test(text)) {
+      return { type: "object" }
+    }
     if (members.length > 0 && members.every(t => t.getCallSignatures().length > 0)) {
       return { type: "action" }
     }
@@ -125,7 +222,6 @@ function classifyPropType(checker, type) {
       const values = [...new Set(members.map(t => t.value))].sort((a, b) => String(a).localeCompare(String(b)))
       return { type: "enum", values }
     }
-    const text = checker.typeToString(nonNull)
     if (/\bReactNode\b|\bReactElement\b|\bJSX\.Element\b/.test(text)) {
       return { type: "node" }
     }
@@ -138,7 +234,57 @@ function classifyPropType(checker, type) {
     if (members.every(t => Boolean(t.flags & ts.TypeFlags.BooleanLike))) {
       return { type: "boolean" }
     }
-    return { type: "object" }
+
+    // Mixed union (e.g. `boolean | "indeterminate"`, `string | TooltipContentProps`, `number | PaddingObject`)
+    const accepted = new Set()
+    const enumValues = new Set()
+    let hasWideString = false
+    let hasWideNumber = false
+    for (const m of members) {
+      if (m.flags & (ts.TypeFlags.BooleanLike | ts.TypeFlags.BooleanLiteral)) {
+        accepted.add("boolean")
+      } else if (m.isStringLiteral()) {
+        enumValues.add(m.value)
+        accepted.add("enum")
+      } else if (m.isNumberLiteral()) {
+        enumValues.add(m.value)
+        accepted.add("enum")
+      } else if (m.flags & ts.TypeFlags.StringLike) {
+        hasWideString = true
+        accepted.add("string")
+      } else if (m.flags & ts.TypeFlags.NumberLike) {
+        hasWideNumber = true
+        accepted.add("number")
+      } else if (m.getCallSignatures().length > 0) {
+        accepted.add("action")
+      } else {
+        const mText = checker.typeToString(m)
+        if (/\bReactNode\b|\bReactElement\b|\bJSX\.Element\b/.test(mText)) {
+          accepted.add("node")
+        } else {
+          accepted.add("object")
+        }
+      }
+    }
+    // Filter enum values already subsumed by wide string or number
+    const keptEnumValues = [...enumValues]
+      .filter(v => !(typeof v === "string" && hasWideString) && !(typeof v === "number" && hasWideNumber))
+      .sort((a, b) => String(a).localeCompare(String(b)))
+    if (keptEnumValues.length === 0) accepted.delete("enum")
+
+    const ordered = PROP_TYPE_ORDER.filter(t => accepted.has(t))
+    if (ordered.length === 0) return { type: "object" }
+    if (ordered.length === 1) {
+      return {
+        type: ordered[0],
+        ...(ordered[0] === "enum" ? { values: keptEnumValues } : {}),
+      }
+    }
+    return {
+      type: ordered[0],
+      types: ordered,
+      ...(accepted.has("enum") ? { values: keptEnumValues } : {}),
+    }
   }
   if (nonNull.isStringLiteral() || nonNull.isNumberLiteral()) {
     return { type: "enum", values: [nonNull.value] }
@@ -149,6 +295,51 @@ function classifyPropType(checker, type) {
   const text = checker.typeToString(nonNull)
   if (/\bReactNode\b|\bReactElement\b|\bJSX\.Element\b/.test(text)) return { type: "node" }
   return { type: "object" }
+}
+
+function collectValidAriaAttributes(checker, program, root) {
+  const valid = new Set()
+  const sf = program.getSourceFile(join(root, "src/react.ts"))
+  if (sf) {
+    const reactSym = checker.resolveName("React", sf, ts.SymbolFlags.Namespace | ts.SymbolFlags.Alias, false)
+    const reactResolved = reactSym ? resolveSymbol(checker, reactSym) : null
+    const ariaSym = reactResolved?.exports?.get(ts.escapeLeadingUnderscores("AriaAttributes"))
+    if (ariaSym) {
+      const ariaType = checker.getDeclaredTypeOfSymbol(ariaSym)
+      for (const p of ariaType.getProperties()) {
+        if (p.name.startsWith("aria-")) valid.add(p.name)
+      }
+    }
+  }
+  return valid
+}
+
+function exportMatches(exportsMap, subpath) {
+  if (!exportsMap || typeof exportsMap !== "object") return false
+  if (Object.prototype.hasOwnProperty.call(exportsMap, subpath)) return true
+  for (const pattern of Object.keys(exportsMap)) {
+    const star = pattern.indexOf("*")
+    if (star === -1) continue
+    const prefix = pattern.slice(0, star)
+    const suffix = pattern.slice(star + 1)
+    if (subpath.startsWith(prefix) && subpath.endsWith(suffix) && subpath.length >= prefix.length + suffix.length) {
+      return true
+    }
+  }
+  return false
+}
+
+function collectExampleJsxTags(exampleCode) {
+  const sf = ts.createSourceFile("__example__.tsx", `const _x = (${exampleCode})`, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TSX)
+  const tags = new Set()
+  function visit(node) {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      tags.add(node.tagName.getText(sf))
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return tags
 }
 
 function extractComponentProps(checker, program, root, moduleRel, exportName) {
@@ -172,17 +363,22 @@ function extractComponentProps(checker, program, root, moduleRel, exportName) {
   const propsType = propsParam ? checker.getTypeOfSymbolAtLocation(propsParam, decl) : null
 
   const paramDefaults = extractParameterDefaults(decl)
-  const cvaDefaults = extractCvaDefaults(decl.getSourceFile())
+  const jsxDefaults = extractJsxForwardDefaults(decl)
+  const cvaDefaults = extractCvaDefaults(decl.getSourceFile(), decl)
+  const srcPrefix = resolve(join(root, "src")).replaceAll("\\", "/") + "/"
   const fullPropNames = new Set()
   const props = []
 
   if (propsType) {
     for (const p of propsType.getProperties()) {
       fullPropNames.add(p.name)
+      if (FORBIDDEN_EXTRACTED_PROP_RE.test(p.name)) continue
       const pDecls = p.declarations ?? []
       const fromSrcOrRadix = pDecls.some(d => {
-        const file = d.getSourceFile().fileName.replaceAll("\\", "/")
-        return file.includes("/src/") || file.includes("/@radix-ui/") || file.includes("/radix-ui/")
+        const file = resolve(d.getSourceFile().fileName).replaceAll("\\", "/")
+        return file.startsWith(srcPrefix)
+          || file.includes("/node_modules/@radix-ui/")
+          || file.includes("/node_modules/radix-ui/")
       })
       if (!fromSrcOrRadix) continue
       const pType = checker.getTypeOfSymbolAtLocation(p, decl)
@@ -190,11 +386,14 @@ function extractComponentProps(checker, program, root, moduleRel, exportName) {
       const optional = Boolean(p.flags & ts.SymbolFlags.Optional)
       const defaultVal = paramDefaults[p.name] !== undefined
         ? paramDefaults[p.name]
-        : (cvaDefaults[p.name] !== undefined ? cvaDefaults[p.name] : undefined)
+        : (jsxDefaults[p.name] !== undefined
+          ? jsxDefaults[p.name]
+          : (cvaDefaults[p.name] !== undefined ? cvaDefaults[p.name] : undefined))
       const description = ts.displayPartsToString(p.getDocumentationComment(checker)).trim()
       const entry = {
         name: p.name,
         type: classified.type,
+        ...(classified.types ? { types: classified.types } : {}),
         ...(classified.values ? { values: classified.values } : {}),
         ...(defaultVal !== undefined ? { default: defaultVal } : {}),
         required: !optional && defaultVal === undefined,
@@ -373,6 +572,10 @@ function buildSchema() {
                 properties: {
                   name: { type: "string", minLength: 1 },
                   type: { enum: ["enum", "boolean", "number", "string", "node", "action", "object"] },
+                  types: {
+                    type: "array",
+                    items: { enum: ["enum", "boolean", "number", "string", "node", "action", "object"] },
+                  },
                   values: { type: "array", items: { type: ["string", "number"] } },
                   default: {},
                   required: { type: "boolean" },
@@ -415,6 +618,7 @@ function buildSchema() {
               additionalProperties: true,
               properties: {
                 parents: { type: "array", items: { type: "string" } },
+                ancestors: { type: "array", items: { type: "string" } },
                 children: { type: "array", items: { type: "string" } },
                 notInside: { type: "array", items: { type: "string" } },
               },
@@ -526,11 +730,32 @@ export async function buildRegistry({ root = ROOT, check = false } = {}) {
     )
   }
 
+  const validAriaAttrs = collectValidAriaAttributes(checker, program, root)
+  if (validAriaAttrs.size < 40) {
+    throw makeRegistryError("tsconfig.json", "could not resolve React.AriaAttributes from TypeScript types", "Ensure @types/react is installed")
+  }
+
   // Extract props & validate references for every contract and its parts.
   const registryComponents = []
   for (const { name, fileRel, contract } of contracts) {
     const { props, fullPropNames } = extractComponentProps(checker, program, root, contract.module, name)
     const stateSet = new Set(contract.states)
+    const actionNames = new Set(contract.actions.map(a => a.name))
+
+    // Validate contract.import matches an exported subpath in package.json
+    if (contract.import !== pkg.name && !contract.import.startsWith(`${pkg.name}/`)) {
+      throw makeRegistryError(fileRel, `import "${contract.import}" does not start with package name "${pkg.name}"`, `Use an exported subpath under "${pkg.name}"`)
+    }
+    const importSubpath = contract.import === pkg.name ? "." : `./${contract.import.slice(pkg.name.length + 1)}`
+    if (!exportMatches(pkg.exports, importSubpath)) {
+      throw makeRegistryError(fileRel, `import "${contract.import}" is not exported in package.json`, `Use a real export subpath from package.json in ${fileRel}`)
+    }
+
+    // Validate example renders the contract's own component
+    const exampleTags = collectExampleJsxTags(contract.example)
+    if (!exampleTags.has(name)) {
+      throw makeRegistryError(fileRel, `example does not render "${name}"`, `Include <${name} ... /> in the example of ${fileRel}`)
+    }
 
     // Validate actions[].prop exists on the component's TypeScript props
     for (const action of contract.actions) {
@@ -542,15 +767,33 @@ export async function buildRegistry({ root = ROOT, check = false } = {}) {
       }
     }
 
-    // Validate nativeProps exist on the component's TypeScript props (aria-* and data-* are always valid HTML/JSX attributes)
+    // Validate accessibility.required references real props of the component
+    for (const reqProp of contract.accessibility.required) {
+      if (typeof reqProp !== "string" || (!fullPropNames.has(reqProp) && !(reqProp.startsWith("aria-") && validAriaAttrs.has(reqProp)))) {
+        throw makeRegistryError(fileRel, `accessibility.required references unknown prop "${reqProp}" on ${name}`, `Use an existing prop of ${name} in ${fileRel}`)
+      }
+    }
+
+    // Validate nativeProps exist on the component's TypeScript props or valid ARIA/data-* attributes
     for (const np of contract.nativeProps) {
-      if (np.startsWith("aria-") || np.startsWith("data-")) continue
+      if (np.startsWith("aria-")) {
+        if (!validAriaAttrs.has(np)) {
+          throw makeRegistryError(fileRel, `nativeProp "${np}" is not a valid ARIA attribute`, `Use a standard WAI-ARIA attribute name in ${fileRel}`)
+        }
+        continue
+      }
+      if (np.startsWith("data-")) {
+        if (!/^data-[a-z][a-z0-9-]*$/.test(np)) {
+          throw makeRegistryError(fileRel, `nativeProp "${np}" is not a valid data-* attribute`, `Use lowercase kebab-case data-* in ${fileRel}`)
+        }
+        continue
+      }
       if (!fullPropNames.has(np)) {
         throw makeRegistryError(fileRel, `nativeProp "${np}" does not exist on ${name}`, `Remove "${np}" from nativeProps in ${fileRel}`)
       }
     }
 
-    // Validate transitions reference declared states
+    // Validate transitions reference declared states and valid prop:/action: triggers
     for (const tr of contract.transitions) {
       if (!stateSet.has(tr.from) || !stateSet.has(tr.to)) {
         throw makeRegistryError(
@@ -559,23 +802,61 @@ export async function buildRegistry({ root = ROOT, check = false } = {}) {
           `Add missing state(s) to "states" or fix the transition in ${fileRel}`,
         )
       }
+      if (typeof tr.trigger === "string" && tr.trigger.startsWith("prop:")) {
+        const propName = tr.trigger.slice(5)
+        if (!fullPropNames.has(propName)) {
+          throw makeRegistryError(
+            fileRel,
+            `transition trigger "${tr.trigger}" references unknown prop "${propName}" on ${name}`,
+            `Use an existing prop of ${name} in ${fileRel}`,
+          )
+        }
+      } else if (typeof tr.trigger === "string" && tr.trigger.startsWith("action:")) {
+        const actName = tr.trigger.slice(7)
+        if (!actionNames.has(actName)) {
+          throw makeRegistryError(
+            fileRel,
+            `transition trigger "${tr.trigger}" references unknown action "${actName}" on ${name}`,
+            `Declare action "${actName}" in actions or fix the trigger in ${fileRel}`,
+          )
+        }
+      }
     }
 
     // Validate composition component references
-    for (const parent of contract.composition.parents) {
-      if (!allKnownComponents.has(parent)) {
-        throw makeRegistryError(fileRel, `composition.parents references unknown component "${parent}"`, `Use a real component name in ${fileRel}`)
+    const validateCompNames = (compObj, labelPrefix) => {
+      for (const parent of compObj.parents ?? []) {
+        if (!allKnownComponents.has(parent)) {
+          throw makeRegistryError(fileRel, `${labelPrefix}parents references unknown component "${parent}"`, `Use a real component name in ${fileRel}`)
+        }
+      }
+      for (const anc of compObj.ancestors ?? []) {
+        if (!allKnownComponents.has(anc)) {
+          throw makeRegistryError(fileRel, `${labelPrefix}ancestors references unknown component "${anc}"`, `Use a real component name in ${fileRel}`)
+        }
+      }
+      for (const child of compObj.children ?? []) {
+        if (child === "text" || child === "any") continue
+        if (!allKnownComponents.has(child)) {
+          throw makeRegistryError(fileRel, `${labelPrefix}children references unknown component "${child}"`, `Use a real component name, "text", or "any" in ${fileRel}`)
+        }
+      }
+      for (const forbidden of compObj.notInside ?? []) {
+        if (!allKnownComponents.has(forbidden)) {
+          throw makeRegistryError(fileRel, `${labelPrefix}notInside references unknown component "${forbidden}"`, `Use a real component name in ${fileRel}`)
+        }
       }
     }
-    for (const child of contract.composition.children) {
-      if (child === "text" || child === "any") continue
-      if (!allKnownComponents.has(child)) {
-        throw makeRegistryError(fileRel, `composition.children references unknown component "${child}"`, `Use a real component name, "text", or "any" in ${fileRel}`)
-      }
+    validateCompNames(contract.composition, "composition.")
+
+    const partSet = new Set(contract.parts)
+    const partSpecs = contract.partSpecs ?? {}
+    if (typeof partSpecs !== "object" || Array.isArray(partSpecs)) {
+      throw makeRegistryError(fileRel, `partSpecs must be an object map`, `Use { "<PartName>": { ... } } in ${fileRel}`)
     }
-    for (const forbidden of contract.composition.notInside) {
-      if (!allKnownComponents.has(forbidden)) {
-        throw makeRegistryError(fileRel, `composition.notInside references unknown component "${forbidden}"`, `Use a real component name in ${fileRel}`)
+    for (const partKey of Object.keys(partSpecs)) {
+      if (!partSet.has(partKey)) {
+        throw makeRegistryError(fileRel, `partSpecs references "${partKey}" which is not in parts`, `Add "${partKey}" to parts or remove it from partSpecs in ${fileRel}`)
       }
     }
 
@@ -595,6 +876,7 @@ export async function buildRegistry({ root = ROOT, check = false } = {}) {
     }
     mergedProps.sort((a, b) => a.name.localeCompare(b.name))
 
+    const ancestorsSorted = Array.isArray(contract.composition.ancestors) ? [...contract.composition.ancestors].sort() : []
     registryComponents.push({
       name,
       module: contract.module,
@@ -617,6 +899,7 @@ export async function buildRegistry({ root = ROOT, check = false } = {}) {
       },
       composition: {
         parents: [...contract.composition.parents].sort(),
+        ...(ancestorsSorted.length > 0 ? { ancestors: ancestorsSorted } : {}),
         children: [...contract.composition.children].sort(),
         notInside: [...contract.composition.notInside].sort(),
       },
@@ -633,8 +916,26 @@ export async function buildRegistry({ root = ROOT, check = false } = {}) {
     for (const partName of [...contract.parts].sort()) {
       const partModule = findExportModule(program, checker, root, contract.module, partName)
       const partExtracted = extractComponentProps(checker, program, root, partModule, partName)
-      const partNativeProps = contract.nativeProps.filter(np =>
-        np.startsWith("aria-") || np.startsWith("data-") || partExtracted.fullPropNames.has(np),
+      const spec = partSpecs[partName] ?? {}
+      const partA11y = spec.accessibility ?? {}
+      const partComp = spec.composition ?? {}
+      if (partA11y.name !== undefined && !ALLOWED_NAME_MODES.has(partA11y.name)) {
+        throw makeRegistryError(fileRel, `partSpecs.${partName}.accessibility.name "${partA11y.name}" is invalid`, `Use one of: ${[...ALLOWED_NAME_MODES].join(", ")}`)
+      }
+      for (const reqProp of partA11y.required ?? []) {
+        if (!partExtracted.fullPropNames.has(reqProp) && !(reqProp.startsWith("aria-") && validAriaAttrs.has(reqProp))) {
+          throw makeRegistryError(fileRel, `partSpecs.${partName}.accessibility.required references unknown prop "${reqProp}"`, `Use an existing prop of ${partName}`)
+        }
+      }
+      validateCompNames(partComp, `partSpecs.${partName}.composition.`)
+
+      const partNativeProps = [...new Set([
+        ...contract.nativeProps,
+        ...(spec.nativeProps ?? []),
+      ])].filter(np =>
+        (np.startsWith("aria-") && validAriaAttrs.has(np))
+        || np.startsWith("data-")
+        || partExtracted.fullPropNames.has(np),
       )
       const partProps = [...partExtracted.props]
       const partPropNames = new Set(partProps.map(p => p.name))
@@ -642,31 +943,34 @@ export async function buildRegistry({ root = ROOT, check = false } = {}) {
         partProps.push({ name: "onClick", type: "action", required: false, description: "Click action handler" })
         partProps.sort((a, b) => a.name.localeCompare(b.name))
       }
+      const partAncestors = Array.isArray(partComp.ancestors) ? [...partComp.ancestors].sort() : []
+      const partChildren = Array.isArray(partComp.children) ? [...partComp.children].sort() : ["any"]
       registryComponents.push({
         name: partName,
         partOf: name,
         module: partModule,
         import: contract.import,
         styles: [...contract.styles],
-        purpose: `Subcomponent of ${name}.`,
+        purpose: typeof spec.purpose === "string" && spec.purpose.trim() ? spec.purpose : `Subcomponent of ${name}.`,
         parts: [],
         props: partProps,
         nativeProps: partNativeProps.sort(),
         capabilities: [...contract.capabilities].sort(),
         actions: partExtracted.fullPropNames.has("onClick") ? [{ name: "activate", prop: "onClick", keys: ["Enter", "Space"] }] : [],
         accessibility: {
-          role: "none",
-          name: "optional",
-          required: [],
+          role: partA11y.role ?? "none",
+          name: partA11y.name ?? "optional",
+          required: [...(partA11y.required ?? [])].sort(),
           targetMin: contract.accessibility.targetMin,
           wcag: [...contract.accessibility.wcag].sort(),
           automated: [],
           manual: [],
         },
         composition: {
-          parents: [],
-          children: [],
-          notInside: [],
+          parents: [...(partComp.parents ?? [])].sort(),
+          ...(partAncestors.length > 0 ? { ancestors: partAncestors } : {}),
+          children: partChildren,
+          notInside: [...(partComp.notInside ?? [])].sort(),
         },
         layout: {
           minInlineSize: null,

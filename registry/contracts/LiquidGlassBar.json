@@ -4,6 +4,18 @@
   "styles": ["@phil8-li/open-design-system/css/liquid-glass.css"],
   "purpose": "Translucent liquid-glass bar container with optional SVG displacement refraction, pill group, and action button parts.",
   "parts": ["LiquidGlassActionButton", "LiquidGlassPill"],
+  "partSpecs": {
+    "LiquidGlassPill": {
+      "purpose": "Translucent rounded pill container inside a LiquidGlassBar.",
+      "accessibility": { "role": "group", "name": "optional" },
+      "composition": { "children": ["any"] }
+    },
+    "LiquidGlassActionButton": {
+      "purpose": "Circular 44px touch action button inside a LiquidGlassBar.",
+      "accessibility": { "role": "button", "name": "from-children" },
+      "composition": { "children": ["any"] }
+    }
+  },
   "capabilities": ["surface", "liquid-glass", "refraction", "reduced-transparency-safe"],
   "nativeProps": [
     "id",

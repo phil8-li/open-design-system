@@ -4,6 +4,18 @@
   "styles": ["@phil8-li/open-design-system/react/desktop.css"],
   "purpose": "Progressive disclosure container that expands or collapses a content panel from a trigger control.",
   "parts": ["CollapsibleTrigger", "CollapsibleContent"],
+  "partSpecs": {
+    "CollapsibleTrigger": {
+      "purpose": "Interactive control that toggles a Collapsible panel.",
+      "accessibility": { "role": "button", "name": "from-children" },
+      "composition": { "ancestors": ["Collapsible"], "children": ["any"] }
+    },
+    "CollapsibleContent": {
+      "purpose": "Expandable body panel owned by a Collapsible.",
+      "accessibility": { "role": "region", "name": "optional" },
+      "composition": { "ancestors": ["Collapsible"], "children": ["any"] }
+    }
+  },
   "capabilities": ["disclosure", "controlled", "uncontrolled"],
   "nativeProps": [
     "id",

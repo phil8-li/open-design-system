@@ -4,6 +4,23 @@
   "styles": ["@phil8-li/open-design-system/react/primitives.css"],
   "purpose": "Structured list or table row container with leading, text, and trailing slots across standardized row heights.",
   "parts": ["CellLeading", "CellText", "CellTrailing"],
+  "partSpecs": {
+    "CellLeading": {
+      "purpose": "Leading visual slot (icon or avatar) inside a Cell.",
+      "accessibility": { "role": "none", "name": "none" },
+      "composition": { "ancestors": ["Cell"], "children": ["any"] }
+    },
+    "CellText": {
+      "purpose": "Primary and secondary text container inside a Cell.",
+      "accessibility": { "role": "none", "name": "from-children" },
+      "composition": { "ancestors": ["Cell"], "children": ["any"] }
+    },
+    "CellTrailing": {
+      "purpose": "Trailing metadata or action slot inside a Cell.",
+      "accessibility": { "role": "none", "name": "optional" },
+      "composition": { "ancestors": ["Cell"], "children": ["any"] }
+    }
+  },
   "capabilities": ["list-row", "selectable", "polymorphic", "slots"],
   "nativeProps": [
     "id",

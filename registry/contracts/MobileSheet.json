@@ -27,7 +27,7 @@
   },
   "composition": {
     "parents": [],
-    "children": [],
+    "children": ["any"],
     "notInside": ["TooltipContent"]
   },
   "layout": {

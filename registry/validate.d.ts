@@ -3,6 +3,7 @@ export type RegistryPropType = "enum" | "boolean" | "number" | "string" | "node"
 export type RegistryProp = {
   readonly name: string
   readonly type: RegistryPropType
+  readonly types?: readonly RegistryPropType[]
   readonly values?: readonly (string | number)[]
   readonly default?: unknown
   readonly required: boolean
@@ -27,6 +28,7 @@ export type RegistryAccessibility = {
 
 export type RegistryComposition = {
   readonly parents: readonly string[]
+  readonly ancestors?: readonly string[]
   readonly children: readonly string[]
   readonly notInside: readonly string[]
 }
