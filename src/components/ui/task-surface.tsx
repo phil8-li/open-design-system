@@ -84,6 +84,7 @@ const LINES = (
 const PRESS_GUARD_MS = 400
 
 export type TaskSurfaceProps = Omit<React.ComponentProps<"div">, "children" | "role"> & {
+  /** The state to show, from `useTask` or `reduceTask`. */
   task: TaskState
   /** Names the task, for example "Quarterly report". */
   label: string
@@ -93,11 +94,17 @@ export type TaskSurfaceProps = Omit<React.ComponentProps<"div">, "children" | "r
   placeholder?: React.ReactNode
   /** Shown when the task is done and has no content. */
   empty?: React.ReactNode
+  /** Stops the button. The content stays readable. */
   disabled?: boolean
+  /** Marks this task as the current one. */
   selected?: boolean
+  /** Makes Stop possible while the task runs. */
   onCancel?: () => void
+  /** Makes Try again possible after a failure, an interruption, a stop or a partial result. */
   onRetry?: () => void
+  /** Makes Continue possible when the task has a cursor. */
   onResume?: () => void
+  /** Replaces any of the texts, for translation or for better words. */
   labels?: Partial<TaskLabels>
 }
 

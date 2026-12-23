@@ -15,10 +15,10 @@
   ],
   "nativeProps": [
     "id",
-    "className",
-    "aria-describedby",
     "dir",
-    "lang"
+    "lang",
+    "aria-describedby",
+    "data-testid"
   ],
   "actions": [
     {
@@ -48,7 +48,7 @@
   ],
   "accessibility": {
     "role": "group",
-    "name": "label",
+    "name": "required",
     "required": [
       "label"
     ],
@@ -76,11 +76,9 @@
     ]
   },
   "composition": {
-    "parents": [
-      "*"
-    ],
+    "parents": [],
     "children": [
-      "*"
+      "any"
     ],
     "notInside": [
       "Button",
@@ -93,145 +91,65 @@
     "responds": "none"
   },
   "states": [
+    "idle",
     "loading",
+    "pending",
+    "streaming",
+    "done",
+    "interrupted",
+    "failed",
+    "cancelled",
     "empty",
     "error",
     "disabled",
     "selected",
-    "pending",
     "optimistic",
-    "streaming",
-    "interrupted",
     "recoverable",
     "partial"
   ],
-  "transitions": {
-    "idle": {
-      "start": [
-        "loading",
-        "pending"
-      ],
-      "reset": [
-        "idle"
-      ]
-    },
-    "loading": {
-      "start": [
-        "loading",
-        "pending"
-      ],
-      "reset": [
-        "idle"
-      ],
-      "chunk": [
-        "streaming"
-      ],
-      "done": [
-        "done"
-      ],
-      "interrupt": [
-        "interrupted"
-      ],
-      "fail": [
-        "failed"
-      ],
-      "cancel": [
-        "cancelled"
-      ],
-      "progress": [
-        "loading"
-      ]
-    },
-    "pending": {
-      "start": [
-        "loading",
-        "pending"
-      ],
-      "reset": [
-        "idle"
-      ],
-      "chunk": [
-        "streaming"
-      ],
-      "done": [
-        "done"
-      ],
-      "interrupt": [
-        "interrupted"
-      ],
-      "fail": [
-        "failed"
-      ],
-      "cancel": [
-        "cancelled"
-      ],
-      "progress": [
-        "pending"
-      ]
-    },
-    "streaming": {
-      "start": [
-        "loading",
-        "pending"
-      ],
-      "reset": [
-        "idle"
-      ],
-      "chunk": [
-        "streaming"
-      ],
-      "done": [
-        "done"
-      ],
-      "interrupt": [
-        "interrupted"
-      ],
-      "fail": [
-        "failed"
-      ],
-      "cancel": [
-        "cancelled"
-      ],
-      "progress": [
-        "streaming"
-      ]
-    },
-    "done": {
-      "start": [
-        "loading",
-        "pending"
-      ],
-      "reset": [
-        "idle"
-      ]
-    },
-    "interrupted": {
-      "start": [
-        "loading",
-        "pending"
-      ],
-      "reset": [
-        "idle"
-      ]
-    },
-    "failed": {
-      "start": [
-        "loading",
-        "pending"
-      ],
-      "reset": [
-        "idle"
-      ]
-    },
-    "cancelled": {
-      "start": [
-        "loading",
-        "pending"
-      ],
-      "reset": [
-        "idle"
-      ]
-    }
-  },
-  "example": "import { TaskSurface, createTaskStore, useTask } from \"@phil8-li/open-design-system/react/task\"\n\nconst store = createTaskStore()\n\nexport function Report({ text, create }: { text: string; create: () => void }) {\n  const task = useTask(store, \"report\")\n  return (\n    <TaskSurface task={task} label=\"Quarterly report\" onCancel={() => store.cancel(\"report\")} onRetry={create}>\n      <p>{text}</p>\n    </TaskSurface>\n  )\n}\n"
+  "transitions": [
+    { "from": "idle", "to": "loading", "trigger": "start" },
+    { "from": "idle", "to": "pending", "trigger": "start" },
+    { "from": "idle", "to": "idle", "trigger": "reset" },
+    { "from": "loading", "to": "loading", "trigger": "start" },
+    { "from": "loading", "to": "pending", "trigger": "start" },
+    { "from": "loading", "to": "idle", "trigger": "reset" },
+    { "from": "loading", "to": "streaming", "trigger": "chunk" },
+    { "from": "loading", "to": "done", "trigger": "done" },
+    { "from": "loading", "to": "interrupted", "trigger": "interrupt" },
+    { "from": "loading", "to": "failed", "trigger": "fail" },
+    { "from": "loading", "to": "cancelled", "trigger": "cancel" },
+    { "from": "loading", "to": "loading", "trigger": "progress" },
+    { "from": "pending", "to": "loading", "trigger": "start" },
+    { "from": "pending", "to": "pending", "trigger": "start" },
+    { "from": "pending", "to": "idle", "trigger": "reset" },
+    { "from": "pending", "to": "streaming", "trigger": "chunk" },
+    { "from": "pending", "to": "done", "trigger": "done" },
+    { "from": "pending", "to": "interrupted", "trigger": "interrupt" },
+    { "from": "pending", "to": "failed", "trigger": "fail" },
+    { "from": "pending", "to": "cancelled", "trigger": "cancel" },
+    { "from": "pending", "to": "pending", "trigger": "progress" },
+    { "from": "streaming", "to": "loading", "trigger": "start" },
+    { "from": "streaming", "to": "pending", "trigger": "start" },
+    { "from": "streaming", "to": "idle", "trigger": "reset" },
+    { "from": "streaming", "to": "streaming", "trigger": "chunk" },
+    { "from": "streaming", "to": "done", "trigger": "done" },
+    { "from": "streaming", "to": "interrupted", "trigger": "interrupt" },
+    { "from": "streaming", "to": "failed", "trigger": "fail" },
+    { "from": "streaming", "to": "cancelled", "trigger": "cancel" },
+    { "from": "streaming", "to": "streaming", "trigger": "progress" },
+    { "from": "done", "to": "loading", "trigger": "start" },
+    { "from": "done", "to": "pending", "trigger": "start" },
+    { "from": "done", "to": "idle", "trigger": "reset" },
+    { "from": "interrupted", "to": "loading", "trigger": "start" },
+    { "from": "interrupted", "to": "pending", "trigger": "start" },
+    { "from": "interrupted", "to": "idle", "trigger": "reset" },
+    { "from": "failed", "to": "loading", "trigger": "start" },
+    { "from": "failed", "to": "pending", "trigger": "start" },
+    { "from": "failed", "to": "idle", "trigger": "reset" },
+    { "from": "cancelled", "to": "loading", "trigger": "start" },
+    { "from": "cancelled", "to": "pending", "trigger": "start" },
+    { "from": "cancelled", "to": "idle", "trigger": "reset" }
+  ],
+  "example": "<TaskSurface\n  label=\"Quarterly report\"\n  task={{\n    id: \"report\", phase: \"interrupted\", attempt: 1, seq: 12, content: \"partial\", confirmed: \"partial\",\n    optimistic: false, recoverable: true, progress: null, cursor: \"part-12\", error: { code: \"connection-lost\" },\n  }}\n  onCancel={() => {}}\n  onRetry={() => {}}\n  onResume={() => {}}\n>\n  <p>Revenue grew in the second quarter</p>\n</TaskSurface>"
 }

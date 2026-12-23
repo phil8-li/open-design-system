@@ -42,13 +42,18 @@ const { TASK_TRANSITIONS, TaskSurface, createTaskStore, idleTask, reduceTask, us
   await import(pathToFileURL(join(dir, "task.mjs")).href)
 
 test("the registry contract holds the same transitions and phases as the code", () => {
-  assert.deepEqual(contract.transitions, TASK_TRANSITIONS)
+  const list = Object.entries(TASK_TRANSITIONS).flatMap(([from, events]) =>
+    Object.entries(events).flatMap(([trigger, phases]) => phases.map(to => ({ from, to, trigger }))))
+  assert.deepEqual(contract.transitions, list)
+  assert.deepEqual(contract.states.slice(0, 8), Object.keys(TASK_TRANSITIONS))
   assert.equal(contract.module, "src/components/ui/task-surface.tsx")
 })
 
 test("the guide and the contract example pass a strict type check", async () => {
   assert.equal(examples.length, 3)
-  const files = await Promise.all([...examples, contract.example].map(async (source, i) => {
+  // The registry holds one JSX expression for each component.
+  const example = `import { TaskSurface } from "${PKG}/react/task"\nexport const example = (${contract.example})\n`
+  const files = await Promise.all([...examples, example].map(async (source, i) => {
     const file = join(dir, `example-${i}.tsx`)
     await writeFile(file, source)
     return file
