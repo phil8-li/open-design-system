@@ -1,0 +1,41 @@
+{
+  "module": "src/components/ui/skeleton.tsx",
+  "import": "@phil8-li/open-design-system/react/skeleton",
+  "styles": ["@phil8-li/open-design-system/react/primitives.css"],
+  "purpose": "Non-interactive loading placeholder block with semantic surface shapes and optional reduced-motion-safe shimmer.",
+  "parts": [],
+  "capabilities": ["loading-placeholder", "shimmer", "shapes"],
+  "nativeProps": [
+    "id",
+    "className",
+    "role",
+    "aria-hidden",
+    "aria-label",
+    "data-testid"
+  ],
+  "actions": [],
+  "accessibility": {
+    "role": "none",
+    "name": "none",
+    "required": [],
+    "targetMin": null,
+    "wcag": ["2.3.3"],
+    "automated": ["prefers-reduced-motion disables shimmer"],
+    "manual": ["VoiceOver"]
+  },
+  "composition": {
+    "parents": [],
+    "children": [],
+    "notInside": []
+  },
+  "layout": {
+    "minInlineSize": null,
+    "responds": "none"
+  },
+  "states": ["static", "shimmer"],
+  "transitions": [
+    { "from": "static", "to": "shimmer", "trigger": "prop:shimmer" },
+    { "from": "shimmer", "to": "static", "trigger": "media:prefers-reduced-motion" }
+  ],
+  "example": "<Skeleton shape=\"content\" shimmer className=\"h-4 w-32\" />"
+}

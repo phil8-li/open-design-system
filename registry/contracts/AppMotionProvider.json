@@ -1,0 +1,33 @@
+{
+  "module": "src/components/motion-preferences.tsx",
+  "import": "@phil8-li/open-design-system/react",
+  "styles": [],
+  "purpose": "Root MotionConfig wrapper that enforces user reduced-motion preferences for all ODS components in its subtree.",
+  "parts": [],
+  "capabilities": ["provider", "reduced-motion"],
+  "nativeProps": [],
+  "actions": [],
+  "accessibility": {
+    "role": "none",
+    "name": "none",
+    "required": [],
+    "targetMin": null,
+    "wcag": ["2.3.3"],
+    "automated": ["prefers-reduced-motion propagation"],
+    "manual": ["OS Reduce Motion toggle"]
+  },
+  "composition": {
+    "parents": [],
+    "children": ["any"],
+    "notInside": []
+  },
+  "layout": {
+    "minInlineSize": null,
+    "responds": "none"
+  },
+  "states": ["default", "reduced-motion"],
+  "transitions": [
+    { "from": "default", "to": "reduced-motion", "trigger": "media:prefers-reduced-motion" }
+  ],
+  "example": "<AppMotionProvider><Button>Continue</Button></AppMotionProvider>"
+}

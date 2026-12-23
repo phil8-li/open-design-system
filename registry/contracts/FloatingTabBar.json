@@ -1,0 +1,43 @@
+{
+  "module": "src/components/mobile/controls.tsx",
+  "import": "@phil8-li/open-design-system/react/mobile-controls",
+  "styles": [
+    "@phil8-li/open-design-system/react/desktop.css",
+    "@phil8-li/open-design-system/css/liquid-glass.css",
+    "@phil8-li/open-design-system/css/mobile-first.css"
+  ],
+  "purpose": "Floating bottom navigation tab bar with optional companion action, scroll auto-hide, keyboard inset hiding, and native-host delegation.",
+  "parts": [],
+  "capabilities": ["navigation", "tab-bar", "liquid-glass", "keyboard-avoidance"],
+  "nativeProps": [
+    "data-testid"
+  ],
+  "actions": [
+    { "name": "selectTab", "prop": "onValueChange", "keys": ["ArrowLeft", "ArrowRight", "Home", "End", "Enter", "Space"] }
+  ],
+  "accessibility": {
+    "role": "navigation",
+    "name": "required",
+    "required": ["label"],
+    "targetMin": 44,
+    "wcag": ["1.4.10", "2.1.1", "2.5.8", "4.1.2"],
+    "automated": ["44px touch targets", "safe-area bottom clearance"],
+    "manual": ["VoiceOver iOS", "TalkBack"]
+  },
+  "composition": {
+    "parents": [],
+    "children": [],
+    "notInside": ["Button", "MobileSheet"]
+  },
+  "layout": {
+    "minInlineSize": 280,
+    "responds": "window"
+  },
+  "states": ["visible", "compact", "hidden-keyboard", "delegated"],
+  "transitions": [
+    { "from": "visible", "to": "compact", "trigger": "scroll-down" },
+    { "from": "compact", "to": "visible", "trigger": "scroll-up" },
+    { "from": "visible", "to": "hidden-keyboard", "trigger": "software-keyboard" }
+  ],
+  "example": "<FloatingTabBar label=\"Main navigation\" value=\"home\" onValueChange={() => {}} items={[{ value: \"home\", label: \"Home\" }, { value: \"search\", label: \"Search\" }]} />"
+}

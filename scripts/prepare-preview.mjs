@@ -2,9 +2,9 @@ import { createHash } from "node:crypto"
 import { copyFile, mkdir, readFile, rename, stat, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
 import { dirname, join, resolve } from "node:path"
-import { pathToFileURL } from "node:url"
+import { isEntry, realRoot } from "./entry.mjs"
 
-export const ROOT = resolve(import.meta.dirname, "..")
+export const ROOT = realRoot(resolve(import.meta.dirname, ".."))
 const CACHE_SCHEMA_VERSION = 1
 const KIT_CSS_SOURCES = [
   "css/palette.css",
@@ -65,6 +65,7 @@ function isTargetFresh({ noCache, cachedEntry, srcStampKey, destMeta, maxSrcMtim
 }
 
 export async function preparePreview({ root = ROOT, force = false } = {}) {
+  root = realRoot(root)
   const noCache = force || process.env.ODS_NO_CACHE === "1"
   const assetsDir = join(root, "preview/assets")
   const cachePath = join(root, ".catalog-cache/prepare-preview.json")
@@ -198,7 +199,7 @@ export async function preparePreview({ root = ROOT, force = false } = {}) {
   return { skipped: false, generated: generated.sort() }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isEntry(import.meta.url)) {
   const force = process.argv.includes("--force") || process.env.ODS_NO_CACHE === "1"
   await preparePreview({ root: ROOT, force })
 }

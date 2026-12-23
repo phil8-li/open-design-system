@@ -1,0 +1,127 @@
+{
+  "module": "src/components/ui/dropdown-menu.tsx",
+  "import": "@phil8-li/open-design-system/react/dropdown-menu",
+  "styles": ["@phil8-li/open-design-system/react/desktop.css"],
+  "purpose": "Contextual action menu anchored to a trigger with groups, labels, checkboxes, radio items, shortcuts, and submenus.",
+  "parts": [
+    "DropdownMenuPortal",
+    "DropdownMenuTrigger",
+    "DropdownMenuContent",
+    "DropdownMenuGroup",
+    "DropdownMenuLabel",
+    "DropdownMenuItem",
+    "DropdownMenuCheckboxItem",
+    "DropdownMenuRadioGroup",
+    "DropdownMenuRadioItem",
+    "DropdownMenuSeparator",
+    "DropdownMenuShortcut",
+    "DropdownMenuSub",
+    "DropdownMenuSubTrigger",
+    "DropdownMenuSubContent"
+  ],
+  "partSpecs": {
+    "DropdownMenuPortal": {
+      "purpose": "Portal container for DropdownMenu overlay content.",
+      "accessibility": { "role": "none", "name": "none" },
+      "composition": { "ancestors": ["DropdownMenu"], "children": ["any"] }
+    },
+    "DropdownMenuTrigger": {
+      "purpose": "Interactive trigger control that opens a DropdownMenu.",
+      "accessibility": { "role": "button", "name": "from-children" },
+      "composition": { "ancestors": ["DropdownMenu"], "children": ["any"] }
+    },
+    "DropdownMenuContent": {
+      "purpose": "Floating menu surface anchored to DropdownMenuTrigger.",
+      "accessibility": { "role": "menu", "name": "optional" },
+      "composition": { "ancestors": ["DropdownMenu"], "children": ["any"] }
+    },
+    "DropdownMenuGroup": {
+      "purpose": "Semantic group of related menu items.",
+      "accessibility": { "role": "group", "name": "optional" },
+      "composition": { "ancestors": ["DropdownMenu"], "children": ["any"] }
+    },
+    "DropdownMenuLabel": {
+      "purpose": "Non-interactive section heading inside a DropdownMenu.",
+      "accessibility": { "role": "none", "name": "from-children" },
+      "composition": { "ancestors": ["DropdownMenu"], "children": ["any"] }
+    },
+    "DropdownMenuItem": {
+      "purpose": "Selectable action item inside a DropdownMenu.",
+      "accessibility": { "role": "menuitem", "name": "from-children" },
+      "composition": { "ancestors": ["DropdownMenuContent", "DropdownMenuSubContent"], "children": ["any"] }
+    },
+    "DropdownMenuCheckboxItem": {
+      "purpose": "Toggleable checkbox item inside a DropdownMenu.",
+      "accessibility": { "role": "menuitemcheckbox", "name": "from-children" },
+      "composition": { "ancestors": ["DropdownMenuContent", "DropdownMenuSubContent"], "children": ["any"] }
+    },
+    "DropdownMenuRadioGroup": {
+      "purpose": "Single-selection radio group inside a DropdownMenu.",
+      "accessibility": { "role": "group", "name": "optional" },
+      "composition": { "ancestors": ["DropdownMenuContent", "DropdownMenuSubContent"], "children": ["any"] }
+    },
+    "DropdownMenuRadioItem": {
+      "purpose": "Radio option inside a DropdownMenuRadioGroup.",
+      "accessibility": { "role": "menuitemradio", "name": "from-children" },
+      "composition": { "ancestors": ["DropdownMenuRadioGroup"], "children": ["any"] }
+    },
+    "DropdownMenuSeparator": {
+      "purpose": "Visual divider between groups of menu items.",
+      "accessibility": { "role": "separator", "name": "none" },
+      "composition": { "ancestors": ["DropdownMenu"], "children": [] }
+    },
+    "DropdownMenuShortcut": {
+      "purpose": "Keyboard shortcut hint aligned to the trailing edge of a menu item.",
+      "accessibility": { "role": "none", "name": "optional" },
+      "composition": { "ancestors": ["DropdownMenu"], "children": ["any"] }
+    },
+    "DropdownMenuSub": {
+      "purpose": "Nested submenu root inside a DropdownMenu.",
+      "accessibility": { "role": "none", "name": "none" },
+      "composition": { "ancestors": ["DropdownMenu"], "children": ["any"] }
+    },
+    "DropdownMenuSubTrigger": {
+      "purpose": "Menu item that opens a nested DropdownMenuSub.",
+      "accessibility": { "role": "menuitem", "name": "from-children" },
+      "composition": { "ancestors": ["DropdownMenuSub"], "children": ["any"] }
+    },
+    "DropdownMenuSubContent": {
+      "purpose": "Floating surface for a nested DropdownMenuSub.",
+      "accessibility": { "role": "menu", "name": "optional" },
+      "composition": { "ancestors": ["DropdownMenuSub"], "children": ["any"] }
+    }
+  },
+  "capabilities": ["overlay", "portal", "submenu", "selection", "keyboard-navigation"],
+  "nativeProps": [
+    "aria-label",
+    "aria-labelledby",
+    "data-testid"
+  ],
+  "actions": [
+    { "name": "toggleOpen", "prop": "onOpenChange", "keys": ["Enter", "Space", "ArrowDown", "Escape"] }
+  ],
+  "accessibility": {
+    "role": "menu",
+    "name": "optional",
+    "required": [],
+    "targetMin": 24,
+    "wcag": ["2.1.1", "2.1.2", "2.4.3", "4.1.2"],
+    "automated": ["axe menu roles", "portal containment", "Escape dismiss"],
+    "manual": ["VoiceOver", "NVDA"]
+  },
+  "composition": {
+    "parents": [],
+    "children": ["DropdownMenuTrigger", "DropdownMenuContent", "DropdownMenuPortal", "any"],
+    "notInside": ["TooltipContent"]
+  },
+  "layout": {
+    "minInlineSize": 128,
+    "responds": "window"
+  },
+  "states": ["closed", "open"],
+  "transitions": [
+    { "from": "closed", "to": "open", "trigger": "action:toggleOpen" },
+    { "from": "open", "to": "closed", "trigger": "Escape" }
+  ],
+  "example": "<DropdownMenu><DropdownMenuTrigger>Actions</DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>Rename</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem variant=\"destructive\">Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu>"
+}

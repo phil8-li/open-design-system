@@ -1,0 +1,31 @@
+{
+  "module": "src/components/workspace/layout/nav-swap-static.tsx",
+  "import": "@phil8-li/open-design-system/react",
+  "styles": [],
+  "purpose": "Context provider that suppresses tab indicator layout animations during whole-navigation swaps keyed by a nonce.",
+  "parts": [],
+  "capabilities": ["provider", "motion-suppression"],
+  "nativeProps": [],
+  "actions": [],
+  "accessibility": {
+    "role": "none",
+    "name": "none",
+    "required": [],
+    "targetMin": null,
+    "wcag": ["2.3.3"],
+    "automated": ["nonce-gated animation suppression"],
+    "manual": []
+  },
+  "composition": {
+    "parents": [],
+    "children": ["any"],
+    "notInside": []
+  },
+  "layout": {
+    "minInlineSize": null,
+    "responds": "none"
+  },
+  "states": ["default"],
+  "transitions": [],
+  "example": "<NavSwapStaticProvider nonce={0}><Button>Tab</Button></NavSwapStaticProvider>"
+}

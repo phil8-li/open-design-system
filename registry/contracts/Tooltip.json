@@ -1,0 +1,59 @@
+{
+  "module": "src/components/ui/tooltip.tsx",
+  "import": "@phil8-li/open-design-system/react/tooltip",
+  "styles": ["@phil8-li/open-design-system/react/desktop.css"],
+  "purpose": "Non-interactive floating hint anchored to a trigger control on hover or keyboard focus.",
+  "parts": ["TooltipTrigger", "TooltipContent", "TooltipProvider"],
+  "partSpecs": {
+    "TooltipProvider": {
+      "purpose": "Shared hover-delay and warm-hover context provider for Tooltip instances.",
+      "accessibility": { "role": "none", "name": "none" },
+      "composition": { "children": ["any"] }
+    },
+    "TooltipTrigger": {
+      "purpose": "Anchor control that opens a Tooltip on hover or keyboard focus.",
+      "accessibility": { "role": "button", "name": "from-children" },
+      "composition": { "ancestors": ["Tooltip"], "children": ["any"] }
+    },
+    "TooltipContent": {
+      "purpose": "Floating non-interactive tooltip text panel anchored to TooltipTrigger.",
+      "accessibility": { "role": "tooltip", "name": "from-children" },
+      "composition": { "ancestors": ["Tooltip"], "children": ["any"] }
+    }
+  },
+  "capabilities": ["overlay", "portal", "hover-hint", "keyboard-hint"],
+  "nativeProps": [
+    "aria-label",
+    "data-testid"
+  ],
+  "actions": [
+    { "name": "toggleOpen", "prop": "onOpenChange", "keys": ["Escape"] }
+  ],
+  "accessibility": {
+    "role": "tooltip",
+    "name": "optional",
+    "required": [],
+    "targetMin": null,
+    "wcag": ["1.4.13", "2.1.1"],
+    "automated": ["Escape dismiss", "pointer-hoverable content"],
+    "manual": ["VoiceOver", "NVDA"]
+  },
+  "composition": {
+    "parents": [],
+    "ancestors": ["TooltipProvider"],
+    "children": ["TooltipTrigger", "TooltipContent", "any"],
+    "notInside": ["Tooltip", "TooltipContent"]
+  },
+  "layout": {
+    "minInlineSize": null,
+    "responds": "window"
+  },
+  "states": ["closed", "delayed-open", "instant-open"],
+  "transitions": [
+    { "from": "closed", "to": "delayed-open", "trigger": "pointerenter" },
+    { "from": "closed", "to": "instant-open", "trigger": "focus" },
+    { "from": "delayed-open", "to": "closed", "trigger": "Escape" },
+    { "from": "instant-open", "to": "closed", "trigger": "blur" }
+  ],
+  "example": "<TooltipProvider><Tooltip><TooltipTrigger>Info</TooltipTrigger><TooltipContent>Shortcut: K</TooltipContent></Tooltip></TooltipProvider>"
+}
