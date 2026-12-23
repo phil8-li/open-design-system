@@ -1,14 +1,17 @@
 import assert from "node:assert/strict"
-import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { execFile } from "node:child_process"
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import test from "node:test"
 import { fileURLToPath } from "node:url"
 import { performance } from "node:perf_hooks"
+import { promisify } from "node:util"
 import { buildRegistry } from "../scripts/build-registry.mjs"
 import { realRoot } from "../scripts/entry.mjs"
 import { validateTree } from "../registry/validate.js"
 
+const execFileAsync = promisify(execFile)
 const ROOT = realRoot(resolve(fileURLToPath(new URL("..", import.meta.url))))
 
 async function createRegistryWorkspace(t) {
@@ -353,3 +356,52 @@ test("validateTree handles cycle, 100,000 nodes, and depth 10,000 in under 1 sec
   assert.ok(deepIssues.some(i => i.code === "ODS_LIMIT" && /depth/i.test(i.message)))
   assert.ok(deepMs < 1000, `depth-10,000 tree took ${deepMs.toFixed(1)} ms (>= 1000 ms)`)
 })
+
+test("validateTree runs from a packed npm archive without React or runtime dependencies", async t => {
+  const scratch = await realpath(await mkdtemp(join(tmpdir(), "ods-registry-pack-")))
+  t.after(() => rm(scratch, { recursive: true, force: true }))
+  const stage = join(scratch, "stage")
+  const consumer = join(scratch, "consumer")
+  await mkdir(stage, { recursive: true })
+  await Promise.all([
+    cp(join(ROOT, "registry"), join(stage, "registry"), { recursive: true }),
+    cp(join(ROOT, "package.json"), join(stage, "package.json")),
+  ])
+  const pkg = JSON.parse(await readFile(join(stage, "package.json"), "utf8"))
+  if (!pkg.files.includes("registry")) pkg.files.push("registry")
+  pkg.exports["./registry"] = "./registry/components.json"
+  pkg.exports["./registry/validate"] = {
+    types: "./registry/validate.d.ts",
+    default: "./registry/validate.js",
+  }
+  await writeFile(join(stage, "package.json"), JSON.stringify(pkg, null, 2) + "\n")
+
+  const { stdout: packOut } = await execFileAsync(
+    "npm",
+    ["pack", "--json", "--ignore-scripts", "--pack-destination", scratch],
+    { cwd: stage },
+  )
+  const tgz = join(scratch, JSON.parse(packOut)[0].filename)
+  const pkgDest = join(consumer, "node_modules/@phil8-li/open-design-system")
+  await mkdir(pkgDest, { recursive: true })
+  await execFileAsync("tar", ["-xzf", tgz, "--strip-components=1", "-C", pkgDest])
+  await writeFile(join(consumer, "package.json"), JSON.stringify({ name: "consumer", type: "module" }) + "\n")
+  await writeFile(
+    join(consumer, "run.mjs"),
+    `import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { validateTree } from "@phil8-li/open-design-system/registry/validate";
+const req = createRequire(import.meta.url);
+const registry = JSON.parse(readFileSync(req.resolve("@phil8-li/open-design-system/registry"), "utf8"));
+const ok = validateTree({ component: "Button", props: { variant: "default", onClick: { $action: "submit" } }, children: ["Go"] }, registry);
+const bad = validateTree({ component: "Button", props: { dangerouslySetInnerHTML: { __html: "x" } }, children: ["Go"] }, registry);
+console.log(JSON.stringify({ okCount: ok.length, badCodes: bad.map(i => i.code), components: registry.components.length }));
+`,
+  )
+  const { stdout } = await execFileAsync(process.execPath, [join(consumer, "run.mjs")], { cwd: consumer })
+  const res = JSON.parse(stdout.trim())
+  assert.equal(res.okCount, 0)
+  assert.deepEqual(res.badCodes, ["ODS_UNKNOWN_PROP"])
+  assert.ok(res.components >= 24)
+})
+

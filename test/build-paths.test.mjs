@@ -12,6 +12,7 @@ import { buildDs } from "../scripts/build-ds.mjs"
 import { buildReact } from "../scripts/build-react.mjs"
 import { realRoot } from "../scripts/entry.mjs"
 import { preparePreview } from "../scripts/prepare-preview.mjs"
+import { setInstallPin } from "../scripts/set-install-pin.mjs"
 
 const execFileAsync = promisify(execFile)
 const REPO_ROOT = realRoot(resolve(fileURLToPath(new URL("..", import.meta.url))))
@@ -122,3 +123,54 @@ test("buildReact forced failure after bundling leaves every old chunk untouched"
   assert.equal(afterRecovery["stale-DEAD1234.js"], undefined, "stale sentinel should be cleaned after successful build")
   assert.ok(Object.keys(afterRecovery).length > 0)
 })
+
+test("setInstallPin refuses revisions missing documented exports and updates README + entity.json when complete", async t => {
+  const dir = await realpath(await mkdtemp(join(tmpdir(), "ods-pin-test-")))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  await mkdir(join(dir, "scripts"), { recursive: true })
+  await mkdir(join(dir, "docs"), { recursive: true })
+
+  const oldSha = "0".repeat(40)
+  await writeFile(
+    join(dir, "README.md"),
+    `npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/${oldSha}\nUse @phil8-li/open-design-system/react and @phil8-li/open-design-system/react/button.css.\n`,
+  )
+  await writeFile(
+    join(dir, "scripts/entity.json"),
+    JSON.stringify({
+      pinnedCommit: oldSha,
+      downloadUrl: `https://codeload.github.com/phil8-li/open-design-system/tar.gz/${oldSha}`,
+    }, null, 2) + "\n",
+  )
+
+  // Commit 1: missing ./react/button.css
+  await writeFile(join(dir, "package.json"), JSON.stringify({ name: "@phil8-li/open-design-system", exports: { "./react": "./dist/react.js" } }, null, 2) + "\n")
+  await execFileAsync("git", ["init"], { cwd: dir })
+  await execFileAsync("git", ["add", "."], { cwd: dir })
+  await execFileAsync("git", ["-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "-m", "incomplete"], { cwd: dir })
+  const incompleteSha = (await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: dir })).stdout.trim()
+
+  await assert.rejects(
+    () => setInstallPin({ root: dir, sha: incompleteSha }),
+    err => err.code === "ODS_PIN_MISSING_EXPORTS",
+  )
+
+  // Commit 2: includes ./react/button.css
+  await writeFile(
+    join(dir, "package.json"),
+    JSON.stringify({
+      name: "@phil8-li/open-design-system",
+      exports: { "./react": "./dist/react.js", "./react/button.css": "./dist/react/button.css" },
+    }, null, 2) + "\n",
+  )
+  await execFileAsync("git", ["add", "package.json"], { cwd: dir })
+  await execFileAsync("git", ["-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "-m", "complete"], { cwd: dir })
+  const completeSha = (await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: dir })).stdout.trim()
+
+  const updated = await setInstallPin({ root: dir, sha: completeSha })
+  assert.deepEqual(updated.updated.sort(), ["README.md", "scripts/entity.json"])
+  assert.match(await readFile(join(dir, "README.md"), "utf8"), new RegExp(completeSha))
+  assert.match(await readFile(join(dir, "scripts/entity.json"), "utf8"), new RegExp(completeSha))
+  await setInstallPin({ root: dir, sha: completeSha, check: true })
+})
+
