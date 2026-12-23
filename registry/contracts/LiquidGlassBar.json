@@ -1,0 +1,39 @@
+{
+  "module": "src/components/mobile/liquid-glass.tsx",
+  "import": "@phil8-li/open-design-system/react/liquid-glass",
+  "styles": ["@phil8-li/open-design-system/css/liquid-glass.css"],
+  "purpose": "Translucent liquid-glass bar container with optional SVG displacement refraction, pill group, and action button parts.",
+  "parts": ["LiquidGlassActionButton", "LiquidGlassPill"],
+  "capabilities": ["surface", "liquid-glass", "refraction", "reduced-transparency-safe"],
+  "nativeProps": [
+    "id",
+    "className",
+    "role",
+    "aria-label",
+    "data-testid"
+  ],
+  "actions": [],
+  "accessibility": {
+    "role": "toolbar",
+    "name": "optional",
+    "required": [],
+    "targetMin": 44,
+    "wcag": ["1.4.3", "2.5.8"],
+    "automated": ["reduced-transparency fallback", "contrast check"],
+    "manual": ["VoiceOver iOS"]
+  },
+  "composition": {
+    "parents": [],
+    "children": ["LiquidGlassPill", "LiquidGlassActionButton", "any"],
+    "notInside": ["Button"]
+  },
+  "layout": {
+    "minInlineSize": 120,
+    "responds": "container"
+  },
+  "states": ["default", "reduced-transparency"],
+  "transitions": [
+    { "from": "default", "to": "reduced-transparency", "trigger": "media:prefers-reduced-transparency" }
+  ],
+  "example": "<LiquidGlassBar><LiquidGlassActionButton aria-label=\"Compose\">+</LiquidGlassActionButton></LiquidGlassBar>"
+}

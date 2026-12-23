@@ -1,0 +1,45 @@
+{
+  "module": "src/components/mobile/list.tsx",
+  "import": "@phil8-li/open-design-system/react/mobile-list",
+  "styles": [
+    "@phil8-li/open-design-system/react/desktop.css",
+    "@phil8-li/open-design-system/css/mobile-first.css"
+  ],
+  "purpose": "Touch-friendly grouped list with inset framing, loading, empty, and retryable error states.",
+  "parts": ["MobileListItem"],
+  "capabilities": ["list", "loading-state", "empty-state", "error-retry"],
+  "nativeProps": [
+    "aria-describedby",
+    "data-testid"
+  ],
+  "actions": [
+    { "name": "retry", "prop": "onRetry", "keys": ["Enter", "Space"] }
+  ],
+  "accessibility": {
+    "role": "list",
+    "name": "optional",
+    "required": [],
+    "targetMin": 44,
+    "wcag": ["1.3.1", "2.1.1", "2.5.8", "4.1.3"],
+    "automated": ["live status announcement", "44px row targets"],
+    "manual": ["VoiceOver iOS", "TalkBack"]
+  },
+  "composition": {
+    "parents": [],
+    "children": ["MobileListItem", "any"],
+    "notInside": ["Button"]
+  },
+  "layout": {
+    "minInlineSize": 240,
+    "responds": "container"
+  },
+  "states": ["ready", "loading", "empty", "error"],
+  "transitions": [
+    { "from": "ready", "to": "loading", "trigger": "prop:loading" },
+    { "from": "loading", "to": "ready", "trigger": "data-loaded" },
+    { "from": "loading", "to": "empty", "trigger": "empty-result" },
+    { "from": "loading", "to": "error", "trigger": "prop:error" },
+    { "from": "error", "to": "loading", "trigger": "action:retry" }
+  ],
+  "example": "<MobileList label=\"Notes\"><MobileListItem title=\"Design review\" /></MobileList>"
+}

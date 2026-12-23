@@ -1,0 +1,54 @@
+{
+  "module": "src/components/mobile/voice-recorder.tsx",
+  "import": "@phil8-li/open-design-system/react/mobile-voice",
+  "styles": [
+    "@phil8-li/open-design-system/react/desktop.css",
+    "@phil8-li/open-design-system/css/liquid-glass.css",
+    "@phil8-li/open-design-system/css/mobile-first.css"
+  ],
+  "purpose": "Press-and-hold or tap-to-toggle voice capture control with slide-to-cancel, hands-free lock, transcription progress, retry, and confirmation panel.",
+  "parts": ["MobileVoiceConfirmationPanel"],
+  "capabilities": ["voice-capture", "gesture-cancel", "lock-recording", "retry", "confirmation"],
+  "nativeProps": [
+    "aria-label",
+    "data-testid"
+  ],
+  "actions": [
+    { "name": "startRecording", "prop": "onStart", "keys": ["Enter", "Space"] },
+    { "name": "stopRecording", "prop": "onStop", "keys": ["Enter", "Space"] },
+    { "name": "cancelRecording", "prop": "onCancel", "keys": ["Escape"] },
+    { "name": "confirmTranscript", "prop": "onConfirm", "keys": ["Enter"] }
+  ],
+  "accessibility": {
+    "role": "region",
+    "name": "optional",
+    "required": [],
+    "targetMin": 44,
+    "wcag": ["2.1.1", "2.5.1", "2.5.8", "4.1.2", "4.1.3"],
+    "automated": ["live region phase announcements", "keyboard tap mode", "44px touch targets"],
+    "manual": ["VoiceOver iOS", "TalkBack"]
+  },
+  "composition": {
+    "parents": [],
+    "children": [],
+    "notInside": ["Button"]
+  },
+  "layout": {
+    "minInlineSize": 220,
+    "responds": "container"
+  },
+  "states": ["idle", "arming", "recording", "locked", "cancelling", "transcribing", "confirming", "error"],
+  "transitions": [
+    { "from": "idle", "to": "arming", "trigger": "pointerdown" },
+    { "from": "arming", "to": "recording", "trigger": "hold-threshold" },
+    { "from": "recording", "to": "locked", "trigger": "lock-gesture" },
+    { "from": "recording", "to": "cancelling", "trigger": "slide-cancel" },
+    { "from": "cancelling", "to": "idle", "trigger": "action:cancelRecording" },
+    { "from": "recording", "to": "transcribing", "trigger": "action:stopRecording" },
+    { "from": "locked", "to": "transcribing", "trigger": "action:stopRecording" },
+    { "from": "transcribing", "to": "confirming", "trigger": "transcript-ready" },
+    { "from": "transcribing", "to": "error", "trigger": "transcription-failed" },
+    { "from": "confirming", "to": "idle", "trigger": "action:confirmTranscript" }
+  ],
+  "example": "<MobileVoiceRecorder captureMode=\"toggle\" />"
+}

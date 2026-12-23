@@ -1,0 +1,48 @@
+{
+  "module": "src/components/ui/sheet.tsx",
+  "import": "@phil8-li/open-design-system/react/sheet",
+  "styles": ["@phil8-li/open-design-system/react/desktop.css"],
+  "purpose": "Edge-anchored modal or non-modal slide-over dialog panel built on Radix Dialog.",
+  "parts": [
+    "SheetTrigger",
+    "SheetClose",
+    "SheetContent",
+    "SheetHeader",
+    "SheetFooter",
+    "SheetTitle",
+    "SheetDescription"
+  ],
+  "capabilities": ["overlay", "dialog", "portal", "focus-trap", "dismissible"],
+  "nativeProps": [
+    "aria-label",
+    "aria-labelledby",
+    "data-testid"
+  ],
+  "actions": [
+    { "name": "toggleOpen", "prop": "onOpenChange", "keys": ["Escape"] }
+  ],
+  "accessibility": {
+    "role": "dialog",
+    "name": "optional",
+    "required": [],
+    "targetMin": 24,
+    "wcag": ["2.1.1", "2.1.2", "2.4.3", "4.1.2"],
+    "automated": ["axe dialog-name", "Escape dismiss", "focus return"],
+    "manual": ["VoiceOver", "NVDA"]
+  },
+  "composition": {
+    "parents": [],
+    "children": ["SheetTrigger", "SheetContent", "any"],
+    "notInside": ["TooltipContent"]
+  },
+  "layout": {
+    "minInlineSize": 280,
+    "responds": "container"
+  },
+  "states": ["closed", "open"],
+  "transitions": [
+    { "from": "closed", "to": "open", "trigger": "action:toggleOpen" },
+    { "from": "open", "to": "closed", "trigger": "Escape" }
+  ],
+  "example": "<Sheet><SheetTrigger>Open panel</SheetTrigger><SheetContent><SheetHeader><SheetTitle>Settings</SheetTitle></SheetHeader></SheetContent></Sheet>"
+}

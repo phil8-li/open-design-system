@@ -1,0 +1,66 @@
+{
+  "module": "src/components/ui/sidebar.tsx",
+  "import": "@phil8-li/open-design-system/react/sidebar",
+  "styles": ["@phil8-li/open-design-system/react/desktop.css"],
+  "purpose": "Collapsible navigation rail and drawer system with desktop rail, icon collapse, resize handle, and compact overlay fallback.",
+  "parts": [
+    "SidebarContent",
+    "SidebarFooter",
+    "SidebarGroup",
+    "SidebarGroupAction",
+    "SidebarGroupContent",
+    "SidebarGroupLabel",
+    "SidebarHeader",
+    "SidebarInput",
+    "SidebarInset",
+    "SidebarMenu",
+    "SidebarMenuAction",
+    "SidebarMenuBadge",
+    "SidebarMenuButton",
+    "SidebarMenuItem",
+    "SidebarMenuSkeleton",
+    "SidebarMenuSub",
+    "SidebarMenuSubButton",
+    "SidebarMenuSubItem",
+    "SidebarProvider",
+    "SidebarRail",
+    "SidebarResizeHandle",
+    "SidebarSeparator",
+    "SidebarTrigger"
+  ],
+  "capabilities": ["navigation", "collapsible", "resizable", "responsive-overlay"],
+  "nativeProps": [
+    "id",
+    "className",
+    "role",
+    "aria-label",
+    "aria-labelledby",
+    "data-testid"
+  ],
+  "actions": [],
+  "accessibility": {
+    "role": "complementary",
+    "name": "optional",
+    "required": [],
+    "targetMin": 24,
+    "wcag": ["1.3.1", "1.4.10", "2.1.1", "2.4.7"],
+    "automated": ["axe landmark", "reflow at 320px", "keyboard shortcut toggle"],
+    "manual": ["VoiceOver", "NVDA"]
+  },
+  "composition": {
+    "parents": ["SidebarProvider"],
+    "children": ["SidebarHeader", "SidebarContent", "SidebarFooter", "SidebarRail", "SidebarResizeHandle", "any"],
+    "notInside": ["Sidebar", "TooltipContent"]
+  },
+  "layout": {
+    "minInlineSize": 48,
+    "responds": "container"
+  },
+  "states": ["expanded", "collapsed", "mobile-overlay"],
+  "transitions": [
+    { "from": "expanded", "to": "collapsed", "trigger": "toggle" },
+    { "from": "collapsed", "to": "expanded", "trigger": "toggle" },
+    { "from": "expanded", "to": "mobile-overlay", "trigger": "compact-width" }
+  ],
+  "example": "<SidebarProvider><Sidebar><SidebarHeader>Workspace</SidebarHeader><SidebarContent><SidebarGroup><SidebarMenu><SidebarMenuItem><SidebarMenuButton isActive>Home</SidebarMenuButton></SidebarMenuItem></SidebarMenu></SidebarGroup></SidebarContent></Sidebar><SidebarInset><SidebarTrigger /></SidebarInset></SidebarProvider>"
+}

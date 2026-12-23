@@ -1,0 +1,42 @@
+{
+  "module": "src/components/ui/tab-strip.tsx",
+  "import": "@phil8-li/open-design-system/react/tab-strip",
+  "styles": ["@phil8-li/open-design-system/react/desktop.css"],
+  "purpose": "Horizontal tab navigation bar supporting underline, pill, and browser-style closable and renameable tabs.",
+  "parts": [],
+  "capabilities": ["tabs", "closable", "renameable", "animated-indicator", "keyboard-navigation"],
+  "nativeProps": [
+    "aria-label",
+    "aria-labelledby",
+    "data-testid"
+  ],
+  "actions": [
+    { "name": "selectTab", "prop": "onSelect", "keys": ["ArrowLeft", "ArrowRight", "Home", "End", "Enter", "Space"] }
+  ],
+  "accessibility": {
+    "role": "tablist",
+    "name": "optional",
+    "required": ["ariaLabel"],
+    "targetMin": 24,
+    "wcag": ["1.4.10", "2.1.1", "2.4.7", "2.5.8", "4.1.2"],
+    "automated": ["axe aria-required-children", "roving tabindex", "close button target >= 24px"],
+    "manual": ["VoiceOver", "NVDA"]
+  },
+  "composition": {
+    "parents": [],
+    "children": [],
+    "notInside": ["Button", "TooltipContent"]
+  },
+  "layout": {
+    "minInlineSize": 160,
+    "responds": "container"
+  },
+  "states": ["default", "selected", "renaming", "dragging"],
+  "transitions": [
+    { "from": "default", "to": "selected", "trigger": "action:selectTab" },
+    { "from": "selected", "to": "renaming", "trigger": "F2" },
+    { "from": "renaming", "to": "selected", "trigger": "Enter" },
+    { "from": "renaming", "to": "selected", "trigger": "Escape" }
+  ],
+  "example": "<TabStrip ariaLabel=\"Views\" layoutIdScope=\"demo\" activeIndex={0} onSelect={() => {}} items={[{ id: \"one\", label: \"Overview\" }, { id: \"two\", label: \"Activity\" }]} />"
+}

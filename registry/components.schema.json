@@ -1,0 +1,315 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Open Design System Component Registry",
+  "type": "object",
+  "required": [
+    "version",
+    "package",
+    "components"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "package": {
+      "type": "string",
+      "minLength": 1
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "module",
+          "import",
+          "styles",
+          "purpose",
+          "parts",
+          "props",
+          "nativeProps",
+          "capabilities",
+          "actions",
+          "accessibility",
+          "composition",
+          "layout",
+          "states",
+          "transitions"
+        ],
+        "additionalProperties": true,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "partOf": {
+            "type": "string",
+            "minLength": 1
+          },
+          "module": {
+            "type": "string",
+            "minLength": 1
+          },
+          "import": {
+            "type": "string",
+            "minLength": 1
+          },
+          "styles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "props": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "type",
+                "required",
+                "description"
+              ],
+              "additionalProperties": true,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "enum": [
+                    "enum",
+                    "boolean",
+                    "number",
+                    "string",
+                    "node",
+                    "action",
+                    "object"
+                  ]
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                },
+                "default": {},
+                "required": {
+                  "type": "boolean"
+                },
+                "description": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "nativeProps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "prop",
+                "keys"
+              ],
+              "additionalProperties": true,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "prop": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "keys": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "accessibility": {
+            "type": "object",
+            "required": [
+              "role",
+              "name",
+              "required",
+              "targetMin",
+              "wcag",
+              "automated",
+              "manual"
+            ],
+            "additionalProperties": true,
+            "properties": {
+              "role": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              },
+              "name": {
+                "enum": [
+                  "required",
+                  "optional",
+                  "from-children",
+                  "none"
+                ]
+              },
+              "required": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "targetMin": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "wcag": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "automated": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "manual": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "composition": {
+            "type": "object",
+            "required": [
+              "parents",
+              "children",
+              "notInside"
+            ],
+            "additionalProperties": true,
+            "properties": {
+              "parents": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "children": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "notInside": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "layout": {
+            "type": "object",
+            "required": [
+              "minInlineSize",
+              "responds"
+            ],
+            "additionalProperties": true,
+            "properties": {
+              "minInlineSize": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "responds": {
+                "enum": [
+                  "none",
+                  "container",
+                  "window"
+                ]
+              }
+            }
+          },
+          "states": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "transitions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "from",
+                "to",
+                "trigger"
+              ],
+              "additionalProperties": true,
+              "properties": {
+                "from": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                },
+                "trigger": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "example": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

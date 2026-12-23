@@ -1,0 +1,45 @@
+{
+  "module": "src/components/mobile/text-field.tsx",
+  "import": "@phil8-li/open-design-system/react/mobile-text-field",
+  "styles": [
+    "@phil8-li/open-design-system/react/desktop.css",
+    "@phil8-li/open-design-system/css/mobile-first.css"
+  ],
+  "purpose": "Touch-first labeled single-line or multiline input with 16px zoom-safe font size, IME-safe submit, clear button, hint, error, and status live messages.",
+  "parts": [],
+  "capabilities": ["text-input", "multiline-input", "clearable", "ime-safe", "validation"],
+  "nativeProps": [
+    "aria-describedby",
+    "data-testid"
+  ],
+  "actions": [
+    { "name": "change", "prop": "onValueChange", "keys": [] },
+    { "name": "submit", "prop": "onSubmit", "keys": ["Enter"] }
+  ],
+  "accessibility": {
+    "role": "textbox",
+    "name": "required",
+    "required": ["label"],
+    "targetMin": 44,
+    "wcag": ["1.3.1", "1.4.3", "2.4.7", "2.5.8", "3.3.1", "4.1.2"],
+    "automated": ["linked label", "aria-invalid and error message", "IME composition guard"],
+    "manual": ["VoiceOver iOS", "TalkBack", "iOS Safari zoom check"]
+  },
+  "composition": {
+    "parents": [],
+    "children": [],
+    "notInside": ["Button"]
+  },
+  "layout": {
+    "minInlineSize": 160,
+    "responds": "container"
+  },
+  "states": ["default", "focus", "disabled", "readonly", "error"],
+  "transitions": [
+    { "from": "default", "to": "focus", "trigger": "focus" },
+    { "from": "default", "to": "error", "trigger": "prop:error" },
+    { "from": "default", "to": "disabled", "trigger": "prop:disabled" },
+    { "from": "default", "to": "readonly", "trigger": "prop:readOnly" }
+  ],
+  "example": "<MobileTextField label=\"Search\" placeholder=\"Filter notes\" clearable />"
+}

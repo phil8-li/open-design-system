@@ -1,0 +1,40 @@
+{
+  "module": "src/components/mobile/controls.tsx",
+  "import": "@phil8-li/open-design-system/react/mobile-controls",
+  "styles": [
+    "@phil8-li/open-design-system/react/desktop.css",
+    "@phil8-li/open-design-system/css/liquid-glass.css",
+    "@phil8-li/open-design-system/css/mobile-first.css"
+  ],
+  "purpose": "Top mobile navigation bar with collapsible large title, optional back and trailing actions, and native-host title sync.",
+  "parts": [],
+  "capabilities": ["header", "navigation", "large-title", "native-delegation"],
+  "nativeProps": [
+    "data-testid"
+  ],
+  "actions": [],
+  "accessibility": {
+    "role": "banner",
+    "name": "required",
+    "required": ["title"],
+    "targetMin": 44,
+    "wcag": ["1.3.1", "2.4.6", "2.5.8"],
+    "automated": ["heading hierarchy", "44px touch targets"],
+    "manual": ["VoiceOver iOS", "TalkBack"]
+  },
+  "composition": {
+    "parents": [],
+    "children": [],
+    "notInside": ["Button"]
+  },
+  "layout": {
+    "minInlineSize": 280,
+    "responds": "window"
+  },
+  "states": ["large", "inline", "delegated"],
+  "transitions": [
+    { "from": "large", "to": "inline", "trigger": "scroll-down" },
+    { "from": "inline", "to": "large", "trigger": "scroll-top" }
+  ],
+  "example": "<MobileNavHeader title=\"Inbox\" />"
+}

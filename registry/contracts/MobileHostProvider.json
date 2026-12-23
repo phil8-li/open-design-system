@@ -1,0 +1,36 @@
+{
+  "module": "src/components/mobile/host.tsx",
+  "import": "@phil8-li/open-design-system/react/mobile-host",
+  "styles": ["@phil8-li/open-design-system/css/mobile-first.css"],
+  "purpose": "Context provider that coordinates web versus native-shell chrome ownership, keyboard insets, and safe-area insets for mobile primitives.",
+  "parts": [],
+  "capabilities": ["provider", "native-shell-bridge", "safe-area", "keyboard-inset"],
+  "nativeProps": [],
+  "actions": [
+    { "name": "titleChange", "prop": "onTitleChange", "keys": [] },
+    { "name": "backAction", "prop": "onBackAction", "keys": ["Escape"] }
+  ],
+  "accessibility": {
+    "role": "none",
+    "name": "none",
+    "required": [],
+    "targetMin": null,
+    "wcag": ["2.4.3"],
+    "automated": ["delegated header/tabbar suppression"],
+    "manual": ["iOS WKWebView host integration"]
+  },
+  "composition": {
+    "parents": [],
+    "children": ["any"],
+    "notInside": []
+  },
+  "layout": {
+    "minInlineSize": null,
+    "responds": "window"
+  },
+  "states": ["browser", "native-container"],
+  "transitions": [
+    { "from": "browser", "to": "native-container", "trigger": "prop:mode" }
+  ],
+  "example": "<MobileHostProvider mode=\"browser\"><MobileNavHeader title=\"Home\" /></MobileHostProvider>"
+}

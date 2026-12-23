@@ -1,0 +1,55 @@
+{
+  "module": "src/components/ui/dropdown-menu.tsx",
+  "import": "@phil8-li/open-design-system/react/dropdown-menu",
+  "styles": ["@phil8-li/open-design-system/react/desktop.css"],
+  "purpose": "Contextual action menu anchored to a trigger with groups, labels, checkboxes, radio items, shortcuts, and submenus.",
+  "parts": [
+    "DropdownMenuPortal",
+    "DropdownMenuTrigger",
+    "DropdownMenuContent",
+    "DropdownMenuGroup",
+    "DropdownMenuLabel",
+    "DropdownMenuItem",
+    "DropdownMenuCheckboxItem",
+    "DropdownMenuRadioGroup",
+    "DropdownMenuRadioItem",
+    "DropdownMenuSeparator",
+    "DropdownMenuShortcut",
+    "DropdownMenuSub",
+    "DropdownMenuSubTrigger",
+    "DropdownMenuSubContent"
+  ],
+  "capabilities": ["overlay", "portal", "submenu", "selection", "keyboard-navigation"],
+  "nativeProps": [
+    "aria-label",
+    "aria-labelledby",
+    "data-testid"
+  ],
+  "actions": [
+    { "name": "toggleOpen", "prop": "onOpenChange", "keys": ["Enter", "Space", "ArrowDown", "Escape"] }
+  ],
+  "accessibility": {
+    "role": "menu",
+    "name": "optional",
+    "required": [],
+    "targetMin": 24,
+    "wcag": ["2.1.1", "2.1.2", "2.4.3", "4.1.2"],
+    "automated": ["axe menu roles", "portal containment", "Escape dismiss"],
+    "manual": ["VoiceOver", "NVDA"]
+  },
+  "composition": {
+    "parents": [],
+    "children": ["DropdownMenuTrigger", "DropdownMenuContent", "DropdownMenuPortal", "any"],
+    "notInside": ["TooltipContent"]
+  },
+  "layout": {
+    "minInlineSize": 128,
+    "responds": "window"
+  },
+  "states": ["closed", "open"],
+  "transitions": [
+    { "from": "closed", "to": "open", "trigger": "action:toggleOpen" },
+    { "from": "open", "to": "closed", "trigger": "Escape" }
+  ],
+  "example": "<DropdownMenu><DropdownMenuTrigger>Actions</DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>Rename</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem variant=\"destructive\">Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu>"
+}

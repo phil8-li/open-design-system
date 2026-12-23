@@ -1,0 +1,43 @@
+{
+  "module": "src/components/ui/collapsible.tsx",
+  "import": "@phil8-li/open-design-system/react/collapsible",
+  "styles": ["@phil8-li/open-design-system/react/desktop.css"],
+  "purpose": "Progressive disclosure container that expands or collapses a content panel from a trigger control.",
+  "parts": ["CollapsibleTrigger", "CollapsibleContent"],
+  "capabilities": ["disclosure", "controlled", "uncontrolled"],
+  "nativeProps": [
+    "id",
+    "className",
+    "aria-label",
+    "aria-labelledby",
+    "data-testid"
+  ],
+  "actions": [
+    { "name": "toggle", "prop": "onOpenChange", "keys": ["Enter", "Space"] }
+  ],
+  "accessibility": {
+    "role": "region",
+    "name": "optional",
+    "required": [],
+    "targetMin": 24,
+    "wcag": ["2.1.1", "4.1.2"],
+    "automated": ["aria-expanded sync", "axe checks"],
+    "manual": ["VoiceOver", "NVDA"]
+  },
+  "composition": {
+    "parents": [],
+    "children": ["CollapsibleTrigger", "CollapsibleContent", "any"],
+    "notInside": ["Button"]
+  },
+  "layout": {
+    "minInlineSize": null,
+    "responds": "none"
+  },
+  "states": ["closed", "open", "disabled"],
+  "transitions": [
+    { "from": "closed", "to": "open", "trigger": "action:toggle" },
+    { "from": "open", "to": "closed", "trigger": "action:toggle" },
+    { "from": "closed", "to": "disabled", "trigger": "prop:disabled" }
+  ],
+  "example": "<Collapsible defaultOpen><CollapsibleTrigger>Details</CollapsibleTrigger><CollapsibleContent>Body</CollapsibleContent></Collapsible>"
+}

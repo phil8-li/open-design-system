@@ -1,0 +1,48 @@
+{
+  "module": "src/components/ui/cell.tsx",
+  "import": "@phil8-li/open-design-system/react/cell",
+  "styles": ["@phil8-li/open-design-system/react/primitives.css"],
+  "purpose": "Structured list or table row container with leading, text, and trailing slots across standardized row heights.",
+  "parts": ["CellLeading", "CellText", "CellTrailing"],
+  "capabilities": ["list-row", "selectable", "polymorphic", "slots"],
+  "nativeProps": [
+    "id",
+    "className",
+    "role",
+    "tabIndex",
+    "aria-label",
+    "aria-labelledby",
+    "aria-describedby",
+    "aria-selected",
+    "aria-current",
+    "data-testid"
+  ],
+  "actions": [
+    { "name": "select", "prop": "onClick", "keys": ["Enter", "Space"] }
+  ],
+  "accessibility": {
+    "role": ["listitem", "option", "row"],
+    "name": "optional",
+    "required": [],
+    "targetMin": 24,
+    "wcag": ["1.3.1", "2.1.1", "2.4.7"],
+    "automated": ["axe structure", "reflow at 320px"],
+    "manual": ["VoiceOver", "NVDA"]
+  },
+  "composition": {
+    "parents": [],
+    "children": ["CellLeading", "CellText", "CellTrailing", "any"],
+    "notInside": ["Button"]
+  },
+  "layout": {
+    "minInlineSize": 120,
+    "responds": "none"
+  },
+  "states": ["default", "hover", "selected", "focus-visible"],
+  "transitions": [
+    { "from": "default", "to": "hover", "trigger": "pointerenter" },
+    { "from": "default", "to": "selected", "trigger": "prop:selected" },
+    { "from": "default", "to": "focus-visible", "trigger": "keyboard-focus" }
+  ],
+  "example": "<Cell cellSize=\"52\"><CellText>Project overview</CellText></Cell>"
+}
