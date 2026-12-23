@@ -68,12 +68,15 @@ function SheetContent({
   children,
   side = "right",
   showCloseButton = true,
+  closeLabel = "Close",
   presentation = "drawer",
   style,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
+  /** Accessible name of the close button. */
+  closeLabel?: string
   /** Full-page detail navigation on compact screens; default preserves drawer geometry. */
   presentation?: "drawer" | "page"
 }) {
@@ -110,7 +113,7 @@ function SheetContent({
               size="icon-sm"
             >
               <XIcon />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">{closeLabel}</span>
             </Button>
           </SheetPrimitive.Close>
         )}

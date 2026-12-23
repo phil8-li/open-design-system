@@ -4,6 +4,7 @@ import * as React from "react"
 import { Separator as SeparatorPrimitive } from "radix-ui"
 
 import { cn } from "../../lib/utils.js"
+import "./forced-colors.css"
 
 // Separator has weight and inset axes. The hairline is a rule; the thick
 // variant is a full-width surface band with clearance and no inset.

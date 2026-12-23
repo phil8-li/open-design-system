@@ -1,0 +1,6 @@
+/* Forced colors (Windows High Contrast) drop backgrounds and shadows. Whatever
+   only those two draw needs a border, an outline or a system color here. */
+@media (forced-colors: active) {
+  [data-slot$="separator"] { background-color: CanvasText; }
+  [data-slot="skeleton"] { border: 1px solid CanvasText; }
+}

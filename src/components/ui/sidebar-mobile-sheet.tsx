@@ -17,12 +17,14 @@ export type SidebarMobileSheetProps = Omit<React.ComponentProps<"div">, "childre
   side: "left" | "right"
   variant: "sidebar" | "floating" | "inset" | "panel"
   width: string
+  sheetTitle: string
+  sheetDescription: string
   children: React.ReactNode
   renderFloating: (children: React.ReactNode) => React.ReactNode
 }
 
 const MOBILE_SHEET_BASE =
-  "w-(--sidebar-width) p-0 text-sidebar-foreground [&>button]:hidden"
+  "data-[side=left]:w-[min(var(--sidebar-width),78%)] data-[side=right]:w-[min(var(--sidebar-width),78%)] p-0 text-sidebar-foreground [&>button]:hidden"
 
 export default function SidebarMobileSheet({
   open,
@@ -31,6 +33,8 @@ export default function SidebarMobileSheet({
   side,
   variant,
   width,
+  sheetTitle,
+  sheetDescription,
   className,
   style,
   children,
@@ -57,8 +61,8 @@ export default function SidebarMobileSheet({
         side={side}
       >
         <SheetHeader className="sr-only">
-          <SheetTitle>Sidebar</SheetTitle>
-          <SheetDescription>Displays the mobile sidebar.</SheetDescription>
+          <SheetTitle>{sheetTitle}</SheetTitle>
+          <SheetDescription>{sheetDescription}</SheetDescription>
         </SheetHeader>
         {variant === "floating" ? (
           renderFloating(children)

@@ -10,6 +10,7 @@ export {
   defaultTabStripColors,
   type TabStripColors,
   type TabStripItem,
+  type TabStripLabels,
   type TabStripSize,
 } from "./tab-strip-core.js"
 
@@ -36,6 +37,7 @@ export function TabStrip({
         className={props.className}
         focusActiveTab={props.focusActiveTab}
         sizing={browserSizing}
+        labels={props.labels}
       />
     )
   }

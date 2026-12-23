@@ -19,12 +19,30 @@ export function MobileList({
   label, children, inset = true, loading, loadingMessage = "Loading…", emptyMessage, error, onRetry, retryLabel = "Retry",
 }: MobileListProps) {
   const empty = !React.Children.toArray(children).length
+  const list = React.useRef<HTMLUListElement>(null)
+  const retry = React.useRef<HTMLButtonElement>(null)
+  const retryFocused = React.useRef(false)
+  // Retry leaves when the next attempt starts. The list takes the focus it held.
+  React.useLayoutEffect(() => {
+    if (!retryFocused.current || retry.current) return
+    retryFocused.current = false
+    if (document.activeElement !== document.body || !list.current) return
+    list.current.tabIndex = -1
+    list.current.focus({ preventScroll: true })
+  })
+  const failure = !loading && error ? (
+    <><p role="alert">{error}</p>{onRetry && <button ref={retry} type="button" onClick={onRetry}
+      onFocus={() => { retryFocused.current = true }} onBlur={() => { retryFocused.current = false }}>{retryLabel}</button>}</>
+  ) : null
+  // Rows that are on screen stay there while a refresh runs or fails. Messages
+  // about them come after the list, so no row moves.
   return (
     <div className="ods-mobile-list" data-inset={inset}>
-      {loading ? <p role="status">{loadingMessage}</p> : error ? (
-        <><p role="alert">{error}</p>{onRetry && <button type="button" onClick={onRetry}>{retryLabel}</button>}</>
-      ) : empty && emptyMessage ? <p role="status">{emptyMessage}</p> : null}
-      <ul aria-label={label} aria-busy={loading}>{!loading && !error && children}</ul>
+      {!empty ? null : loading ? <p role="status">{loadingMessage}</p>
+        : failure ?? (emptyMessage ? <p role="status">{emptyMessage}</p> : null)}
+      <ul ref={list} aria-label={label} aria-busy={loading}>{children}</ul>
+      {!empty && <p role="status" className="ods-sr-only">{loading ? loadingMessage : null}</p>}
+      {!empty && failure}
     </div>
   )
 }

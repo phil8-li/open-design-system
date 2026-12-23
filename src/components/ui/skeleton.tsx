@@ -1,4 +1,5 @@
 import { cn } from "../../lib/utils.js"
+import "./forced-colors.css"
 
 export const SKELETON_SHAPE_CLASS = {
   content: "rounded-md",
