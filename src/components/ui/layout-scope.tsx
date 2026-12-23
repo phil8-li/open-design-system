@@ -2,7 +2,7 @@
 
 import * as React from "react"
 
-import { PortalContainerProvider } from "../../lib/portal-container.js"
+import { PortalContainerProvider, usePortalContainer } from "../../lib/portal-container.js"
 import { useSharedRef } from "../../lib/shared-ref.js"
 import { cn } from "../../lib/utils.js"
 
@@ -38,4 +38,4 @@ function LayoutScope({
   )
 }
 
-export { LayoutScope }
+export { LayoutScope, PortalContainerProvider, usePortalContainer }
