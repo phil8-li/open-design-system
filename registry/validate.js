@@ -263,6 +263,14 @@ function validatePropValue(spec, key, val, propPath, compName, maxObjSteps, nest
     }
   }
   if (allows("object") && val !== null && typeof val === "object") {
+    if (spec.shape === "element") {
+      pushIssue(issue(propPath, "ODS_PROP_TYPE", `Prop "${key}" on "${compName}" needs a DOM element, which a tree cannot hold`, `Remove "${key}" and set it in code`))
+      return "ok"
+    }
+    if (spec.shape === "array" && !safeIsArray(val)) {
+      pushIssue(issue(propPath, "ODS_PROP_TYPE", `Prop "${key}" on "${compName}" must be an array`, "Pass a JSON array"))
+      return "ok"
+    }
     return inspectObjectPropSafety(val, propPath, maxObjSteps, pushIssue)
   }
 

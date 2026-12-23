@@ -186,6 +186,24 @@ function extractCvaDefaults(sourceFile, decl) {
   return defaults
 }
 
+const isDomNodeType = type => Boolean(type.getProperty("nodeType") && type.getProperty("ownerDocument"))
+
+/** What an "object" prop must be: a list, a DOM element (which JSON cannot hold), or any object (null). */
+function objectShape(checker, types) {
+  const shapes = new Set(types.map(type => {
+    if (isDomNodeType(type)) return "element"
+    if (!checker.isArrayType(type) && !checker.isTupleType(type)) return null
+    const [item] = checker.getTypeArguments(type)
+    return item && isDomNodeType(checker.getNonNullableType(item)) ? "element" : "array"
+  }))
+  return shapes.size === 1 ? [...shapes][0] : null
+}
+
+function describeObject(checker, types) {
+  const shape = objectShape(checker, types)
+  return shape ? { type: "object", shape } : { type: "object" }
+}
+
 function classifyPropType(checker, type) {
   // Strip null & undefined from unions
   const nonNull = checker.getNonNullableType(type)
@@ -274,6 +292,7 @@ function classifyPropType(checker, type) {
 
     const ordered = PROP_TYPE_ORDER.filter(t => accepted.has(t))
     if (ordered.length === 0) return { type: "object" }
+    if (ordered.length === 1 && ordered[0] === "object") return describeObject(checker, members)
     if (ordered.length === 1) {
       return {
         type: ordered[0],
@@ -294,7 +313,7 @@ function classifyPropType(checker, type) {
   if (nonNull.flags & ts.TypeFlags.StringLike) return { type: "string" }
   const text = checker.typeToString(nonNull)
   if (/\bReactNode\b|\bReactElement\b|\bJSX\.Element\b/.test(text)) return { type: "node" }
-  return { type: "object" }
+  return describeObject(checker, [nonNull])
 }
 
 function collectValidAriaAttributes(checker, program, root) {
@@ -395,6 +414,7 @@ function extractComponentProps(checker, program, root, moduleRel, exportName) {
         type: classified.type,
         ...(classified.types ? { types: classified.types } : {}),
         ...(classified.values ? { values: classified.values } : {}),
+        ...(classified.shape ? { shape: classified.shape } : {}),
         ...(defaultVal !== undefined ? { default: defaultVal } : {}),
         required: !optional && defaultVal === undefined,
         description,
@@ -475,6 +495,10 @@ function typecheckExamples(root, compilerOptions, contracts, desktopNames, mobil
     `import { ${desktopNames.join(", ")} } from "./src/react.js";`,
     `import { ${mobileNames.join(", ")} } from "./src/components/mobile/index.js";`,
     "void React;",
+    // A component with its own entry only, such as TaskSurface, is in neither barrel.
+    ...contracts
+      .filter(({ name }) => !desktopNames.includes(name) && !mobileNames.includes(name))
+      .map(({ name, contract }) => `import { ${name} } from "./${contract.module.replace(/\.tsx?$/, ".js")}";`),
   ]
   const lineToContract = new Map()
   for (const { name, contract } of contracts) {
@@ -577,6 +601,7 @@ function buildSchema() {
                     items: { enum: ["enum", "boolean", "number", "string", "node", "action", "object"] },
                   },
                   values: { type: "array", items: { type: ["string", "number"] } },
+                  shape: { enum: ["array", "element"] },
                   default: {},
                   required: { type: "boolean" },
                   description: { type: "string" },

@@ -1207,6 +1207,7 @@
         {
           "name": "collisionBoundary",
           "type": "object",
+          "shape": "element",
           "required": false,
           "description": ""
         },
@@ -1673,6 +1674,7 @@
         {
           "name": "container",
           "type": "object",
+          "shape": "element",
           "required": false,
           "description": "Specify a container element to portal the content into."
         },
@@ -2210,6 +2212,7 @@
         {
           "name": "collisionBoundary",
           "type": "object",
+          "shape": "element",
           "required": false,
           "description": ""
         },
@@ -2669,6 +2672,7 @@
         {
           "name": "items",
           "type": "object",
+          "shape": "array",
           "required": true,
           "description": ""
         },
@@ -2970,6 +2974,66 @@
         }
       ],
       "example": "<Input variant=\"default\" controlSize=\"default\" aria-label=\"Project name\" placeholder=\"Untitled\" />"
+    },
+    {
+      "name": "LayoutScope",
+      "module": "src/components/ui/layout-scope.tsx",
+      "import": "@phil8-li/open-design-system/react/layout-scope",
+      "styles": [
+        "@phil8-li/open-design-system/react/desktop.css"
+      ],
+      "purpose": "Marks a panel, so that menus, sheets, tooltips and fixed bars inside it mount and position inside it, and container queries read its width.",
+      "parts": [
+        "PortalContainerProvider"
+      ],
+      "props": [],
+      "nativeProps": [
+        "aria-describedby",
+        "aria-label",
+        "aria-labelledby",
+        "className",
+        "dir",
+        "id",
+        "role",
+        "tabIndex"
+      ],
+      "capabilities": [
+        "container-query",
+        "overlay-boundary"
+      ],
+      "actions": [],
+      "accessibility": {
+        "role": "none",
+        "name": "optional",
+        "required": [],
+        "targetMin": null,
+        "wcag": [
+          "1.4.10",
+          "2.4.3"
+        ],
+        "automated": [
+          "overlays stay in the panel",
+          "focus returns to the trigger",
+          "Escape closes the menu before the sheet"
+        ],
+        "manual": [
+          "screen reader reading order between the panel and its overlays"
+        ]
+      },
+      "composition": {
+        "parents": [],
+        "children": [
+          "any"
+        ],
+        "notInside": []
+      },
+      "layout": {
+        "minInlineSize": 0,
+        "responds": "container"
+      },
+      "states": [],
+      "transitions": [],
+      "example": "<LayoutScope role=\"region\" aria-label=\"Details\" style={{ width: 360, height: 600 }}>\n  <DropdownMenu>\n    <DropdownMenuTrigger>Actions</DropdownMenuTrigger>\n    <DropdownMenuContent>\n      <DropdownMenuItem>Rename</DropdownMenuItem>\n    </DropdownMenuContent>\n  </DropdownMenu>\n</LayoutScope>"
     },
     {
       "name": "LiquidGlassActionButton",
@@ -3745,6 +3809,7 @@
         {
           "name": "items",
           "type": "object",
+          "shape": "array",
           "required": true,
           "description": ""
         },
@@ -4756,6 +4821,69 @@
       "example": "<NavSwapStaticProvider nonce={0}><Button>Tab</Button></NavSwapStaticProvider>"
     },
     {
+      "name": "PortalContainerProvider",
+      "partOf": "LayoutScope",
+      "module": "src/components/ui/layout-scope.tsx",
+      "import": "@phil8-li/open-design-system/react/layout-scope",
+      "styles": [
+        "@phil8-li/open-design-system/react/desktop.css"
+      ],
+      "purpose": "Gives the overlays inside it a mount element that your code owns. It needs a DOM element, so a JSON tree uses LayoutScope instead.",
+      "parts": [],
+      "props": [
+        {
+          "name": "children",
+          "type": "node",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "container",
+          "type": "object",
+          "shape": "element",
+          "required": true,
+          "description": ""
+        }
+      ],
+      "nativeProps": [
+        "aria-describedby",
+        "aria-label",
+        "aria-labelledby"
+      ],
+      "capabilities": [
+        "container-query",
+        "overlay-boundary"
+      ],
+      "actions": [],
+      "accessibility": {
+        "role": "none",
+        "name": "none",
+        "required": [],
+        "targetMin": null,
+        "wcag": [
+          "1.4.10",
+          "2.4.3"
+        ],
+        "automated": [],
+        "manual": []
+      },
+      "composition": {
+        "parents": [],
+        "children": [
+          "any"
+        ],
+        "notInside": []
+      },
+      "layout": {
+        "minInlineSize": null,
+        "responds": "none"
+      },
+      "states": [
+        "default"
+      ],
+      "transitions": []
+    },
+    {
       "name": "Separator",
       "module": "src/components/ui/separator.tsx",
       "import": "@phil8-li/open-design-system/react/separator",
@@ -5073,6 +5201,13 @@
           "type": "boolean",
           "required": false,
           "description": ""
+        },
+        {
+          "name": "closeLabel",
+          "type": "string",
+          "default": "Close",
+          "required": false,
+          "description": "Accessible name of the close button."
         },
         {
           "name": "deferPointerDownOutside",
@@ -5649,6 +5784,20 @@
           "type": "node",
           "required": false,
           "description": "Stays outside the moving content clip for controls that must remain\nreachable when an off-canvas panel has collapsed to zero width."
+        },
+        {
+          "name": "mobileDescription",
+          "type": "string",
+          "default": "Displays the mobile sidebar.",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "mobileTitle",
+          "type": "string",
+          "default": "Sidebar",
+          "required": false,
+          "description": "Accessible name and description of the overlay form."
         },
         {
           "name": "side",
@@ -7276,6 +7425,13 @@
           "description": ""
         },
         {
+          "name": "compactBelow",
+          "type": "number",
+          "default": 600,
+          "required": false,
+          "description": "The panel becomes an overlay below this width of the provider, in CSS px.\n0 leaves only the window rule."
+        },
+        {
           "name": "defaultOpen",
           "type": "boolean",
           "default": true,
@@ -7312,6 +7468,13 @@
           "default": true,
           "required": false,
           "description": ""
+        },
+        {
+          "name": "persistState",
+          "type": "boolean",
+          "default": true,
+          "required": false,
+          "description": "Write the open state to the `sidebar_state` cookie."
         }
       ],
       "nativeProps": [
@@ -7379,6 +7542,13 @@
       "purpose": "Edge drag/click rail that toggles Sidebar collapse.",
       "parts": [],
       "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "default": "Toggle sidebar",
+          "required": false,
+          "description": ""
+        },
         {
           "name": "onClick",
           "type": "action",
@@ -7676,6 +7846,13 @@
           "description": "Contrast surface for an icon-only action. Ink belongs to the shared owner."
         },
         {
+          "name": "label",
+          "type": "string",
+          "default": "Toggle sidebar",
+          "required": false,
+          "description": ""
+        },
+        {
           "name": "multiline",
           "type": "boolean",
           "required": false,
@@ -7960,12 +8137,19 @@
         {
           "name": "items",
           "type": "object",
+          "shape": "array",
           "required": true,
           "description": ""
         },
         {
           "name": "keepFocusOnMouseDown",
           "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "labels",
+          "type": "object",
           "required": false,
           "description": ""
         },
@@ -8083,6 +8267,401 @@
         }
       ],
       "example": "<TabStrip ariaLabel=\"Views\" layoutIdScope=\"demo\" activeIndex={0} onSelect={() => {}} items={[{ id: \"one\", label: \"Overview\" }, { id: \"two\", label: \"Activity\" }]} />"
+    },
+    {
+      "name": "TaskSurface",
+      "module": "src/components/ui/task-surface.tsx",
+      "import": "@phil8-li/open-design-system/react/task",
+      "styles": [
+        "@phil8-li/open-design-system/react/desktop.css"
+      ],
+      "purpose": "Shows one task that takes time: its content, its status and the one action that makes sense now. Use one for each refresh, streaming answer or job.",
+      "parts": [],
+      "props": [
+        {
+          "name": "children",
+          "type": "node",
+          "required": false,
+          "description": "The content. The app owns it and keeps it through every phase."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Stops the button. The content stays readable."
+        },
+        {
+          "name": "empty",
+          "type": "node",
+          "required": false,
+          "description": "Shown when the task is done and has no content."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Names the task, for example \"Quarterly report\"."
+        },
+        {
+          "name": "labels",
+          "type": "object",
+          "required": false,
+          "description": "Replaces any of the texts, for translation or for better words."
+        },
+        {
+          "name": "onCancel",
+          "type": "action",
+          "required": false,
+          "description": "Makes Stop possible while the task runs."
+        },
+        {
+          "name": "onResume",
+          "type": "action",
+          "required": false,
+          "description": "Makes Continue possible when the task has a cursor."
+        },
+        {
+          "name": "onRetry",
+          "type": "action",
+          "required": false,
+          "description": "Makes Try again possible after a failure, an interruption, a stop or a partial result."
+        },
+        {
+          "name": "placeholder",
+          "type": "node",
+          "required": false,
+          "description": "Replaces the default lines while the first content loads."
+        },
+        {
+          "name": "selected",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Marks this task as the current one."
+        },
+        {
+          "name": "task",
+          "type": "object",
+          "required": true,
+          "description": "The state to show, from `useTask` or `reduceTask`."
+        }
+      ],
+      "nativeProps": [
+        "aria-describedby",
+        "className",
+        "data-testid",
+        "dir",
+        "id",
+        "lang"
+      ],
+      "capabilities": [
+        "Announces a new phase once and never announces chunks or progress",
+        "Keeps the content on screen while a refresh runs, fails, stops or resumes",
+        "Offers Stop, Continue or Try again in one place",
+        "Shows loading, empty, error, pending, optimistic, streaming, interrupted, recoverable and partial results",
+        "Shows progress when the task reports it"
+      ],
+      "actions": [
+        {
+          "name": "stop",
+          "prop": "onCancel",
+          "keys": [
+            "Enter",
+            "Space"
+          ]
+        },
+        {
+          "name": "retry",
+          "prop": "onRetry",
+          "keys": [
+            "Enter",
+            "Space"
+          ]
+        },
+        {
+          "name": "resume",
+          "prop": "onResume",
+          "keys": [
+            "Enter",
+            "Space"
+          ]
+        }
+      ],
+      "accessibility": {
+        "role": "group",
+        "name": "required",
+        "required": [
+          "label"
+        ],
+        "targetMin": 32,
+        "wcag": [
+          "1.4.10",
+          "1.4.3",
+          "1.4.4",
+          "2.1.1",
+          "2.4.3",
+          "2.5.8",
+          "4.1.2",
+          "4.1.3"
+        ],
+        "automated": [
+          "Name, role and contrast in every state, light and dark",
+          "No sideways overflow at 320 px and 200% text, in both directions",
+          "Focus stays in the component when a part goes away",
+          "1,000 chunks change the live regions once"
+        ],
+        "manual": [
+          "Listen to each phase change with VoiceOver, NVDA and TalkBack",
+          "Give each task on the screen a different label",
+          "Write error messages for people, not from exceptions"
+        ]
+      },
+      "composition": {
+        "parents": [],
+        "children": [
+          "any"
+        ],
+        "notInside": [
+          "Button",
+          "DropdownMenuContent",
+          "TabStrip"
+        ]
+      },
+      "layout": {
+        "minInlineSize": 240,
+        "responds": "none"
+      },
+      "states": [
+        "idle",
+        "loading",
+        "pending",
+        "streaming",
+        "done",
+        "interrupted",
+        "failed",
+        "cancelled",
+        "empty",
+        "error",
+        "disabled",
+        "selected",
+        "optimistic",
+        "recoverable",
+        "partial"
+      ],
+      "transitions": [
+        {
+          "from": "idle",
+          "to": "loading",
+          "trigger": "start"
+        },
+        {
+          "from": "idle",
+          "to": "pending",
+          "trigger": "start"
+        },
+        {
+          "from": "idle",
+          "to": "idle",
+          "trigger": "reset"
+        },
+        {
+          "from": "loading",
+          "to": "loading",
+          "trigger": "start"
+        },
+        {
+          "from": "loading",
+          "to": "pending",
+          "trigger": "start"
+        },
+        {
+          "from": "loading",
+          "to": "idle",
+          "trigger": "reset"
+        },
+        {
+          "from": "loading",
+          "to": "streaming",
+          "trigger": "chunk"
+        },
+        {
+          "from": "loading",
+          "to": "done",
+          "trigger": "done"
+        },
+        {
+          "from": "loading",
+          "to": "interrupted",
+          "trigger": "interrupt"
+        },
+        {
+          "from": "loading",
+          "to": "failed",
+          "trigger": "fail"
+        },
+        {
+          "from": "loading",
+          "to": "cancelled",
+          "trigger": "cancel"
+        },
+        {
+          "from": "loading",
+          "to": "loading",
+          "trigger": "progress"
+        },
+        {
+          "from": "pending",
+          "to": "loading",
+          "trigger": "start"
+        },
+        {
+          "from": "pending",
+          "to": "pending",
+          "trigger": "start"
+        },
+        {
+          "from": "pending",
+          "to": "idle",
+          "trigger": "reset"
+        },
+        {
+          "from": "pending",
+          "to": "streaming",
+          "trigger": "chunk"
+        },
+        {
+          "from": "pending",
+          "to": "done",
+          "trigger": "done"
+        },
+        {
+          "from": "pending",
+          "to": "interrupted",
+          "trigger": "interrupt"
+        },
+        {
+          "from": "pending",
+          "to": "failed",
+          "trigger": "fail"
+        },
+        {
+          "from": "pending",
+          "to": "cancelled",
+          "trigger": "cancel"
+        },
+        {
+          "from": "pending",
+          "to": "pending",
+          "trigger": "progress"
+        },
+        {
+          "from": "streaming",
+          "to": "loading",
+          "trigger": "start"
+        },
+        {
+          "from": "streaming",
+          "to": "pending",
+          "trigger": "start"
+        },
+        {
+          "from": "streaming",
+          "to": "idle",
+          "trigger": "reset"
+        },
+        {
+          "from": "streaming",
+          "to": "streaming",
+          "trigger": "chunk"
+        },
+        {
+          "from": "streaming",
+          "to": "done",
+          "trigger": "done"
+        },
+        {
+          "from": "streaming",
+          "to": "interrupted",
+          "trigger": "interrupt"
+        },
+        {
+          "from": "streaming",
+          "to": "failed",
+          "trigger": "fail"
+        },
+        {
+          "from": "streaming",
+          "to": "cancelled",
+          "trigger": "cancel"
+        },
+        {
+          "from": "streaming",
+          "to": "streaming",
+          "trigger": "progress"
+        },
+        {
+          "from": "done",
+          "to": "loading",
+          "trigger": "start"
+        },
+        {
+          "from": "done",
+          "to": "pending",
+          "trigger": "start"
+        },
+        {
+          "from": "done",
+          "to": "idle",
+          "trigger": "reset"
+        },
+        {
+          "from": "interrupted",
+          "to": "loading",
+          "trigger": "start"
+        },
+        {
+          "from": "interrupted",
+          "to": "pending",
+          "trigger": "start"
+        },
+        {
+          "from": "interrupted",
+          "to": "idle",
+          "trigger": "reset"
+        },
+        {
+          "from": "failed",
+          "to": "loading",
+          "trigger": "start"
+        },
+        {
+          "from": "failed",
+          "to": "pending",
+          "trigger": "start"
+        },
+        {
+          "from": "failed",
+          "to": "idle",
+          "trigger": "reset"
+        },
+        {
+          "from": "cancelled",
+          "to": "loading",
+          "trigger": "start"
+        },
+        {
+          "from": "cancelled",
+          "to": "pending",
+          "trigger": "start"
+        },
+        {
+          "from": "cancelled",
+          "to": "idle",
+          "trigger": "reset"
+        }
+      ],
+      "example": "<TaskSurface\n  label=\"Quarterly report\"\n  task={{\n    id: \"report\", phase: \"interrupted\", attempt: 1, seq: 12, content: \"partial\", confirmed: \"partial\",\n    optimistic: false, recoverable: true, progress: null, cursor: \"part-12\", error: { code: \"connection-lost\" },\n  }}\n  onCancel={() => {}}\n  onRetry={() => {}}\n  onResume={() => {}}\n>\n  <p>Revenue grew in the second quarter</p>\n</TaskSurface>"
     },
     {
       "name": "Textarea",
@@ -8431,6 +9010,7 @@
         {
           "name": "collisionBoundary",
           "type": "object",
+          "shape": "element",
           "required": false,
           "description": ""
         },

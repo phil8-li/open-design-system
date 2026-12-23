@@ -17,7 +17,8 @@ import { validateTree } from "@phil8-li/open-design-system/registry/validate"
 
 - `version`: integer, currently `1`. Readers must ignore unknown fields and refuse any `version > 1`.
 - `package`: package name (`@phil8-li/open-design-system`).
-- `components`: alphabetically sorted array of component entries. Each entry lists `name`, `module`, `import`, `styles`, `purpose`, `parts`, `props` (extracted from `src/` and `@radix-ui/` declarations with `type`, `values`, `default`, `required`, `description`), `nativeProps`, `capabilities`, `actions`, `accessibility`, `composition`, `layout`, `states`, `transitions`, and a strict-TypeScript-checked `example`.
+- `components`: alphabetically sorted array of component entries. Each entry lists `name`, `module`, `import`, `styles`, `purpose`, `parts`, `props` (extracted from `src/` and `@radix-ui/` declarations with `type`, `values`, `shape`, `default`, `required`, `description`), `nativeProps`, `capabilities`, `actions`, `accessibility`, `composition`, `layout`, `states`, `transitions`, and a strict-TypeScript-checked `example`.
+- `shape` narrows a prop of type `object`: `array` accepts only a list, and `element` needs a DOM element. A JSON tree cannot hold an element, so `validateTree` refuses the prop. Without `shape`, any plain object or list passes; the fields inside it are not checked, except for the unsafe names below.
 - Subcomponents listed in a family's `parts` also appear as entries with `partOf` pointing to their family.
 
 Run `node scripts/build-registry.mjs --check` to verify the generated files match the source and contracts.

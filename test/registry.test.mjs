@@ -241,6 +241,21 @@ test("validateTree blocks unsafe props (including inside objects), enforces ance
     assert.deepEqual(validateTree(goodTree, registry), [], `Expected valid tree to pass: ${JSON.stringify(goodTree)}`)
   }
 
+  // LayoutScope and TaskSurface have their own entries, and both work in a tree.
+  const task = { id: "report", phase: "streaming", attempt: 1, seq: 3, content: "partial", confirmed: "none", optimistic: false, recoverable: false, progress: 0.4, cursor: null, error: null }
+  assert.deepEqual(validateTree({ component: "LayoutScope", props: { role: "region", "aria-label": "Details" }, children: [
+    { component: "TaskSurface", props: { label: "Report", task, className: "w-80", onCancel: { $action: "stop" } }, children: ["Revenue grew"] },
+  ] }, registry), [])
+
+  // A list prop takes a list only, and a prop that needs a DOM element cannot come from a tree: React would throw.
+  const typeIssues = tree => validateTree(tree, registry).map(({ path, code }) => `${path} ${code}`)
+  const strip = { ariaLabel: "Views", layoutIdScope: "views", activeIndex: 0, onSelect: { $action: "open" } }
+  assert.deepEqual(typeIssues({ component: "TabStrip", props: { ...strip, items: {} } }), ["$.props.items ODS_PROP_TYPE"])
+  assert.deepEqual(typeIssues({ component: "TabStrip", props: { ...strip, items: [{ id: "a", label: "Plan" }] } }), [])
+  assert.deepEqual(typeIssues({ component: "PortalContainerProvider", props: { container: {} }, children: ["x"] }), ["$.props.container ODS_PROP_TYPE"])
+  assert.deepEqual(typeIssues({ component: "DropdownMenu", children: [{ component: "DropdownMenuPortal", props: { container: {} }, children: [{ component: "DropdownMenuContent", props: { collisionBoundary: [{}] } }] }] }),
+    ["$.children[0].props.container ODS_PROP_TYPE", "$.children[0].children[0].props.collisionBoundary ODS_PROP_TYPE"])
+
   // SidebarInput without an accessible name fails with ODS_MISSING_NAME
   const namelessSidebarInput = validateTree({ component: "SidebarProvider", children: [{ component: "SidebarInput", props: {} }] }, registry)
   assert.ok(namelessSidebarInput.some(i => i.code === "ODS_MISSING_NAME"))
@@ -288,7 +303,7 @@ function makePropValue(rng, p) {
     case "node":
       return "Label"
     case "object":
-      return p.name === "items" ? [{ id: "a", value: "a", label: "Alpha" }] : {}
+      return p.shape === "array" ? [{ id: "a", value: "a", label: "Alpha" }] : {}
     default:
       return "x"
   }
@@ -298,7 +313,7 @@ function makePropsFor(rng, comp) {
   const props = {}
   for (const p of comp.props) {
     if (p.name === "children") continue
-    const include = p.required || rng() < 0.4
+    const include = p.required || (p.shape !== "element" && rng() < 0.4)
     if (!include) continue
     props[p.name] = makePropValue(rng, p)
   }
@@ -321,6 +336,7 @@ function generateValidNode(rng, registry, byName, { depth = 0, maxDepth = 3, anc
     if (parents.length > 0 && (!parentName || !parents.includes(parentName))) return false
     if (reqAnc.length > 0 && !reqAnc.some(a => ancestors.has(a))) return false
     if (notIn.some(n => ancestors.has(n))) return false
+    if (c.props.some(p => p.required && p.shape === "element")) return false // no tree can hold it
     return true
   })
   const comp = pick(rng, candidates)

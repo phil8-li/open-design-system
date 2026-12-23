@@ -5,6 +5,8 @@ export type RegistryProp = {
   readonly type: RegistryPropType
   readonly types?: readonly RegistryPropType[]
   readonly values?: readonly (string | number)[]
+  /** For type "object": a list, or a DOM element, which a JSON tree cannot hold. */
+  readonly shape?: "array" | "element"
   readonly default?: unknown
   readonly required: boolean
   readonly description: string

@@ -519,7 +519,7 @@ test("the layout-scope module exports what its contract names", async () => {
   const contract = JSON.parse(await readFile(join(root, "registry/contracts/LayoutScope.json"), "utf8"))
   const { metafile } = await build({ entryPoints: [join(root, contract.module)], bundle: true, write: false, metafile: true, format: "esm", packages: "external", outdir: "out", logLevel: "silent" })
   const [{ exports }] = Object.values(metafile.outputs)
-  for (const name of [contract.component, ...contract.parts, "usePortalContainer"]) {
+  for (const name of ["LayoutScope", ...contract.parts, "usePortalContainer"]) {
     assert.ok(exports.includes(name), `${contract.module} exports ${name}`)
     assert.equal(typeof ui[name], "function", `./react exports ${name}`)
   }
