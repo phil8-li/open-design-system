@@ -177,33 +177,45 @@ function ConfirmationPanelBody({
   const busy = Boolean(submitting || transcribing)
   const busyRef = React.useRef(busy)
   busyRef.current = busy
-  const actionLock = React.useRef(false)
+  const actionToken = React.useRef(0)
+  const activeToken = React.useRef<number | null>(null)
+  const asyncAction = React.useRef(false)
   const prevBusy = React.useRef(busy)
   const prevReset = React.useRef(resetKey)
   if ((prevBusy.current && !busy) || prevReset.current !== resetKey) {
-    actionLock.current = false
+    actionToken.current += 1
+    activeToken.current = null
+    asyncAction.current = false
   }
   prevBusy.current = busy
   prevReset.current = resetKey
 
   function runGuarded(fn: (() => unknown) | undefined) {
-    if (!fn || busyRef.current || actionLock.current) return
-    actionLock.current = true
+    if (!fn || busyRef.current || activeToken.current !== null) return
+    const token = ++actionToken.current
+    activeToken.current = token
+    asyncAction.current = false
     let res: unknown
     try {
       res = fn()
     } catch (err) {
-      actionLock.current = false
+      if (activeToken.current === token) activeToken.current = null
       throw err
     }
     if (res && typeof (res as PromiseLike<unknown>).then === "function") {
-      Promise.resolve(res).then(
-        () => { actionLock.current = false },
-        () => { actionLock.current = false },
-      )
+      asyncAction.current = true
+      const release = () => {
+        if (activeToken.current === token) {
+          activeToken.current = null
+          asyncAction.current = false
+        }
+      }
+      Promise.resolve(res).then(release, release)
     } else {
       queueMicrotask(() => {
-        if (!busyRef.current) actionLock.current = false
+        if (activeToken.current === token && !busyRef.current) {
+          activeToken.current = null
+        }
       })
     }
   }
@@ -267,7 +279,7 @@ function ConfirmationPanelBody({
           <MobileTextField multiline label="Transcript" inputRef={input} value={draft} disabled={busy}
             onValueChange={next => {
               setDirty(true)
-              actionLock.current = false
+              if (!asyncAction.current && !busyRef.current) activeToken.current = null
               setDraft(next)
               onTranscriptChange?.(next)
             }}
@@ -496,6 +508,7 @@ export function MobileVoiceRecorder({
       setResult({ ...next, durationMs: finalDuration })
       transition("review")
     } catch (reason) {
+      if (signal.aborted) return
       setResult(prev => ({ ...prev, durationMs: prev.durationMs ?? durationMs }))
       fail(reason, signal, "stop")
     }

@@ -230,6 +230,58 @@ async function browserHardeningChecks(h, createRoot, flushSync, mobile) {
   await tick()
   check(panelConfirmCount === 1, `standalone panel double-submit guard failed: count=${panelConfirmCount}`)
 
+  // Standalone panel async onConfirm with submitting omitted: editing MUST NOT unlock pending promise,
+  // and settling an old promise after resetKey MUST NOT unlock a newer pending action!
+  let asyncPanelCalls = 0
+  const pendingResolvers = []
+  const renderAsyncPanel = (resetKey, transcript) => render(h(MobileVoiceConfirmationPanel, {
+    transcript,
+    resetKey,
+    onConfirm: () => {
+      asyncPanelCalls++
+      return new Promise(resolve => { pendingResolvers.push(resolve) })
+    },
+    onReRecord() {},
+    onCancel() {},
+  }))
+  renderAsyncPanel(10, "First async")
+  flushSync(() => findBtn("Confirm").click())
+  check(asyncPanelCalls === 1, "first async confirm fired")
+  setTextareaValue(get("textarea"), "Edited while first pending")
+  flushSync(() => findBtn("Confirm").click())
+  check(asyncPanelCalls === 1, "editing textarea while async onConfirm is pending must NOT unlock Confirm")
+  // Change resetKey while first promise is still pending, start second pending confirm, then settle FIRST promise!
+  renderAsyncPanel(11, "Second async")
+  flushSync(() => findBtn("Confirm").click())
+  check(asyncPanelCalls === 2, "second async confirm after resetKey fired")
+  pendingResolvers[0]()
+  await tick()
+  flushSync(() => findBtn("Confirm").click())
+  check(asyncPanelCalls === 2, "old promise settling after resetKey must NOT unlock newer pending action")
+  pendingResolvers[1]()
+  await tick()
+  flushSync(() => findBtn("Confirm").click())
+  check(asyncPanelCalls === 3, "confirm unlocks cleanly after matching promise settles")
+  pendingResolvers[2]()
+  await tick()
+
+  // Late rejected onStop after cancel must NOT mutate result before aborted guard!
+  let rejectLateStop
+  render(h(MobileVoiceRecorder, {
+    key: "late-reject-stop",
+    captureMode: "toggle",
+    onStop: () => new Promise((_, reject) => { rejectLateStop = reject }),
+  }))
+  flushSync(() => get(".ods-mobile-hold").click())
+  flushSync(() => findBtn("Done").click())
+  await tick()
+  check(get("[data-state]").dataset.state === "submitting", "entered submitting before cancel")
+  flushSync(() => findBtn("Cancel").click())
+  check(get("[data-state]").dataset.state === "canceled", "canceled pending stop")
+  rejectLateStop(new Error("transcription-failed"))
+  await tick()
+  check(get("[data-state]").dataset.state === "canceled" && !get("time"), "late rejected onStop after cancel stays canceled without mutating result")
+
   let startCalls = 0, stopCalls = 0, confirmCalls = 0
   let resolveStop, resolveConfirm
   const confirmSignals = []
