@@ -32,7 +32,7 @@ Rules:
 - A modal `Sheet` in a panel still makes the whole page inert. Use `modal={false}` when the rest of the window stays in use. A non-modal sheet closes when the focus leaves it.
 - Scopes nest. The nearest one wins.
 
-`PortalContainerProvider` sets only the portal container. Use it when your own element already has the right position. `container={undefined}` gives overlays back to `document.body`. `usePortalContainer()` returns the current element, for your own portals.
+`PortalContainerProvider` sets only the portal container. Use it when your own element already has the right position. `container={undefined}` gives overlays back to `document.body`. `usePortalContainer()` returns the current element, for your own portals. Import both from the same place as `LayoutScope`.
 
 ## Where overlays mount
 
@@ -47,7 +47,7 @@ Rules:
 
 Escape closes one layer at a time: the submenu or menu first, then the sheet. The focus goes back to the trigger.
 
-While a modal menu is open, the page behind it is `inert`. It answers again when the menu starts to close. A menu with `modal={false}` leaves the page as it is.
+While a modal menu is open, the page behind it is `inert`. It answers again when the menu starts to close. An item that keeps the menu open (`event.preventDefault()` in `onSelect`) keeps the page inert, except while the focus is in a dialog that the item opened. A menu with `modal={false}` leaves the page as it is.
 
 ## Sidebar
 
@@ -83,13 +83,13 @@ With two providers on a page, the one that mounted last answers the shortcut (Op
 - Give each item an `id`. Tabs with an id keep their element when others go.
 - `panelId` sets `aria-controls`. Give your panel that id and `role="tabpanel"`.
 - A blank title is never saved. A key that an input method uses to confirm text does not end the rename.
-- When the focused tab goes away, the focus moves to the selected tab.
+- When the focused tab goes away, the focus moves to the selected tab, or to the first one when `activeIndex` matches no tab.
 - `labels` translates the words the strip adds. Pass the ones you need; the rest stay English.
 
 ## Narrow windows and large text
 
 - Menu items wrap. Add `className="whitespace-nowrap"` to an item to keep one line.
-- A submenu with no room on either side overlaps its menu.
+- A submenu opens beside its menu when 9rem fit there. With less room on both sides it overlaps its menu, up to the width of the window.
 - A tooltip is never wider than the space beside its trigger.
 - `MobileList` keeps its rows while `loading` or `error` is set. The message comes after the list. Pass no children to show only the message.
 

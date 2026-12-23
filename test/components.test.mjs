@@ -4,7 +4,7 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { existsSync } from "node:fs"
-import { mkdtemp, rm } from "node:fs/promises"
+import { mkdtemp, readFile, rm } from "node:fs/promises"
 import { createServer } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -67,6 +67,18 @@ F.menuOpensSheet = function MenuOpensSheet() {
     <M.MobileSheet open={open} onOpenChange={setOpen} title="Details"><input id="field" /></M.MobileSheet></>
 }
 const stay = event => event.preventDefault()
+// A menu that can stay open after an item ran.
+F.held = function Held() {
+  const [open, setOpen] = React.useState(false)
+  const [sheet, setSheet] = React.useState(false)
+  window.setOpen = next => flushSync(() => setOpen(next))
+  window.closeSheet = () => flushSync(() => setSheet(false))
+  const run = event => { log.push("ran"); if (P.how !== "refuse") event.preventDefault(); if (P.how === "sheet") setSheet(true) }
+  return <><button id="behind">Behind</button>
+    <DS.DropdownMenu open={open} onOpenChange={next => setOpen(P.how === "refuse" || next)}><DS.DropdownMenuTrigger id="trigger">Open menu</DS.DropdownMenuTrigger>
+      <DS.DropdownMenuContent><DS.DropdownMenuCheckboxItem checked={false} onSelect={run}>Pinned</DS.DropdownMenuCheckboxItem></DS.DropdownMenuContent></DS.DropdownMenu>
+    <M.MobileSheet open={sheet} onOpenChange={setSheet} title="Details"><input id="field" /></M.MobileSheet></>
+}
 F.scoped = function Scoped() {
   const ref = React.useRef(null)
   React.useEffect(() => { log.push(ref.current?.dataset.slot) }, [])
@@ -177,6 +189,11 @@ F.part = function Part() {
   window.show = next => { flushSync(() => set(next)); return Object.keys(parts) }
   const Shown = parts[name]
   return <Shown key={name} />
+}
+F.narrow = function Narrow() {
+  return <div style={{ display: "flex", justifyContent: P.align }}><DS.DropdownMenu defaultOpen><DS.DropdownMenuTrigger>Menu</DS.DropdownMenuTrigger>
+    <DS.DropdownMenuContent align="center" style={{ width: P.menu }}><DS.DropdownMenuSub><DS.DropdownMenuSubTrigger id={P.id}>Move</DS.DropdownMenuSubTrigger><DS.DropdownMenuSubContent>
+      <DS.DropdownMenuItem>Quarterly planning</DS.DropdownMenuItem><DS.DropdownMenuItem>Architecture notes</DS.DropdownMenuItem></DS.DropdownMenuSubContent></DS.DropdownMenuSub></DS.DropdownMenuContent></DS.DropdownMenu></div>
 }
 F.submenu = function Submenu() {
   return <DS.DropdownMenu><DS.DropdownMenuTrigger id="trigger">Open menu</DS.DropdownMenuTrigger><DS.DropdownMenuContent>
@@ -397,6 +414,39 @@ test("the page behind a modal menu is inert only while the menu is open", { skip
   assert.equal(await loose.evaluate(() => document.querySelectorAll("[inert]").length), 0)
 })
 
+test("the page stays inert when a menu stays open after an item ran", { skip }, async t => {
+  for (const how of ["prevent", "refuse"]) {
+    const page = await open(t, "held", { how })
+    await page.click("#trigger"); await page.until(() => document.querySelector("#behind[inert]"))
+    for (let i = 0; i < 2; i++) {
+      await page.click("[role=menuitemcheckbox]"); await wait(50)
+      assert.deepEqual(await page.log(), ["ran"], `${how}, choice ${i + 1}`)
+      assert.equal(await page.evaluate(() => document.querySelector("[role=menu]").dataset.state), "open")
+      await page.until(() => document.querySelector("#behind[inert]"))
+    }
+  }
+  // The item opened a sheet from a menu that stays open. The sheet must answer.
+  const page = await open(t, "held", { how: "sheet" })
+  await page.click("#trigger"); await page.until(() => document.querySelector("#behind[inert]"))
+  await page.click("[role=menuitemcheckbox]"); await page.until(() => document.querySelector("dialog").open); await wait(50)
+  assert.equal(await page.evaluate(() => Boolean(document.activeElement.closest("dialog"))), true)
+  assert.equal(await page.evaluate(() => document.querySelectorAll("dialog[inert], dialog [inert]").length), 0)
+  // The sheet gives the focus back to the menu, which is modal again.
+  await page.evaluate(() => window.closeSheet()); await page.until(() => document.activeElement?.closest("[role=menu]"))
+  await page.until(() => document.querySelector("#behind[inert]"))
+})
+
+test("a menu that opens again during its exit animation makes the page inert again", { skip }, async t => {
+  const page = await open(t, "held", {}, { media: { "prefers-reduced-motion": "no-preference" } })
+  await page.click("#trigger"); await page.until(() => document.querySelector("#behind[inert]"))
+  await page.evaluate(() => { window.menu = document.querySelector("[role=menu]"); window.menu.style.setProperty("animation-duration", "2s", "important") })
+  await page.evaluate(() => window.setOpen(false))
+  await page.until(() => !document.querySelector("#behind[inert]"))
+  await page.evaluate(() => window.setOpen(true)); await wait(50)
+  assert.equal(await page.evaluate(() => document.querySelector("[role=menu]") === window.menu && window.menu.dataset.state), "open")
+  assert.equal(await page.evaluate(() => Boolean(document.querySelector("#behind[inert]"))), true)
+})
+
 test("a menu item can open a sheet, and the sheet takes the focus", { skip }, async t => {
   const page = await open(t, "menuOpensSheet")
   await page.click("#trigger"); await page.until(() => document.activeElement?.closest("[role=menu]"))
@@ -421,6 +471,10 @@ test("LayoutScope holds a sheet, a tab bar and a nested panel, and forwards its 
   assert.deepEqual(page.errors, [])
 })
 
+// Radix places a panel again in the first frame, after its size is known. This
+// resolves when that frame is on the screen.
+const painted = page => page.evaluate(() => new Promise(done => requestAnimationFrame(() => setTimeout(done))))
+
 test("a submenu stays in a narrow window, also with large text", { skip }, async t => {
   for (const text of ["100%", "200%"]) for (const dir of ["ltr", "rtl"]) {
     const page = await open(t, "submenu", { text, dir }, { width: 320 })
@@ -428,8 +482,46 @@ test("a submenu stays in a narrow window, also with large text", { skip }, async
     await page.key("Enter"); await page.until(() => document.activeElement?.role === "menuitem")
     await page.key("Enter"); await page.until(() => document.querySelectorAll("[role=menu]").length === 2)
     await page.until(() => document.querySelectorAll("[role=menu]")[1].contains(document.activeElement))
+    await painted(page)
     const { left, right, width } = await page.evaluate(() => { const r = document.querySelectorAll("[role=menu]")[1].getBoundingClientRect(); return { left: r.left, right: r.right, width: r.width } })
     assert.ok(left >= -1 && right <= 321 && width >= 144, `${text} ${dir}: ${left} to ${right}`)
+  }
+})
+
+test("a submenu keeps a readable width when a little space is left beside its menu", { skip }, async t => {
+  const box = page => page.evaluate(() => { const menu = document.querySelectorAll("[role=menu]")[1], { left, right, height } = menu.getBoundingClientRect(); return { left, right, height, cut: menu.scrollWidth > menu.clientWidth + 1 } })
+  const openSub = async page => {
+    await page.evaluate(() => document.querySelector("[data-slot=dropdown-menu-sub-trigger]").focus())
+    await page.key("Enter"); await page.until(() => document.querySelectorAll("[role=menu]")[1]?.contains(document.activeElement))
+    await painted(page)
+  }
+  const fits = ({ left, right, height, cut }, name) => assert.ok(left >= -1 && right <= 321 && right - left >= 144 && height < 200 && !cut, `${name}: ${JSON.stringify({ left, right, height, cut })}`)
+  // The caller may give the row its own id: the submenu still finds it.
+  for (const id of [undefined, "own"]) for (const dir of ["ltr", "rtl"]) for (const align of ["start", "center", "end"]) for (const menu of [200, 220, 260, 290]) {
+    const page = await open(t, "narrow", { id, dir, align, menu }, { width: 320 })
+    await openSub(page)
+    fits(await box(page), `${id} ${dir} ${align} ${menu}`)
+  }
+  // The window turns while the submenu is open, and turns back.
+  const page = await open(t, "narrow", { align: "start", menu: 260 }, { width: 900 })
+  await openSub(page)
+  const wide = await box(page)
+  const turn = async width => { await page.resize(width); await page.until(width => innerWidth === width, width); await painted(page); await painted(page) }
+  await turn(320)
+  fits(await box(page), "after the window turned")
+  await turn(900)
+  assert.deepEqual(await box(page), wide)
+  // With room beside the menu it does not overlap.
+  assert.ok(wide.left >= await page.evaluate(() => document.querySelector("[role=menu]").getBoundingClientRect().right))
+})
+
+test("the layout-scope module exports what its contract names", async () => {
+  const contract = JSON.parse(await readFile(join(root, "registry/contracts/LayoutScope.json"), "utf8"))
+  const { metafile } = await build({ entryPoints: [join(root, contract.module)], bundle: true, write: false, metafile: true, format: "esm", packages: "external", outdir: "out", logLevel: "silent" })
+  const [{ exports }] = Object.values(metafile.outputs)
+  for (const name of [contract.component, ...contract.parts, "usePortalContainer"]) {
+    assert.ok(exports.includes(name), `${contract.module} exports ${name}`)
+    assert.equal(typeof ui[name], "function", `./react exports ${name}`)
   }
 })
 
@@ -493,6 +585,28 @@ for (const strip of ["core", "browser"]) {
       await page.evaluate(() => { document.getElementById("field").focus(); window.remove("One") })
       assert.equal(await page.focused(), "field")
     }
+  })
+
+  test(`${strip} strip: with an index out of range, the focus of a lost tab goes to the first one`, { skip }, async t => {
+    const start = async () => {
+      const page = await open(t, "tabs", { strip, active: 9, closable: true })
+      await page.evaluate(() => document.querySelectorAll("[role=tab]")[1].focus())
+      return page
+    }
+    const removed = await start()
+    await removed.evaluate(() => window.remove("Two"))
+    assert.equal(await removed.focused(), "One")
+    const closed = await start()
+    await closed.key("Delete"); await wait(50)
+    assert.equal(await closed.evaluate(() => document.activeElement.role), "tab")
+    if (strip === "core") return
+    // The menu of the strip itself belongs to no tab.
+    const menu = await start()
+    await menu.evaluate(() => document.querySelector("[data-sizing]").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 600, clientY: 10 })))
+    await menu.until(() => document.activeElement?.closest("[role=menu]"))
+    // The menu gives the focus back one task after it is gone.
+    await menu.key("Escape"); await menu.until(() => !document.querySelector("[role=menu]") && document.activeElement?.role === "tab")
+    assert.equal(await menu.focused(), "One")
   })
 
   test(`${strip} strip: names, panels and ownership`, { skip }, async t => {
@@ -804,7 +918,8 @@ test("text on every Button variant and on the destructive menu item reaches 4.5:
 // 8. Long sessions --------------------------------------------------------------------------------
 
 test("10,000 view changes keep no rectangle and no heap", { skip }, async t => {
-  const page = await open(t, "session", { mode: "production" })
+  // With reduced motion the strip measures nothing, and the check would prove nothing.
+  const page = await open(t, "session", { mode: "production" }, { media: { "prefers-reduced-motion": "no-preference" } })
   const heap = async () => {
     for (let i = 0; i < 3; i++) await page.cdp("HeapProfiler.collectGarbage")
     return (await page.cdp("Runtime.getHeapUsage")).usedSize
@@ -812,11 +927,23 @@ test("10,000 view changes keep no rectangle and no heap", { skip }, async t => {
   const run = (from, to) => page.evaluate(async (from, to) => {
     for (let i = from; i < to; i++) { window.go(i); if (i % 50 === 0) await new Promise(done => setTimeout(done)) }
   }, from, to)
-  await run(1, 500)
+  // Every live rectangle in the page, wherever the code keeps it.
+  const rectangles = async () => {
+    const { result: { objectId } } = await page.cdp("Runtime.evaluate", { expression: "DOMRect.prototype" })
+    const { objects } = await page.cdp("Runtime.queryObjects", { prototypeObjectId: objectId })
+    return (await page.cdp("Runtime.callFunctionOn", { objectId: objects.objectId, functionDeclaration: "function () { return this.length }", returnByValue: true })).result.value
+  }
+  // The first 1,000 changes make the engine compile the page's functions. That
+  // code is on the heap too: about 250 KB, also for a page with one plain input.
+  await run(1, 1_000)
   const start = await heap()
-  await run(500, 10_500)
+  await run(1_000, 11_000)
   const grown = await heap() - start
+  t.diagnostic(`heap grew ${grown} B in 10,000 changes`)
   assert.ok(grown < 200_000, `heap grew ${grown} B`)
+  const kept = await rectangles()
+  t.diagnostic(`${kept} rectangles are kept`)
+  assert.equal(kept, 0, `${kept} rectangles are kept`)
   assert.equal(await page.evaluate(() => document.querySelector("[role=tab][aria-selected=true]").textContent), "Four")
 })
 
