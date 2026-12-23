@@ -1,74 +1,19 @@
 // Interactive runtime for Open Design System landing page.
 // Zero dependencies, progressive enhancement, reduced-motion safe.
 
-import { mountShader } from "./family-shader.js";
-import { FOOTER_FRAGMENT, HERO_FRAGMENT } from "./shader.js";
-
 const root = document.documentElement;
 const reducedMq = window.matchMedia("(prefers-reduced-motion: reduce)");
 const systemDarkMq = window.matchMedia("(prefers-color-scheme: dark)");
 
-const PRESETS = {
-  graphite: {
-    name: "Graphite",
-    chrome: "#363c44",
-    light: { accent: "#3849da", text: "#2f3ec7", fill: "#3849da", on: "#ffffff", sA: "#363c44", sB: "#3849da" },
-    dark: { accent: "#8ca6ff", text: "#93acff", fill: "#8ca6ff", on: "#0b0e18", sA: "#262c38", sB: "#6f89f7" },
-    chromeAccentLight: "#a1bbff",
-    chromeAccentDark: "#3849da",
-  },
-  indigo: {
-    name: "Deep indigo",
-    chrome: "#273469",
-    light: { accent: "#273469", text: "#273469", fill: "#273469", on: "#ffffff", sA: "#273469", sB: "#4a5df9" },
-    dark: { accent: "#8ca6ff", text: "#9ab2ff", fill: "#8ca6ff", on: "#0b0e18", sA: "#1f2b5c", sB: "#7c93ff" },
-    chromeAccentLight: "#a1bbff",
-    chromeAccentDark: "#273469",
-  },
-  forest: {
-    name: "Forest",
-    chrome: "#1c3b33",
-    light: { accent: "#1c5443", text: "#164738", fill: "#1c5443", on: "#ffffff", sA: "#1c3b33", sB: "#2b7a62" },
-    dark: { accent: "#6ec4a8", text: "#7ed0b5", fill: "#6ec4a8", on: "#081511", sA: "#17332b", sB: "#5bb89a" },
-    chromeAccentLight: "#9ce0c8",
-    chromeAccentDark: "#1c5443",
-  },
-  plum: {
-    name: "Plum",
-    chrome: "#3e2742",
-    light: { accent: "#6b2f78", text: "#5c2568", fill: "#6b2f78", on: "#ffffff", sA: "#3e2742", sB: "#8a4499" },
-    dark: { accent: "#d29be0", text: "#dca9e8", fill: "#d29be0", on: "#170a1a", sA: "#311d36", sB: "#c183d1" },
-    chromeAccentLight: "#e0b8ea",
-    chromeAccentDark: "#6b2f78",
-  },
-  mist: {
-    name: "Light mist",
-    chrome: "#eef1f5",
-    light: { accent: "#2f3ec7", text: "#2735b0", fill: "#2f3ec7", on: "#ffffff", sA: "#7b8594", sB: "#3849da" },
-    dark: { accent: "#9bb0d4", text: "#a8bcde", fill: "#9bb0d4", on: "#0c1014", sA: "#38404d", sB: "#9bb0d4" },
-    chromeAccentLight: "#a1bbff",
-    chromeAccentDark: "#2f3ec7",
-  },
+const DENSITIES = {
+  compact: { name: "Compact", h: "30px", padX: "10px", gap: "8px", font: "0.75rem", radius: "8px" },
+  default: { name: "Default", h: "36px", padX: "13px", gap: "12px", font: "0.8125rem", radius: "10px" },
+  comfortable: { name: "Comfortable", h: "42px", padX: "16px", gap: "16px", font: "0.875rem", radius: "12px" },
 };
 
-const RADIUS_RAMP = [
-  ["xs", 4],
-  ["sm", 8],
-  ["md", 10],
-  ["lg", 12],
-  ["2xl", 14],
-  ["3xl", 16],
-  ["5xl", 18],
-  ["6xl", 22],
-  ["7xl", 26],
-  ["8xl", 30],
-  ["9xl", 34],
-];
-
-const WB_TITLES = {
-  color: "Color foundation",
-  motion: "Motion foundation",
-  primitives: "UI primitives",
+const THEME_TOKENS = {
+  light: { bg: "#ffffff", surface: "#fafafa", text: "#0c1014", contrast: "19.0:1 AAA", label: "Light" },
+  dark: { bg: "#0e1014", surface: "#161920", text: "#fafafa", contrast: "18.3:1 AAA", label: "Dark" },
 };
 
 function readStore(key) {
@@ -85,39 +30,8 @@ function writeStore(key, val) {
   } catch {}
 }
 
-function hexLuminance(hex) {
-  const clean = hex.replace("#", "");
-  let lum = 0;
-  const weights = [0.2126, 0.7152, 0.0722];
-  for (let i = 0; i < 3; i += 1) {
-    const c = parseInt(clean.slice(i * 2, i * 2 + 2), 16) / 255;
-    lum += (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4) * weights[i];
-  }
-  return lum;
-}
-
-const LUM_WHITE = hexLuminance("#ffffff");
-const LUM_DARK = hexLuminance("#0c1014");
-
-function computeContrast(hex) {
-  const l = hexLuminance(hex);
-  const crWhite = (Math.max(LUM_WHITE, l) + 0.05) / (Math.min(LUM_WHITE, l) + 0.05);
-  const crDark = (Math.max(LUM_DARK, l) + 0.05) / (Math.min(LUM_DARK, l) + 0.05);
-  const useLightInk = crWhite >= crDark;
-  const ratio = useLightInk ? crWhite : crDark;
-  const floored = (Math.floor(ratio * 10) / 10).toFixed(1);
-  const grade = ratio >= 7 ? "AAA" : ratio >= 4.5 ? "AA" : "Low";
-  return {
-    useLightInk,
-    ink: useLightInk ? "#ffffff" : "#0c1014",
-    ratioText: `${floored}:1 ${grade}`,
-  };
-}
-
-let activePresetKey = "graphite";
 let appearanceMode = readStore("open-ds-appearance") || "app";
-let heroShader = null;
-let footerShader = null;
+let activeDensity = "default";
 
 function isDarkMode() {
   if (appearanceMode === "dark") return true;
@@ -126,63 +40,58 @@ function isDarkMode() {
 }
 
 function updateThemeMeta(dark) {
-  const color = dark ? "#0f1012" : "#ffffff";
+  const color = dark ? "#0e1014" : "#ffffff";
   for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
     meta.setAttribute("content", color);
   }
 }
 
-function syncPresetAndShaders() {
-  const preset = PRESETS[activePresetKey] || PRESETS.graphite;
+const wbEl = document.getElementById("hero-workbench");
+const wbAnnounce = document.getElementById("wb-live-announce");
+
+function syncWorkbenchReadouts(announceText = "") {
   const dark = isDarkMode();
-  const palette = dark ? preset.dark : preset.light;
-  const contrast = computeContrast(preset.chrome);
+  const tok = dark ? THEME_TOKENS.dark : THEME_TOKENS.light;
+  const den = DENSITIES[activeDensity] || DENSITIES.default;
 
-  root.style.setProperty("--demo-chrome", preset.chrome);
-  root.style.setProperty("--demo-chrome-fg", contrast.ink);
-  root.style.setProperty(
-    "--demo-chrome-accent",
-    contrast.useLightInk ? preset.chromeAccentLight : preset.chromeAccentDark,
-  );
-  root.style.setProperty(
-    "--demo-chrome-trough",
-    contrast.useLightInk
-      ? `color-mix(in srgb, rgb(0 0 0) 26%, ${preset.chrome})`
-      : `color-mix(in srgb, ${contrast.ink} 10%, transparent)`,
-  );
-  root.style.setProperty("--demo-chrome-pill-ink", contrast.useLightInk ? "#0c1014" : "#ffffff");
-
-  if (activePresetKey === "graphite") {
-    root.style.removeProperty("--accent");
-    root.style.removeProperty("--accent-text");
-    root.style.removeProperty("--accent-fill");
-    root.style.removeProperty("--accent-on");
-  } else {
-    root.style.setProperty("--accent", palette.accent);
-    root.style.setProperty("--accent-text", palette.text);
-    root.style.setProperty("--accent-fill", palette.fill);
-    root.style.setProperty("--accent-on", palette.on);
+  if (wbEl) {
+    wbEl.dataset.density = activeDensity;
+    wbEl.style.setProperty("--wb-h", den.h);
+    wbEl.style.setProperty("--wb-pad-x", den.padX);
+    wbEl.style.setProperty("--wb-gap", den.gap);
+    wbEl.style.setProperty("--wb-font", den.font);
+    wbEl.style.setProperty("--wb-radius", den.radius);
   }
 
-  for (const btn of document.querySelectorAll("[data-preset]")) {
-    btn.setAttribute("aria-pressed", String(btn.dataset.preset === activePresetKey));
+  for (const btn of document.querySelectorAll("[data-density-btn]")) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.densityBtn === activeDensity));
   }
-  for (const el of document.querySelectorAll("[data-chrome-hex]")) el.textContent = preset.chrome;
-  for (const el of document.querySelectorAll("[data-chrome-ratio]")) el.textContent = contrast.ratioText;
-  for (const el of document.querySelectorAll("[data-chrome-badge]")) el.textContent = contrast.ratioText;
-  for (const el of document.querySelectorAll("[data-chrome-ink]")) el.textContent = contrast.ink;
-  for (const el of document.querySelectorAll("[data-preset-name]")) el.textContent = preset.name;
 
-  const bgHex = dark ? "#0f1012" : "#ffffff";
-  heroShader?.setPalette({ colorA: palette.sA, colorB: palette.sB, bg: bgHex, isDark: dark });
-  footerShader?.setPalette({ colorA: palette.sA, colorB: palette.sB, bg: bgHex, isDark: dark });
+  const setTxt = (sel, val) => {
+    for (const el of document.querySelectorAll(sel)) el.textContent = val;
+  };
+  setTxt("[data-wb-bg-token]", `--bg: ${tok.bg}`);
+  setTxt("[data-wb-density-token]", `--ctrl-h: ${den.h}`);
+  setTxt("[data-wb-contrast-token]", tok.contrast);
+  setTxt("[data-wb-pop-mode]", `${tok.label} · ${den.name}`);
+  setTxt("[data-wb-pop-bg]", tok.bg);
+  setTxt("[data-wb-pop-surface]", tok.surface);
+  setTxt("[data-wb-pop-text]", tok.text);
+  setTxt("[data-wb-pop-h]", den.h);
+
+  if (announceText && wbAnnounce) {
+    wbAnnounce.textContent = "";
+    requestAnimationFrame(() => {
+      wbAnnounce.textContent = announceText;
+    });
+  }
 }
 
-function applyAppearance(mode, { persist = true, suppressTransitions = true } = {}) {
+function applyAppearance(mode, { persist = true, suppressTransitions = true, announce = false } = {}) {
   appearanceMode = mode;
   if (persist) writeStore("open-ds-appearance", mode);
   const dark = isDarkMode();
-  if (suppressTransitions) {
+  if (suppressTransitions || reducedMq.matches) {
     root.classList.add("theme-switching");
   }
   root.classList.toggle("dark", dark);
@@ -190,71 +99,26 @@ function applyAppearance(mode, { persist = true, suppressTransitions = true } = 
   root.dataset.appearance = mode;
   updateThemeMeta(dark);
 
-  const labelMap = { app: "System", light: "Light", dark: "Dark" };
-  const label = labelMap[mode] || "System";
+  const label = dark ? "Dark" : "Light";
   for (const el of document.querySelectorAll("[data-theme-label]")) el.textContent = label;
   const toggleBtn = document.getElementById("theme-toggle");
   if (toggleBtn) {
-    toggleBtn.setAttribute("aria-label", `Appearance: ${label.toLowerCase()}. Switch appearance`);
+    toggleBtn.setAttribute("aria-label", `Theme: ${label.toLowerCase()}. Switch to ${dark ? "light" : "dark"} mode`);
   }
   for (const btn of document.querySelectorAll("[data-set-mode]")) {
     const btnDark = btn.dataset.setMode === "dark";
     btn.setAttribute("aria-pressed", String(btnDark === dark));
   }
-  for (const el of document.querySelectorAll("[data-mode-name]")) el.textContent = dark ? "Dark" : "Light";
-  for (const el of document.querySelectorAll("[data-spec-mode-readout]")) {
-    el.textContent = dark ? "Dark mode" : "Light mode";
-  }
 
-  syncPresetAndShaders();
-  if (suppressTransitions) {
+  syncWorkbenchReadouts(announce ? `Switched theme to ${label.toLowerCase()} mode` : "");
+
+  if (suppressTransitions || reducedMq.matches) {
     void root.offsetHeight;
     root.classList.remove("theme-switching");
   }
 }
 
-// Mount original MIT WebGL shaders (hero immediate, footer deferred).
-const heroHost = document.querySelector('[data-shader-host="hero"]');
-const footerHost = document.querySelector('[data-shader-host="footer"]');
-const initialDark = isDarkMode();
-const initialPal = initialDark ? PRESETS.graphite.dark : PRESETS.graphite.light;
-const initialBg = initialDark ? "#0f1012" : "#ffffff";
-
-heroShader = mountShader({
-  host: heroHost,
-  fragment: HERO_FRAGMENT,
-  colorA: initialPal.sA,
-  colorB: initialPal.sB,
-  bg: initialBg,
-  intensity: initialDark ? 0.62 : 0.72,
-  isDark: initialDark,
-  angle: 0.36,
-  defer: false,
-  stillTime: 5.2,
-});
-
-footerShader = mountShader({
-  host: footerHost,
-  fragment: FOOTER_FRAGMENT,
-  colorA: initialPal.sA,
-  colorB: initialPal.sB,
-  bg: initialBg,
-  intensity: initialDark ? 0.88 : 0.82,
-  isDark: initialDark,
-  angle: 0.44,
-  defer: true,
-  stillTime: 7.6,
-});
-
 applyAppearance(appearanceMode, { persist: false, suppressTransitions: false });
-
-// Single-owner synchronized hero reveal gated on fonts + hero shader readiness.
-const fontsReady = document.fonts ? document.fonts.ready : Promise.resolve();
-const heroReady = Promise.race([heroShader.ready, new Promise((r) => setTimeout(r, 900))]);
-Promise.all([fontsReady, heroReady]).then(() => {
-  root.classList.add("hero-settled");
-});
-setTimeout(() => root.classList.add("hero-settled"), 1400);
 
 // Fail-open below-the-fold reveals.
 const revealEls = [...document.querySelectorAll(".reveal")];
@@ -281,7 +145,7 @@ if (reducedMq.matches || !("IntersectionObserver" in window)) {
   }
   setTimeout(() => {
     for (const el of revealEls) el.classList.add("is-visible");
-  }, 2500);
+  }, 2200);
 }
 
 // Keep keyboard focus scrolling instant; restore smooth scroll on pointer/wheel.
@@ -294,169 +158,39 @@ const restoreSmooth = () => {
 window.addEventListener("pointerdown", restoreSmooth, { passive: true });
 window.addEventListener("wheel", restoreSmooth, { passive: true });
 
-// Theme toggle (System -> opposite resolved -> other -> System so 1 click always flips visually).
+// Theme toggle (1 click always flips Light <-> Dark cleanly).
 document.getElementById("theme-toggle")?.addEventListener("click", () => {
-  const dark = isDarkMode();
-  let next;
-  if (appearanceMode === "app") next = dark ? "light" : "dark";
-  else if (appearanceMode === "dark") next = "light";
-  else next = "app";
-  applyAppearance(next);
+  applyAppearance(isDarkMode() ? "light" : "dark", { announce: true });
 });
 
 for (const btn of document.querySelectorAll("[data-set-mode]")) {
-  btn.addEventListener("click", () => applyAppearance(btn.dataset.setMode));
+  btn.addEventListener("click", () => applyAppearance(btn.dataset.setMode, { announce: true }));
 }
 
 systemDarkMq.addEventListener("change", () => {
   if (appearanceMode === "app") applyAppearance("app", { persist: false });
 });
 
-// Rail preset pickers (hero workbench + footer inspector stay synced).
-for (const btn of document.querySelectorAll("[data-preset]")) {
+// Hero workbench density switcher.
+for (const btn of document.querySelectorAll("[data-density-btn]")) {
   btn.addEventListener("click", () => {
-    const key = btn.dataset.preset;
-    if (!key || !PRESETS[key]) return;
-    activePresetKey = key;
-    syncPresetAndShaders();
+    const next = btn.dataset.densityBtn;
+    if (!next || !DENSITIES[next]) return;
+    activeDensity = next;
+    syncWorkbenchReadouts(`Switched control density to ${DENSITIES[next].name.toLowerCase()}, control height ${DENSITIES[next].h}`);
   });
 }
 
-// Sticky nav visibility & footer 3-layer scroll parallax.
-const nav = document.querySelector("[data-nav]");
-const heroEl = document.getElementById("top");
-const footerEl = document.getElementById("footer");
-const pxCenter = document.querySelector('[data-parallax="center"]');
-const pxTweak = document.querySelector('[data-parallax="tweak"]');
-const pxBand = document.querySelector('[data-parallax="band"]');
-const wideMq = window.matchMedia("(min-width: 1121px)");
-
-let scrollRaf = 0;
-function updateScroll() {
-  scrollRaf = 0;
-  if (nav && heroEl && footerEl) {
-    const heroRect = heroEl.getBoundingClientRect();
-    const footRect = footerEl.getBoundingClientRect();
-    const shown = heroRect.bottom <= 80 && footRect.top > 64;
-    const prev = nav.dataset.visible === "true";
-    if (shown !== prev) {
-      nav.dataset.visible = shown ? "true" : "false";
-      nav.inert = !shown;
+// Smooth scroll-to-top links.
+for (const link of document.querySelectorAll("[data-scroll-top]")) {
+  link.addEventListener("click", (e) => {
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: reducedMq.matches ? "auto" : "smooth" });
+    const h1 = document.getElementById("hero-title");
+    if (h1) {
+      h1.setAttribute("tabindex", "-1");
+      h1.focus({ preventScroll: true });
     }
-  }
-
-  if (footerEl && pxCenter && pxTweak && pxBand) {
-    if (reducedMq.matches || !wideMq.matches) {
-      pxCenter.style.transform = "";
-      pxTweak.style.transform = "";
-      pxBand.style.transform = "";
-      return;
-    }
-    const r = footerEl.getBoundingClientRect();
-    const vh = window.innerHeight || 900;
-    const progress = Math.max(0, Math.min(1, (vh - r.top) / Math.max(1, r.height)));
-    const lag = progress >= 0.996 ? 0 : 1 - progress;
-    // 2D whole-pixel offsets, and no transform at rest, so footer text is never
-    // rasterized on a promoted layer at a fractional offset.
-    if (lag === 0) {
-      pxCenter.style.transform = "";
-      pxTweak.style.transform = "";
-      pxBand.style.transform = "";
-    } else {
-      pxCenter.style.transform = `translate(${Math.round(-24 * lag)}px, ${Math.round(36 * lag)}px)`;
-      pxTweak.style.transform = `translate(0, ${Math.round(-22 * lag)}px)`;
-      pxBand.style.transform = `translate(0, ${Math.round(32 * lag)}px)`;
-    }
-  }
-}
-
-function scheduleScroll() {
-  if (!scrollRaf) scrollRaf = requestAnimationFrame(updateScroll);
-}
-window.addEventListener("scroll", scheduleScroll, { passive: true });
-window.addEventListener("resize", scheduleScroll, { passive: true });
-reducedMq.addEventListener("change", scheduleScroll);
-updateScroll();
-
-document.querySelector("[data-scroll-top]")?.addEventListener("click", (e) => {
-  e.preventDefault();
-  window.scrollTo({ top: 0, behavior: reducedMq.matches ? "auto" : "smooth" });
-  const h1 = document.getElementById("hero-title");
-  if (h1) {
-    h1.setAttribute("tabindex", "-1");
-    h1.focus({ preventScroll: true });
-  }
-});
-
-// Generic roving-tab helper.
-function wireTablist(selector, onSelect) {
-  const tabs = [...document.querySelectorAll(selector)];
-  if (!tabs.length) return;
-  const activate = (tab, moveFocus = false) => {
-    for (const t of tabs) {
-      const active = t === tab;
-      t.setAttribute("aria-selected", String(active));
-      t.tabIndex = active ? 0 : -1;
-      const panelId = t.getAttribute("aria-controls");
-      const panel = panelId ? document.getElementById(panelId) : null;
-      if (panel) panel.hidden = !active;
-    }
-    onSelect?.(tab);
-    if (moveFocus) tab.focus();
-  };
-  tabs.forEach((tab, i) => {
-    tab.addEventListener("click", () => activate(tab));
-    tab.addEventListener("keydown", (e) => {
-      const map = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 };
-      if (!(e.key in map)) return;
-      e.preventDefault();
-      activate(tabs[(map[e.key] + tabs.length) % tabs.length], true);
-    });
-  });
-}
-
-// Hero workbench tabs.
-const wbTitle = document.querySelector("[data-wb-title]");
-wireTablist("[data-wb-tab]", (tab) => {
-  if (wbTitle) wbTitle.textContent = WB_TITLES[tab.dataset.wbTab] || "";
-});
-
-// Hero workbench motion race.
-let wbFar = false;
-document.querySelector("[data-wb-play]")?.addEventListener("click", () => {
-  wbFar = !wbFar;
-  const balls = [...document.querySelectorAll("[data-wb-ball]")];
-  const travels = balls.map((b) => Math.max(0, b.parentElement.clientWidth - b.offsetWidth - 2 * b.offsetLeft));
-  balls.forEach((b, i) => {
-    const dur = reducedMq.matches ? 0 : Number(b.dataset.dur);
-    b.style.transition = `transform ${dur}ms ${b.dataset.ease}`;
-    b.style.transform = wbFar ? `translateX(${travels[i]}px)` : "translateX(0px)";
-  });
-});
-
-// Inline segmented controls (tablist -> one shared tabpanel via aria-controls).
-for (const group of document.querySelectorAll(".ods-seg")) {
-  const btns = [...group.querySelectorAll("[data-seg-item]")];
-  const panelId = btns[0]?.getAttribute("aria-controls");
-  const out = (panelId && document.getElementById(panelId)) || group.parentElement?.querySelector("[data-view-output]");
-  const activate = (btn, moveFocus = false) => {
-    for (const b of btns) {
-      const active = b === btn;
-      b.setAttribute("aria-selected", String(active));
-      b.tabIndex = active ? 0 : -1;
-    }
-    if (out && btn.id) out.setAttribute("aria-labelledby", btn.id);
-    if (out && btn.dataset.viewValue) out.textContent = btn.dataset.viewValue;
-    if (moveFocus) btn.focus();
-  };
-  btns.forEach((btn, i) => {
-    btn.addEventListener("click", () => activate(btn));
-    btn.addEventListener("keydown", (e) => {
-      const map = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: btns.length - 1 };
-      if (!(e.key in map)) return;
-      e.preventDefault();
-      activate(btns[(map[e.key] + btns.length) % btns.length], true);
-    });
   });
 }
 
@@ -483,59 +217,6 @@ async function copyText(text) {
     return false;
   }
 }
-
-// Token swatch group tabs + click-to-copy + 3-tier mapping updater.
-const swatchGroupBtns = [...document.querySelectorAll("[data-swatch-group]")];
-const swatchLists = [...document.querySelectorAll("[data-swatch-list]")];
-for (const btn of swatchGroupBtns) {
-  btn.addEventListener("click", () => {
-    const target = btn.dataset.swatchGroup;
-    for (const b of swatchGroupBtns) b.setAttribute("aria-pressed", String(b === btn));
-    for (const list of swatchLists) list.hidden = list.dataset.swatchList !== target;
-  });
-}
-
-const tierBase = document.querySelector("[data-tier-base]");
-const tierSem = document.querySelector("[data-tier-sem]");
-const tierAlias = document.querySelector("[data-tier-alias]");
-const tierAliasNote = document.querySelector("[data-tier-alias-note]");
-const tokenStatus = document.querySelector("[data-token-status]");
-let tokenStatusTimer = 0;
-
-for (const row of document.querySelectorAll("[data-copy-var]")) {
-  row.addEventListener("click", async () => {
-    for (const r of document.querySelectorAll("[data-copy-var].is-selected")) r.classList.remove("is-selected");
-    row.classList.add("is-selected");
-    const varName = row.dataset.copyVar || "";
-    if (tierBase) tierBase.textContent = row.dataset.base || "";
-    if (tierSem) tierSem.textContent = row.dataset.sem || "";
-    if (tierAlias) tierAlias.textContent = varName;
-    if (tierAliasNote) tierAliasNote.textContent = row.dataset.note || "";
-
-    const ok = await copyText(varName);
-    const act = row.querySelector(".swatch-act");
-    if (act) {
-      act.textContent = ok ? "Copied" : "Failed";
-      clearTimeout(row._copyTimer);
-      row._copyTimer = setTimeout(() => {
-        act.textContent = "Copy";
-      }, 1600);
-    }
-    if (tokenStatus) {
-      tokenStatus.textContent = "";
-      requestAnimationFrame(() => {
-        tokenStatus.textContent = ok ? `Copied ${varName}` : "Copy unavailable";
-      });
-      clearTimeout(tokenStatusTimer);
-      tokenStatusTimer = setTimeout(() => {
-        tokenStatus.textContent = "";
-      }, 3200);
-    }
-  });
-}
-
-// Section 2 demo tabs.
-wireTablist("[data-demo-tab]");
 
 // Toast helper (pauses timer on hover/focus; Undo persists >= 6s).
 const toastEl = document.getElementById("toast");
@@ -592,6 +273,165 @@ toastUndo?.addEventListener("click", () => {
   hideToast();
   fn?.();
 });
+
+// Hero copyable install pill.
+const heroInstallBtn = document.getElementById("hero-install-btn");
+const heroInstallLabel = heroInstallBtn?.querySelector("[data-install-label]");
+heroInstallBtn?.addEventListener("click", async () => {
+  const cmd = heroInstallBtn.dataset.copyText || "";
+  if (!cmd) return;
+  const ok = await copyText(cmd);
+  if (!ok) return;
+  heroInstallBtn.setAttribute("data-copied", "true");
+  if (heroInstallLabel) heroInstallLabel.textContent = "Copied install command";
+  showToast("Install command copied to clipboard");
+  clearTimeout(heroInstallBtn._t);
+  heroInstallBtn._t = setTimeout(() => {
+    heroInstallBtn.removeAttribute("data-copied");
+    if (heroInstallLabel) heroInstallLabel.textContent = "Install v0.1.0";
+  }, 1800);
+});
+
+// Hero workbench interactive buttons, popover, and dialog preview.
+for (const btn of document.querySelectorAll("[data-wb-action]")) {
+  btn.addEventListener("click", () => {
+    const msg = btn.dataset.wbAction || "Action triggered";
+    showToast(msg);
+  });
+}
+
+const wbPopoverBtn = document.getElementById("wb-popover-btn");
+const wbPopover = document.getElementById("wb-popover");
+
+function setWbPopoverOpen(open, { restoreFocus = false } = {}) {
+  if (!wbPopoverBtn || !wbPopover) return;
+  wbPopover.hidden = !open;
+  wbPopoverBtn.setAttribute("aria-expanded", String(open));
+  if (!open && restoreFocus) wbPopoverBtn.focus();
+}
+
+wbPopoverBtn?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  setWbPopoverOpen(wbPopover?.hidden ?? true);
+});
+
+document.addEventListener("click", (e) => {
+  if (wbPopover && !wbPopover.hidden && !e.target.closest(".wb-popover-anchor")) {
+    setWbPopoverOpen(false);
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && wbPopover && !wbPopover.hidden) {
+    setWbPopoverOpen(false, { restoreFocus: true });
+  }
+});
+
+// Generic roving-tab helper.
+function wireTablist(selector, onSelect) {
+  const tabs = [...document.querySelectorAll(selector)];
+  if (!tabs.length) return;
+  const activate = (tab, moveFocus = false) => {
+    for (const t of tabs) {
+      const active = t === tab;
+      t.setAttribute("aria-selected", String(active));
+      t.tabIndex = active ? 0 : -1;
+      const panelId = t.getAttribute("aria-controls");
+      const panel = panelId ? document.getElementById(panelId) : null;
+      if (panel) panel.hidden = !active;
+    }
+    onSelect?.(tab);
+    if (moveFocus) tab.focus();
+  };
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => activate(tab));
+    tab.addEventListener("keydown", (e) => {
+      const map = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 };
+      if (!(e.key in map)) return;
+      e.preventDefault();
+      activate(tabs[(map[e.key] + tabs.length) % tabs.length], true);
+    });
+  });
+}
+
+// Inline segmented controls (tablist -> one shared tabpanel via aria-controls).
+for (const group of document.querySelectorAll(".ods-seg")) {
+  const btns = [...group.querySelectorAll("[data-seg-item]")];
+  const panelId = btns[0]?.getAttribute("aria-controls");
+  const out = (panelId && document.getElementById(panelId)) || group.parentElement?.querySelector("[data-view-output]");
+  const activate = (btn, moveFocus = false) => {
+    for (const b of btns) {
+      const active = b === btn;
+      b.setAttribute("aria-selected", String(active));
+      b.tabIndex = active ? 0 : -1;
+    }
+    if (out && btn.id) out.setAttribute("aria-labelledby", btn.id);
+    if (out && btn.dataset.viewValue) out.textContent = btn.dataset.viewValue;
+    if (moveFocus) btn.focus();
+  };
+  btns.forEach((btn, i) => {
+    btn.addEventListener("click", () => activate(btn));
+    btn.addEventListener("keydown", (e) => {
+      const map = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: btns.length - 1 };
+      if (!(e.key in map)) return;
+      e.preventDefault();
+      activate(btns[(map[e.key] + btns.length) % btns.length], true);
+    });
+  });
+}
+
+// Token swatch group tabs + click-to-copy + 3-tier mapping updater.
+const swatchGroupBtns = [...document.querySelectorAll("[data-swatch-group]")];
+const swatchLists = [...document.querySelectorAll("[data-swatch-list]")];
+for (const btn of swatchGroupBtns) {
+  btn.addEventListener("click", () => {
+    const target = btn.dataset.swatchGroup;
+    for (const b of swatchGroupBtns) b.setAttribute("aria-pressed", String(b === btn));
+    for (const list of swatchLists) list.hidden = list.dataset.swatchList !== target;
+  });
+}
+
+const tierBase = document.querySelector("[data-tier-base]");
+const tierSem = document.querySelector("[data-tier-sem]");
+const tierAlias = document.querySelector("[data-tier-alias]");
+const tierAliasNote = document.querySelector("[data-tier-alias-note]");
+const tokenStatus = document.querySelector("[data-token-status]");
+let tokenStatusTimer = 0;
+
+for (const row of document.querySelectorAll("[data-copy-var]")) {
+  row.addEventListener("click", async () => {
+    for (const r of document.querySelectorAll("[data-copy-var].is-selected")) r.classList.remove("is-selected");
+    row.classList.add("is-selected");
+    const varName = row.dataset.copyVar || "";
+    if (tierBase) tierBase.textContent = row.dataset.base || "";
+    if (tierSem) tierSem.textContent = row.dataset.sem || "";
+    if (tierAlias) tierAlias.textContent = varName;
+    if (tierAliasNote) tierAliasNote.textContent = row.dataset.note || "";
+
+    const ok = await copyText(varName);
+    const act = row.querySelector(".swatch-act");
+    if (act) {
+      act.textContent = ok ? "Copied" : "Failed";
+      clearTimeout(row._copyTimer);
+      row._copyTimer = setTimeout(() => {
+        act.textContent = "Copy";
+      }, 1600);
+    }
+    if (tokenStatus) {
+      tokenStatus.textContent = "";
+      requestAnimationFrame(() => {
+        tokenStatus.textContent = ok ? `Copied ${varName}` : "Copy unavailable";
+      });
+      clearTimeout(tokenStatusTimer);
+      tokenStatusTimer = setTimeout(() => {
+        tokenStatus.textContent = "";
+      }, 3200);
+    }
+  });
+}
+
+// Section 2 demo tabs.
+wireTablist("[data-demo-tab]");
 
 // Two-step inline delete demo with Undo & persistent Restore removed.
 const delRows = [...document.querySelectorAll("[data-del-row]")];
@@ -744,6 +584,7 @@ const renameError = document.getElementById("rename-error");
 const renameCancel = document.getElementById("rename-cancel");
 const renameTarget = document.getElementById("rename-target");
 const openRenameBtn = document.getElementById("open-rename-btn");
+const wbDialogBtn = document.getElementById("wb-dialog-btn");
 let renameReturnEl = null;
 
 function openRenameDialog(returnTo) {
@@ -757,6 +598,10 @@ function openRenameDialog(returnTo) {
 }
 
 openRenameBtn?.addEventListener("click", () => openRenameDialog(openRenameBtn));
+wbDialogBtn?.addEventListener("click", () => {
+  setWbPopoverOpen(false);
+  openRenameDialog(wbDialogBtn);
+});
 renameCancel?.addEventListener("click", () => renameDialog?.close());
 renameInput?.addEventListener("input", () => {
   renameInput.removeAttribute("aria-invalid");
@@ -773,12 +618,10 @@ renameForm?.addEventListener("submit", (e) => {
   }
   if (renameTarget) renameTarget.textContent = next;
   if (menuStatus) menuStatus.textContent = `Renamed item to ${next}.`;
+  showToast(`Renamed item to ${next}`);
   renameDialog?.close();
 });
 renameDialog?.addEventListener("close", () => {
-  // Resume WebGL shaders paused while modal was open.
-  heroShader?.sync();
-  footerShader?.sync();
   renameReturnEl?.focus();
   renameReturnEl = null;
 });
@@ -796,7 +639,7 @@ document.getElementById("replay-motion")?.addEventListener("click", () => {
   });
 });
 
-// Section 3: Filterable 207-route catalog directory.
+// Section 3: Filterable 41-entry catalog directory.
 const catBtns = [...document.querySelectorAll("[data-cat-filter]")];
 const catSearch = document.getElementById("cat-search");
 const routeItems = [...document.querySelectorAll("#route-list li")];
@@ -838,7 +681,7 @@ catSearch?.addEventListener("keydown", (e) => {
   }
 });
 
-// Copyable terminal command blocks.
+// Copyable terminal command blocks (#start and #footer accent tile).
 for (const btn of document.querySelectorAll("[data-copy-cmd]")) {
   btn.addEventListener("click", async () => {
     const block = btn.closest("[data-cmd-block]");
@@ -857,34 +700,3 @@ for (const btn of document.querySelectorAll("[data-copy-cmd]")) {
     }, 1600);
   });
 }
-
-// Footer inspector: radius ramp slider + replay spring.
-const radiusSlider = document.getElementById("radius-slider");
-const radiusLabel = document.querySelector("[data-radius-label]");
-const specTag = document.querySelector("[data-spec-tag]");
-const specRadiusReadout = document.querySelector("[data-spec-radius-readout]");
-const specInnerReadout = document.querySelector("[data-spec-inner-readout]");
-const specPillar = document.querySelector("[data-spec-pillar]");
-
-function updateRadius(index) {
-  const clamped = Math.max(0, Math.min(RADIUS_RAMP.length - 1, Number(index) || 0));
-  const [name, px] = RADIUS_RAMP[clamped];
-  const inner = Math.max(0, px - 8);
-  root.style.setProperty("--spec-radius", `${px}px`);
-  root.style.setProperty("--spec-inner-radius", `${inner}px`);
-  if (radiusLabel) radiusLabel.textContent = `${name} · ${px}px`;
-  if (specTag) specTag.textContent = `Chrome · ${px}px`;
-  if (specRadiusReadout) specRadiusReadout.textContent = `--radius-${name} · ${px}px`;
-  if (specInnerReadout) specInnerReadout.textContent = `Inner · ${inner}px (${px} − 8)`;
-  radiusSlider?.setAttribute("aria-valuetext", `${name} ${px} pixels`);
-}
-
-radiusSlider?.addEventListener("input", () => updateRadius(radiusSlider.value));
-updateRadius(radiusSlider?.value ?? 6);
-
-document.getElementById("replay-spring")?.addEventListener("click", () => {
-  if (!specPillar || reducedMq.matches) return;
-  specPillar.classList.remove("is-spring");
-  void specPillar.offsetWidth;
-  specPillar.classList.add("is-spring");
-});
