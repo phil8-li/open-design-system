@@ -1,0 +1,25 @@
+{
+  "component": "LayoutScope",
+  "module": "src/components/ui/layout-scope.tsx",
+  "import": "@phil8-li/open-design-system/react/layout-scope",
+  "styles": ["@phil8-li/open-design-system/react/desktop.css"],
+  "purpose": "Marks a panel, so that menus, sheets, tooltips and fixed bars inside it mount and position inside it, and container queries read its width.",
+  "parts": ["PortalContainerProvider"],
+  "capabilities": ["overlay-boundary", "container-query"],
+  "nativeProps": ["id", "className", "style", "role", "aria-label", "aria-labelledby", "aria-describedby", "dir", "tabIndex"],
+  "actions": [],
+  "accessibility": {
+    "role": null,
+    "name": "none",
+    "required": [],
+    "targetMin": null,
+    "wcag": ["1.4.10", "2.4.3"],
+    "automated": ["overlays stay in the panel", "focus returns to the trigger", "Escape closes the menu before the sheet"],
+    "manual": ["screen reader reading order between the panel and its overlays"]
+  },
+  "composition": { "parents": ["any"], "children": ["any"], "notInside": [] },
+  "layout": { "minInlineSize": 0, "responds": "container" },
+  "states": [],
+  "transitions": [],
+  "example": "import { LayoutScope } from \"@phil8-li/open-design-system/react/layout-scope\"\nimport { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from \"@phil8-li/open-design-system/react/dropdown-menu\"\n\nexport function DetailsPanel() {\n  return (\n    <LayoutScope role=\"region\" aria-label=\"Details\" style={{ width: 360, height: 600 }}>\n      <DropdownMenu>\n        <DropdownMenuTrigger>Actions</DropdownMenuTrigger>\n        <DropdownMenuContent>\n          <DropdownMenuItem>Rename</DropdownMenuItem>\n        </DropdownMenuContent>\n      </DropdownMenu>\n    </LayoutScope>\n  )\n}\n"
+}

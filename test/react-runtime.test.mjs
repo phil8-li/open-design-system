@@ -148,7 +148,7 @@ test("exhaustive Cartesian className parity across Button, Input, Textarea, Side
         comfortable: "h-auto min-h-12 px-4 py-2 text-base leading-normal md:pointer-fine:text-base",
         code: "h-auto min-h-14 rounded-md px-0 text-center text-2xl leading-normal tabular-nums md:pointer-fine:text-2xl",
       },
-      adornment: { none: "", start: "pl-9", end: "pr-9", both: "pl-9 pr-9" },
+      adornment: { none: "", start: "ps-9", end: "pe-9", both: "ps-9 pe-9" },
     },
     defaultVariants: { variant: "default", controlSize: "default", adornment: "none" },
   })

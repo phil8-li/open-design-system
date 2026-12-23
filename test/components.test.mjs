@@ -1,0 +1,973 @@
+// Behavior of the shipped components in headless Chromium: overlays, tabs, rename, list refresh,
+// container width, overflow, forced colors, contrast and long sessions. Every check drives dist/
+// through the public exports. Skips cleanly when no Chromium binary is set.
+import assert from "node:assert/strict"
+import { spawn } from "node:child_process"
+import { existsSync } from "node:fs"
+import { mkdtemp, readFile, rm } from "node:fs/promises"
+import { createServer } from "node:http"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import test, { after, before } from "node:test"
+import { fileURLToPath } from "node:url"
+import { build } from "esbuild"
+import { createElement as h } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
+import * as ui from "@phil8-li/open-design-system/react"
+import { MobileList, MobileListItem } from "@phil8-li/open-design-system/react/mobile"
+
+const root = fileURLToPath(new URL("../", import.meta.url))
+const chrome = [process.env.CHROME_BIN, "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"]
+  .find(path => path && existsSync(path))
+const skip = chrome ? false : "Set CHROME_BIN to run the component checks in Chromium"
+
+const FIXTURES = `
+import * as React from "react"
+import { createRoot, hydrateRoot } from "react-dom/client"
+import { renderToString } from "react-dom/server"
+import { flushSync } from "react-dom"
+import * as DS from "@phil8-li/open-design-system/react"
+import * as M from "@phil8-li/open-design-system/react/mobile"
+import { BrowserTabStrip } from "@phil8-li/open-design-system/react/browser-tab-strip"
+
+const P = JSON.parse(new URLSearchParams(location.search).get("p") ?? "{}")
+const log = (window.log = [])
+const LONG = "Move this note to the quarterly planning folder"
+const F = {}
+
+function Menu({ modal }) {
+  return <DS.DropdownMenu modal={modal}>
+    <DS.DropdownMenuTrigger id="trigger">Open menu</DS.DropdownMenuTrigger>
+    <DS.DropdownMenuContent>
+      <DS.DropdownMenuItem onSelect={() => log.push("rename")}>Rename</DS.DropdownMenuItem>
+      <DS.DropdownMenuSub><DS.DropdownMenuSubTrigger>Go to</DS.DropdownMenuSubTrigger><DS.DropdownMenuSubContent>
+        <DS.DropdownMenuItem onSelect={() => log.push("budget")}>Budget</DS.DropdownMenuItem>
+      </DS.DropdownMenuSubContent></DS.DropdownMenuSub>
+      <DS.DropdownMenuItem variant="destructive" onSelect={() => log.push("delete")}>Delete</DS.DropdownMenuItem>
+    </DS.DropdownMenuContent>
+  </DS.DropdownMenu>
+}
+F.overlay = function Overlay() {
+  const [open, setOpen] = React.useState(P.place !== "page")
+  const [n, bump] = React.useState(0)
+  window.reopen = () => flushSync(() => setOpen(true))
+  window.sheetOpen = open
+  window.bump = () => flushSync(() => bump(n + 1))
+  const inside = <Menu modal={P.modal} />
+  if (P.place === "page") return inside
+  if (P.place === "scope") return <DS.LayoutScope id="scope" style={{ width: 400, height: 400, marginLeft: 200 }}>{inside}</DS.LayoutScope>
+  if (P.place === "scope-sheet") return <DS.LayoutScope id="scope" style={{ width: 400, height: 400, marginLeft: 200 }}>
+    <DS.Sheet open={open} onOpenChange={setOpen} modal={false}><DS.SheetContent><DS.SheetTitle>Sheet</DS.SheetTitle>{inside}</DS.SheetContent></DS.Sheet></DS.LayoutScope>
+  return <M.MobileSheet open={open} onOpenChange={setOpen} title="Sheet">{inside}</M.MobileSheet>
+}
+F.menuOpensSheet = function MenuOpensSheet() {
+  const [open, setOpen] = React.useState(false)
+  return <><DS.DropdownMenu><DS.DropdownMenuTrigger id="trigger">Open menu</DS.DropdownMenuTrigger><DS.DropdownMenuContent>
+    <DS.DropdownMenuItem onSelect={() => setOpen(true)}>Details</DS.DropdownMenuItem></DS.DropdownMenuContent></DS.DropdownMenu>
+    <M.MobileSheet open={open} onOpenChange={setOpen} title="Details"><input id="field" /></M.MobileSheet></>
+}
+const stay = event => event.preventDefault()
+// A menu that can stay open after an item ran.
+F.held = function Held() {
+  const [open, setOpen] = React.useState(false)
+  const [sheet, setSheet] = React.useState(false)
+  window.setOpen = next => flushSync(() => setOpen(next))
+  window.closeSheet = () => flushSync(() => setSheet(false))
+  const run = event => { log.push("ran"); if (P.how !== "refuse") event.preventDefault(); if (P.how === "sheet") setSheet(true) }
+  return <><button id="behind">Behind</button>
+    <DS.DropdownMenu open={open} onOpenChange={next => setOpen(P.how === "refuse" || next)}><DS.DropdownMenuTrigger id="trigger">Open menu</DS.DropdownMenuTrigger>
+      <DS.DropdownMenuContent><DS.DropdownMenuCheckboxItem checked={false} onSelect={run}>Pinned</DS.DropdownMenuCheckboxItem></DS.DropdownMenuContent></DS.DropdownMenu>
+    <M.MobileSheet open={sheet} onOpenChange={setSheet} title="Details"><input id="field" /></M.MobileSheet></>
+}
+F.scoped = function Scoped() {
+  const ref = React.useRef(null)
+  React.useEffect(() => { log.push(ref.current?.dataset.slot) }, [])
+  return <DS.LayoutScope ref={ref} id="scope" style={{ width: 360, height: 600 }}>
+    {/* Each sheet takes the focus as it opens, which would close the other one. */}
+    <DS.Sheet defaultOpen modal={false}><DS.SheetContent onInteractOutside={stay}><DS.SheetTitle>t</DS.SheetTitle></DS.SheetContent></DS.Sheet>
+    <M.FloatingTabBar label="n" value="a" onValueChange={() => {}} items={[{ value: "a", label: "A" }, { value: "b", label: "B" }]} />
+    <DS.LayoutScope id="nested" style={{ width: 200, height: 200, marginLeft: 100 }}>
+      <DS.Sheet defaultOpen modal={false}><DS.SheetContent id="nested-sheet" onInteractOutside={stay}><DS.SheetTitle>t</DS.SheetTitle></DS.SheetContent></DS.Sheet>
+    </DS.LayoutScope>
+  </DS.LayoutScope>
+}
+F.tabs = function Tabs() {
+  const names = P.names ?? ["One", "Two", "Three", "Four"]
+  const [items, setItems] = React.useState(names)
+  // By name, as an app does: an index means nothing once a tab has gone.
+  const [current, setCurrent] = React.useState(names[P.active ?? 0])
+  const active = items.indexOf(current)
+  window.remove = name => flushSync(() => setItems(list => list.filter(item => item !== name)))
+  const Strip = P.strip === "browser" ? BrowserTabStrip : DS.TabStrip
+  return <><button id="outside">Outside</button><Strip ariaLabel="Views" layoutIdScope="t" activeIndex={active} indicator={P.indicator} size={P.size}
+    labels={P.labels && { ...P.labels, close: label => label + " schließen", rename: label => label + " umbenennen" }}
+    onSelect={index => { log.push(index); setCurrent(items[index]) }}
+    items={items.map(name => ({ id: P.ids === false ? undefined : name, label: name, panelId: "panel-" + name,
+      ...(P.closable ? { onClose() {
+        log.push("close " + name)
+        const at = items.indexOf(name)
+        setItems(items.filter(item => item !== name))
+        if (P.strip !== "browser" && at === active) setCurrent(items[at + 1] ?? items[at - 1])
+      } } : {}),
+      ...(P.rename ? { onRename(title) { log.push("rename " + title); setItems(items.map(item => item === name ? title : item)); setCurrent(title) } } : {}) }))} />
+    <input id="field" /></>
+}
+F.matrix = function Matrix() {
+  return <div style={{ display: "grid", gap: 8 }}>{[false, true].flatMap(closable => ["underline", "pill", "browser"].flatMap(indicator => ["sm", "md"].map(size => {
+    const id = [closable ? "closable" : "fixed", indicator, size].join("-")
+    return <div key={id} id={id}><DS.TabStrip ariaLabel={id} layoutIdScope={id} activeIndex={1} onSelect={() => {}} indicator={indicator} size={size}
+      items={["One", "Two", "Three"].map(label => ({ id: label, label, ...(closable ? { onClose() {} } : {}) }))} /></div> })))}</div>
+}
+F.list = function List() {
+  const [state, set] = React.useState({})
+  window.set = next => flushSync(() => set(next))
+  const rows = P.rows ?? 3
+  return <M.MobileList label="Notes" {...state} onRetry={() => { log.push("retry"); set({ loading: true }) }}>
+    {Array.from({ length: rows }, (_, i) => <M.MobileListItem key={i} title={"Note " + i} onClick={() => {}} />)}</M.MobileList>
+}
+let renders = 0
+function State({ id }) {
+  const { isMobile, state, openMobile } = DS.useSidebar()
+  const seen = React.useRef(isMobile)
+  if (seen.current !== isMobile) { seen.current = isMobile; renders++; window.flips = renders }
+  return <i data-id={id} data-mobile={isMobile} data-state={state} data-open={openMobile} />
+}
+function Panel({ id, ...props }) {
+  return <DS.SidebarProvider {...props}><DS.Sidebar mobileTitle="Seitenleiste" mobileDescription="Zeigt die Leiste."><DS.SidebarContent>nav</DS.SidebarContent></DS.Sidebar>
+    <section style={{ flex: 1, minWidth: 0 }}><DS.SidebarTrigger label="Leiste umschalten" /><State id={id} /></section></DS.SidebarProvider>
+}
+F.sidebar = function Sidebar() {
+  return <div id="box" style={{ width: P.width }}><Panel id="one" compactBelow={P.compactBelow} persistState={P.persistState} /></div>
+}
+F.two = function Two() {
+  const [on, set] = React.useState({ a: true, b: true })
+  const [, again] = React.useState(0)
+  window.show = next => flushSync(() => set(next))
+  window.again = () => flushSync(() => again(n => n + 1))
+  return <>{on.a && <Panel id="a" onOpenChange={undefined} />}{on.b && <Panel id="b" />}</>
+}
+F.session = function Session() {
+  const [n, set] = React.useState(0)
+  window.go = value => flushSync(() => set(value))
+  return <div key={P.same ? 0 : n}><DS.TabStrip ariaLabel="t" layoutIdScope={"chat-" + n} activeIndex={n % 4} onSelect={() => {}}
+    items={["One", "Two", "Three", "Four"].map(label => ({ id: label, label }))} /></div>
+}
+F.remount = function Remount() {
+  const [state, set] = React.useState({ key: 0, active: 0, on: true })
+  window.go = next => flushSync(() => set(next))
+  return state.on ? <DS.TabStrip key={state.key} ariaLabel="t" layoutIdScope="same" activeIndex={state.active} onSelect={() => {}} items={[{ label: "One" }, { label: "Two" }]} /> : null
+}
+F.contrast = function Contrast() {
+  return <><div id="buttons">{["default", "outline", "secondary", "ghost", "inset-ghost", "quiet", "destructive-ghost", "sidebar", "toolbar", "unpainted", "destructive", "link"]
+    .map(variant => <div key={variant} style={variant === "sidebar" ? { background: "var(--sidebar)", color: "var(--sidebar-foreground)" } : undefined}><DS.Button variant={variant}>Label</DS.Button></div>)}</div>
+    <DS.DropdownMenu open modal={false}><DS.DropdownMenuTrigger>m</DS.DropdownMenuTrigger><DS.DropdownMenuContent><DS.DropdownMenuItem>Rename</DS.DropdownMenuItem><DS.DropdownMenuItem variant="destructive">Delete</DS.DropdownMenuItem></DS.DropdownMenuContent></DS.DropdownMenu></>
+}
+const two = [{ value: "a", label: "Day" }, { value: "b", label: "Week" }]
+const views = ["Overview", "Quarterly plan", "Budget", "Notes", "Timeline"].map(label => ({ id: label, label, onClose() {} }))
+const parts = {
+  Button: () => <DS.Button>Save changes</DS.Button>,
+  Cell: () => <DS.Cell cellSize="52"><DS.CellText>{LONG}</DS.CellText></DS.Cell>,
+  Collapsible: () => <DS.Collapsible defaultOpen><DS.CollapsibleTrigger>Details</DS.CollapsibleTrigger><DS.CollapsibleContent>{LONG}</DS.CollapsibleContent></DS.Collapsible>,
+  DropdownMenu: () => <DS.DropdownMenu defaultOpen><DS.DropdownMenuTrigger>Menu</DS.DropdownMenuTrigger><DS.DropdownMenuContent><DS.DropdownMenuItem>{LONG}<DS.DropdownMenuShortcut>⌘M</DS.DropdownMenuShortcut></DS.DropdownMenuItem><DS.DropdownMenuItem>{"unbroken".repeat(12)}</DS.DropdownMenuItem></DS.DropdownMenuContent></DS.DropdownMenu>,
+  Input: () => <DS.Input aria-label="Name" />,
+  Separator: () => <DS.Separator />,
+  Sheet: () => <DS.Sheet defaultOpen><DS.SheetContent><DS.SheetHeader><DS.SheetTitle>Title</DS.SheetTitle><DS.SheetDescription>{LONG}</DS.SheetDescription></DS.SheetHeader></DS.SheetContent></DS.Sheet>,
+  Sidebar: () => <DS.SidebarProvider><DS.Sidebar><DS.SidebarContent>nav</DS.SidebarContent></DS.Sidebar><section style={{ flex: 1, minWidth: 0 }}><DS.SidebarTrigger />{LONG}</section></DS.SidebarProvider>,
+  Skeleton: () => <DS.Skeleton style={{ height: 20 }} />,
+  TabStrip: () => <DS.TabStrip ariaLabel="Views" layoutIdScope="a" activeIndex={0} onSelect={() => {}} items={views} />,
+  Textarea: () => <DS.Textarea aria-label="Notes" />,
+  Tooltip: () => <DS.Tooltip defaultOpen><DS.TooltipTrigger asChild><DS.Button>Tip</DS.Button></DS.TooltipTrigger><DS.TooltipContent>{LONG}</DS.TooltipContent></DS.Tooltip>,
+  BrowserTabStrip: () => <DS.TabStrip indicator="browser" ariaLabel="Views" layoutIdScope="a" activeIndex={0} onSelect={() => {}} items={views} />,
+  MobileSheet: () => <M.MobileSheet open onOpenChange={() => {}} title="Sheet">{LONG}</M.MobileSheet>,
+  MobileSegmentedControl: () => <M.MobileSegmentedControl label="Range" value="a" onValueChange={() => {}} items={two} />,
+  FloatingTabBar: () => <M.FloatingTabBar label="Main" value="a" onValueChange={() => {}} items={two} />,
+  MobileList: () => <M.MobileList label="Notes"><M.MobileListItem title={LONG} onClick={() => {}} /></M.MobileList>,
+  MobileTextField: () => <M.MobileTextField label="Field" hint={LONG} clearable defaultValue="x" />,
+}
+F.part = function Part() {
+  const [name, set] = React.useState(P.name ?? "Button")
+  window.show = next => { flushSync(() => set(next)); return Object.keys(parts) }
+  const Shown = parts[name]
+  return <Shown key={name} />
+}
+F.narrow = function Narrow() {
+  return <div style={{ display: "flex", justifyContent: P.align }}><DS.DropdownMenu defaultOpen><DS.DropdownMenuTrigger>Menu</DS.DropdownMenuTrigger>
+    <DS.DropdownMenuContent align="center" style={{ width: P.menu }}><DS.DropdownMenuSub><DS.DropdownMenuSubTrigger id={P.id}>Move</DS.DropdownMenuSubTrigger><DS.DropdownMenuSubContent>
+      <DS.DropdownMenuItem>Quarterly planning</DS.DropdownMenuItem><DS.DropdownMenuItem>Architecture notes</DS.DropdownMenuItem></DS.DropdownMenuSubContent></DS.DropdownMenuSub></DS.DropdownMenuContent></DS.DropdownMenu></div>
+}
+F.submenu = function Submenu() {
+  return <DS.DropdownMenu><DS.DropdownMenuTrigger id="trigger">Open menu</DS.DropdownMenuTrigger><DS.DropdownMenuContent>
+    <DS.DropdownMenuSub><DS.DropdownMenuSubTrigger>{LONG}</DS.DropdownMenuSubTrigger><DS.DropdownMenuSubContent>
+      <DS.DropdownMenuItem>{LONG}</DS.DropdownMenuItem></DS.DropdownMenuSubContent></DS.DropdownMenuSub></DS.DropdownMenuContent></DS.DropdownMenu>
+}
+F.forced = function Forced() {
+  const strip = (indicator, id) => <div id={id}><DS.TabStrip ariaLabel={id} layoutIdScope={id} indicator={indicator} activeIndex={P.active ?? 0} onSelect={() => {}} items={[{ id: "a", label: "Same" }, { id: "b", label: "Same " }]} /></div>
+  return <div style={{ padding: 16, display: "grid", gap: 12 }}>{strip("underline", "underline")}{strip("pill", "pill")}{strip("browser", "browser")}
+    <div id="separator"><DS.Separator /></div><div id="skeleton"><DS.Skeleton style={{ height: 20 }} /></div>
+    <div id="button" style={{ padding: 4 }}><DS.Button>Save</DS.Button></div><div id="input" style={{ padding: 4 }}><DS.Input aria-label="Name" /></div>
+    <DS.SidebarProvider style={{ minHeight: 0 }}><DS.SidebarMenu id="nav">{["Notes", "Notes "].map((label, i) => <DS.SidebarMenuItem key={i}><DS.SidebarMenuButton isActive={i === (P.active ?? 0)}>{label}</DS.SidebarMenuButton></DS.SidebarMenuItem>)}</DS.SidebarMenu></DS.SidebarProvider></div>
+}
+
+function Root() {
+  const App = F[P.fixture]
+  return <DS.AppMotionProvider><DS.TooltipProvider><main><App /></main></DS.TooltipProvider></DS.AppMotionProvider>
+}
+const mount = document.getElementById("root")
+window.flushSync = flushSync
+if (P.hydrate) {
+  mount.innerHTML = renderToString(<Root />)
+  window.serverMobile = mount.querySelector("[data-id]")?.dataset.mobile
+  flushSync(() => hydrateRoot(mount, <Root />, { onRecoverableError: error => console.error(String(error)) }))
+} else flushSync(() => createRoot(mount).render(<Root />))
+document.fonts.ready.then(() => { window.ready = true })
+`
+
+const KEYS = {
+  ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Home: 36, End: 35, Delete: 46, Backspace: 8,
+  Enter: 13, Escape: 27, Tab: 9, F2: 113, F10: 121, " ": 32, b: 66,
+}
+const MODIFIERS = { Alt: 1, Control: 2, Meta: 4, Shift: 8 }
+
+let send, origin
+const stops = []
+const wait = ms => new Promise(done => setTimeout(done, ms))
+
+before(async () => {
+  if (skip) return
+  // Development React reports hydration and key mistakes; the heap check needs the production build.
+  const bundle = mode => build({ stdin: { contents: FIXTURES, resolveDir: root, loader: "tsx" }, bundle: true, write: false, format: "iife", platform: "browser",
+    jsx: "automatic", define: { "process.env.NODE_ENV": JSON.stringify(mode) }, logLevel: "silent" })
+  const [development, production, style] = await Promise.all([
+    bundle("development"),
+    bundle("production"),
+    build({ stdin: { contents: ["dist/tailwind.css", "dist/react.css", "css/liquid-glass.css", "css/mobile-first.css"].map(f => `@import "./${f}";`).join(""),
+      resolveDir: root, loader: "css" }, bundle: true, write: false, logLevel: "silent" }),
+  ])
+  const files = { "/development.js": [development.outputFiles[0].contents, "text/javascript"], "/production.js": [production.outputFiles[0].contents, "text/javascript"], "/app.css": [style.outputFiles[0].contents, "text/css"] }
+  const server = createServer((request, response) => {
+    const { pathname, searchParams } = new URL(request.url, "http://localhost")
+    if (files[pathname]) return response.writeHead(200, { "content-type": files[pathname][1] }).end(files[pathname][0])
+    if (pathname !== "/") return response.writeHead(404).end()
+    const { dir = "ltr", theme = "light", text = "100%", mode = "development" } = JSON.parse(searchParams.get("p"))
+    response.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><html lang="en" dir="${dir}" class="${theme}" style="font-size:${text}">
+      <head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>fixture</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/app.css"></head><body><div id="root"></div><script src="/${mode}.js"></script></body></html>`)
+  })
+  await new Promise(done => server.listen(0, "127.0.0.1", done))
+  stops.push(() => { server.closeAllConnections(); return new Promise(done => server.close(done)) })
+  origin = `http://127.0.0.1:${server.address().port}`
+
+  const profile = await mkdtemp(join(tmpdir(), "ods-components-"))
+  const child = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--disable-background-networking", "--no-first-run",
+    "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] })
+  stops.push(async () => {
+    const exited = new Promise(done => child.once("exit", done))
+    const force = setTimeout(() => child.kill("SIGKILL"), 3000)
+    if (child.exitCode === null && child.signalCode === null) { child.kill(); await exited }
+    clearTimeout(force)
+    await rm(profile, { recursive: true, force: true, maxRetries: 6, retryDelay: 150 })
+  })
+  const url = await new Promise((done, fail) => {
+    let output = ""
+    child.stderr.on("data", chunk => { output += chunk; const match = output.match(/listening on (ws:\S+)/); if (match) done(match[1]) })
+    child.once("exit", code => fail(new Error(`Chromium stopped (${code}): ${output}`)))
+  })
+  const socket = new WebSocket(url)
+  await new Promise((done, fail) => { socket.onopen = done; socket.onerror = fail })
+  stops.push(() => socket.close())
+  const waiting = new Map()
+  const listeners = new Map()
+  let id = 0
+  socket.onmessage = ({ data }) => {
+    const message = JSON.parse(data)
+    if (!message.id) return listeners.get(message.sessionId)?.(message)
+    const { done, fail } = waiting.get(message.id)
+    waiting.delete(message.id)
+    message.error ? fail(new Error(message.error.message)) : done(message.result)
+  }
+  send = (method, params, sessionId) => new Promise((done, fail) => { waiting.set(++id, { done, fail }); socket.send(JSON.stringify({ id, method, params, sessionId })) })
+  send.listen = (sessionId, listener) => listeners.set(sessionId, listener)
+})
+after(async () => { for (const stop of stops.reverse()) await stop() })
+
+async function open(t, fixture, params = {}, { width = 1280, height = 800, media = {} } = {}) {
+  const { targetId } = await send("Target.createTarget", { url: "about:blank" })
+  const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true })
+  const cdp = (method, options = {}) => send(method, options, sessionId)
+  const errors = []
+  send.listen(sessionId, ({ method, params }) => {
+    if (method === "Runtime.exceptionThrown") errors.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text)
+    if (method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(params.type)) {
+      const text = params.args.map(a => a.value ?? a.description).join(" ")
+      if (!text.includes("Reduced Motion")) errors.push(text)
+    }
+  })
+  await Promise.all([cdp("Page.enable"), cdp("Runtime.enable")])
+  const resize = (w, h = height) => cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false })
+  await resize(width)
+  await cdp("Emulation.setFocusEmulationEnabled", { enabled: true })
+  await cdp("Emulation.setEmulatedMedia", { features: Object.entries({ "prefers-reduced-motion": "reduce", ...media }).map(([name, value]) => ({ name, value })) })
+  await cdp("Page.navigate", { url: `${origin}/?p=${encodeURIComponent(JSON.stringify({ fixture, ...params }))}` })
+  const evaluate = async (fn, ...args) => {
+    const { result, exceptionDetails } = await cdp("Runtime.evaluate", { expression: `(${fn})(...${JSON.stringify(args)})`, awaitPromise: true, returnByValue: true })
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
+    return result.value
+  }
+  const until = async (fn, ...args) => {
+    for (let i = 0; i < 150; i++) { if (await evaluate(`(...args) => Boolean((${fn})(...args))`, ...args)) return; await wait(20) }
+    assert.fail(`Timed out: ${fn} ${JSON.stringify(args)}; focus ${await evaluate(() => document.activeElement?.outerHTML.slice(0, 200))}`)
+  }
+  await until(() => window.ready === true)
+  const key = async (name, ...modifiers) => {
+    const code = { key: name, code: name === "b" ? "KeyB" : name, windowsVirtualKeyCode: KEYS[name], modifiers: modifiers.reduce((sum, m) => sum + MODIFIERS[m], 0) }
+    await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", ...code })
+    if (name === "Enter") await cdp("Input.dispatchKeyEvent", { type: "char", ...code, text: "\r" })
+    await cdp("Input.dispatchKeyEvent", { type: "keyUp", ...code })
+  }
+  const mouse = async (type, x, y) => cdp("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" ? "none" : "left", clickCount: type === "mouseMoved" ? 0 : 1 })
+  const click = async (selector, index = 0) => {
+    const [x, y] = await evaluate((s, i) => { const r = document.querySelectorAll(s)[i].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] }, selector, index)
+    await mouse("mouseMoved", x, y); await mouse("mousePressed", x, y); await mouse("mouseReleased", x, y)
+  }
+  t.after(() => send("Target.closeTarget", { targetId }))
+  return { cdp, evaluate, until, key, click, mouse, resize, errors, focused: () => evaluate(() => document.activeElement === document.body ? "body" : document.activeElement.id && !document.activeElement.dataset.tabIdentity ? document.activeElement.id : document.activeElement.textContent.trim()),
+    log: () => evaluate(() => window.log.splice(0)),
+    shot: async clip => (await cdp("Page.captureScreenshot", { format: "png", ...(clip ? { clip: { ...clip, scale: 1 } } : {}) })).data }
+}
+
+// 1. Overlays -------------------------------------------------------------------------------------
+
+for (const place of ["mobile-sheet", "scope", "scope-sheet"]) test(`a menu in ${place} answers pointer and keyboard and gives the focus back`, { skip }, async t => {
+  const page = await open(t, "overlay", { place })
+  const menus = () => page.evaluate(() => document.querySelectorAll("[role=menu]").length)
+  const closed = async () => { await page.until(() => !document.querySelector("[role=menu]")); await page.until(() => document.activeElement?.id === "trigger") }
+  const opened = () => page.until(() => document.activeElement?.closest("[role=menu]"))
+
+  await page.click("#trigger"); await opened()
+  assert.equal(await page.evaluate(place => Boolean(document.querySelector("[role=menu]").closest(place === "mobile-sheet" ? "dialog" : "#scope")), place), true)
+  assert.equal(await page.evaluate(() => { const item = document.querySelector("[role=menuitem]"), r = item.getBoundingClientRect(); return item.contains(document.elementFromPoint(r.x + 8, r.y + 8)) }), true)
+  await page.click("[role=menuitem]"); await closed()
+  assert.deepEqual(await page.log(), ["rename"])
+
+  await page.key("Enter"); await opened()
+  await page.until(() => document.activeElement.textContent === "Rename")
+  await page.key("Enter"); await closed()
+  assert.deepEqual(await page.log(), ["rename"])
+
+  await page.key("Enter"); await opened()
+  await page.until(() => document.activeElement.textContent === "Rename")
+  await page.key("ArrowDown"); await page.until(() => document.activeElement.textContent === "Go to")
+  await page.key("ArrowRight"); await page.until(() => document.activeElement.textContent === "Budget")
+  assert.equal(await menus(), 2)
+  await page.key("ArrowLeft"); await page.until(() => document.activeElement.textContent === "Go to")
+  await page.key("ArrowRight"); await page.until(() => document.activeElement.textContent === "Budget")
+  await page.key("Enter"); await closed()
+  assert.deepEqual(await page.log(), ["budget"])
+
+  // Escape closes the menu first, then the sheet that holds it.
+  await page.key("Enter"); await opened()
+  await page.key("Escape"); await closed()
+  if (place !== "scope") {
+    assert.equal(await page.evaluate(() => window.sheetOpen), true)
+    await page.key("Escape"); await page.until(() => window.sheetOpen === false)
+  }
+  assert.equal(await page.evaluate(() => document.querySelectorAll("[inert]").length), 0)
+  assert.deepEqual(page.errors, [])
+})
+
+test("100 menu cycles leave no node, listener, mark or inert element", { skip }, async t => {
+  const page = await open(t, "overlay", { place: "mobile-sheet" })
+  const count = () => page.evaluate(() => ({ nodes: document.querySelectorAll("*").length, inert: document.querySelectorAll("[inert]").length, hidden: document.querySelectorAll("[data-aria-hidden]").length }))
+  const listeners = async () => {
+    await page.cdp("HeapProfiler.collectGarbage")
+    const { metrics } = await page.cdp("Performance.getMetrics")
+    return metrics.find(m => m.name === "JSEventListeners").value
+  }
+  await page.cdp("Performance.enable")
+  const cycle = async () => {
+    await page.evaluate(() => document.getElementById("trigger").focus())
+    await page.key("Enter"); await page.until(() => document.activeElement?.closest("[role=menu]"))
+    await page.key("Escape"); await page.until(() => !document.querySelector("[role=menu]") && document.activeElement?.id === "trigger")
+  }
+  for (let i = 0; i < 3; i++) await cycle()
+  const start = { ...await count(), listeners: await listeners() }
+  for (let i = 0; i < 100; i++) await cycle()
+  assert.deepEqual({ ...await count(), listeners: await listeners() }, start)
+  assert.equal(start.inert, 0)
+})
+
+test("the page behind a modal menu is inert only while the menu is open", { skip }, async t => {
+  const page = await open(t, "overlay", { place: "page" })
+  const inert = () => page.evaluate(() => Boolean(document.querySelector("main").closest("[inert]")))
+  await page.click("#trigger"); await page.until(() => document.querySelector("[inert] #trigger"))
+  await page.key("Escape"); await page.until(() => document.activeElement?.id === "trigger")
+  assert.equal(await inert(), false)
+
+  // A press on the page during the exit animation is not lost.
+  const moving = await open(t, "overlay", { place: "page" }, { media: { "prefers-reduced-motion": "no-preference" } })
+  await moving.click("#trigger"); await moving.until(() => document.querySelector("[inert] #trigger"))
+  await moving.evaluate(() => document.querySelector("[role=menu]").style.setProperty("animation-duration", "2s", "important"))
+  await moving.key("Escape"); await moving.until(() => document.querySelector("[role=menu][data-state=closed]"))
+  assert.equal(await moving.evaluate(() => Boolean(document.querySelector("main").closest("[inert]"))), false)
+
+  const loose = await open(t, "overlay", { place: "page", modal: false })
+  await loose.click("#trigger"); await loose.until(() => document.activeElement?.closest("[role=menu]"))
+  assert.equal(await loose.evaluate(() => document.querySelectorAll("[inert]").length), 0)
+})
+
+test("the page stays inert when a menu stays open after an item ran", { skip }, async t => {
+  for (const how of ["prevent", "refuse"]) {
+    const page = await open(t, "held", { how })
+    await page.click("#trigger"); await page.until(() => document.querySelector("#behind[inert]"))
+    for (let i = 0; i < 2; i++) {
+      await page.click("[role=menuitemcheckbox]"); await wait(50)
+      assert.deepEqual(await page.log(), ["ran"], `${how}, choice ${i + 1}`)
+      assert.equal(await page.evaluate(() => document.querySelector("[role=menu]").dataset.state), "open")
+      await page.until(() => document.querySelector("#behind[inert]"))
+    }
+  }
+  // The item opened a sheet from a menu that stays open. The sheet must answer.
+  const page = await open(t, "held", { how: "sheet" })
+  await page.click("#trigger"); await page.until(() => document.querySelector("#behind[inert]"))
+  await page.click("[role=menuitemcheckbox]"); await page.until(() => document.querySelector("dialog").open); await wait(50)
+  assert.equal(await page.evaluate(() => Boolean(document.activeElement.closest("dialog"))), true)
+  assert.equal(await page.evaluate(() => document.querySelectorAll("dialog[inert], dialog [inert]").length), 0)
+  // The sheet gives the focus back to the menu, which is modal again.
+  await page.evaluate(() => window.closeSheet()); await page.until(() => document.activeElement?.closest("[role=menu]"))
+  await page.until(() => document.querySelector("#behind[inert]"))
+})
+
+test("a menu that opens again during its exit animation makes the page inert again", { skip }, async t => {
+  const page = await open(t, "held", {}, { media: { "prefers-reduced-motion": "no-preference" } })
+  await page.click("#trigger"); await page.until(() => document.querySelector("#behind[inert]"))
+  await page.evaluate(() => { window.menu = document.querySelector("[role=menu]"); window.menu.style.setProperty("animation-duration", "2s", "important") })
+  await page.evaluate(() => window.setOpen(false))
+  await page.until(() => !document.querySelector("#behind[inert]"))
+  await page.evaluate(() => window.setOpen(true)); await wait(50)
+  assert.equal(await page.evaluate(() => document.querySelector("[role=menu]") === window.menu && window.menu.dataset.state), "open")
+  assert.equal(await page.evaluate(() => Boolean(document.querySelector("#behind[inert]"))), true)
+})
+
+test("a menu item can open a sheet, and the sheet takes the focus", { skip }, async t => {
+  const page = await open(t, "menuOpensSheet")
+  await page.click("#trigger"); await page.until(() => document.activeElement?.closest("[role=menu]"))
+  await page.until(() => document.activeElement.textContent === "Details" || document.activeElement.role === "menu")
+  await page.click("[role=menuitem]")
+  await page.until(() => !document.querySelector("[role=menu]") && document.querySelector("dialog").open)
+  await wait(50)
+  assert.equal(await page.evaluate(() => Boolean(document.activeElement.closest("dialog"))), true)
+  assert.equal(await page.evaluate(() => document.querySelectorAll("[inert]").length), 0)
+})
+
+test("LayoutScope holds a sheet, a tab bar and a nested panel, and forwards its ref", { skip }, async t => {
+  const page = await open(t, "scoped")
+  const box = selector => page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom } }, selector)
+  const [scope, dock, nested, inner] = [await box("#scope"), await box(".ods-mobile-dock"), await box("#nested"), await box("#nested-sheet")]
+  const sheet = await box("#scope > [data-slot=sheet-content]")
+  for (const [name, inside, outside] of [["sheet", sheet, scope], ["dock", dock, scope], ["nested sheet", inner, nested]]) {
+    assert.ok(inside.left >= outside.left && inside.right <= outside.right && inside.bottom <= outside.bottom, `${name}: ${JSON.stringify({ inside, outside })}`)
+  }
+  assert.equal(sheet.right - sheet.left, 270)
+  assert.deepEqual(await page.log(), ["layout-scope"])
+  assert.deepEqual(page.errors, [])
+})
+
+// Radix places a panel again in the first frame, after its size is known. This
+// resolves when that frame is on the screen.
+const painted = page => page.evaluate(() => new Promise(done => requestAnimationFrame(() => setTimeout(done))))
+
+test("a submenu stays in a narrow window, also with large text", { skip }, async t => {
+  for (const text of ["100%", "200%"]) for (const dir of ["ltr", "rtl"]) {
+    const page = await open(t, "submenu", { text, dir }, { width: 320 })
+    await page.evaluate(() => document.getElementById("trigger").focus())
+    await page.key("Enter"); await page.until(() => document.activeElement?.role === "menuitem")
+    await page.key("Enter"); await page.until(() => document.querySelectorAll("[role=menu]").length === 2)
+    await page.until(() => document.querySelectorAll("[role=menu]")[1].contains(document.activeElement))
+    await painted(page)
+    const { left, right, width } = await page.evaluate(() => { const r = document.querySelectorAll("[role=menu]")[1].getBoundingClientRect(); return { left: r.left, right: r.right, width: r.width } })
+    assert.ok(left >= -1 && right <= 321 && width >= 144, `${text} ${dir}: ${left} to ${right}`)
+  }
+})
+
+test("a submenu keeps a readable width when a little space is left beside its menu", { skip }, async t => {
+  const box = page => page.evaluate(() => { const menu = document.querySelectorAll("[role=menu]")[1], { left, right, height } = menu.getBoundingClientRect(); return { left, right, height, cut: menu.scrollWidth > menu.clientWidth + 1 } })
+  const openSub = async page => {
+    await page.evaluate(() => document.querySelector("[data-slot=dropdown-menu-sub-trigger]").focus())
+    await page.key("Enter"); await page.until(() => document.querySelectorAll("[role=menu]")[1]?.contains(document.activeElement))
+    await painted(page)
+  }
+  const fits = ({ left, right, height, cut }, name) => assert.ok(left >= -1 && right <= 321 && right - left >= 144 && height < 200 && !cut, `${name}: ${JSON.stringify({ left, right, height, cut })}`)
+  // The caller may give the row its own id: the submenu still finds it.
+  for (const id of [undefined, "own"]) for (const dir of ["ltr", "rtl"]) for (const align of ["start", "center", "end"]) for (const menu of [200, 220, 260, 290]) {
+    const page = await open(t, "narrow", { id, dir, align, menu }, { width: 320 })
+    await openSub(page)
+    fits(await box(page), `${id} ${dir} ${align} ${menu}`)
+  }
+  // The window turns while the submenu is open, and turns back.
+  const page = await open(t, "narrow", { align: "start", menu: 260 }, { width: 900 })
+  await openSub(page)
+  const wide = await box(page)
+  const turn = async width => { await page.resize(width); await page.until(width => innerWidth === width, width); await painted(page); await painted(page) }
+  await turn(320)
+  fits(await box(page), "after the window turned")
+  await turn(900)
+  assert.deepEqual(await box(page), wide)
+  // With room beside the menu it does not overlap.
+  assert.ok(wide.left >= await page.evaluate(() => document.querySelector("[role=menu]").getBoundingClientRect().right))
+})
+
+test("the layout-scope module exports what its contract names", async () => {
+  const contract = JSON.parse(await readFile(join(root, "registry/contracts/LayoutScope.json"), "utf8"))
+  const { metafile } = await build({ entryPoints: [join(root, contract.module)], bundle: true, write: false, metafile: true, format: "esm", packages: "external", outdir: "out", logLevel: "silent" })
+  const [{ exports }] = Object.values(metafile.outputs)
+  for (const name of [contract.component, ...contract.parts, "usePortalContainer"]) {
+    assert.ok(exports.includes(name), `${contract.module} exports ${name}`)
+    assert.equal(typeof ui[name], "function", `./react exports ${name}`)
+  }
+})
+
+// 2. Tabs -----------------------------------------------------------------------------------------
+
+for (const strip of ["core", "browser"]) {
+  test(`${strip} strip: one tab stop, arrows in both directions, Home and End`, { skip }, async t => {
+    for (const dir of ["ltr", "rtl"]) {
+      const page = await open(t, "tabs", { strip, dir })
+      const [forward, back] = dir === "ltr" ? ["ArrowRight", "ArrowLeft"] : ["ArrowLeft", "ArrowRight"]
+      const stops = () => page.evaluate(() => [...document.querySelectorAll("[role=tab]")].filter(tab => tab.tabIndex === 0).map(tab => tab.textContent))
+      assert.deepEqual(await stops(), ["One"])
+      await page.evaluate(() => document.getElementById("outside").focus())
+      await page.key("Tab")
+      assert.equal(await page.focused(), "One")
+      for (const [key, focus, index] of [[forward, "Two", 1], [forward, "Three", 2], [back, "Two", 1], ["End", "Four", 3], [forward, "One", 0], [back, "Four", 3], ["Home", "One", 0]]) {
+        await page.key(key)
+        assert.equal(await page.focused(), focus, `${dir} ${key}`)
+        assert.deepEqual(await page.log(), [index], `${dir} ${key}`)
+        assert.deepEqual(await stops(), [focus])
+      }
+      // Browser and system shortcuts keep their keys.
+      await page.key(forward, "Meta"); await page.key(forward, "Control")
+      assert.equal(await page.focused(), "One")
+      await page.key("Tab")
+      assert.equal(await page.focused(), "field")
+      assert.deepEqual(page.errors, [])
+    }
+  })
+
+  test(`${strip} strip: an index out of range leaves the first tab reachable`, { skip }, async t => {
+    const page = await open(t, "tabs", { strip, active: 9, closable: true })
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("[role=tab]")].map(tab => [tab.tabIndex, tab.ariaSelected])), [[0, "false"], [-1, "false"], [-1, "false"], [-1, "false"]])
+    await page.evaluate(() => document.querySelector("[role=tab]").focus())
+    await page.key("End")
+    assert.deepEqual([await page.focused(), await page.log()], ["Four", [3]])
+  })
+
+  test(`${strip} strip: Delete closes a tab and the focus stays in the strip`, { skip }, async t => {
+    for (const [active, name, next] of [[0, "One", "Two"], [1, "Two", "Three"], [3, "Four", "Three"]]) {
+      const page = await open(t, "tabs", { strip, active, closable: true })
+      await page.evaluate(i => document.querySelectorAll("[role=tab]")[i].focus(), active)
+      await page.key("Delete")
+      assert.ok((await page.log()).includes(`close ${name}`))
+      assert.equal(await page.focused(), next, `after ${name}`)
+      assert.equal(await page.evaluate(() => document.activeElement.ariaSelected), "true")
+    }
+    const page = await open(t, "tabs", { strip, names: ["One"], closable: true })
+    await page.evaluate(() => document.querySelector("[role=tab]").focus())
+    await page.key("Delete")
+    assert.equal(await page.evaluate(() => document.querySelectorAll("[role=tab]").length), 0)
+    assert.equal(await page.evaluate(() => document.activeElement === document.body), false)
+  })
+
+  test(`${strip} strip: a tab that the caller removes gives its focus to the active tab, and takes none from elsewhere`, { skip }, async t => {
+    for (const ids of [true, false]) {
+      const page = await open(t, "tabs", { strip, ids, active: 2, closable: true })
+      await page.evaluate(() => document.querySelectorAll("[role=tab]")[2].focus())
+      await page.evaluate(() => { document.querySelectorAll("[role=tab]")[1].focus(); window.remove("Two") })
+      assert.ok(await page.evaluate(() => document.activeElement.role === "tab"), `ids ${ids}`)
+      await page.evaluate(() => { document.getElementById("field").focus(); window.remove("One") })
+      assert.equal(await page.focused(), "field")
+    }
+  })
+
+  test(`${strip} strip: with an index out of range, the focus of a lost tab goes to the first one`, { skip }, async t => {
+    const start = async () => {
+      const page = await open(t, "tabs", { strip, active: 9, closable: true })
+      await page.evaluate(() => document.querySelectorAll("[role=tab]")[1].focus())
+      return page
+    }
+    const removed = await start()
+    await removed.evaluate(() => window.remove("Two"))
+    assert.equal(await removed.focused(), "One")
+    const closed = await start()
+    await closed.key("Delete"); await wait(50)
+    assert.equal(await closed.evaluate(() => document.activeElement.role), "tab")
+    if (strip === "core") return
+    // The menu of the strip itself belongs to no tab.
+    const menu = await start()
+    await menu.evaluate(() => document.querySelector("[data-sizing]").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 600, clientY: 10 })))
+    await menu.until(() => document.activeElement?.closest("[role=menu]"))
+    // The menu gives the focus back one task after it is gone.
+    await menu.key("Escape"); await menu.until(() => !document.querySelector("[role=menu]") && document.activeElement?.role === "tab")
+    assert.equal(await menu.focused(), "One")
+  })
+
+  test(`${strip} strip: names, panels and ownership`, { skip }, async t => {
+    const page = await open(t, "tabs", { strip, closable: true })
+    const tree = await page.evaluate(() => {
+      const list = document.querySelector("[role=tablist]"), owned = list.getAttribute("aria-owns").split(" ").map(id => document.getElementById(id))
+      return { label: list.ariaLabel, owned: owned.map(tab => tab?.role), inside: list.children.length, controls: owned.map(tab => tab.getAttribute("aria-controls")) }
+    })
+    assert.deepEqual(tree, { label: "Views", owned: ["tab", "tab", "tab", "tab"], inside: 0, controls: ["panel-One", "panel-Two", "panel-Three", "panel-Four"] })
+    const { nodes } = await page.cdp("Accessibility.getFullAXTree")
+    const list = nodes.find(node => node.role?.value === "tablist")
+    assert.equal(list.name.value, "Views")
+    const byId = new Map(nodes.map(node => [node.nodeId, node]))
+    assert.deepEqual(list.childIds.map(id => byId.get(id).role.value), ["tab", "tab", "tab", "tab"])
+  })
+
+  test(`${strip} strip: rename keeps composed text, refuses a blank title and cancels on Escape`, { skip }, async t => {
+    const start = async () => {
+      const page = await open(t, "tabs", { strip, rename: true })
+      await page.evaluate(() => document.querySelector("[role=tab]").focus())
+      await page.key("F2"); await page.until(() => document.activeElement.ariaLabel === "Title")
+      return page
+    }
+    const renames = async page => (await page.log()).filter(entry => String(entry).startsWith("rename"))
+    const type = (page, text) => page.cdp("Input.insertText", { text })
+
+    let page = await start()
+    await page.cdp("Input.imeSetComposition", { text: "jihua", selectionStart: 5, selectionEnd: 5 })
+    for (const key of ["Enter", "Escape"]) {
+      await page.cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key, code: key, windowsVirtualKeyCode: 229 })
+      assert.equal(await page.evaluate(() => document.activeElement.ariaLabel), "Title", `${key} belongs to the input method`)
+    }
+    await type(page, "计划")
+    // Safari sends compositionend directly before the Enter that confirmed it.
+    await page.evaluate(() => {
+      const field = document.activeElement
+      field.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }))
+      field.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "计划" }))
+      field.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Enter" }))
+    })
+    assert.deepEqual(await renames(page), [])
+    await wait(40)
+    await page.key("Enter")
+    assert.deepEqual(await renames(page), ["rename 计划"])
+    assert.equal(await page.focused(), "计划")
+
+    for (const text of ["", "   "]) for (const leave of ["Enter", "blur"]) {
+      page = await start()
+      await page.key("Backspace"); if (text) await type(page, text)
+      if (leave === "Enter") await page.key("Enter"); else await page.click("#field")
+      assert.deepEqual(await renames(page), [], `blank title, ${leave}`)
+      assert.equal(await page.evaluate(() => document.querySelector("[role=tab]").textContent), "One")
+      assert.equal(await page.focused(), leave === "Enter" ? "One" : "field")
+    }
+
+    page = await start()
+    await type(page, "Draft"); await page.key("Escape")
+    assert.deepEqual([await renames(page), await page.focused()], [[], "One"])
+
+    page = await start()
+    await type(page, "  Draft "); await page.click("#field")
+    assert.deepEqual([await renames(page), await page.focused()], [["rename Draft"], "field"])
+    assert.deepEqual(page.errors, [])
+  })
+}
+
+test("each strip form keeps its size, its close target and its scroll range", { skip }, async t => {
+  const page = await open(t, "matrix", {}, { width: 390, height: 1200 })
+  const seen = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll("main > div > div")].map(box => {
+    const list = box.querySelector("[role=tab]"), close = box.querySelector("[data-icon-button]")?.getBoundingClientRect()
+    return [box.id, { stops: [...box.querySelectorAll("[role=tab]")].filter(tab => tab.tabIndex === 0).length, lists: box.querySelectorAll("[role=tablist]").length, tab: Math.min(list.offsetWidth, list.offsetHeight), close: close ? Math.min(close.width, close.height) : null }]
+  })))
+  assert.equal(Object.keys(seen).length, 12)
+  for (const [id, { stops, lists, tab, close }] of Object.entries(seen)) {
+    assert.deepEqual([stops, lists], [1, 1], id)
+    assert.ok(tab >= 24, `${id}: tab ${tab}`)
+    assert.equal(close === null, id.startsWith("fixed"), id)
+    if (close !== null) assert.ok(close >= 24, `${id}: close ${close}`)
+  }
+})
+
+test("labels translate both strips, the sheet and the sidebar", { skip }, async t => {
+  const labels = { titleField: "Titel", pin: "Anheften", unpin: "Lösen", renameTab: "Umbenennen", closeTab: "Schließen", closeOthers: "Andere schließen", closeRight: "Rechte schließen",
+    moveLeft: "Nach links", moveRight: "Nach rechts", reopen: "Wieder öffnen", goTo: "Gehe zu", tabActions: "Aktionen", closeHint: "Entfernen", empty: "Leer", pinned: "Angeheftet", selected: "Gewählt" }
+  for (const strip of ["core", "browser"]) {
+    const page = await open(t, "tabs", { strip, labels, closable: true, rename: true })
+    assert.equal(await page.evaluate(() => { const close = document.querySelector("[data-icon-button]"); return close.ariaLabel ?? close.textContent }), "One schließen")
+    await page.evaluate(() => document.querySelector("[role=tab]").focus())
+    if (strip === "browser") {
+      await page.key("F10", "Shift"); await page.until(() => document.activeElement?.closest("[role=menu]"))
+      const menu = await page.evaluate(() => [document.querySelector("[role=menu]").ariaLabel, ...[...document.querySelectorAll("[role=menuitem]")].map(item => item.firstChild.textContent)])
+      assert.deepEqual(menu, ["Aktionen", "Anheften", "Umbenennen", "Schließen", "Andere schließen", "Rechte schließen", "Nach links", "Nach rechts", "Wieder öffnen", "Gehe zu"])
+      await page.key("Escape"); await page.until(() => document.activeElement?.role === "tab")
+    }
+    await page.key("F2"); await page.until(() => document.activeElement.tagName === "INPUT")
+    assert.equal(await page.evaluate(() => document.activeElement.ariaLabel), "Titel")
+  }
+  const page = await open(t, "sidebar", { width: 400 })
+  assert.equal(await page.evaluate(() => document.querySelector("[data-slot=sidebar-trigger]").textContent), "Leiste umschalten")
+  await page.click("[data-slot=sidebar-trigger]"); await page.until(() => document.querySelector("[role=dialog]"))
+  const named = await page.evaluate(() => { const d = document.querySelector("[role=dialog]"); return ["aria-labelledby", "aria-describedby"].map(a => document.getElementById(d.getAttribute(a)).textContent) })
+  assert.deepEqual(named, ["Seitenleiste", "Zeigt die Leiste."])
+  assert.match(renderToStaticMarkup(h(ui.TabStrip, { items: [{ label: "A", onClose() {} }], activeIndex: 0, onSelect() {}, layoutIdScope: "x", labels: { close: undefined } })), /Close A/)
+})
+
+// 4. List -----------------------------------------------------------------------------------------
+
+test("a refresh keeps the rows, their place and the focus", { skip }, async t => {
+  const page = await open(t, "list")
+  const rows = () => page.evaluate(() => {
+    window.rows ??= [...document.querySelectorAll("li")]
+    const now = [...document.querySelectorAll("li")]
+    return { same: now.length === 3 && now.every((row, i) => row === window.rows[i]), tops: now.map(row => row.getBoundingClientRect().top), focus: document.activeElement.textContent, busy: document.querySelector("ul").ariaBusy }
+  })
+  await page.evaluate(() => document.querySelectorAll("li button")[1].focus())
+  const loaded = await rows()
+  assert.equal(loaded.same, true)
+  await page.evaluate(() => window.set({ loading: true }))
+  assert.deepEqual(await rows(), { ...loaded, busy: "true" })
+  assert.equal(await page.evaluate(() => document.querySelector("[role=status]").textContent), "Loading…")
+  await page.evaluate(() => window.set({ error: "Offline" }))
+  assert.deepEqual(await rows(), loaded)
+  assert.equal(await page.evaluate(() => { const alert = document.querySelector("[role=alert]"); return alert.textContent + (alert.getBoundingClientRect().height > 10) }), "Offlinetrue")
+
+  // Retry leaves with the error it belongs to. The list takes the focus it held.
+  await page.evaluate(() => [...document.querySelectorAll("button")].at(-1).focus())
+  await page.key("Enter")
+  assert.deepEqual(await page.log(), ["retry"])
+  assert.equal((await rows()).same, true)
+  assert.equal(await page.evaluate(() => document.activeElement.tagName), "UL")
+  await page.evaluate(() => window.set({}))
+  assert.deepEqual((await rows()).tops, loaded.tops)
+  assert.deepEqual(page.errors, [])
+})
+
+test("a list without rows prints what it printed before", () => {
+  const list = (props, rows) => renderToStaticMarkup(h(MobileList, props, rows))
+  assert.equal(list({ loading: true, label: "Notes" }), '<div class="ods-mobile-list" data-inset="true"><p role="status">Loading…</p><ul aria-label="Notes" aria-busy="true"></ul></div>')
+  assert.equal(list({ emptyMessage: "None" }), '<div class="ods-mobile-list" data-inset="true"><p role="status">None</p><ul></ul></div>')
+  assert.equal(list({ error: "Offline", onRetry() {} }), '<div class="ods-mobile-list" data-inset="true"><p role="alert">Offline</p><button type="button">Retry</button><ul></ul></div>')
+  assert.match(list({ error: "Offline" }, h(MobileListItem, { title: "Draft" })), /Draft.*<\/ul>.*role="alert">Offline/)
+})
+
+// 5. Sidebar --------------------------------------------------------------------------------------
+
+test("the sidebar follows the width of its provider", { skip }, async t => {
+  const page = await open(t, "sidebar", { width: 1000 })
+  const mobile = () => page.evaluate(() => document.querySelector("[data-id=one]").dataset.mobile)
+  const set = width => page.evaluate(async w => { document.getElementById("box").style.width = `${w}px`; await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))) }, width)
+  assert.equal(await mobile(), "false")
+  for (let width = 300; width <= 900; width += 50) { await set(width); assert.equal(await mobile(), String(width < 600), `${width} px`) }
+
+  // 200 random widths from a fixed seed: one change per crossing, none without one.
+  let seed = 7, crossings = 0, side = false
+  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647
+  await page.evaluate(() => { window.flipsAt = window.flips })
+  for (let i = 0; i < 200; i++) {
+    const width = Math.round(280 + random() * 640)
+    await set(width)
+    if ((width < 600) !== side) { side = width < 600; crossings++ }
+  }
+  assert.ok(crossings > 50)
+  assert.equal(await page.evaluate(() => window.flips - window.flipsAt), crossings)
+  // A hidden panel keeps its last form.
+  await set(500); await page.evaluate(async () => { document.getElementById("box").style.display = "none"; await new Promise(done => setTimeout(done, 50)) })
+  assert.equal(await mobile(), "true")
+
+  const old = await open(t, "sidebar", { width: 360, compactBelow: 0 })
+  assert.equal(await old.evaluate(() => document.querySelector("[data-id=one]").dataset.mobile), "false")
+  assert.equal(await old.evaluate(() => document.querySelector("[data-slot=sidebar-gap]").offsetWidth), 256)
+  await old.resize(700); await old.until(() => document.querySelector("[data-id=one]").dataset.mobile === "true")
+  assert.deepEqual([page.errors, old.errors], [[], []])
+})
+
+test("the compact sidebar opens over its content at a bounded width", { skip }, async t => {
+  for (const [window_, expected] of [[320, 249.6], [390, 288], [740, 288], [1280, 288]]) {
+    const page = await open(t, "sidebar", { width: Math.min(window_, 420) }, { width: window_ })
+    await page.click("[data-slot=sidebar-trigger]"); await page.until(() => document.querySelector("[role=dialog]"))
+    const width = await page.evaluate(() => document.querySelector("[role=dialog]").offsetWidth)
+    assert.ok(Math.abs(width - expected) <= 1, `${window_} px window: ${width}`)
+  }
+})
+
+test("a server render hydrates without a warning, then takes the panel's width before paint", { skip }, async t => {
+  const page = await open(t, "sidebar", { width: 400, hydrate: true })
+  assert.equal(await page.evaluate(() => window.serverMobile), "false")
+  assert.equal(await page.evaluate(() => document.querySelector("[data-id=one]").dataset.mobile), "true")
+  assert.deepEqual(page.errors, [])
+})
+
+test("two sidebars: the newest answers the shortcut, and the other answers when it leaves", { skip }, async t => {
+  const states = page => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("[data-id]")].map(node => [node.dataset.id, node.dataset.state])))
+  for (const [gone, kept] of [["b", "a"], ["a", "b"]]) {
+    const page = await open(t, "two")
+    await page.evaluate(() => window.again())
+    await page.key("b", "Alt", "Control")
+    assert.deepEqual(await states(page), { a: "expanded", b: "collapsed" })
+    await page.evaluate(gone => window.show({ a: gone !== "a", b: gone !== "b" }), gone)
+    const before = (await states(page))[kept]
+    await page.key("b", "Alt", "Meta")
+    assert.notEqual((await states(page))[kept], before)
+    assert.match(await page.evaluate(() => document.cookie), /sidebar_state=/)
+  }
+})
+
+test("persistState={false} writes no cookie", { skip }, async t => {
+  const page = await open(t, "sidebar", { width: 900, persistState: false })
+  await page.evaluate(() => { document.cookie = "sidebar_state=; max-age=0; path=/" })
+  await page.key("b", "Alt", "Control")
+  assert.equal(await page.evaluate(() => document.querySelector("[data-id=one]").dataset.state), "collapsed")
+  assert.equal(await page.evaluate(() => document.cookie), "")
+})
+
+// 6. Space and forced colors ----------------------------------------------------------------------
+
+test("18 components fit 9 widths, both directions, and 200% text", { skip }, async t => {
+  const failures = []
+  let cells = 0
+  await Promise.all(["100%", "200%"].flatMap(text => ["ltr", "rtl"].map(async dir => {
+    const page = await open(t, "part", { text, dir }, { width: 320 })
+    const names = await page.evaluate(() => window.show("Button"))
+    for (const width of [320, 360, 414, 600, 768, 1024, 1280, 1440, 1920]) {
+      await page.resize(width)
+      for (const name of names) {
+        cells++
+        const problem = await page.evaluate(async name => {
+          window.show(name)
+          await new Promise(done => setTimeout(done, 30))
+          const w = innerWidth
+          const layers = [...document.querySelectorAll("[role=menu],[role=dialog],[data-slot=tooltip-content],.ods-mobile-panel,.ods-mobile-dock")]
+          const outside = layers.find(node => { const r = node.getBoundingClientRect(); return r.width && (r.right > w + 1 || r.left < -1) })
+          const cut = [...document.querySelectorAll("[role=menu],[role=menuitem]")].find(node => node.scrollWidth > node.clientWidth + 1)
+          return document.documentElement.scrollWidth > w ? "page" : outside ? "layer" : cut ? "text" : null
+        }, name)
+        if (problem) failures.push(`${name} ${width} ${dir} ${text}: ${problem}`)
+      }
+    }
+  })))
+  assert.equal(cells, 18 * 9 * 4)
+  assert.deepEqual(failures, [])
+})
+
+test("forced colors: focus, selection, separator and skeleton each change pixels", { skip }, async t => {
+  for (const scheme of ["light", "dark"]) {
+    const media = { "forced-colors": "active", "prefers-color-scheme": scheme }
+    const [first, second] = [await open(t, "forced", { active: 0 }, { media }), await open(t, "forced", { active: 1 }, { media })]
+    const clip = (page, id) => page.evaluate(id => { const r = document.getElementById(id).getBoundingClientRect(); return { x: r.x - 4, y: r.y - 4, width: r.width + 8, height: r.height + 8 } }, id)
+    const shot = async (page, id) => page.shot(await clip(page, id))
+    for (const id of ["underline", "pill", "browser", "nav"]) assert.notEqual(await shot(first, id), await shot(second, id), `${scheme}: selection in ${id}`)
+    for (const id of ["separator", "skeleton"]) {
+      const shown = await shot(first, id)
+      await first.evaluate(id => { document.getElementById(id).style.visibility = "hidden" }, id)
+      assert.notEqual(await shot(first, id), shown, `${scheme}: ${id}`)
+    }
+    // :focus-visible needs a keyboard before the programmatic focus.
+    await first.key("Tab")
+    for (const id of ["underline", "pill", "browser", "button", "input", "nav"]) {
+      await first.evaluate(() => document.activeElement.blur())
+      const rest = await shot(first, id)
+      await first.evaluate(id => document.getElementById(id).querySelector("[role=tab],button,input").focus(), id)
+      await first.evaluate(() => { document.activeElement.style.caretColor = "transparent" })
+      await wait(200)
+      assert.notEqual(await shot(first, id), rest, `${scheme}: focus in ${id}`)
+    }
+  }
+  const page = await open(t, "overlay", { place: "page" }, { media: { "forced-colors": "active" } })
+  await page.evaluate(() => document.getElementById("trigger").focus())
+  await page.key("Enter"); await page.until(() => document.activeElement?.role === "menuitem")
+  const outlines = await page.evaluate(() => [...document.querySelectorAll("[role=menuitem]")].map(item => getComputedStyle(item).outlineStyle))
+  assert.deepEqual(outlines, ["solid", "none", "none"])
+})
+
+// 7. Contrast -------------------------------------------------------------------------------------
+
+test("text on every Button variant and on the destructive menu item reaches 4.5:1", { skip }, async t => {
+  for (const theme of ["light", "dark"]) {
+    const page = await open(t, "contrast", { theme }, { height: 900 })
+    await page.evaluate(() => { document.head.append(Object.assign(document.createElement("style"), { textContent: "*{transition:none!important}" })) })
+    const read = (selector, index) => page.evaluate((selector, index) => {
+      const node = document.querySelectorAll(selector)[index]
+      const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true })
+      const layers = []
+      for (let at = node; at; at = at.parentElement) layers.unshift(getComputedStyle(at).backgroundColor)
+      const paint = colors => { canvas.fillStyle = "white"; for (const color of [canvas.fillStyle, ...colors]) { canvas.fillStyle = color; canvas.fillRect(0, 0, 1, 1) } return [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3) }
+      const light = rgb => { const [r, g, b] = rgb.map(v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+      const [a, b] = [light(paint(layers)), light(paint([...layers, getComputedStyle(node).color]))].sort((x, y) => y - x)
+      return (a + 0.05) / (b + 0.05)
+    }, selector, index)
+    const over = async (selector, index) => {
+      const [x, y] = await page.evaluate((s, i) => { const r = document.querySelectorAll(s)[i].getBoundingClientRect(); return [r.x + 4, r.y + r.height / 2] }, selector, index)
+      await page.mouse("mouseMoved", x, y); await wait(20)
+    }
+    const targets = [...Array.from({ length: 12 }, (_, i) => ["#buttons [data-slot=button]", i]), ["[role=menuitem]", 1]]
+    await page.mouse("mouseMoved", 1200, 850)
+    for (const [selector, index] of targets) {
+      const name = `${theme} ${await page.evaluate((s, i) => document.querySelectorAll(s)[i].dataset.variant, selector, index)}`
+      const rest = await read(selector, index)
+      assert.ok(rest >= 4.5, `${name} at rest: ${rest.toFixed(2)}`)
+      await over(selector, index)
+      const hover = await read(selector, index)
+      assert.ok(hover >= 4.5, `${name} on hover: ${hover.toFixed(2)}`)
+      await page.evaluate((s, i) => document.querySelectorAll(s)[i].focus(), selector, index)
+      const focus = await read(selector, index)
+      assert.ok(focus >= 4.5, `${name} with focus: ${focus.toFixed(2)}`)
+    }
+  }
+})
+
+// 8. Long sessions --------------------------------------------------------------------------------
+
+test("10,000 view changes keep no rectangle and no heap", { skip }, async t => {
+  // With reduced motion the strip measures nothing, and the check would prove nothing.
+  const page = await open(t, "session", { mode: "production" }, { media: { "prefers-reduced-motion": "no-preference" } })
+  const heap = async () => {
+    for (let i = 0; i < 3; i++) await page.cdp("HeapProfiler.collectGarbage")
+    return (await page.cdp("Runtime.getHeapUsage")).usedSize
+  }
+  const run = (from, to) => page.evaluate(async (from, to) => {
+    for (let i = from; i < to; i++) { window.go(i); if (i % 50 === 0) await new Promise(done => setTimeout(done)) }
+  }, from, to)
+  // Every live rectangle in the page, wherever the code keeps it.
+  const rectangles = async () => {
+    const { result: { objectId } } = await page.cdp("Runtime.evaluate", { expression: "DOMRect.prototype" })
+    const { objects } = await page.cdp("Runtime.queryObjects", { prototypeObjectId: objectId })
+    return (await page.cdp("Runtime.callFunctionOn", { objectId: objects.objectId, functionDeclaration: "function () { return this.length }", returnByValue: true })).result.value
+  }
+  // The first 1,000 changes make the engine compile the page's functions. That
+  // code is on the heap too: about 250 KB, also for a page with one plain input.
+  await run(1, 1_000)
+  const start = await heap()
+  await run(1_000, 11_000)
+  const grown = await heap() - start
+  t.diagnostic(`heap grew ${grown} B in 10,000 changes`)
+  assert.ok(grown < 200_000, `heap grew ${grown} B`)
+  const kept = await rectangles()
+  t.diagnostic(`${kept} rectangles are kept`)
+  assert.equal(kept, 0, `${kept} rectangles are kept`)
+  assert.equal(await page.evaluate(() => document.querySelector("[role=tab][aria-selected=true]").textContent), "Four")
+})
+
+test("the indicator moves between tabs and across a remount, but not from an old view", { skip }, async t => {
+  const page = await open(t, "remount", {}, { media: { "prefers-reduced-motion": "no-preference" } })
+  const moved = next => page.evaluate(next => { window.go(next); return document.querySelector("[aria-selected=true] > span").style.transform !== "" }, next)
+  const settle = () => page.until(() => document.querySelector("[aria-selected=true] > span").style.transform === "")
+  assert.equal(await moved({ key: 0, active: 1, on: true }), true, "between tabs"); await settle()
+  assert.equal(await moved({ key: 1, active: 0, on: true }), true, "remount in one commit"); await settle()
+  await page.evaluate(() => window.go({ key: 1, active: 0, on: false }))
+  await wait(150)
+  assert.equal(await moved({ key: 2, active: 1, on: true }), false, "a later mount")
+})
+
+// 9. Compatibility --------------------------------------------------------------------------------
+
+test("a consumer of the earlier release keeps its markup contract", () => {
+  const strip = renderToStaticMarkup(h(ui.TabStrip, { items: [{ label: "One" }, { label: "Two" }], activeIndex: 1, onSelect() {}, layoutIdScope: "x", ariaLabel: "Views", className: "w-full" }))
+  assert.match(strip, /^<div role="tablist" aria-label="Views" class="[^"]*w-full"/)
+  assert.equal(strip.match(/role="tab"/g).length, 2)
+  assert.match(strip, /tabindex="-1"[^>]*aria-selected="false"|aria-selected="false"[^>]*tabindex="-1"|tabindex="-1"/i)
+  const closable = renderToStaticMarkup(h(ui.TabStrip, { items: [{ label: "One", onClose() {} }], activeIndex: 0, onSelect() {}, layoutIdScope: "x", className: "w-full" }))
+  assert.match(closable, /^<div class="[^"]*w-full"/)
+  assert.match(renderToStaticMarkup(h(ui.Button, { variant: "destructive" }, "Delete")), /data-slot="button" data-variant="destructive"/)
+  assert.match(renderToStaticMarkup(h(ui.SidebarProvider, null, h(ui.SidebarTrigger), h(ui.SidebarRail))), /<span class="sr-only">Toggle sidebar<\/span>.*aria-label="Toggle sidebar"/)
+  for (const name of ["LayoutScope", "PortalContainerProvider", "usePortalContainer"]) assert.equal(typeof ui[name], "function", name)
+})

@@ -28,6 +28,7 @@ import {
 import { shouldIgnoreShortcut } from "../../lib/keyboard-shortcuts.js"
 import { matchesRightPanelShortcut, runRightPanelToggle } from "../../lib/right-panel-shortcut.js";
 import { registerAppCommand, runAppCommand } from "../../lib/app-commands.js";
+import { useSharedRef } from "../../lib/shared-ref.js";
 import { PanelLeftGlyph } from "../icons/panel-glyph.js";
 
 import styles from "./sidebar.module.css";
@@ -293,9 +294,12 @@ function SidebarProvider({
   open: openProp,
   onOpenChange: setOpenProp,
   collapseSpring = SIDEBAR_COLLAPSE_SPRING,
+  compactBelow = 600,
+  persistState = true,
   className,
   style,
   children,
+  ref: forwardedRef,
   ...props
 }: React.ComponentProps<"div"> & {
   defaultOpen?: boolean;
@@ -304,8 +308,39 @@ function SidebarProvider({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   collapseSpring?: SidebarCollapseSpring;
+  /** The panel becomes an overlay below this width of the provider, in CSS px.
+   * 0 leaves only the window rule. */
+  compactBelow?: number;
+  /** Write the open state to the `sidebar_state` cookie. */
+  persistState?: boolean;
 }) {
-  const isMobile = useIsMobile();
+  const wrapperRef = React.useRef<HTMLDivElement | null>(null);
+  const setWrapper = React.useCallback((node: HTMLDivElement | null) => {
+    wrapperRef.current = node;
+  }, []);
+  const ref = useSharedRef<HTMLDivElement>(setWrapper, forwardedRef);
+  // The window rule alone decides on the server and in the first client render.
+  // The provider's own width joins before the first paint. A docked panel never
+  // makes the provider narrower, so the answer cannot flip back and forth.
+  const [compact, setCompact] = React.useState(false);
+  useIsomorphicLayoutEffect(() => {
+    const wrapper = wrapperRef.current;
+    if (!wrapper || !(compactBelow > 0)) {
+      setCompact(false);
+      return;
+    }
+    const measure = () => {
+      const width = wrapper.offsetWidth;
+      // A hidden provider has no width to follow. Keep the last answer.
+      if (width) setCompact(width < compactBelow);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(wrapper);
+    return () => observer.disconnect();
+  }, [compactBelow]);
+  const isMobile = useIsMobile() || compact;
   const [openMobile, setOpenMobile] = React.useState(false);
 
   // This is the internal state of the sidebar.
@@ -327,9 +362,11 @@ function SidebarProvider({
       }
 
       // This sets the cookie to keep the sidebar state.
-      document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+      if (persistState) {
+        document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+      }
     },
-    [setOpenProp, panelAvailable]
+    [setOpenProp, panelAvailable, persistState]
   );
 
   // Helper to toggle the sidebar.
@@ -376,13 +413,24 @@ function SidebarProvider({
   }, [state, collapseTarget, progress, navigationKey, panelAvailable]);
 
   // One implementation for both the web shortcut and the native Mac View menu.
+  // The claim is made once per mount: a provider that re-renders must not move
+  // in front of one that opened above it.
+  const commandRef = React.useRef({ isMobile, panelAvailable, toggleSidebar });
+  useIsomorphicLayoutEffect(() => {
+    commandRef.current = { isMobile, panelAvailable, toggleSidebar };
+  });
   React.useEffect(
     () =>
-      registerAppCommand("toggle-sidebar", () => {
-        if (!isMobile) snapNextDesktopToggleRef.current = true;
-        toggleSidebar();
-      }),
-    [isMobile, toggleSidebar]
+      registerAppCommand(
+        "toggle-sidebar",
+        () => {
+          const { isMobile, toggleSidebar } = commandRef.current;
+          if (!isMobile) snapNextDesktopToggleRef.current = true;
+          toggleSidebar();
+        },
+        () => commandRef.current.panelAvailable
+      ),
+    []
   );
 
   // Adds a keyboard shortcut to toggle the sidebar — and, from the same
@@ -463,6 +511,7 @@ function SidebarProvider({
     <SidebarActionsContext.Provider value={actionsValue}>
       <SidebarContext.Provider value={contextValue}>
         <div
+          ref={ref}
           data-slot="sidebar-wrapper"
           style={
             {
@@ -492,6 +541,8 @@ function Sidebar({
   style,
   children,
   edgeOverlay,
+  mobileTitle = "Sidebar",
+  mobileDescription = "Displays the mobile sidebar.",
   dir,
   ...props
 }: React.ComponentProps<"div"> & {
@@ -501,6 +552,9 @@ function Sidebar({
   /** Stays outside the moving content clip for controls that must remain
    * reachable when an off-canvas panel has collapsed to zero width. */
   edgeOverlay?: React.ReactNode;
+  /** Accessible name and description of the overlay form. */
+  mobileTitle?: string;
+  mobileDescription?: string;
 }) {
   const {
     isMobile,
@@ -636,6 +690,8 @@ function Sidebar({
           side={side}
           variant={variant}
           width={SIDEBAR_WIDTH_MOBILE}
+          sheetTitle={mobileTitle}
+          sheetDescription={mobileDescription}
           className={className}
           style={style}
           renderFloating={renderMobileFloating}
@@ -735,8 +791,9 @@ const SIDEBAR_RAIL_CLASS =
 function SidebarTrigger({
   className,
   onClick,
+  label = "Toggle sidebar",
   ...props
-}: React.ComponentProps<typeof Button>) {
+}: React.ComponentProps<typeof Button> & { label?: string }) {
   const { panelAvailable, panelOpen, toggleSidebar } = useSidebar();
 
   if (!panelAvailable) return null;
@@ -756,22 +813,26 @@ function SidebarTrigger({
       {...props}
     >
       <PanelLeftGlyph open={panelOpen} />
-      <span className="sr-only">Toggle sidebar</span>
+      <span className="sr-only">{label}</span>
     </Button>
   );
 }
 
-function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
+function SidebarRail({
+  className,
+  label = "Toggle sidebar",
+  ...props
+}: React.ComponentProps<"button"> & { label?: string }) {
   const { toggleSidebar } = useSidebarActions();
 
   return (
     <button
       data-sidebar="rail"
       data-slot="sidebar-rail"
-      aria-label="Toggle sidebar"
+      aria-label={label}
       tabIndex={-1}
       onClick={toggleSidebar}
-      title="Toggle sidebar"
+      title={label}
       className={className ? cn(SIDEBAR_RAIL_CLASS, className) : SIDEBAR_RAIL_CLASS}
       {...props}
     />

@@ -1,0 +1,23 @@
+/* Forced colors (Windows High Contrast) drop backgrounds and shadows, and paint
+   transparent outlines. Whatever a component draws only with a fill gets a
+   system color here, and only the focused control keeps an outline. */
+@media (forced-colors: active) {
+  [data-slot$="separator"] { background-color: CanvasText; }
+  [data-slot="skeleton"] { border: 1px solid CanvasText; }
+
+  :is([data-slot="button"], [data-slot="input"], [data-slot="textarea"]):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+  :is([data-slot^="dropdown-menu-"], [data-slot^="sidebar-"]):not(:focus) { outline: none; }
+  :is([data-slot^="dropdown-menu-"], [data-slot^="sidebar-"])[data-slot]:is([role^="menuitem"]:focus, :focus-visible) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  [data-sidebar^="menu-"][data-active="true"] {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+  [data-sidebar^="menu-"][data-active="true"]:focus-visible { outline-color: HighlightText; }
+}
