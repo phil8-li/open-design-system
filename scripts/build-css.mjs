@@ -6,7 +6,26 @@ import { fileURLToPath } from "node:url"
 import { isEntry, realRoot } from "./entry.mjs"
 
 export const ROOT = realRoot(resolve(import.meta.dirname, ".."))
-export const KEEP_CLASSES = []
+// Utilities that no component writes any more. Apps that load the compiled sheet may still use them,
+// so a class that was once in dist/tailwind.css stays there.
+export const KEEP_CLASSES = [
+  "aria-expanded:text-destructive",
+  "dark:hover:bg-destructive/30",
+  "data-[variant=destructive]:*:[svg]:text-destructive",
+  "data-[variant=destructive]:focus:text-destructive",
+  "data-[variant=destructive]:text-destructive",
+  "focus-visible:outline-none",
+  "hover:text-destructive",
+  "max-w-xs",
+  "min-w-36",
+  "min-w-48",
+  "pl-9",
+  "pr-6",
+  "pr-7",
+  "pr-9",
+  "right-1.5",
+  "text-destructive",
+]
 const CACHE_SCHEMA_VERSION = 2
 const SCRIPT_PATH = fileURLToPath(import.meta.url)
 const ALWAYS_SKIP_DIRS = new Set([".git", "node_modules"])

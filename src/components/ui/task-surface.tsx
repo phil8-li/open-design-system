@@ -237,7 +237,7 @@ export function TaskSurface({
             aria-hidden="true"
             className={cn(
               "min-w-0 text-caption break-words text-muted-foreground",
-              error && "text-[color-mix(in_oklch,var(--destructive)_82%,black)] dark:text-destructive"
+              error && "[--destructive-ink:color-mix(in_oklch,var(--destructive)_82%,black)] dark:[--destructive-ink:var(--destructive)] text-(color:--destructive-ink)"
             )}
           >
             {/* The caller's own empty message already says it. */}

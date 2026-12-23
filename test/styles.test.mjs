@@ -11,10 +11,12 @@ import {
   buildStyles,
   listDroppedHostClasses,
   pickStyles,
+  readScriptText,
   verifyScannedClassesKept,
   verifySubsequence,
   verifyVarClosure,
 } from "../scripts/build-styles.mjs"
+import { KEEP_CLASSES } from "../scripts/build-css.mjs"
 import { realRoot } from "../scripts/entry.mjs"
 
 const ROOT = realRoot(resolve(fileURLToPath(new URL("..", import.meta.url))))
@@ -276,6 +278,34 @@ test("pickStyles pure filtering, specificity preservation, and fail-closed error
   )
 })
 
+test("a tier keeps the classes that a source writes, and no utility that only its prose or its types name", async () => {
+  const { literals, code } = readScriptText(`
+    import table from "./container/table.js"
+    // This row is a table with a blur; data-comment-only and --comment-only stay out.
+    type Mode = "container" | "collapse"
+    interface Props { filter: "grow" }
+    const shadow = cn("flex", open && "p-2", \`gap-\${n} rounded-lg \${x}\`, { "font-bold": on })
+    export const View = (props: { a: "sticky" }) => <div data-slot="view" style={{ color: "var(--ink)" }} className='block' />
+  `)
+  const words = new Set(literals.split(/\s+/))
+  for (const name of ["flex", "p-2", "rounded-lg", "font-bold", "block", "view"]) assert.ok(words.has(name), name)
+  for (const name of ["table", "blur", "container", "collapse", "grow", "sticky", "shadow", "filter"]) assert.ok(!words.has(name), name)
+  assert.match(code, /data-slot/)
+  assert.match(code, /--ink/)
+  assert.doesNotMatch(code, /comment-only|sticky/)
+
+  // Utilities in the full sheet that the desktop components only mention in prose, types or identifiers.
+  const desktop = await readFile(join(ROOT, "dist/react/desktop.css"), "utf8")
+  assert.doesNotMatch(desktop, /\.(?:table|container|sticky|shimmer|ring-3)[{,:]/)
+})
+
+test("a utility that left the components stays in the compiled sheet for the apps that use it", async () => {
+  const sheet = await readFile(join(ROOT, "dist/tailwind.css"), "utf8")
+  const escape = name => "." + name.replace(/[^\w-]/g, char => "\\" + char)
+  assert.ok(KEEP_CLASSES.length > 0)
+  for (const name of KEEP_CLASSES) assert.ok(sheet.includes(escape(name)), `${name} left dist/tailwind.css`)
+})
+
 function buildSpecimenJsx(registry) {
   const vals = (compName, propName) => {
     const comp = registry.components.find(c => c.name === compName)
@@ -402,6 +432,14 @@ function buildSpecimenJsx(registry) {
         </DS.SheetContent>
       </DS.Sheet>
     ))}
+    <DS.LayoutScope style={{ width: 320, height: 200 }}><DS.Input aria-label="In a panel" /></DS.LayoutScope>
+    {[["loading", "none"], ["pending", "none"], ["streaming", "partial"], ["done", "complete"], ["done", "none"], ["interrupted", "partial"], ["failed", "partial"], ["cancelled", "none"]].map(([phase, content], index) => (
+      <TaskSurface key={phase + content} label="Report" selected={index % 2 === 0} onCancel={() => {}} onRetry={() => {}} onResume={() => {}}
+        task={{ id: "t", phase, attempt: 1, seq: 1, content, confirmed: content, optimistic: phase === "pending", recoverable: phase === "failed" || phase === "interrupted",
+          progress: phase === "streaming" ? 0.4 : null, cursor: null, error: phase === "failed" ? { code: "x", message: "Lost" } : null }}>
+        <p>Revenue grew</p>
+      </TaskSurface>
+    ))}
   `
   return {
     button: `<>${buttonCore}</>`,
@@ -419,6 +457,7 @@ async function bundleSpecimen(jsx) {
     import { createRoot } from "react-dom/client";
     import { flushSync } from "react-dom";
     import * as DS from "./dist/react.js";
+    import { TaskSurface } from "./dist/react/task.js";
     flushSync(() => {
       createRoot(document.getElementById("root")).render(
         <DS.AppMotionProvider><DS.TooltipProvider>${jsx}</DS.TooltipProvider></DS.AppMotionProvider>

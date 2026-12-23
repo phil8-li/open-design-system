@@ -9,7 +9,7 @@ import { cn } from "../../lib/utils.js"
 // Layout containment makes this box the containing block of `position: fixed`
 // children, so an overlay that fills the window fills the panel instead. There
 // is no overflow clip: a menu near the edge may still leave the panel.
-const LAYOUT_SCOPE_CLASS = "@container relative min-w-0 contain-layout"
+const LAYOUT_SCOPE_CLASS = "@container relative min-w-0 [contain:layout]"
 
 /**
  * Marks a panel: a split view, a side pane, an embedded screen. Overlays inside

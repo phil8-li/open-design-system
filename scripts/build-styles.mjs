@@ -2,6 +2,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
 import { dirname, extname, join, resolve } from "node:path"
 import { build as esbuild } from "esbuild"
+import ts from "typescript"
 import { isEntry, realRoot } from "./entry.mjs"
 
 export const ROOT = realRoot(resolve(import.meta.dirname, ".."))
@@ -16,7 +17,7 @@ export const TIERS = {
     "src/components/ui/skeleton.tsx",
     "src/components/ui/textarea.tsx",
   ],
-  desktop: ["src/components/ui/index.ts"],
+  desktop: ["src/components/ui/index.ts", "src/components/ui/task-surface.tsx"],
 }
 
 const TIER_ORDER = ["button", "primitives", "desktop"]
@@ -812,6 +813,30 @@ function extractCssClassNames(cssText) {
   return names
 }
 
+/**
+ * Splits a script into what can reach the page and what cannot. `literals` holds the text of each
+ * string and template, where every class name is written. `code` is the source without comments.
+ * Prose, identifiers, types and import paths hold words such as `table` or `blur` that are also
+ * Tailwind utilities, so a scan of the raw file would keep rules that nothing renders.
+ */
+export function readScriptText(source, extension = "tsx") {
+  const kind = extension === "tsx" ? ts.ScriptKind.TSX : extension === "ts" ? ts.ScriptKind.TS : ts.ScriptKind.JSX
+  const file = ts.createSourceFile(`input.${extension}`, source, ts.ScriptTarget.ES2022, true, kind)
+  const literals = []
+  const code = []
+  function visit(node) {
+    if (ts.isTypeNode(node) || ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node)) return
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return
+    if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node)) literals.push(node.text)
+    if (node.getChildCount(file) === 0) code.push(node.getText(file))
+    else for (const child of node.getChildren(file)) visit(child)
+  }
+  visit(file)
+  return { literals: literals.join("\n"), code: code.join(" ") }
+}
+
+const stripCssComments = css => css.replace(/\/\*[\s\S]*?\*\//g, "")
+
 async function collectTierTokens(root, entryPoints) {
   const { Scanner } = loadTools()
   const bundleResult = await esbuild({
@@ -830,17 +855,18 @@ async function collectTierTokens(root, entryPoints) {
   })
 
   const inputPaths = Object.keys(bundleResult.metafile.inputs).sort()
-  const rawContents = await Promise.all(inputPaths.map(async rel => ({
-    rel,
-    content: await readFile(join(root, rel), "utf8"),
-    extension: extname(rel).slice(1) || "tsx",
-  })))
+  const rawContents = await Promise.all(inputPaths.map(async rel => {
+    const extension = extname(rel).slice(1) || "tsx"
+    const source = await readFile(join(root, rel), "utf8")
+    if (extension === "css") return { rel, code: stripCssComments(source), literals: "" }
+    return { rel, ...readScriptText(source, extension) }
+  }))
   // src/lib/utils.ts holds tailwind-merge's class-group lookup table (for cn()). Its table
   // tokens are not classes rendered by callers of cn(); skip scanning it unless EYEBROW is used.
-  const usesEyebrow = rawContents.some(c => c.rel !== "src/lib/utils.ts" && /\bEYEBROW\b/.test(c.content))
+  const usesEyebrow = rawContents.some(c => c.rel !== "src/lib/utils.ts" && /\bEYEBROW\b/.test(c.code))
   const contents = rawContents.filter(c => c.rel !== "src/lib/utils.ts" || usesEyebrow)
 
-  const classes = new Set(new Scanner({}).scanFiles(contents.map(({ content, extension }) => ({ content, extension }))))
+  const classes = new Set(new Scanner({}).scanFiles(contents.map(({ literals }) => ({ content: literals, extension: "txt" }))))
   classes.add("dark")
 
   // Add compiled CSS-module class names emitted by esbuild for this tier's imported CSS files.
@@ -852,7 +878,7 @@ async function collectTierTokens(root, entryPoints) {
 
   const attributes = new Set()
   const strings = new Set()
-  const fullText = contents.map(c => c.content).join("\n")
+  const fullText = contents.map(c => c.code).join("\n")
   for (const match of fullText.matchAll(/\b(?:data|aria)-[a-z0-9-]+/g)) {
     attributes.add(match[0])
   }
