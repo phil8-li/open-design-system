@@ -154,12 +154,12 @@
     { "name": "Badge", "cssUtility": "text-badge", "size": 10, "lineHeight": 10, "tracking": 0 }
   ],
   "effectStyles": [
-    { "name": "Workspace/Card", "cssVar": "--workspace-card-shadow", "layers": [{ "color": "oklch(0 0 0 / 2%)", "x": 0, "y": 1, "blur": 1, "spread": 0 },{ "color": "oklch(0 0 0 / 18%)", "x": 0, "y": 12, "blur": 36, "spread": -22 }] },
+    { "name": "Workspace/Card", "cssVar": "--workspace-card-shadow", "layers": [{ "color": "oklch(0 0 0 / 2%)", "x": 0, "y": 1, "blur": 1, "spread": 0 }, { "color": "oklch(0 0 0 / 18%)", "x": 0, "y": 12, "blur": 36, "spread": -22 }] },
     { "name": "Workspace/Reader", "cssVar": "--workspace-reader-shadow", "layers": [{ "color": "oklch(0 0 0 / 22%)", "x": 0, "y": 18, "blur": 70, "spread": -28 }] },
-    { "name": "Elevation/1", "cssVar": "--elev-1", "layers": [{ "color": "oklch(0.22 0.02 260 / 0.05)", "x": 0, "y": 1, "blur": 1, "spread": 0 },{ "color": "oklch(0.22 0.02 260 / 0.07)", "x": 0, "y": 2, "blur": 6, "spread": -1 }] },
-    { "name": "Elevation/2", "cssVar": "--elev-2", "layers": [{ "color": "oklch(0.22 0.02 260 / 0.06)", "x": 0, "y": 1, "blur": 1, "spread": 0 },{ "color": "oklch(0.22 0.02 260 / 0.1)", "x": 0, "y": 6, "blur": 16, "spread": -3 }] },
-    { "name": "Elevation/3", "cssVar": "--elev-3", "layers": [{ "color": "oklch(0.22 0.02 260 / 0.07)", "x": 0, "y": 2, "blur": 2, "spread": 0 },{ "color": "oklch(0.22 0.02 260 / 0.13)", "x": 0, "y": 14, "blur": 30, "spread": -6 }] },
-    { "name": "Elevation/4", "cssVar": "--elev-4", "layers": [{ "color": "oklch(0.22 0.02 260 / 0.08)", "x": 0, "y": 2, "blur": 3, "spread": 0 },{ "color": "oklch(0.22 0.02 260 / 0.18)", "x": 0, "y": 30, "blur": 60, "spread": -12 }] }
+    { "name": "Elevation/1", "cssVar": "--elev-1", "layers": [{ "color": "oklch(0.22 0.02 260 / 0.05)", "x": 0, "y": 1, "blur": 1, "spread": 0 }, { "color": "oklch(0.22 0.02 260 / 0.07)", "x": 0, "y": 2, "blur": 6, "spread": -1 }] },
+    { "name": "Elevation/2", "cssVar": "--elev-2", "layers": [{ "color": "oklch(0.22 0.02 260 / 0.06)", "x": 0, "y": 1, "blur": 1, "spread": 0 }, { "color": "oklch(0.22 0.02 260 / 0.1)", "x": 0, "y": 6, "blur": 16, "spread": -3 }] },
+    { "name": "Elevation/3", "cssVar": "--elev-3", "layers": [{ "color": "oklch(0.22 0.02 260 / 0.07)", "x": 0, "y": 2, "blur": 2, "spread": 0 }, { "color": "oklch(0.22 0.02 260 / 0.13)", "x": 0, "y": 14, "blur": 30, "spread": -6 }] },
+    { "name": "Elevation/4", "cssVar": "--elev-4", "layers": [{ "color": "oklch(0.22 0.02 260 / 0.08)", "x": 0, "y": 2, "blur": 3, "spread": 0 }, { "color": "oklch(0.22 0.02 260 / 0.18)", "x": 0, "y": 30, "blur": 60, "spread": -12 }] }
   ],
   "iconScale": [
     { "name": "marker", "value": 12, "usage": "Passive status markers, dense inline pills." },
@@ -179,11 +179,11 @@
     { "name": "sinkInRecede", "visualDuration": 0.24, "bounce": 0.2 }
   ],
   "motionEasing": [
-    { "name": "reveal", "cssVar": "--ease-reveal", "value": [0.22, 1,0.36, 1] },
-    { "name": "exit", "cssVar": "--ease-exit", "value": [0.23, 1,0.32, 1] },
-    { "name": "strongOut", "cssVar": "--ease-strong-out", "value": [0.23, 1,0.32, 1] },
-    { "name": "inOut", "cssVar": "--ease-in-out", "value": [0.77, 0,0.175, 1] },
+    { "name": "reveal", "cssVar": "--ease-reveal", "value": [0.22, 1, 0.36, 1] },
+    { "name": "exit", "cssVar": "--ease-exit", "value": [0.23, 1, 0.32, 1] },
+    { "name": "strongOut", "cssVar": "--ease-strong-out", "value": [0.23, 1, 0.32, 1] },
+    { "name": "inOut", "cssVar": "--ease-in-out", "value": [0.77, 0, 0.175, 1] },
     { "name": "outGentle", "cssVar": "--ease-out-gentle", "value": [0.25, 0.46, 0.45, 1] },
-    { "name": "emphasized", "cssVar": "--ease-emphasized", "value": [0.32, 0.72, 0,1] }
+    { "name": "emphasized", "cssVar": "--ease-emphasized", "value": [0.32, 0.72, 0, 1] }
   ]
 }

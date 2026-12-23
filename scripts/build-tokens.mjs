@@ -5,7 +5,6 @@ import { transformSync } from "esbuild"
 import ts from "typescript"
 import { generateFigmaRgba } from "./build-figma-rgba.mjs"
 import {
-  DYNAMIC_TYPE_STYLES,
   VALID_DYNAMIC_TYPE_STYLES,
   generate as generateSwift,
   loadBasePalette,
@@ -21,7 +20,6 @@ const VALID_CSS_VAR_RE = /^--[a-zA-Z0-9-]+$/
 const HEX_RE = /^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
 const OKLCH_RE = /^oklch\(\s*([^)]+?)\s*\)$/i
 const BARE_TRIPLET_RE = /^\s*([+-]?(?:\d+\.?\d*|\.\d+))\s+([+-]?(?:\d+\.?\d*|\.\d+))\s+([+-]?(?:\d+\.?\d*|\.\d+))\s*$/
-const NUMBER_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i
 
 const EXTENSION_NS = "io.github.phil8-li.open-design-system"
 
@@ -1041,19 +1039,16 @@ function buildRadiusTokensTs(source) {
   ].join("\n")
 }
 
-function formatOneLineObject(obj) {
-  // Compact single-line JSON object with spaces after commas/colons matching existing figma/tokens.figma.json.
-  return JSON.stringify(obj)
-    .replace(/":/g, '": ')
-    .replace(/,"/g, ', "')
-    .replace(/\{/g, "{ ")
-    .replace(/\}/g, " }")
-    .replace(/\{  \}/g, "{}")
-    .replace(/", "/g, '", "')
-    .replace(/(\d|true|false|null),"/g, '$1, "')
-    .replace(/(\d|true|false|null),(\d|-)/g, "$1, $2")
-    .replace(/\], "/g, '], "')
-    .replace(/\}, \{/g, "}, {")
+function formatOneLineObject(value) {
+  if (Array.isArray(value)) {
+    return `[${value.map(formatOneLineObject).join(", ")}]`
+  }
+  if (isPlainObject(value)) {
+    const entries = Object.entries(value)
+    if (entries.length === 0) return "{}"
+    return `{ ${entries.map(([k, v]) => `${JSON.stringify(k)}: ${formatOneLineObject(v)}`).join(", ")} }`
+  }
+  return JSON.stringify(value)
 }
 
 function updateFigmaTokens(source, existingRaw) {
