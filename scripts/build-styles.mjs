@@ -793,7 +793,14 @@ async function collectTierTokens(root, entryPoints) {
 
 function scopeUtilitiesLayer(cssText, tier) {
   const targetLayer = TIER_UTILITY_LAYER[tier] ?? "utilities"
-  return cssText.replace(/@layer utilities\{/, `${LAYER_ORDER_HEADER}@layer ${targetLayer}{`)
+  let first = true
+  return cssText.replace(/@layer utilities\{/g, () => {
+    if (first) {
+      first = false
+      return `${LAYER_ORDER_HEADER}@layer ${targetLayer}{`
+    }
+    return `@layer ${targetLayer}{`
+  })
 }
 
 export async function buildStyles({ root = ROOT, check = false } = {}) {
