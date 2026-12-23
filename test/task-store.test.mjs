@@ -447,12 +447,19 @@ test("soak: start, stream, stop and remove keep the heap flat", { skip: soak > 0
   }
   const began = performance.now()
   const seconds = () => (performance.now() - began) / 1_000
-  while (seconds() < Math.min(3, soak / 4)) { for (let i = 0; i < 500; i++) work(); await new Promise(setImmediate) }
-  const [warmCycles, first] = [cycle, heap()]
-  while (seconds() < soak) { for (let i = 0; i < 500; i++) work(); await new Promise(setImmediate) }
+  // The engine frees about 1 MB some seconds after the start. One early value would hide a leak of
+  // that size, so the end is compared with the lowest value of the first half.
+  let lowest = Infinity, half = 0
+  for (let sample = 1; seconds() < soak;) {
+    for (let i = 0; i < 500; i++) work()
+    await new Promise(setImmediate)
+    if (seconds() < sample * soak / 20) continue
+    sample++
+    if (seconds() <= soak / 2) { lowest = Math.min(lowest, heap()); half = cycle }
+  }
   frame()
-  const growth = heap() - first
+  const growth = heap() - lowest
   assert.ok(store.ids().length <= 100)
-  t.diagnostic(`ran ${seconds().toFixed(1)} s of real time, ${cycle} cycles (${warmCycles} of them to warm up), heap growth after GC ${growth} B`)
+  t.diagnostic(`ran ${seconds().toFixed(1)} s of real time, ${cycle} cycles, ${cycle - half} of them after the last early sample, heap growth after GC ${growth} B`)
   assert.ok(growth <= 200_000, `heap grew by ${growth} B`)
 })
