@@ -273,22 +273,36 @@ function DropdownMenuShortcut({
   )
 }
 
+// The row a submenu opens from. Radix knows it only by an id that a caller can
+// replace, so the submenu gets the element itself.
+const SubTriggerContext = React.createContext<React.RefObject<HTMLDivElement | null> | null>(null)
+
 function DropdownMenuSub({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Sub>) {
-  return <DropdownMenuPrimitive.Sub data-slot="dropdown-menu-sub" {...props} />
+  const trigger = React.useRef<HTMLDivElement>(null)
+  return (
+    <SubTriggerContext.Provider value={trigger}>
+      <DropdownMenuPrimitive.Sub data-slot="dropdown-menu-sub" {...props} />
+    </SubTriggerContext.Provider>
+  )
 }
 
 function DropdownMenuSubTrigger({
   className,
   inset,
   children,
+  ref: forwardedRef,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubTrigger> & {
   inset?: boolean
 }) {
+  const trigger = React.useContext(SubTriggerContext)
+  const setTrigger = React.useCallback((node: HTMLDivElement | null) => { if (trigger) trigger.current = node }, [trigger])
+  const ref = useSharedRef<HTMLDivElement>(setTrigger, forwardedRef)
   return (
     <DropdownMenuPrimitive.SubTrigger
+      ref={ref}
       data-slot="dropdown-menu-sub-trigger"
       data-inset={inset}
       className={className ? cn(DROPDOWN_MENU_SUB_TRIGGER_CLASS, className) : DROPDOWN_MENU_SUB_TRIGGER_CLASS}
@@ -304,6 +318,21 @@ function DropdownMenuSubTrigger({
       <ChevronRightIcon className={DROPDOWN_MENU_SUB_TRIGGER_CHEVRON_CLASS} />
     </DropdownMenuPrimitive.SubTrigger>
   )
+}
+
+// The narrowest readable submenu: the 9rem of `min-w` in its class string.
+const SUBMENU_MIN_REM = 9
+const AVAILABLE_WIDTH = "--radix-dropdown-menu-content-available-width"
+
+/** The width a submenu wants in this window. Radix limits it to the space beside
+ * its menu, so the panel's own width says nothing about the space it needs. */
+function submenuWidth(panel: HTMLElement, windowWidth: number) {
+  const limit = panel.style.getPropertyValue(AVAILABLE_WIDTH)
+  panel.style.setProperty(AVAILABLE_WIDTH, `${windowWidth}px`)
+  // `offsetWidth` rounds down. One pixel more keeps the last word on its line.
+  const width = Math.min(panel.offsetWidth + 1, windowWidth)
+  panel.style.setProperty(AVAILABLE_WIDTH, limit)
+  return width
 }
 
 /**
@@ -337,18 +366,31 @@ function DropdownMenuSubContent({
   ref: forwardedRef,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent>) {
-  // On a phone, or with large text, neither side of the menu has room and Radix
-  // would open the submenu outside the window. It then overlaps its menu by the
-  // missing width.
+  // On a phone, or with large text, neither side of the menu has room for a
+  // readable submenu. It then overlaps its menu by the missing width.
+  const [panel, setPanel] = React.useState<HTMLDivElement | null>(null)
   const [room, setRoom] = React.useState(Infinity)
-  const measure = React.useCallback((node: HTMLDivElement | null) => {
-    const trigger = node && document.getElementById(node.getAttribute("aria-labelledby") ?? "")
-    if (!trigger) return
-    const { left, right } = trigger.getBoundingClientRect()
-    const windowWidth = document.documentElement.clientWidth
-    setRoom(Math.max(left, windowWidth - right) - Math.min(node.offsetWidth, windowWidth))
-  }, [])
-  const ref = useSharedRef<HTMLDivElement>(measure, forwardedRef)
+  const triggerRef = React.useContext(SubTriggerContext)
+  React.useLayoutEffect(() => {
+    if (!panel) return
+    const measure = () => {
+      const trigger = triggerRef?.current
+      if (!trigger) return
+      const { left, right } = trigger.getBoundingClientRect()
+      const windowWidth = document.documentElement.clientWidth
+      const spaceRight = windowWidth - right
+      const width = submenuWidth(panel, windowWidth)
+      const readable = Math.min(width, SUBMENU_MIN_REM * Number.parseFloat(getComputedStyle(document.documentElement).fontSize))
+      // Radix opens to the reading side, and to the other one when that has room.
+      // An overlap counts from the reading side, where the panel then always fits.
+      const reading = panel.dir === "rtl" ? left : spaceRight
+      setRoom(Math.max(left, spaceRight) - sideOffset >= readable ? Infinity : reading - width)
+    }
+    measure()
+    window.addEventListener("resize", measure)
+    return () => window.removeEventListener("resize", measure)
+  }, [panel, sideOffset, triggerRef])
+  const ref = useSharedRef<HTMLDivElement>(setPanel, forwardedRef)
   return (
     <DropdownMenuPrimitive.SubContent
       ref={ref}
