@@ -217,11 +217,6 @@ async function runTypesEmit(root, force) {
   await mkdir(cacheDir, { recursive: true })
   const buildInfoPath = join(cacheDir, "types.tsbuildinfo")
   const typesDir = join(root, "dist/types")
-  if (force) {
-    // Without a verified previous inventory, incremental tsc could skip re-emitting a declaration
-    // that was deleted or corrupted on disk. Start from scratch instead.
-    await Promise.all([rm(buildInfoPath, { force: true }), rm(typesDir, { recursive: true, force: true })])
-  }
   let tscBin
   try {
     const reqRoot = createRequire(join(root, "package.json"))
@@ -230,35 +225,83 @@ async function runTypesEmit(root, force) {
     const reqHere = createRequire(import.meta.url)
     tscBin = reqHere.resolve("typescript/bin/tsc")
   }
-  await execFileAsync(process.execPath, [
-    tscBin,
-    "-p", "tsconfig.types.json",
-    "--incremental",
-    "--tsBuildInfoFile", ".catalog-cache/types.tsbuildinfo",
-  ], { cwd: root })
 
-  // Remove declarations whose source module no longer exists (renamed or deleted sources).
-  const declarationFiles = await listFilesOptional(typesDir)
-  const kept = (await Promise.all(declarationFiles.map(async file => {
-    const base = join(root, "src", relative(typesDir, file)).replace(/\.d\.ts$/, "")
-    const exists = await Promise.all([".ts", ".tsx"].map(ext => stat(base + ext).then(() => true, () => false)))
-    if (exists.some(Boolean)) return file
-    await rm(file, { force: true })
-    return null
-  }))).filter(Boolean)
-  if (kept.length === 0) {
-    throw new Error("tsc emitted no declaration files under dist/types")
-  }
-  // Every public `types` target must exist; never record an inventory missing one.
-  const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"))
-  for (const target of Object.values(pkg.exports ?? {})) {
-    if (target && typeof target === "object" && typeof target.types === "string") {
-      await stat(join(root, target.types)).catch(() => {
-        throw new Error(`Declaration build is missing public types target ${target.types}`)
-      })
+  const tag = `${process.pid}.${Math.random().toString(36).slice(2, 8)}`
+  const emitDir = force ? join(cacheDir, `types-stage.${tag}`) : typesDir
+  try {
+    if (force) {
+      // Emit clean declarations into a staging directory so a failed or interrupted tsc run
+      // never deletes existing dist/types files.
+      await mkdir(emitDir, { recursive: true })
+      await execFileAsync(process.execPath, [
+        tscBin,
+        "-p", "tsconfig.types.json",
+        "--outDir", emitDir,
+        "--incremental", "false",
+      ], { cwd: root })
+    } else {
+      await execFileAsync(process.execPath, [
+        tscBin,
+        "-p", "tsconfig.types.json",
+        "--incremental",
+        "--tsBuildInfoFile", ".catalog-cache/types.tsbuildinfo",
+      ], { cwd: root })
     }
+
+    // Remove declarations whose source module no longer exists (renamed or deleted sources).
+    const declarationFiles = await listFilesOptional(emitDir)
+    const kept = (await Promise.all(declarationFiles.map(async file => {
+      const base = join(root, "src", relative(emitDir, file)).replace(/\.d\.ts$/, "")
+      const exists = await Promise.all([".ts", ".tsx"].map(ext => stat(base + ext).then(() => true, () => false)))
+      if (exists.some(Boolean)) return file
+      await rm(file, { force: true })
+      return null
+    }))).filter(Boolean)
+    if (kept.length === 0) {
+      throw new Error("tsc emitted no declaration files under dist/types")
+    }
+    // Every public `types` target must exist; never replace or record an inventory missing one.
+    const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"))
+    for (const target of Object.values(pkg.exports ?? {})) {
+      if (target && typeof target === "object" && typeof target.types === "string") {
+        const targetPath = force && target.types.startsWith("./dist/types/")
+          ? join(emitDir, target.types.slice("./dist/types/".length))
+          : join(root, target.types)
+        await stat(targetPath).catch(() => {
+          throw new Error(`Declaration build is missing public types target ${target.types}`)
+        })
+      }
+    }
+
+    if (force) {
+      await mkdir(dirname(typesDir), { recursive: true })
+      const backupDir = join(cacheDir, `types-backup.${tag}`)
+      const hadExisting = await stat(typesDir).then(() => true, () => false)
+      if (hadExisting) {
+        await rename(typesDir, backupDir)
+      }
+      try {
+        await rename(emitDir, typesDir)
+      } catch (swapError) {
+        if (hadExisting) {
+          await rename(backupDir, typesDir).catch(() => {})
+        }
+        throw swapError
+      }
+      await Promise.all([
+        hadExisting ? rm(backupDir, { recursive: true, force: true }) : Promise.resolve(),
+        rm(buildInfoPath, { force: true }),
+      ])
+      return recordOutputStats(root, kept.map(file => join("dist/types", relative(emitDir, file))))
+    }
+
+    return recordOutputStats(root, kept.map(file => relative(root, file)))
+  } catch (error) {
+    if (force) {
+      await rm(emitDir, { recursive: true, force: true }).catch(() => {})
+    }
+    throw error
   }
-  return recordOutputStats(root, kept.map(file => relative(root, file)))
 }
 
 export async function buildReact({ root = ROOT, withTypes = false, force = false } = {}) {

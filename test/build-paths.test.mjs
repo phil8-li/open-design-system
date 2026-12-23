@@ -131,14 +131,16 @@ test("setInstallPin refuses revisions missing documented exports and updates REA
   await mkdir(join(dir, "docs"), { recursive: true })
 
   const oldSha = "0".repeat(40)
+  const oldShort = oldSha.slice(0, 7)
   await writeFile(
     join(dir, "README.md"),
-    `npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/${oldSha}\nUse @phil8-li/open-design-system/react and @phil8-li/open-design-system/react/button.css.\n`,
+    `npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/${oldSha}\nUse @phil8-li/open-design-system/react and @phil8-li/open-design-system/react/button.css (included in \`${oldShort}\` above).\n`,
   )
   await writeFile(
     join(dir, "scripts/entity.json"),
     JSON.stringify({
       pinnedCommit: oldSha,
+      pinnedCommitShort: oldShort,
       downloadUrl: `https://codeload.github.com/phil8-li/open-design-system/tar.gz/${oldSha}`,
     }, null, 2) + "\n",
   )
@@ -166,11 +168,49 @@ test("setInstallPin refuses revisions missing documented exports and updates REA
   await execFileAsync("git", ["add", "package.json"], { cwd: dir })
   await execFileAsync("git", ["-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "-m", "complete"], { cwd: dir })
   const completeSha = (await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: dir })).stdout.trim()
+  const completeShort = completeSha.slice(0, 7)
 
   const updated = await setInstallPin({ root: dir, sha: completeSha })
   assert.deepEqual(updated.updated.sort(), ["README.md", "scripts/entity.json"])
-  assert.match(await readFile(join(dir, "README.md"), "utf8"), new RegExp(completeSha))
-  assert.match(await readFile(join(dir, "scripts/entity.json"), "utf8"), new RegExp(completeSha))
+  const readmeAfter = await readFile(join(dir, "README.md"), "utf8")
+  const entityAfter = await readFile(join(dir, "scripts/entity.json"), "utf8")
+  assert.match(readmeAfter, new RegExp(completeSha))
+  assert.match(readmeAfter, new RegExp(`included in \`${completeShort}\` above`))
+  assert.doesNotMatch(readmeAfter, new RegExp(oldShort))
+  assert.match(entityAfter, new RegExp(completeSha))
+  assert.match(entityAfter, new RegExp(`"pinnedCommitShort": "${completeShort}"`))
+  assert.doesNotMatch(entityAfter, new RegExp(oldShort))
   await setInstallPin({ root: dir, sha: completeSha, check: true })
+
+  // Stale short SHA must fail --check
+  await writeFile(join(dir, "scripts/entity.json"), entityAfter.replace(`"pinnedCommitShort": "${completeShort}"`, `"pinnedCommitShort": "${oldShort}"`))
+  await assert.rejects(() => setInstallPin({ root: dir, sha: completeSha, check: true }), /ODS_PIN_STALE/)
+})
+
+test("buildReact failed declaration emit keeps existing dist/types intact and buildCss ignores registry metadata", async t => {
+  const { realDir, linkDir } = await createLinkedWorkspace(t)
+  await cp(join(REPO_ROOT, "registry"), join(realDir, "registry"), { recursive: true })
+
+  // Cold build with declarations
+  await buildReact({ root: linkDir, withTypes: true, force: true })
+  const typesBefore = (await readdir(join(realDir, "dist/types"), { recursive: true })).sort()
+  assert.ok(typesBefore.length >= 20, "expected emitted declaration files")
+
+  // Remove cache so next run takes the cold-emit path, then break tsconfig.types.json
+  await rm(join(realDir, ".catalog-cache"), { recursive: true, force: true })
+  const origTsconfig = await readFile(join(realDir, "tsconfig.types.json"), "utf8")
+  await writeFile(join(realDir, "tsconfig.types.json"), '{"files":["does-not-exist.ts"]}')
+  await assert.rejects(() => buildReact({ root: linkDir, withTypes: true }))
+  const typesAfter = (await readdir(join(realDir, "dist/types"), { recursive: true })).sort()
+  assert.deepEqual(typesAfter, typesBefore, "failed declaration build must not delete dist/types")
+  await writeFile(join(realDir, "tsconfig.types.json"), origTsconfig)
+
+  // Words in registry/ must not become rules in dist/tailwind.css
+  await buildCss({ root: realDir, force: true })
+  const cssWithRegistry = await readFile(join(realDir, "dist/tailwind.css"), "utf8")
+  await rm(join(realDir, "registry"), { recursive: true, force: true })
+  await buildCss({ root: realDir, force: true })
+  const cssWithoutRegistry = await readFile(join(realDir, "dist/tailwind.css"), "utf8")
+  assert.equal(cssWithRegistry, cssWithoutRegistry, "registry/ must not add rules to dist/tailwind.css")
 })
 

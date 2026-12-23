@@ -6,8 +6,10 @@ import { isEntry, realRoot } from "./entry.mjs"
 export const ROOT = realRoot(resolve(import.meta.dirname, ".."))
 const PKG_NAME = "@phil8-li/open-design-system"
 const SHA_RE = /^[0-9a-f]{40}$/
-const TARBALL_PIN_RE = /https:\/\/codeload\.github\.com\/phil8-li\/open-design-system\/tar\.gz\/[0-9a-f]{40}/g
-const ENTITY_PIN_RE = /("pinnedCommit"\s*:\s*")[0-9a-f]{40}(")/g
+const TARBALL_PIN_RE = /https:\/\/codeload\.github\.com\/phil8-li\/open-design-system\/tar\.gz\/([0-9a-f]{40})/g
+const ENTITY_PIN_RE = /("pinnedCommit"\s*:\s*")([0-9a-f]{40})(")/g
+const ENTITY_SHORT_PIN_RE = /("pinnedCommitShort"\s*:\s*")([0-9a-f]{7,40})(")/g
+const README_SHORT_PIN_RE = /(\(included in `)([0-9a-f]{7,40})(` above\))/g
 
 async function atomicWriteFile(filePath, content) {
   await mkdir(dirname(filePath), { recursive: true })
@@ -106,11 +108,29 @@ export async function setInstallPin({ root = ROOT, sha, check = false } = {}) {
     readFile(entityPath, "utf8"),
   ])
 
+  const shortSha = sha.slice(0, 7)
   const targetUrl = `https://codeload.github.com/phil8-li/open-design-system/tar.gz/${sha}`
-  const readmeNew = readmeOld.replace(TARBALL_PIN_RE, targetUrl)
+  const priorShas = new Set()
+  for (const m of entityOld.matchAll(ENTITY_PIN_RE)) {
+    if (m[2] !== sha) priorShas.add(m[2])
+  }
+  for (const m of readmeOld.matchAll(TARBALL_PIN_RE)) {
+    if (m[1] !== sha) priorShas.add(m[1])
+  }
+
+  let readmeNew = readmeOld
+    .replace(TARBALL_PIN_RE, targetUrl)
+    .replace(README_SHORT_PIN_RE, `$1${shortSha}$3`)
+  for (const oldFull of priorShas) {
+    const oldShort = oldFull.slice(0, 7)
+    if (oldShort !== shortSha) {
+      readmeNew = readmeNew.replaceAll(`\`${oldShort}\``, `\`${shortSha}\``)
+    }
+  }
   const entityNew = entityOld
     .replace(TARBALL_PIN_RE, targetUrl)
-    .replace(ENTITY_PIN_RE, `$1${sha}$2`)
+    .replace(ENTITY_PIN_RE, `$1${sha}$3`)
+    .replace(ENTITY_SHORT_PIN_RE, `$1${shortSha}$3`)
 
   if (!readmeNew.includes(targetUrl)) {
     throw new Error("ODS_PIN_TARGET (README.md): no tarball install URL found to update. Fix: add a codeload tarball URL to README.md")
@@ -119,14 +139,42 @@ export async function setInstallPin({ root = ROOT, sha, check = false } = {}) {
     throw new Error("ODS_PIN_TARGET (scripts/entity.json): no pinnedCommit or tarball URL found to update. Fix: check scripts/entity.json")
   }
 
+  // Verify no foreign commit id remains in either owned file.
+  const findForeignPins = (text, fileLabel) => {
+    const bad = []
+    for (const m of text.matchAll(TARBALL_PIN_RE)) {
+      if (m[1] !== sha) bad.push(`${fileLabel}: tarball SHA ${m[1]}`)
+    }
+    for (const m of text.matchAll(ENTITY_PIN_RE)) {
+      if (m[2] !== sha) bad.push(`${fileLabel}: pinnedCommit ${m[2]}`)
+    }
+    for (const m of text.matchAll(ENTITY_SHORT_PIN_RE)) {
+      if (m[2] !== shortSha) bad.push(`${fileLabel}: pinnedCommitShort ${m[2]}`)
+    }
+    for (const m of text.matchAll(README_SHORT_PIN_RE)) {
+      if (m[2] !== shortSha) bad.push(`${fileLabel}: short SHA ${m[2]}`)
+    }
+    for (const m of text.matchAll(/\b[0-9a-f]{40}\b/g)) {
+      if (m[0] !== sha) bad.push(`${fileLabel}: commit SHA ${m[0]}`)
+    }
+    return bad
+  }
+
   if (check) {
     const stale = []
     if (readmeOld !== readmeNew) stale.push("README.md")
     if (entityOld !== entityNew) stale.push("scripts/entity.json")
-    if (stale.length > 0) {
-      throw new Error(`ODS_PIN_STALE (${stale.join(", ")}): install pin does not match ${sha}. Fix: run node scripts/set-install-pin.mjs ${sha}`)
+    const foreign = [...findForeignPins(readmeOld, "README.md"), ...findForeignPins(entityOld, "scripts/entity.json")]
+    if (stale.length > 0 || foreign.length > 0) {
+      const detail = foreign.length > 0 ? ` (${foreign.join("; ")})` : ""
+      throw new Error(`ODS_PIN_STALE (${stale.join(", ") || "pin"}): install pin does not match ${sha}${detail}. Fix: run node scripts/set-install-pin.mjs ${sha}`)
     }
     return { sha, checked: true, documentedCount: documented.size, updated: [] }
+  }
+
+  const remainingForeign = [...findForeignPins(readmeNew, "README.md"), ...findForeignPins(entityNew, "scripts/entity.json")]
+  if (remainingForeign.length > 0) {
+    throw new Error(`ODS_PIN_STALE: foreign commit reference(s) remain after update: ${remainingForeign.join("; ")}. Fix: update the pin pattern in scripts/set-install-pin.mjs`)
   }
 
   const updated = []
