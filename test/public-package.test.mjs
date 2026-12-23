@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { execFile } from "node:child_process"
 import { createHash } from "node:crypto"
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join, relative } from "node:path"
 import test from "node:test"
@@ -60,8 +60,8 @@ test("source CSS can resolve the host's Tailwind v4 as an optional peer", async 
 })
 
 test("the public Separator stylesheet emits only its utilities with the host theme", async t => {
-  const repoRoot = fileURLToPath(new URL("../", import.meta.url))
-  const fixture = await mkdtemp(join(tmpdir(), ".separator-tailwind-"))
+  const repoRoot = await realpath(fileURLToPath(new URL("../", import.meta.url)))
+  const fixture = await realpath(await mkdtemp(join(tmpdir(), ".separator-tailwind-")))
   t.after(() => rm(fixture, { recursive: true, force: true }))
   const twRoot = dirname(fileURLToPath(import.meta.resolve("tailwindcss/package.json")))
   await mkdir(join(fixture, "node_modules/@phil8-li"), { recursive: true })

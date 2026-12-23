@@ -4,13 +4,22 @@ permissions:
   contents: read
 jobs:
   package:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: npm ci
+      - run: npm run build:react
+      - run: npm run build:css
+      - run: node scripts/build-styles.mjs
+      - run: node scripts/build-registry.mjs
+      - run: git diff --exit-code
       - run: npm run typecheck
       - run: npm test
       - run: npm pack --dry-run

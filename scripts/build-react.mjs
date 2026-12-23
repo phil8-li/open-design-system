@@ -2,15 +2,18 @@ import { execFile } from "node:child_process"
 import { createHash } from "node:crypto"
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
-import { basename, dirname, join, relative, resolve } from "node:path"
-import { pathToFileURL } from "node:url"
+import { basename, dirname, join, relative, resolve, sep } from "node:path"
 import { promisify } from "node:util"
+import { isEntry, realRoot } from "./entry.mjs"
 
-export const ROOT = resolve(import.meta.dirname, "..")
+export const ROOT = realRoot(resolve(import.meta.dirname, ".."))
 const CACHE_SCHEMA_VERSION = 1
 const execFileAsync = promisify(execFile)
 
 const PRIMITIVES = ["button", "cell", "input", "separator", "skeleton", "textarea"]
+export const PLAIN_ENTRIES = {
+  "dist/catalog.js": "src/catalog/index.tsx",
+}
 const INTERACTIVE_ENTRIES = {
   "react/mobile": "src/components/mobile/index.ts",
   "react/tab-strip": "src/components/ui/tab-strip-core.tsx",
@@ -95,6 +98,7 @@ async function collectTrackedInputs(root) {
     join(root, "package.json"),
     join(root, "package-lock.json"),
     join(root, "scripts/build-react.mjs"),
+    join(root, "scripts/entry.mjs"),
   ]
   const existingFixed = (await Promise.all(fixed.map(async file => (await statStamp(file)) ? file : null))).filter(Boolean)
   return [...new Set([...srcFiles, ...existingFixed])].sort()
@@ -258,6 +262,7 @@ async function runTypesEmit(root, force) {
 }
 
 export async function buildReact({ root = ROOT, withTypes = false, force = false } = {}) {
+  root = realRoot(root)
   const noCache = force || process.env.ODS_NO_CACHE === "1"
   const cachePath = join(root, ".catalog-cache/build-react.json")
   const [prevCache, inputFiles] = await Promise.all([
@@ -311,18 +316,21 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
     const { Scanner } = reqCli("@tailwindcss/oxide")
     const chunkDirectory = join(root, "dist/react/chunks")
 
-    const [catalogBuild, reactBuild, separatorSource] = await Promise.all([
-      build({
-        entryPoints: ["src/catalog/index.tsx"],
-        outfile: "dist/catalog.js",
-        bundle: true,
-        format: "esm",
-        packages: "external",
-        jsx: "automatic",
-        target: "es2022",
-        absWorkingDir: root,
-        write: false,
-      }),
+    const plainEntries = Object.entries(PLAIN_ENTRIES)
+    const [plainBuilds, reactBuild, separatorSource] = await Promise.all([
+      Promise.all(plainEntries.map(([outfile, entryPoint]) =>
+        build({
+          entryPoints: [entryPoint],
+          outfile,
+          bundle: true,
+          format: "esm",
+          packages: "external",
+          jsx: "automatic",
+          target: "es2022",
+          absWorkingDir: root,
+          write: false,
+        }),
+      )),
       build({
         entryPoints: {
           react: "src/react.ts",
@@ -412,16 +420,30 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
     const chunks = keptJsFiles.filter(file => dirname(file.path) === chunkDirectory)
     const entries = keptJsFiles.filter(file => dirname(file.path) !== chunkDirectory)
 
+    if (chunks.length === 0) {
+      throw new Error(`React build produced no chunks inside ${chunkDirectory}; aborting without deleting existing chunks`)
+    }
+    const chunkDirPrefix = chunkDirectory.endsWith(sep) ? chunkDirectory : chunkDirectory + sep
+    for (const file of chunks) {
+      const resolvedChunk = resolve(file.path)
+      if (dirname(resolvedChunk) !== chunkDirectory || !resolvedChunk.startsWith(chunkDirPrefix)) {
+        throw new Error(`Refusing to publish chunk outside ${chunkDirectory}: ${file.path}`)
+      }
+    }
+
     await Promise.all(chunks.map(file => atomicWriteFile(file.path, file.contents)))
     await Promise.all([
       ...entries.map(file => atomicWriteFile(file.path, file.contents)),
-      atomicWriteFile(catalogBuild.outputFiles[0].path, catalogBuild.outputFiles[0].contents),
+      ...plainBuilds.map(res => atomicWriteFile(res.outputFiles[0].path, res.outputFiles[0].contents)),
       atomicWriteFile(join(root, "dist/react.css"), reactCssMin),
       atomicWriteFile(join(root, "dist/react/separator.tailwind.css"), separatorCss),
     ])
 
     // Clean stale chunk files & any orphan .css / _*.js files in dist/react/chunks/ AFTER entries are updated.
-    const currentChunks = new Set(chunks.map(file => file.path))
+    const currentChunks = new Set(chunks.map(file => resolve(file.path)))
+    if (currentChunks.size === 0) {
+      throw new Error(`Refusing to clean ${chunkDirectory} with no new chunks`)
+    }
     let existingChunkNames = []
     try {
       existingChunkNames = await readdir(chunkDirectory)
@@ -437,7 +459,7 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
     const allRuntimeRelPaths = [
       ...chunks.map(file => relative(root, file.path)),
       ...entries.map(file => relative(root, file.path)),
-      "dist/catalog.js",
+      ...plainEntries.map(([outfile]) => outfile),
       "dist/react.css",
       "dist/react/separator.tailwind.css",
     ].sort()
@@ -474,7 +496,7 @@ export async function ensureReactRuntime({ root = ROOT, force = false } = {}) {
   return buildReact({ root, withTypes: false, force })
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isEntry(import.meta.url)) {
   const args = new Set(process.argv.slice(2))
   const withTypes = args.has("--types") && !args.has("--no-types")
   const force = args.has("--force") || process.env.ODS_NO_CACHE === "1"

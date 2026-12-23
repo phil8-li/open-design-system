@@ -2,9 +2,11 @@ import { createHash } from "node:crypto"
 import { mkdir, readdir, readFile, rename, stat, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
 import { basename, dirname, join, relative, resolve, sep } from "node:path"
-import { fileURLToPath, pathToFileURL } from "node:url"
+import { fileURLToPath } from "node:url"
+import { isEntry, realRoot } from "./entry.mjs"
 
-export const ROOT = resolve(import.meta.dirname, "..")
+export const ROOT = realRoot(resolve(import.meta.dirname, ".."))
+export const KEEP_CLASSES = []
 const CACHE_SCHEMA_VERSION = 2
 const SCRIPT_PATH = fileURLToPath(import.meta.url)
 const ALWAYS_SKIP_DIRS = new Set([".git", "node_modules"])
@@ -29,8 +31,9 @@ function ignoredDirEntries(root, absDir) {
 function filterEntryNames(root, absDir, names) {
   const skip = ignoredDirEntries(root, absDir)
   const isDist = absDir === join(root, "dist")
+  const isDistReact = absDir === join(root, "dist/react")
   return names
-    .filter(name => !skip.has(name) && !TMP_SUFFIX_RE.test(name) && !(isDist && name === "tailwind.css"))
+    .filter(name => !skip.has(name) && !TMP_SUFFIX_RE.test(name) && !(isDist && name === "tailwind.css") && !(isDistReact && name.endsWith(".css")))
     .sort()
 }
 
@@ -163,7 +166,7 @@ async function snapshotTrackedFiles(root, absPaths, prevFiles = {}, knownHashes 
 
 export async function buildCss({ root = ROOT, force = false } = {}) {
   const noCache = force || process.env.ODS_NO_CACHE === "1"
-  const absRoot = resolve(root)
+  const absRoot = realRoot(root)
   const cachePath = join(absRoot, ".catalog-cache/build-css.json")
   const outputPath = join(absRoot, "dist/tailwind.css")
   const inputCssPath = join(absRoot, "src/app/tailwind.css")
@@ -214,11 +217,13 @@ export async function buildCss({ root = ROOT, force = false } = {}) {
   ).concat(compiler.sources)
   sources.push({ base: dirname(process.execPath), pattern: basename(process.execPath), negated: true })
   sources.push({ base: dirname(inputCssPath), pattern: basename(inputCssPath), negated: false })
-  // Never scan our own previous output: candidates read back out of an old dist/tailwind.css would
-  // keep utilities alive after their sources were deleted. Output == a clean CLI build.
+  // Never scan our own previous output: candidates read back out of an old dist/tailwind.css
+  // or derived dist/react/*.css tier sheets would keep utilities alive after their sources were deleted.
   sources.push({ base: dirname(outputPath), pattern: basename(outputPath), negated: true })
+  sources.push({ base: join(absRoot, "dist/react"), pattern: "*.css", negated: true })
   const scanner = new Scanner({ sources })
-  const candidates = scanner.scan()
+  const scanned = scanner.scan()
+  const candidates = KEEP_CLASSES.length > 0 ? [...new Set([...scanned, ...KEEP_CLASSES])] : scanned
 
   const toolchain = ["tailwindcss/package.json", "@tailwindcss/node", "@tailwindcss/oxide"]
     .map(spec => reqCli.resolve(spec))
@@ -230,6 +235,7 @@ export async function buildCss({ root = ROOT, force = false } = {}) {
   for (let i = 0; i < keyFiles.length; i++) {
     hasher.update(`${relative(absRoot, keyFiles[i])}\0${keyHashes[i][1]}\0`)
   }
+  hasher.update(`keep\0${[...KEEP_CLASSES].sort().join("\n")}\0`)
   hasher.update(`candidates\0${[...candidates].sort().join("\n")}`)
   const key = hasher.digest("hex")
 
@@ -280,7 +286,7 @@ export async function buildCss({ root = ROOT, force = false } = {}) {
 
 export const ensureCompiledCss = buildCss
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isEntry(import.meta.url)) {
   const force = process.argv.includes("--force") || process.env.ODS_NO_CACHE === "1"
   await buildCss({ root: ROOT, force })
 }
