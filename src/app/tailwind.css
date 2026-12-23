@@ -15,6 +15,9 @@
 @source not "../../scripts/serve-site.mjs";
 @source not "../../DESIGN.md";
 @source not "../../CONTRIBUTING.md";
+@source not "../../README.md";
+@source not "../../AGENTS.md";
+@source not "../../CHANGELOG.md";
 @source not "../../docs";
 @source not "../../test";
 @source not "../../examples";
