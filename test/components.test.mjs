@@ -2,7 +2,7 @@
 // container width, overflow, forced colors, contrast and long sessions. Every check drives dist/
 // through the public exports. Skips cleanly when no Chromium binary is set.
 import assert from "node:assert/strict"
-import { spawn } from "node:child_process"
+import { spawn, spawnSync } from "node:child_process"
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { tmpdir } from "node:os"
@@ -1178,7 +1178,9 @@ test("a failed test file ends and leaves no browser: a wrong result, a frozen br
     assert.ok(pid > 0, `${name}: ${printed}`)
     assert.deepEqual([exit, signal], name === "a killed run" ? [null, "SIGKILL"] : [1, null], `${name}: ${printed}`)
     if (name === "a frozen browser") assert.match(printed, /did not answer Runtime\.evaluate in 3000 ms/)
-    for (let i = 0; alive(pid); i++) { assert.ok(i < 200, `${name}: browser ${pid} is still there`); await wait(50) }
+    // The browser and each helper name the profile in their command.
+    const left = () => spawnSync("ps", ["-axo", "pid=,command="], { encoding: "utf8", maxBuffer: 2 ** 26 }).stdout.split("\n").filter(line => line.includes(dir) && line.includes("--user-data-dir="))
+    for (let i = 0; alive(pid) || left().length; i++) { assert.ok(i < 100, `${name}: these are still there: ${pid} ${left().join("\n")}`); await wait(100) }
     for (let i = 0; (await readdir(dir)).some(entry => entry.startsWith("ods-chromium-")); i++) { assert.ok(i < 200, `${name}: the profile is still there`); await wait(50) }
   }
 })

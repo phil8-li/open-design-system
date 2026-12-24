@@ -597,6 +597,8 @@ async function browserStressAndMatrixChecks(h, createRoot, flushSync, mobile) {
         h(MobileVoiceRecorder, props),
       )),
   ))
+  // The recorder answers a stop in a later task, and a busy computer draws it later still. Each check after this one still decides.
+  const until = async reached => { for (let i = 0; i < 1000 && !reached(); i++) await new Promise(r => origSetTimeout(r, 5)) }
   for (const [w, vh] of viewports) {
     frame.width = w
     frame.height = vh
@@ -618,9 +620,9 @@ async function browserStressAndMatrixChecks(h, createRoot, flushSync, mobile) {
       flushSync(() => fget(".ods-mobile-hold").click())
       checkButtons44(`${tag}/recording`)
       flushSync(() => fget(".ods-mobile-hold").click())
-      await new Promise(r => origSetTimeout(r, 0))
+      await until(() => fget("textarea") && fget("time")?.textContent === "1:02:05")
       checkButtons44(`${tag}/review`)
-      check(fget("time")?.textContent === "1:02:05", `${tag}: H:MM:SS formatting`)
+      check(fget("time")?.textContent === "1:02:05", `${tag}: H:MM:SS formatting: ${fget("time")?.textContent}`)
     }
   }
   froot.unmount()
@@ -632,7 +634,7 @@ async function browserStressAndMatrixChecks(h, createRoot, flushSync, mobile) {
   const get = sel => document.querySelector(`main ${sel}`)
   const all = sel => [...document.querySelectorAll(`main ${sel}`)]
   const findBtn = label => all("button").find(b => b.textContent.trim() === label)
-  const flushMicrotasks = () => new Promise(r => origSetTimeout(r, 0))
+  const reaches = state => until(() => get("[data-state]").dataset.state === state)
 
   let recordStarts = 0, recordStops = 0, cancelCount = 0, confirmCount = 0, lastSignal = null
   const recorderProps = (keyName) => ({
@@ -650,7 +652,7 @@ async function browserStressAndMatrixChecks(h, createRoot, flushSync, mobile) {
     flushSync(() => get(".ods-mobile-hold").click())
     check(get("[data-state]").dataset.state === "recording" && Boolean(get("time.ods-mobile-voice-timer")), `record cycle ${i}: not recording`)
     flushSync(() => findBtn("Done").click())
-    await flushMicrotasks()
+    await reaches("review")
     check(get("[data-state]").dataset.state === "review" && get("textarea").value === `Transcript #${i + 1}`, `record cycle ${i}: did not reach review`)
     flushSync(() => findBtn("Cancel").click())
     check(get("[data-state]").dataset.state === "canceled" && document.activeElement === get(".ods-mobile-hold"), `record cycle ${i}: focus lost on reset`)
@@ -671,7 +673,7 @@ async function browserStressAndMatrixChecks(h, createRoot, flushSync, mobile) {
       render(h(MobileSheet, { open: true, onOpenChange() {}, title: "Cancel Sheet" }, h(MobileVoiceRecorder, cancelProps)))
       flushSync(() => get(".ods-mobile-hold").click())
       render(h(MobileSheet, { open: false, onOpenChange() {}, title: "Cancel Sheet" }, h(MobileVoiceRecorder, cancelProps)))
-      await flushMicrotasks()
+      await reaches("canceled")
       check(lastSignal.aborted && get("[data-state]").dataset.state === "canceled", `cancel cycle ${i}: dialog close did not abort`)
     } else {
       render(h(MobileVoiceRecorder, cancelProps))
@@ -693,14 +695,14 @@ async function browserStressAndMatrixChecks(h, createRoot, flushSync, mobile) {
   }))
   flushSync(() => get(".ods-mobile-hold").click())
   flushSync(() => findBtn("Done").click())
-  await flushMicrotasks()
+  await reaches("review")
   for (let i = 0; i < 100; i++) {
     const ta = get("textarea")
     setTextareaValue(ta, `Edited #${i}`)
     flushSync(() => findBtn("Re-record").click())
     check(get("[data-state]").dataset.state === "recording", `re-record cycle ${i}: did not restart`)
     flushSync(() => findBtn("Done").click())
-    await flushMicrotasks()
+    await reaches("review")
     check(get("[data-state]").dataset.state === "review" && get("textarea").value === `Fresh #${i + 2}`, `re-record cycle ${i}: stale edit leaked (${get("textarea")?.value})`)
   }
   check(reStarts === 101 && reStops === 101, `re-record cycles mismatch: starts=${reStarts} stops=${reStops}`)
@@ -716,7 +718,7 @@ async function browserStressAndMatrixChecks(h, createRoot, flushSync, mobile) {
   for (let i = 0; i < 100; i++) {
     flushSync(() => get(".ods-mobile-hold").click())
     flushSync(() => findBtn("Done").click())
-    await flushMicrotasks()
+    await until(() => get("textarea") && document.activeElement === get("textarea"))
     const ta = get("textarea")
     check(document.activeElement === ta, `confirm cycle ${i}: textarea did not receive focus`)
     const beforeCount = confirmedTotal
@@ -731,7 +733,7 @@ async function browserStressAndMatrixChecks(h, createRoot, flushSync, mobile) {
     // Real confirm (alternating Ctrl+Enter and Confirm button)
     if (i % 2 === 0) key(ta, "Enter", { ctrlKey: true })
     else flushSync(() => findBtn("Confirm").click())
-    await flushMicrotasks()
+    await until(() => confirmedTotal === i + 1 && document.activeElement === get(".ods-mobile-hold"))
     check(confirmedTotal === i + 1 && get("[data-state]").dataset.state === "idle", `confirm cycle ${i}: confirm failed`)
     check(document.activeElement === get(".ods-mobile-hold"), `confirm cycle ${i}: focus did not return to recorder button`)
   }

@@ -28,6 +28,9 @@ export function findChrome({ CHROME_BIN: named, CI, HOME } = process.env, exists
 export const chrome = findChrome()
 export const skip = chrome ? false : "no Chromium found, set CHROME_BIN"
 
+/** The browser and its helpers get a process group of their own, so that one signal reaches all of them. */
+const hasGroups = process.platform !== "win32"
+
 /** The options of a test that needs the browser. A test without a time limit would hold a CI job for hours. */
 export const browserTest = { skip, timeout: 300_000 }
 
@@ -40,8 +43,8 @@ export const browserTest = { skip, timeout: 300_000 }
  */
 export async function launch({ timeout = 30_000, answer = 60_000, args = [] } = {}) {
   const profile = await mkdtemp(join(tmpdir(), "ods-chromium-"))
-  const browser = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--disable-background-networking", "--disable-extensions", "--no-first-run",
-    ...args, "--remote-debugging-pipe", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] })
+  const browser = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--disable-background-networking", "--disable-extensions", "--disable-breakpad", "--disable-crash-reporter", "--no-first-run",
+    ...args, "--remote-debugging-pipe", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"], detached: hasGroups })
   const [, , log, input, output] = browser.stdio
   let printed = "", ended
   log.on("data", chunk => { printed = (printed + chunk).slice(-4000) })
@@ -58,8 +61,8 @@ export async function launch({ timeout = 30_000, answer = 60_000, args = [] } = 
 
   // The browser itself does not always stop when its pipe closes. The guard reads a pipe that ends with this process.
   // It has its own group, so that Ctrl-C does not stop it first.
-  const guard = browser.pid && process.platform !== "win32"
-    ? spawn("/bin/sh", ["-c", 'read _; kill -9 "$1"; rm -rf "$2"', "sh", String(browser.pid), profile], { stdio: ["pipe", "ignore", "ignore"], detached: true })
+  const guard = browser.pid && hasGroups
+    ? spawn("/bin/sh", ["-c", `read _; kill -9 "-$1"; for i in 1 2 3 4 5 6 7 8 9 10; do rm -rf "$2"; sleep 0.3; [ -e "$2" ] || exit; done`, "sh", String(browser.pid), profile], { stdio: ["pipe", "ignore", "ignore"], detached: true })
     : undefined
   guard?.on("error", () => {})
   guard?.unref()
@@ -98,11 +101,16 @@ export async function launch({ timeout = 30_000, answer = 60_000, args = [] } = 
   const close = async () => {
     stop("The test closed Chromium")
     guard?.kill("SIGKILL") // First, so that it never stops another process that got the same number.
-    if (browser.pid && browser.exitCode === null && browser.signalCode === null) browser.kill("SIGKILL")
+    // The whole group: a helper that lives longer writes the profile again after its removal.
+    if (browser.pid && hasGroups) { try { process.kill(-browser.pid, "SIGKILL") } catch {} } // None is left.
+    else if (browser.pid) browser.kill("SIGKILL")
     await stopped
     // A helper process can keep a pipe open for minutes, and Node.js would wait for it.
     for (const stream of [input, output, log]) stream.destroy()
-    await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+    for (let i = 0; i < 10 && existsSync(profile); i++) {
+      await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+      await new Promise(done => setTimeout(done, 100))
+    }
   }
   try {
     await send("Browser.getVersion", {}, undefined, timeout)
