@@ -9,7 +9,7 @@ Load **one** stylesheet for a page. There are three small ones, each inside the 
 | `@phil8-li/open-design-system/react/button.css` | `Button` | 5.1 kB | A page that mounts only `Button` |
 | `@phil8-li/open-design-system/react/primitives.css` | `Button`, `Cell`, `Input`, `Separator`, `Skeleton`, `Textarea` | 6.5 kB | Forms and lightweight views that use the six portable primitives |
 | `@phil8-li/open-design-system/react/desktop.css` | All 12 desktop component families, `LayoutScope` and `TaskSurface` | 14.7 kB | Full desktop apps |
-| `@phil8-li/open-design-system/compiled-tailwind.css` with `@phil8-li/open-design-system/react.css` | The same, all utilities in the compiled sheet and the classes for host pages | 23.0 kB | Pages that use those classes in their own markup |
+| `@phil8-li/open-design-system/compiled-tailwind.css` with `@phil8-li/open-design-system/react.css` | The same, all utilities in the compiled sheet and the classes for host pages | 23.1 kB | Pages that use those classes in their own markup |
 
 ## Pages with mobile parts
 
