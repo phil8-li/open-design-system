@@ -52,3 +52,49 @@ export declare const radiusTokens: {
         readonly px: 34;
     };
 };
+export declare const spacingTokens: {
+    readonly "3xs": {
+        readonly css: "var(--space-3xs)";
+        readonly px: 2;
+    };
+    readonly "2xs": {
+        readonly css: "var(--space-2xs)";
+        readonly px: 4;
+    };
+    readonly xs: {
+        readonly css: "var(--space-xs)";
+        readonly px: 6;
+    };
+    readonly sm: {
+        readonly css: "var(--space-sm)";
+        readonly px: 8;
+    };
+    readonly md: {
+        readonly css: "var(--space-md)";
+        readonly px: 12;
+    };
+    readonly lg: {
+        readonly css: "var(--space-lg)";
+        readonly px: 16;
+    };
+    readonly xl: {
+        readonly css: "var(--space-xl)";
+        readonly px: 20;
+    };
+    readonly "2xl": {
+        readonly css: "var(--space-2xl)";
+        readonly px: 24;
+    };
+    readonly "3xl": {
+        readonly css: "var(--space-3xl)";
+        readonly px: 28;
+    };
+    readonly "4xl": {
+        readonly css: "var(--space-4xl)";
+        readonly px: 32;
+    };
+    readonly "5xl": {
+        readonly css: "var(--space-5xl)";
+        readonly px: 40;
+    };
+};

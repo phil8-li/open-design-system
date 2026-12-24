@@ -2,15 +2,19 @@ import { execFile } from "node:child_process"
 import { createHash } from "node:crypto"
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
-import { basename, dirname, join, relative, resolve } from "node:path"
-import { pathToFileURL } from "node:url"
+import { basename, dirname, join, relative, resolve, sep } from "node:path"
 import { promisify } from "node:util"
+import { isEntry, realRoot } from "./entry.mjs"
 
-export const ROOT = resolve(import.meta.dirname, "..")
+export const ROOT = realRoot(resolve(import.meta.dirname, ".."))
 const CACHE_SCHEMA_VERSION = 1
 const execFileAsync = promisify(execFile)
 
 const PRIMITIVES = ["button", "cell", "input", "separator", "skeleton", "textarea"]
+export const PLAIN_ENTRIES = {
+  "dist/catalog.js": "src/catalog/index.tsx",
+  "dist/task-store.js": "src/components/ui/task-store.ts",
+}
 const INTERACTIVE_ENTRIES = {
   "react/mobile": "src/components/mobile/index.ts",
   "react/tab-strip": "src/components/ui/tab-strip-core.tsx",
@@ -20,6 +24,8 @@ const INTERACTIVE_ENTRIES = {
   "react/dropdown-menu": "src/components/ui/dropdown-menu.tsx",
   "react/sheet": "src/components/ui/sheet.tsx",
   "react/collapsible": "src/components/ui/collapsible.tsx",
+  "react/layout-scope": "src/components/ui/layout-scope.tsx",
+  "react/task": "src/components/ui/task-surface.tsx",
 }
 const INTERNAL_SPLIT_ENTRIES = {
   "react/liquid-glass": "src/components/mobile/liquid-glass.tsx",
@@ -95,6 +101,7 @@ async function collectTrackedInputs(root) {
     join(root, "package.json"),
     join(root, "package-lock.json"),
     join(root, "scripts/build-react.mjs"),
+    join(root, "scripts/entry.mjs"),
   ]
   const existingFixed = (await Promise.all(fixed.map(async file => (await statStamp(file)) ? file : null))).filter(Boolean)
   return [...new Set([...srcFiles, ...existingFixed])].sort()
@@ -208,16 +215,10 @@ async function recordOutputStats(root, relPaths) {
   return Object.fromEntries(entries)
 }
 
-async function runTypesEmit(root, force) {
+async function runTypesEmit(root) {
   const cacheDir = join(root, ".catalog-cache")
   await mkdir(cacheDir, { recursive: true })
-  const buildInfoPath = join(cacheDir, "types.tsbuildinfo")
   const typesDir = join(root, "dist/types")
-  if (force) {
-    // Without a verified previous inventory, incremental tsc could skip re-emitting a declaration
-    // that was deleted or corrupted on disk. Start from scratch instead.
-    await Promise.all([rm(buildInfoPath, { force: true }), rm(typesDir, { recursive: true, force: true })])
-  }
   let tscBin
   try {
     const reqRoot = createRequire(join(root, "package.json"))
@@ -226,38 +227,68 @@ async function runTypesEmit(root, force) {
     const reqHere = createRequire(import.meta.url)
     tscBin = reqHere.resolve("typescript/bin/tsc")
   }
-  await execFileAsync(process.execPath, [
-    tscBin,
-    "-p", "tsconfig.types.json",
-    "--incremental",
-    "--tsBuildInfoFile", ".catalog-cache/types.tsbuildinfo",
-  ], { cwd: root })
 
-  // Remove declarations whose source module no longer exists (renamed or deleted sources).
-  const declarationFiles = await listFilesOptional(typesDir)
-  const kept = (await Promise.all(declarationFiles.map(async file => {
-    const base = join(root, "src", relative(typesDir, file)).replace(/\.d\.ts$/, "")
-    const exists = await Promise.all([".ts", ".tsx"].map(ext => stat(base + ext).then(() => true, () => false)))
-    if (exists.some(Boolean)) return file
-    await rm(file, { force: true })
-    return null
-  }))).filter(Boolean)
-  if (kept.length === 0) {
-    throw new Error("tsc emitted no declaration files under dist/types")
-  }
-  // Every public `types` target must exist; never record an inventory missing one.
-  const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"))
-  for (const target of Object.values(pkg.exports ?? {})) {
-    if (target && typeof target === "object" && typeof target.types === "string") {
-      await stat(join(root, target.types)).catch(() => {
-        throw new Error(`Declaration build is missing public types target ${target.types}`)
-      })
+  const tag = `${process.pid}.${Math.random().toString(36).slice(2, 8)}`
+  const emitDir = join(cacheDir, `types-stage.${tag}`)
+  try {
+    // Emit clean declarations into a staging directory so a failed or interrupted tsc run
+    // never deletes existing dist/types files. Never incremental: tsc then writes the changed files alone,
+    // and orders the members of a union by what it read first, so the file differs from a clean build.
+    await mkdir(emitDir, { recursive: true })
+    await execFileAsync(process.execPath, [
+      tscBin,
+      "-p", "tsconfig.types.json",
+      "--outDir", emitDir,
+      "--incremental", "false",
+    ], { cwd: root })
+
+    // Remove declarations whose source module no longer exists (renamed or deleted sources).
+    const declarationFiles = await listFilesOptional(emitDir)
+    const kept = (await Promise.all(declarationFiles.map(async file => {
+      const base = join(root, "src", relative(emitDir, file)).replace(/\.d\.ts$/, "")
+      const exists = await Promise.all([".ts", ".tsx"].map(ext => stat(base + ext).then(() => true, () => false)))
+      if (exists.some(Boolean)) return file
+      await rm(file, { force: true })
+      return null
+    }))).filter(Boolean)
+    if (kept.length === 0) {
+      throw new Error("tsc emitted no declaration files under dist/types")
     }
+    // Every public `types` target that this build writes must exist; never replace or record an inventory missing one.
+    const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"))
+    for (const target of Object.values(pkg.exports ?? {})) {
+      if (typeof target?.types === "string" && target.types.startsWith("./dist/types/")) {
+        const targetPath = join(emitDir, target.types.slice("./dist/types/".length))
+        await stat(targetPath).catch(() => {
+          throw new Error(`Declaration build is missing public types target ${target.types}`)
+        })
+      }
+    }
+
+    await mkdir(dirname(typesDir), { recursive: true })
+    const backupDir = join(cacheDir, `types-backup.${tag}`)
+    const hadExisting = await stat(typesDir).then(() => true, () => false)
+    if (hadExisting) {
+      await rename(typesDir, backupDir)
+    }
+    try {
+      await rename(emitDir, typesDir)
+    } catch (swapError) {
+      if (hadExisting) {
+        await rename(backupDir, typesDir).catch(() => {})
+      }
+      throw swapError
+    }
+    if (hadExisting) await rm(backupDir, { recursive: true, force: true })
+    return recordOutputStats(root, kept.map(file => join("dist/types", relative(emitDir, file))))
+  } catch (error) {
+    await rm(emitDir, { recursive: true, force: true }).catch(() => {})
+    throw error
   }
-  return recordOutputStats(root, kept.map(file => relative(root, file)))
 }
 
 export async function buildReact({ root = ROOT, withTypes = false, force = false } = {}) {
+  root = realRoot(root)
   const noCache = force || process.env.ODS_NO_CACHE === "1"
   const cachePath = join(root, ".catalog-cache/build-react.json")
   const [prevCache, inputFiles] = await Promise.all([
@@ -296,13 +327,7 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
 
   // Overlap tsc type emission with esbuild bundling (disjoint outputs: dist/types vs dist/react*).
   const typesPromise = (withTypes && !typesFresh)
-    ? (async () => {
-      const prevTypesIntact = !noCache
-        && prevCache?.schemaVersion === CACHE_SCHEMA_VERSION
-        && prevCache.typeOutputs
-        && await verifyOutputs(root, prevCache.typeOutputs)
-      return runTypesEmit(root, !prevTypesIntact)
-    })()
+    ? runTypesEmit(root)
     : Promise.resolve(null)
 
   const runtimePromise = !runtimeFresh ? (async () => {
@@ -311,18 +336,21 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
     const { Scanner } = reqCli("@tailwindcss/oxide")
     const chunkDirectory = join(root, "dist/react/chunks")
 
-    const [catalogBuild, reactBuild, separatorSource] = await Promise.all([
-      build({
-        entryPoints: ["src/catalog/index.tsx"],
-        outfile: "dist/catalog.js",
-        bundle: true,
-        format: "esm",
-        packages: "external",
-        jsx: "automatic",
-        target: "es2022",
-        absWorkingDir: root,
-        write: false,
-      }),
+    const plainEntries = Object.entries(PLAIN_ENTRIES)
+    const [plainBuilds, reactBuild, separatorSource] = await Promise.all([
+      Promise.all(plainEntries.map(([outfile, entryPoint]) =>
+        build({
+          entryPoints: [entryPoint],
+          outfile,
+          bundle: true,
+          format: "esm",
+          packages: "external",
+          jsx: "automatic",
+          target: "es2022",
+          absWorkingDir: root,
+          write: false,
+        }),
+      )),
       build({
         entryPoints: {
           react: "src/react.ts",
@@ -412,16 +440,30 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
     const chunks = keptJsFiles.filter(file => dirname(file.path) === chunkDirectory)
     const entries = keptJsFiles.filter(file => dirname(file.path) !== chunkDirectory)
 
+    if (chunks.length === 0) {
+      throw new Error(`React build produced no chunks inside ${chunkDirectory}; aborting without deleting existing chunks`)
+    }
+    const chunkDirPrefix = chunkDirectory.endsWith(sep) ? chunkDirectory : chunkDirectory + sep
+    for (const file of chunks) {
+      const resolvedChunk = resolve(file.path)
+      if (dirname(resolvedChunk) !== chunkDirectory || !resolvedChunk.startsWith(chunkDirPrefix)) {
+        throw new Error(`Refusing to publish chunk outside ${chunkDirectory}: ${file.path}`)
+      }
+    }
+
     await Promise.all(chunks.map(file => atomicWriteFile(file.path, file.contents)))
     await Promise.all([
       ...entries.map(file => atomicWriteFile(file.path, file.contents)),
-      atomicWriteFile(catalogBuild.outputFiles[0].path, catalogBuild.outputFiles[0].contents),
+      ...plainBuilds.map(res => atomicWriteFile(res.outputFiles[0].path, res.outputFiles[0].contents)),
       atomicWriteFile(join(root, "dist/react.css"), reactCssMin),
       atomicWriteFile(join(root, "dist/react/separator.tailwind.css"), separatorCss),
     ])
 
     // Clean stale chunk files & any orphan .css / _*.js files in dist/react/chunks/ AFTER entries are updated.
-    const currentChunks = new Set(chunks.map(file => file.path))
+    const currentChunks = new Set(chunks.map(file => resolve(file.path)))
+    if (currentChunks.size === 0) {
+      throw new Error(`Refusing to clean ${chunkDirectory} with no new chunks`)
+    }
     let existingChunkNames = []
     try {
       existingChunkNames = await readdir(chunkDirectory)
@@ -437,7 +479,7 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
     const allRuntimeRelPaths = [
       ...chunks.map(file => relative(root, file.path)),
       ...entries.map(file => relative(root, file.path)),
-      "dist/catalog.js",
+      ...plainEntries.map(([outfile]) => outfile),
       "dist/react.css",
       "dist/react/separator.tailwind.css",
     ].sort()
@@ -474,7 +516,7 @@ export async function ensureReactRuntime({ root = ROOT, force = false } = {}) {
   return buildReact({ root, withTypes: false, force })
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isEntry(import.meta.url)) {
   const args = new Set(process.argv.slice(2))
   const withTypes = args.has("--types") && !args.has("--no-types")
   const force = args.has("--force") || process.env.ODS_NO_CACHE === "1"

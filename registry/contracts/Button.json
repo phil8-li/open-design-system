@@ -1,0 +1,60 @@
+{
+  "module": "src/components/ui/button.tsx",
+  "import": "@phil8-li/open-design-system/react/button",
+  "styles": ["@phil8-li/open-design-system/react/button.css"],
+  "purpose": "Interactive action button supporting 12 visual variants, 11 sizes, icon-only tones, multiline wrapping, and Radix Slot polymorphism.",
+  "parts": [],
+  "capabilities": ["action", "icon-only", "multiline", "polymorphic"],
+  "nativeProps": [
+    "id",
+    "className",
+    "type",
+    "disabled",
+    "name",
+    "value",
+    "title",
+    "tabIndex",
+    "role",
+    "aria-label",
+    "aria-labelledby",
+    "aria-describedby",
+    "aria-expanded",
+    "aria-pressed",
+    "aria-controls",
+    "aria-invalid",
+    "aria-haspopup",
+    "aria-disabled",
+    "data-testid"
+  ],
+  "actions": [
+    { "name": "activate", "prop": "onClick", "keys": ["Enter", "Space"] }
+  ],
+  "accessibility": {
+    "role": "button",
+    "name": "from-children",
+    "required": [],
+    "targetMin": 24,
+    "wcag": ["2.1.1", "2.4.7", "2.5.8", "4.1.2"],
+    "automated": ["axe button-name", "computed contrast", "focus-visible ring"],
+    "manual": ["VoiceOver", "TalkBack", "NVDA"]
+  },
+  "composition": {
+    "parents": [],
+    "children": ["any"],
+    "notInside": ["Button", "TooltipTrigger"]
+  },
+  "layout": {
+    "minInlineSize": 24,
+    "responds": "none"
+  },
+  "states": ["default", "hover", "active", "focus-visible", "disabled", "invalid"],
+  "transitions": [
+    { "from": "default", "to": "hover", "trigger": "pointerenter" },
+    { "from": "hover", "to": "active", "trigger": "pointerdown" },
+    { "from": "active", "to": "hover", "trigger": "pointerup" },
+    { "from": "default", "to": "focus-visible", "trigger": "keyboard-focus" },
+    { "from": "default", "to": "disabled", "trigger": "prop:disabled" },
+    { "from": "default", "to": "invalid", "trigger": "prop:aria-invalid" }
+  ],
+  "example": "<Button variant=\"default\" size=\"default\">Save</Button>"
+}

@@ -4,7 +4,18 @@ This guide covers how to make a different app look and behave like it belongs to
 
 Every section has three parts: **the values** (they live in `css/` and `tokens/`), **the decisions** (why they are what they are), and **the checks** (how you know you got it right).
 
-The kit carries no components. Your app keeps its own component library and markup. It adopts the *treatment*: the tokens, the materials, the corner language, the motion grammar, and the way copy speaks.
+This guide is about the kit in `css/` and `tokens/`, without the React components. Your app keeps its own component library and markup. It adopts the *treatment*: the tokens, the materials, the corner language, the motion grammar, and the way copy speaks.
+
+### Take only the CSS
+
+An install with npm brings React parts and 88 packages that a page with only CSS never loads. The files in `css/` need none of them. Copy the folder from a fixed commit, and keep the license with it. The commit id is in the install address of the [README](../README.md#install):
+
+```sh
+COMMIT=<the 40 characters of the commit>
+curl -fsSL "https://codeload.github.com/phil8-li/open-design-system/tar.gz/$COMMIT" | tar -xz --strip-components=1 "open-design-system-$COMMIT/css" "open-design-system-$COMMIT/LICENSE"
+```
+
+Load `css/index.css`. Commit the folder, and write the commit id beside it, because nothing else says which version you have. `css/fonts.css` is the one file that needs a package: `@fontsource-variable/inter` and `@fontsource-variable/geist-mono`.
 
 ---
 
@@ -114,6 +125,8 @@ If you need a *subtree* in the other appearance (a preview card, for example), r
 | Ink on hue fills | White | Near-black |
 | Status text | Darker than its dot | Same color as its dot (the dark hues already clear 6:1) |
 | Glass specular | 85 → 26 → 12 → 45% white ramp | A *compressed* ramp on the rim light, so the edge never reads as a drawn outline |
+
+**The browser's own parts.** The kit does not set `color-scheme`, so native scroll bars, date pickers and select menus stay light. If your page has them, add `.dark { color-scheme: dark }`.
 
 **Fixed across appearances:**
 - **The chrome.** It is your brand frame; appearance doesn't touch it.
@@ -235,7 +248,13 @@ If your chrome is very light, a 10% wash of dark ink can vanish. In that case ra
 - **Bold means variable, not important.** To make something stand out, change size or color.
 - **Truncation.** Truncated names stay recoverable through a tooltip or title with the full value.
 
-**Checks:** narrow widths, 200% zoom, both fonts, long and localized strings.
+**The text size of the reader.** Set `--native-text-scale` on `<html>`, for example `2` for twice the size. A web view gets the value from its app, because a page cannot read it.
+
+- The `--type-*` tokens, the `.type-*` classes and all recipes in `interactions.css` follow it. A button, a field or a menu row grows with its text and keeps the space around it. Icons, and buttons with only an icon, keep their size.
+- React `Button`, `Input`, `Textarea` and menus follow with their text. The height of `Button` and `Input` stays the same, and at 2 the text still fits.
+- `TabStrip`, the mobile controls and a part of `css/chat.css` have fixed text sizes and do not follow it. The zoom of the browser works for all of them.
+
+**Checks:** narrow widths, 200% zoom, `--native-text-scale: 2`, both fonts, long and localized strings.
 
 ---
 
@@ -332,7 +351,7 @@ The ink and archived filled-vector artwork ship in [Open Illustration](https://g
 | Tier | Bounce | Tokens | For |
 | --- | --- | --- | --- |
 | Flat | 0 | `crossfade` 0.15s, `calm` 0.24s | Repeated changes, crossfades, ordinary layout settling |
-| Settle (default) | 0.08–0.10 | `snappy` 0.18s, `modal` 0.34s, `navigation` 0.36s, `fullScreen` 0.45s | Most responses |
+| Settle (default) | 0.08–0.10 | `snappy` 0.18s, `navigation` 0.36s, `fullScreen` 0.45s | Most responses |
 | Lively | 0.20 | `lively` 0.30s, `sinkInRecede` 0.24s | Direct-manipulation payoffs: drops, reorders, earned success |
 
 Springs are expressed as `visualDuration` plus `bounce` (the Motion/Framer spring API).
@@ -352,7 +371,7 @@ The asymmetry is the point: dismissal hands control back promptly.
 | Name | Curve | Use |
 | --- | --- | --- |
 | `reveal` | `(0.22, 1, 0.36, 1)` | Settling in |
-| `exit` | `(0.4, 0, 1, 1)` | Accelerating out |
+| `exit` | `(0.23, 1, 0.32, 1)` | Leaving, with a fast start |
 | `strongOut` | `(0.23, 1, 0.32, 1)` | |
 | `inOut` | `(0.77, 0, 0.175, 1)` | A secondary mass *carried* by an action |
 | `outGentle` | `(0.25, 0.46, 0.45, 1)` | A follower that must still read as moving after the leader lands |

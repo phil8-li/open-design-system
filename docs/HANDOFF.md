@@ -1,63 +1,28 @@
-# Open Design System handoff
+# Maintenance handoff
 
-The typed JS hover helper accepts `windowMs`, `duration`, and `easing`. Its state is scoped to a document or portal. Release on unmount to capture the last displayed position.
+For the next maintainer. The rules are in [AGENTS.md](../AGENTS.md), the reasons in [Architecture](ARCHITECTURE.md), the steps for assets and releases in [Maintenance](MAINTENANCE.md).
 
-## Start here
+## State
 
-Read [requirements](REQUIREMENTS.md), [architecture](ARCHITECTURE.md), and [mobile controls](mobile.md). Exercise `mountWarmHover(node, scope, family, reduced, motion)` before changing the hover implementation.
+- Version 0.2.0, dated 2026-12-24. No release tag, and nothing on the npm registry. Users install a commit, and the README holds its address.
+- `.github/workflows/test.yml` builds and tests on Ubuntu and macOS with Node.js 24, and runs the packed package on 22, 24 and 26. `.github/workflows/pages.yml` publishes the site from `main`.
+- The six goals that 0.2.0 missed are in [Performance](PERFORMANCE.md): the size of the task store, of `TaskSurface`, of all desktop components, and of desktop with mobile; the heap of a long loop; and late frames.
 
-A keyboard or pointer user moves between neighboring controls. Nearby tooltips travel once and reduced-motion users see no animation.
+## Open work
 
-## Recent additions
+1. **Try it where no test ran.** VoiceOver, NVDA and TalkBack; Safari and Firefox; an iPhone, an Android phone and a foldable with their own keyboards and input methods; Windows High Contrast. Start with menus in a sheet, the tab strips, `TaskSurface` and the voice recorder. The mobile list is in [Mobile](mobile.md#accessibility-ime-contrast-and-reduced-preferences).
+2. **Repeat the times on a quiet machine**, late frames first: `npm run bench:react`, see [Tests](TESTING.md#benchmarks).
+3. **Compile `tokens/DesignTokens.swift` in Xcode** for iOS, watchOS and tvOS. Only the type check for macOS and Mac Catalyst ran.
+4. **Decide on Node.js 22.** All tests pass there. `engines` still asks for 24, because a published requirement should change on purpose.
+5. **The catalog's own CSS** for Separator and Skeleton lacks the forced-colors rules that the package has. It is in `scripts/build-ds.mjs`.
+6. **`test:stress` and `test:soak`** do not run in the Windows command shell.
 
-### Mobile primitives, host modes, and lean subpaths
+## Know this before you change something
 
-- **Refraction split:** `src/components/mobile/liquid-glass-base.tsx` holds `GlassBar`, `LiquidGlassPill`, and `LiquidGlassActionButton` with direct `--lg-px` / `--lg-py` pointer updates. `MobileSegmentedControl` and `FloatingTabBar` use `GlassBar` so plain controls omit the lazy `../ui/liquid-glass-surface.js` SVG displacement filter (`<LiquidGlassBar refraction>` keeps the opt-in lazy import).
-- **Shared viewport singleton:** `src/components/mobile/viewport.ts` (`useMobileViewport`) uses `useSyncExternalStore` with one shared listener set (`visualViewport` `resize`/`scroll` and `window` `resize`/`orientationchange`), ignores pinch-zoom (`viewport.scale > 1`), writes `--mobile-viewport-*` and `--mobile-keyboard-inset` on `document.documentElement`, and restores prior root values when the last subscriber unmounts.
-- **Navigation host ownership:** `src/components/mobile/host.tsx` exports `MobileHostProvider`, `useMobileHost`, `MobileNavigationHostMode` (`"browser" | "native-container"`), and `MobileHostConfig`. It supports full `"native-container"` suppression or granular `header`, `tabBar`, and `back` (`"web" | "native"`) ownership, `onTitleChange`, `onBackAction`, and subtree-scoped `keyboardInset` and `safeAreaInsets` overrides. Default behavior without a provider remains `"browser"`.
-- **Hardened `MobileSheet`:** `src/components/mobile/sheet.tsx` clamps `.ods-mobile-panel` above `--mobile-keyboard-inset` (subtracted once), samples `defaultDetent` and `initialFocusRef` only on open, tracks backdrop `pointerdown` to avoid drag-out dismissal, cancels active drags on `pointercancel`, `lostpointercapture`, `resize`, and `orientationchange`, and restores focus to `returnFocusRef` or the prior `document.activeElement` on close or unmount.
-- **New one-handed primitives:** `MobileList` and `MobileListItem` (`list.tsx`), `MobileTextField` (`text-field.tsx`, IME-guarded `onSubmit`, `16px` floor, `clearable` focus return), `useLongPress` (`long-press.ts`, RTL-aware inline delta), and `MobileVoiceRecorder` / `MobileVoiceConfirmationPanel` (`voice-recorder.tsx`, host-owned capture/transcription via `AbortSignal`, zero cloud lock-in, zero bundled audio).
-- **Granular exports and CSS layering:** `package.json` adds optional subpaths (`react/mobile-controls`, `react/mobile-sheet`, `react/mobile-list`, `react/mobile-text-field`, `react/mobile-voice`, `react/mobile-host`, `react/device-posture`, `css/mobile-tokens.css`, plus `css/mobile-controls.css` via `./css/*`) sharing chunks and identity with `react/mobile`. `css/mobile-first.css` remains backwards-compatible by importing `css/mobile-tokens.css` and `css/mobile-primitives.css` (which imports `css/mobile-controls.css`). `dist/react.js` stays isolated from mobile primitives.
-- **Tailwind scan isolation:** `src/app/tailwind.css` adds `@source not "../../docs"`, `@source not "../../test"`, and `@source not "../../examples"` so documentation, examples, and tests do not emit utility classes into `dist/tailwind.css`.
-- **Companion examples and benchmarks:** `examples/mobile/{shared-screen,standalone,native-container}.tsx`, `test/mobile-visual-a11y.test.mjs`, and `npm run bench:mobile` (`scripts/bench-mobile.mjs`) are kept separate from the core runtime and (for `bench:mobile`) separate from regular `npm test` CI.
+- `useImeGuard` is in `src/lib/ime.ts`. Every field that saves on Enter uses it, also the rename fields of both tab strips.
+- `BrowserTabStrip` costs about 9 ms per update with 100 tabs. An earlier rewrite was taken back for its risk.
+- `aria-busy` in `TaskSurface` is on the content and not on the group. A screen reader may hold back messages inside a busy element.
+- A submenu measures the width it wants before the library makes it narrow. A test holds 48 cases at 320 px.
+- `reference/command-space/` is a frozen copy with a list of digests. Tests compare them.
 
-### Swift foundations
-
-Run `npm run build:swift` after editing `tokens/tokens.json` or `css/palette.css`. Add the shipped `tokens/DesignTokens.swift` to a Swift target.
-
-- **Backwards-compatible base tree:** Existing `public enum` and `public static let` declarations (such as `DesignTokens.motion.durationS.reveal`, `DesignTokens.spacing.scale.x2xl`, raw spring `Double` values, and CSS expressions on `DesignTokens.color.textIconPrimary.dark`) remain verbatim. Hyphenated keys become camel case and numeric keys gain an `x` prefix.
-- **Stdlib-only core types:** `DesignTokens` now defines `RGBA`, `AdaptiveColor`, `Units` (`cssPxToPt`, `msToSeconds`, `points(fromCssPx:)`, `seconds(fromMs:)`, `trackingPoints(fontSizePt:trackingEm:)`, `concentricRadius(outerPt:insetPt:)`), `DynamicTypeStyle` (9 cases), `TypographyRole` (with `trackingPt` and `trackingPt(forPointSize:)`), `CubicBezier`, and `SpringSpec`.
-- **Typed token additions:** All 81 color roles (162 light/dark values) emit resolved sRGB `lightRGBA`, `darkRGBA`, and `semantic: AdaptiveColor` (plus `isChannelTint = true` on `elevationInk` for `.withAlpha(_:)`). All 12 typography scale rungs emit `dynamicTypeStyle` and `role: TypographyRole`. `radius.roles` adds resolved numeric point constants (`actionButtonPt`, `modalPt`, `cardPt`, `menuPt`, `navRowPt`). `motion.easing` adds `<name>Curve: CubicBezier` and `motion.spring` adds `spec: SpringSpec` (rounded to 4 decimals).
-- **Platform bridges and fail-closed parser:** Bridges are gated with `#if canImport(...)` for CoreGraphics (`cgColor`), UIKit (`uiColor`, `uiTextStyle`, `uiFontWeight`, `scaledFont` via `UIFontMetrics`), AppKit (`nsColor`, excluding Mac Catalyst), and SwiftUI (`color`, `color(for:)`, `textStyle`, `fontWeight`, `font(design:)`, `customFont(name:)` using `relativeTo:` without fixed `Font.system(size:)`), plus `os(watchOS)` and `os(tvOS)` guards. `loadBasePalette` and `parseColorToRGBA` resolve all 112 `--base-*` variables and fail closed on unresolved, cyclic, or unsupported color expressions and unmapped typography rungs.
-- **Figma & Swift token parity:** `figma/tokens.figma.json` now includes `--sem-elevation-ink` (all 81 semantic color roles from `tokens/tokens.json` plus `workspace/page`), and `scripts/build-figma-rgba.mjs` deterministically generates all 82 sRGB entries in `figma/token-rgba.json` with zero stale dark snapshots (`test/swift-tokens.test.mjs` verifies all 162 light/dark values against both `parseColorToRGBA` and Chromium `getComputedStyle`). `scripts/entity.json` and generated `site/` pages were refreshed via `node scripts/aeo-gen.mjs` (removing stale `simple-liquid-glass` runtime-dependency prose and updating the Figma RGBA entry count to 82).
-
-### Long-audio voice UX, IME, and live-region hardening
-
-- **Draft preservation & synchronous double-submit guards (`src/components/mobile/voice-recorder.tsx`):** `MobileVoiceConfirmationPanel` tracks user-edited dirty state and an optional `resetKey` so late `transcript` or `error` updates never overwrite manual edits or kick the user out of "Type instead", while still resetting cleanly on new recording or explicit **Re-record**. Synchronous entry locks in `MobileVoiceRecorder` (`start`, `stop`, `retryTranscription`, `confirm`, `toggle`) and `MobileVoiceConfirmationPanel` prevent duplicate `onStart` / `onStop` / `onRetryTranscription` / `onConfirm` calls on rapid double-clicks or `Ctrl+Enter` + click.
-- **Long-audio duration, progress, retry without discarding audio, and opt-in ergonomics:** Non-finite `durationMs` values are safely omitted instead of rendering `NaN:NaN` / `PTNaNS`, durations `>= 60 min` format as `H:MM:SS`, and recording renders a live elapsed timer (`250ms` interval, cleaned up on stop/cancel/unmount). Additive `MobileVoiceProgress` (structurally compatible with `LongAudioProgress`), `transcribing` progress UI (`<progress>`, segment/percentage/warning/live preview instead of an empty disabled textarea), `onRetryTranscription` (distinct from `onReRecord`, retrying transcription without discarding audio), and opt-in `captureMode="toggle"` / `allowLock` hands-free lock all stay 100% backwards-compatible. In-flight long-audio transcription (`onStop` / `onRetryTranscription`), toggle mode, and locked recordings no longer abort on `window` `blur` or `orientationchange`.
-- **Shared IME guard and persistent live regions (`src/components/mobile/ime.ts`, `text-field.tsx`, `controls.tsx`, `sheet.tsx`, `voice-recorder.tsx`):** Shared `useImeGuard()` checks `composing` ref, `isComposing`, `keyCode === 229`, `key === "Process"`, and the Safari/WebKit `compositionend`-before-keydown sequence across both `MobileTextField` (`Enter`) and `MobileVoiceRecorder` (`Escape`). Persistent `aria-live="polite"` and `aria-live="assertive"` containers remain mounted in the DOM across state transitions (preserving the `<= 6,240 B` gz9 mobile controls + CSS budget).
-- **Hardening & 100x5 stress coverage (`test/mobile-voice-hardening.test.mjs`):** Verifies all defect reproductions, 320–430pt/landscape/200%/light+dark touch-target (`>= 44 CSS px`) matrix, and 100 consecutive cycles each of record, cancel, re-record, confirm (with ZH/EN IME composition), and keyboard-inset sheet open/close with zero keyboard occlusion, zero focus loss, zero accidental submits, and zero leaked listeners, observers, or timers in headless Linux Chromium.
-- **Catalog-driven preview illustration resolution (`scripts/prepare-preview.mjs`, `test/preview-page.test.mjs`):** Resolved `add-note-micro` via `@phil8-li/open-illustration/styles/command-space-ink/catalog.json` instead of hardcoding `artwork/add-note-micro-v1.svg`, keeping preview generation and tests compatible across both v1 and v2 illustration revisions without changing `package.json` pins.
-
-### Mobile catalog lazy sheet split and contrast fixes
-
-- **Lazy sheet chunk:** `catalog/mobile-sheet.mjs` was split out of `catalog/mobile.mjs` and built as `/catalog/mobile-sheet.js`. It loads dynamically on first sheet open, `Cmd/Ctrl+K`, or `duo-open`, honors `__ODS_BASE__`, and is tracked by `scripts/build-ds.mjs` cache inputs/outputs.
-- **CSS and sprite trimming:** `catalog/mobile.css` drops `@import "../css/mobile-first.css"` (inlining the 12 `:root` safe-area/viewport/Duo custom properties with zero `.ods-*` rules), adds a dark `.m-choices .lg-lens` tint and higher sheet grabber opacity, and uses `min-height` with unitless `line-height` for `200%` text scaling. `icons/mobile-sprite.svg` is deduplicated against `icons/nav-sprite.svg` (zero overlapping symbols; shared icons route to `nav-sprite.svg`).
-- **Desktop return cleanup:** `catalog/mobile-head.mjs` clears `data-mobile` on desktop, and `catalog/mobile.mjs` cancels in-flight sheet imports and active drags, closes and hides `dialog.m-sheet` and `aside.m-master`, hides mobile chrome and badges, restores tablist classes and the `"Accessibility"` label, removes inline `--mobile-*` variables, disconnects observers, and removes listeners when returning to desktop.
-- **Shared interaction contrast:** `css/interactions.css` sets `opacity: 1` on `.ui-field::placeholder` and darkens light-mode `.ui-action[data-variant="destructive-ghost"]` and `.menu-item[data-variant="destructive"]` via `color-mix(in oklch, var(--destructive) 82%, black)` (with `.dark` restoring `var(--destructive)`).
-
-## Remaining verification and next change
-
-Before shipping or adopting these changes in a production host, complete the checks that cannot run in headless Linux Chromium:
-
-- Run `swiftc -typecheck tokens/DesignTokens.swift` on macOS, and compile inside Xcode across target Apple SDKs (iOS/UIKit, macOS/AppKit, SwiftUI, and watchOS/tvOS if used).
-- Verify mobile primitives on physical iOS (Safari and WKWebView) and Android (Chrome and WebView) devices, plus foldable hardware for `horizontal-viewport-segments: 2`, covering standalone browser and native-container modes, software keyboard `visualViewport` behavior, pinch-zoom, and safe areas.
-- Verify real OS IME composition (Pinyin, Kana/Romaji, Hangul, swipe typing, dictation) in single-line and multiline `MobileTextField` and `MobileVoiceConfirmationPanel`, including physical Safari/WebKit `compositionend`-then-`Enter`/`Escape` timing.
-- Run VoiceOver (iOS/macOS) and TalkBack (Android) passes, plus OS-level Dynamic Type / font scaling, Reduce Transparency, Reduce Motion, Increased Contrast, and Windows Forced Colors.
-- Test scoped hover timing, focus restoration, system appearance, deterministic token generation, and CSS/font loading via a clean-directory `npm pack` install (see [verification steps](TESTING.md)).
-
-See [the roadmap](ROADMAP.md) and [verification steps](TESTING.md). Record the commit, operating system, exact command, and any unverified case when handing work to the next maintainer. Pass only public, synthetic, reproducible examples between projects; never include private product references, local paths, or internal links.
-
-## Related library
-
-[Open Icon Library](https://github.com/phil8-li/open-icon-library): the icon library owns paths; this package owns sizing roles and interaction timing.
+When you hand over a change, write down the commit, the system, the exact commands and what you did not test. Use only made-up examples, without private names or local paths.

@@ -49,24 +49,36 @@ declare function useOptionalSidebar(): SidebarContextProps | null;
  * cost anyway, and the next render for any reason reads false.
  */
 declare function useSidebarReflow(): boolean;
-declare function SidebarProvider({ defaultOpen, panelAvailable, navigationKey, open: openProp, onOpenChange: setOpenProp, collapseSpring, className, style, children, ...props }: React.ComponentProps<"div"> & {
+declare function SidebarProvider({ defaultOpen, panelAvailable, navigationKey, open: openProp, onOpenChange: setOpenProp, collapseSpring, compactBelow, persistState, className, style, children, ref: forwardedRef, ...props }: React.ComponentProps<"div"> & {
     defaultOpen?: boolean;
     panelAvailable?: boolean;
     navigationKey?: string | null;
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
     collapseSpring?: SidebarCollapseSpring;
+    /** The panel becomes an overlay below this width of the provider, in CSS px.
+     * 0 leaves only the window rule. */
+    compactBelow?: number;
+    /** Write the open state to the `sidebar_state` cookie. */
+    persistState?: boolean;
 }): React.JSX.Element;
-declare function Sidebar({ side, variant, collapsible, className, style, children, edgeOverlay, dir, ...props }: React.ComponentProps<"div"> & {
+declare function Sidebar({ side, variant, collapsible, className, style, children, edgeOverlay, mobileTitle, mobileDescription, dir, ...props }: React.ComponentProps<"div"> & {
     side?: "left" | "right";
     variant?: "sidebar" | "floating" | "inset" | "panel";
     collapsible?: "offcanvas" | "icon" | "none";
     /** Stays outside the moving content clip for controls that must remain
      * reachable when an off-canvas panel has collapsed to zero width. */
     edgeOverlay?: React.ReactNode;
+    /** Accessible name and description of the overlay form. */
+    mobileTitle?: string;
+    mobileDescription?: string;
 }): React.JSX.Element;
-declare function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<typeof Button>): React.JSX.Element | null;
-declare function SidebarRail({ className, ...props }: React.ComponentProps<"button">): React.JSX.Element;
+declare function SidebarTrigger({ className, onClick, label, ...props }: React.ComponentProps<typeof Button> & {
+    label?: string;
+}): React.JSX.Element | null;
+declare function SidebarRail({ className, label, ...props }: React.ComponentProps<"button"> & {
+    label?: string;
+}): React.JSX.Element;
 declare function SidebarResizeHandle({ min, max, onCommit, className, ...props }: Omit<React.ComponentProps<"button">, "onPointerDown"> & {
     min: number;
     max: number;

@@ -4,6 +4,7 @@ import * as React from "react"
 import { useMobileViewport } from "./viewport.js"
 import { sheetGesture } from "./sheet-gesture.js"
 import { useDevicePosture } from "../../hooks/use-device-posture.js"
+import { PortalContainerProvider } from "../../lib/portal-container.js"
 
 type Drag = {
   cleanup: () => void
@@ -42,6 +43,13 @@ export function MobileSheet({
   const single = posture === "duo-closed" || posture === "duo-open"
   const [detent, setDetent] = React.useState(defaultDetent)
   const dialog = React.useRef<HTMLDialogElement>(null)
+  // The dialog paints in the browser's top layer, above everything in `body`.
+  // Menus and tooltips inside it must mount inside it to be seen and reached.
+  const [container, setContainer] = React.useState<HTMLDialogElement | null>(null)
+  const attach = React.useCallback((node: HTMLDialogElement | null) => {
+    dialog.current = node
+    setContainer(node)
+  }, [])
   const previousFocusRef = React.useRef<Element | null>(null)
   const backdropDown = React.useRef(false)
   const drag = React.useRef<Drag | null>(null)
@@ -123,7 +131,7 @@ export function MobileSheet({
   }
 
   return (
-    <dialog ref={dialog} aria-labelledby={titleId} aria-describedby={description ? `${titleId}-desc` : undefined}
+    <dialog ref={attach} aria-labelledby={titleId} aria-describedby={description ? `${titleId}-desc` : undefined}
       className="ods-mobile-sheet"
       data-detent={large ? "large" : "medium"} data-pane={posture === "duo-open" ? pane : undefined}
       onCancel={event => { event.preventDefault(); onOpenChange(false) }}
@@ -151,7 +159,7 @@ export function MobileSheet({
           <div className={errorMessage ? undefined : "ods-sr-only"} aria-live="assertive" aria-atomic="true">
             {errorMessage && <p role="alert">{errorMessage}</p>}
           </div>
-          {children}
+          <PortalContainerProvider container={container}>{children}</PortalContainerProvider>
         </div>
       </div>
     </dialog>

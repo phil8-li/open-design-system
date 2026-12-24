@@ -9,6 +9,8 @@ import { XIcon, type LucideIcon } from "@phil8-li/open-icon-library/react"
 import { useNavSwapStatic } from "../workspace/layout/nav-swap-static.js"
 import { iconSize } from "../../lib/icon-tokens.js"
 import { motionTokens } from "../../lib/motion-tokens.js"
+import { nextTabIndex } from "../../lib/tab-keys.js"
+import { useImeGuard } from "../../lib/ime.js"
 import { cn } from "../../lib/utils.js"
 
 export type TabStripItem = {
@@ -30,6 +32,30 @@ export type TabStripItem = {
   closeLabel?: string
   // Cap the label at N characters and ellipse the rest.
   maxLabelCh?: number
+  // The id of the panel this tab shows. Sets `aria-controls`.
+  panelId?: string
+}
+
+/** The words a strip adds around its tabs. Defaults are English. */
+export type TabStripLabels = {
+  titleField: string
+  empty: string
+  pinned: string
+  selected: string
+  closeHint: string
+  tabActions: string
+  pin: string
+  unpin: string
+  renameTab: string
+  closeTab: string
+  closeOthers: string
+  closeRight: string
+  moveLeft: string
+  moveRight: string
+  reopen: string
+  goTo: string
+  close: (label: string) => string
+  rename: (label: string) => string
 }
 
 export type TabStripColors = {
@@ -63,6 +89,7 @@ export type TabStripCoreProps = {
   keepFocusOnMouseDown?: boolean
   closeVisibility?: "reveal" | "always"
   focusActiveTab?: boolean
+  labels?: Partial<TabStripLabels>
 }
 
 /** Props accepted by the lean `./react/tab-strip` `TabStrip` (exactly what it consumes). */
@@ -89,11 +116,11 @@ const SIZE: Record<TabStripSize, SizeSpec> = {
     pillItem: "gap-1.5 rounded-[var(--radius-sm)] px-2 py-1",
     icon: iconSize.inline.class,
     textVar: "--tab-sm-text",
-    textFallback: "12.5px",
+    textFallback: "0.78125rem",
     underlineVar: "--tab-sm-underline",
     underlineFallback: "2px",
-    closePad: "pr-6",
-    closeInset: "right-1",
+    closePad: "pe-6",
+    closeInset: "end-0",
   },
   md: {
     gap: "gap-6",
@@ -102,18 +129,30 @@ const SIZE: Record<TabStripSize, SizeSpec> = {
     pillItem: "gap-1.5 rounded-[var(--radius-sm)] px-2.5 py-1.5",
     icon: iconSize.action.class,
     textVar: "--tab-md-text",
-    textFallback: "13px",
+    textFallback: "0.8125rem",
     underlineVar: "--tab-md-underline",
     underlineFallback: "2px",
-    closePad: "pr-7",
-    closeInset: "right-1.5",
+    closePad: "pe-7",
+    closeInset: "end-0.5",
   },
 }
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect
 
-const indicatorRects = /* @__PURE__ */ new Map<string, DOMRect>()
+type IndicatorRect = { id: string; rect: DOMRect; time: number }
+// React removes the old indicator and mounts the new one in one commit. A
+// rectangle older than this belongs to another view: the indicator then appears
+// in place instead of flying in.
+const INDICATOR_HANDOFF_MS = 100
+const freshRect = (from: IndicatorRect | null, id: string) =>
+  from && from.id === id && performance.now() - from.time < INDICATOR_HANDOFF_MS
+    ? from.rect
+    : undefined
+
+// One seat for a strip that remounts in the commit that removed it. A strip that
+// stays mounted keeps its rectangle in its own ref.
+let remountRect: IndicatorRect | null = null
 
 function TabIndicator({
   highlightId,
@@ -121,12 +160,14 @@ function TabIndicator({
   underlineHeight,
   reduceMotion,
   navSwapStatic,
+  lastRect,
 }: {
   highlightId: string
   pill: boolean
   underlineHeight: string | undefined
   reduceMotion: boolean
   navSwapStatic: boolean
+  lastRect: React.RefObject<IndicatorRect | null>
 }) {
   const ref = React.useRef<HTMLSpanElement | null>(null)
   const staticRef = React.useRef(reduceMotion || navSwapStatic)
@@ -135,8 +176,9 @@ function TabIndicator({
   useIsomorphicLayoutEffect(() => {
     const el = ref.current
     if (!el) return
-    const prev = indicatorRects.get(highlightId)
-    indicatorRects.delete(highlightId)
+    const prev = freshRect(lastRect.current, highlightId) ?? freshRect(remountRect, highlightId)
+    lastRect.current = null
+    remountRect = null
 
     let active = false
     let startTime = 0
@@ -220,27 +262,28 @@ function TabIndicator({
       if (!staticRef.current && el.isConnected) {
         const rect = el.getBoundingClientRect()
         if (rect.width > 0 && rect.height > 0) {
-          indicatorRects.set(highlightId, rect)
+          lastRect.current = remountRect = { id: highlightId, rect, time: performance.now() }
         }
-      } else {
-        indicatorRects.delete(highlightId)
       }
       if (wasActive) clearOverrides()
     }
-  }, [highlightId, reduceMotion, navSwapStatic, underlineHeight])
+  }, [highlightId, reduceMotion, navSwapStatic, underlineHeight, lastRect])
 
   return (
     <span
       ref={ref}
       className={
         pill
-          ? "absolute inset-0 rounded-[var(--radius-sm)] bg-[var(--tab-pill)]"
-          : "absolute inset-x-1 -bottom-px rounded-full bg-[var(--tab-underline)]"
+          ? "absolute inset-0 rounded-[var(--radius-sm)] bg-[var(--tab-pill)] forced-colors:border-2 forced-colors:border-[Highlight]"
+          : "absolute inset-x-1 -bottom-px rounded-full bg-[var(--tab-underline)] forced-colors:bg-[Highlight]"
       }
       style={pill ? undefined : { height: underlineHeight }}
     />
   )
 }
+
+// Labels can come from JSON, where text can stand in the place of a function.
+const translate = (label: unknown, tab: string): string | undefined => typeof label === "function" ? label(tab) : undefined
 
 export function TabStrip({
   items,
@@ -255,6 +298,7 @@ export function TabStrip({
   keepFocusOnMouseDown = false,
   closeVisibility = "reveal",
   focusActiveTab = false,
+  labels,
 }: TabStripCoreProps) {
   const [renaming, setRenaming] = React.useState<{
     id: string
@@ -264,6 +308,7 @@ export function TabStrip({
   const currentIdentity = items[activeIndex]?.id ?? items[activeIndex]?.label
   if (renaming && renaming.id !== currentIdentity) setRenaming(null)
   const cancelRename = React.useRef(false)
+  const ime = useImeGuard()
   const spec = SIZE[size]
   const textSize = `var(${spec.textVar}, ${spec.textFallback})`
   const closeGlyphSize = `calc(${textSize} * 0.75)`
@@ -283,10 +328,12 @@ export function TabStrip({
     if (!list || !item) return
     const listBox = list.getBoundingClientRect()
     const itemBox = item.getBoundingClientRect()
-    if (itemBox.left < listBox.left) {
-      list.scrollLeft -= listBox.left - itemBox.left
-    } else if (itemBox.right > listBox.right) {
-      list.scrollLeft += itemBox.right - listBox.right
+    // The strip's own padding keeps the focus ring of an edge tab in view.
+    const inset = Number.parseFloat(getComputedStyle(list).paddingLeft) || 0
+    if (itemBox.left - inset < listBox.left) {
+      list.scrollLeft -= listBox.left - itemBox.left + inset
+    } else if (itemBox.right + inset > listBox.right) {
+      list.scrollLeft += itemBox.right - listBox.right + inset
     }
   }, [activeIndex, items.length])
 
@@ -300,6 +347,40 @@ export function TabStrip({
     ;(button as HTMLButtonElement | null)?.focus({ preventScroll: true })
   }, [focusActiveTab, activeIndex, activeIdentity])
 
+  // One tab is in the tab order: the active one, or the first when none is.
+  const tabId = React.useId()
+  const lastRect = React.useRef<IndicatorRect | null>(null)
+  const seat = items[activeIndex] ? activeIndex : 0
+  const focusTab = (index: number) => {
+    const tabs = Array.from(listRef.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])
+    const tab = tabs.find((node) => node.id === `${tabId}-${index}`)
+    tab?.focus()
+    return Boolean(tab)
+  }
+
+  // The tab that holds the focus: on itself, its close button or its title field.
+  // React sends no blur when it removes the focused element, so the name stays.
+  const focusedTab = React.useRef<string | null>(null)
+  const tabCount = React.useRef(items.length)
+  useIsomorphicLayoutEffect(() => {
+    const fewer = items.length < tabCount.current
+    tabCount.current = items.length
+    if (focusedTab.current === null || renaming) return
+    // Without ids React reuses the element, so the focus can sit on another tab.
+    const gone = fewer && !items.some((tab) => (tab.id ?? tab.label) === focusedTab.current)
+    if (!gone && document.activeElement !== document.body) return
+    focusedTab.current = null
+    if (!focusTab(seat)) listRef.current?.focus({ preventScroll: true })
+  })
+
+  // A tab list may own tabs only. With other controls between the tabs the list
+  // is an empty element that owns them by id, and the strip itself has no role.
+  const closableStrip = items.some((tab) => tab.onClose)
+  const mixed = closableStrip || renaming !== null
+  const ownedTabs = items.flatMap((_, index) =>
+    renaming && index === activeIndex ? [] : `${tabId}-${index}`
+  )
+
   const colorVars = {
     "--tab-active-text": colors.activeText,
     "--tab-inactive-text": colors.inactiveText,
@@ -307,7 +388,9 @@ export function TabStrip({
     "--tab-pill": colors.pill,
   } as React.CSSProperties
 
-  const listBaseClass = `flex ${pill ? "items-center" : "items-end"} ${
+  // The strip scrolls when its tabs do not fit. The padding keeps focus rings and
+  // the underline inside the scroll box; the margin gives that space back.
+  const listBaseClass = `no-scrollbar -m-0.5 flex min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain p-0.5 ${pill ? "items-center" : "items-end"} ${
     pill ? spec.pillGap : spec.gap
   }`
   const underlineHeight = pill
@@ -317,28 +400,27 @@ export function TabStrip({
   return (
     <div
       ref={listRef}
-      role="tablist"
-      aria-label={ariaLabel}
+      role={mixed ? undefined : "tablist"}
+      aria-label={mixed ? undefined : ariaLabel}
+      // An emptied strip has no tab to focus. It takes the focus of the last one.
+      tabIndex={items.length ? undefined : -1}
+      onBlur={() => { focusedTab.current = null }}
       className={className ? cn(listBaseClass, className) : listBaseClass}
       style={colorVars}
     >
+      {mixed && ownedTabs.length ? (
+        <div role="tablist" aria-label={ariaLabel} aria-owns={ownedTabs.join(" ")} className="absolute size-0" />
+      ) : null}
       {items.map((tab, index) => {
         const active = index === activeIndex
         const Icon = tab.icon
         const closable = Boolean(tab.onClose)
         const capped = typeof tab.maxLabelCh === "number"
         const identity = tab.id ?? tab.label
-        const restoreTabFocus = () => {
-          queueMicrotask(() => {
-            const tabs =
-              listRef.current?.querySelectorAll<HTMLButtonElement>(
-                "[data-tab-identity]"
-              )
-            Array.from(tabs ?? [])
-              .find((item) => item.dataset.tabIdentity === identity)
-              ?.focus()
-          })
-        }
+        // A tab with an id keeps its element, and so its focus, when others go.
+        const key = tab.id === undefined ? index : `id:${tab.id}`
+        const trackFocus = () => { focusedTab.current = identity }
+        const restoreTabFocus = () => queueMicrotask(() => focusTab(index))
         const beginRename = () => {
           if (!active || !tab.onRename) return
           cancelRename.current = false
@@ -347,19 +429,27 @@ export function TabStrip({
         const button =
           renaming?.id === identity && active && tab.onRename ? (
             <input
-              key={index}
+              key={key}
               autoFocus
-              aria-label="Title"
+              aria-label={labels?.titleField ?? "Title"}
               value={renaming.draft}
-              onFocus={(event) => event.currentTarget.select()}
+              onFocus={(event) => {
+                trackFocus()
+                event.currentTarget.select()
+              }}
               onChange={(event) =>
                 setRenaming({ ...renaming, draft: event.target.value })
               }
               onBlur={() => {
-                if (!cancelRename.current) renaming.commit(renaming.draft.trim())
+                // A tab always has a name: an empty title keeps the old one.
+                const title = renaming.draft.trim()
+                if (!cancelRename.current && title) renaming.commit(title)
                 setRenaming(null)
               }}
+              onCompositionStart={ime.onCompositionStart}
+              onCompositionEnd={ime.onCompositionEnd}
               onKeyDown={(event) => {
+                if (ime.isComposingKeyDown(event, ["Enter", "Escape"])) return
                 if (event.key === "Escape") {
                   event.stopPropagation()
                   cancelRename.current = true
@@ -372,7 +462,7 @@ export function TabStrip({
                 }
               }}
               className={cn(
-                "min-w-0 bg-transparent font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "min-w-0 shrink-0 bg-transparent font-medium text-foreground outline-none focus-visible:outline-hidden focus-visible:outline-offset-0 focus-visible:ring-2 focus-visible:ring-ring",
                 pill ? spec.pillItem : spec.item,
                 closable && spec.closePad
               )}
@@ -386,25 +476,41 @@ export function TabStrip({
             />
           ) : (
             <button
-              key={index}
+              key={key}
               ref={active && !closable ? trackActive : undefined}
+              id={`${tabId}-${index}`}
               type="button"
               role="tab"
+              tabIndex={index === seat ? 0 : -1}
+              aria-controls={tab.panelId}
+              aria-keyshortcuts={closable ? "Delete" : undefined}
               data-tab-identity={identity}
               aria-selected={active}
               title={
                 active && tab.onRename
-                  ? `Rename ${tab.label}`
+                  ? (translate(labels?.rename, tab.label) ?? `Rename ${tab.label}`)
                   : capped
                     ? tab.label
                     : undefined
               }
               onDoubleClick={beginRename}
+              onFocus={trackFocus}
               onKeyDown={(event) => {
                 if (event.key === "F2" && tab.onRename && active) {
                   event.preventDefault()
                   beginRename()
+                  return
                 }
+                if (event.key === "Delete" && tab.onClose) {
+                  event.preventDefault()
+                  tab.onClose()
+                  return
+                }
+                const next = nextTabIndex(event, index, items.length)
+                if (next < 0) return
+                event.preventDefault()
+                focusTab(next)
+                if (next !== activeIndex) onSelect(next)
               }}
               onMouseDown={
                 keepFocusOnMouseDown
@@ -416,7 +522,7 @@ export function TabStrip({
                 else onSelect(index)
               }}
               style={{ fontSize: textSize }}
-              className={`relative inline-flex items-center whitespace-nowrap font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`relative inline-flex items-center shrink-0 whitespace-nowrap font-medium outline-none transition-colors focus-visible:outline-hidden focus-visible:outline-offset-0 focus-visible:ring-2 focus-visible:ring-ring ${
                 pill ? spec.pillItem : spec.item
               }${closable ? ` ${spec.closePad}` : ""} ${
                 active
@@ -434,6 +540,7 @@ export function TabStrip({
                   underlineHeight={underlineHeight}
                   reduceMotion={reduceMotion}
                   navSwapStatic={navSwapStatic}
+                  lastRect={lastRect}
                 />
               ) : null}
               <span
@@ -447,19 +554,19 @@ export function TabStrip({
         if (!closable) return button
         return (
           <span
-            key={index}
+            key={key}
             ref={active ? trackActive : undefined}
             role="presentation"
             data-trailing-row=""
             data-trailing-reveal-on-row-focus=""
-            className="relative inline-flex items-center"
+            className="relative inline-flex shrink-0 items-center"
           >
             {button}
             <span
               data-trailing-actions={
                 closeVisibility === "reveal" ? "" : undefined
               }
-              className={`absolute inset-y-0 my-auto grid size-4 place-items-center${
+              className={`absolute inset-y-0 my-auto grid size-6 place-items-center${
                 closeVisibility === "reveal"
                   ? " pointer-events-none opacity-0"
                   : ""
@@ -468,13 +575,15 @@ export function TabStrip({
               <button
                 data-icon-button="primary"
                 type="button"
+                tabIndex={index === seat ? 0 : -1}
+                onFocus={trackFocus}
                 onMouseDown={
                   keepFocusOnMouseDown
                     ? (event) => event.preventDefault()
                     : undefined
                 }
                 onClick={tab.onClose}
-                className="corner-round grid size-4 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="corner-round grid size-6 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:outline-offset-0"
               >
                 <XIcon
                   style={{
@@ -491,7 +600,7 @@ export function TabStrip({
                   aria-hidden="true"
                 />
                 <span className="sr-only">
-                  {tab.closeLabel ?? `Close ${tab.label}`}
+                  {tab.closeLabel ?? translate(labels?.close, tab.label) ?? `Close ${tab.label}`}
                 </span>
               </button>
             </span>

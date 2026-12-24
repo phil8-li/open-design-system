@@ -1,0 +1,83 @@
+# Limits and failure modes
+
+What each part refuses, what happens then, and what your app does. For a symptom without a code, see [Troubleshooting](TROUBLESHOOTING.md).
+
+Test `error.code`, not the text of the message. A message starts with the reason and ends with the fix.
+
+## Limits
+
+| Part | Limit | At the limit |
+| --- | --- | --- |
+| Task store | 500 tasks, or `maxTasks`. Ids of 1 to 256 characters. `attempt` stops at `Number.MAX_SAFE_INTEGER` | Drops the task that came to rest first, if nobody watches it and it is not recoverable. Else it throws |
+| Task snapshot | At most `maxTasks` tasks, also counting tasks that `restore` skips, because each one must be in the store afterwards | Throws, and changes nothing |
+| Task notices | One per task and frame for chunks and progress | The newest state wins. `get()` is always current |
+| `validateTree` | Depth 64, 10,000 nodes with text counted, 1,000 issues, object props 32 levels deep | Stops with `ODS_LIMIT`. The tree counts as invalid |
+| `tokens.json` | 1 MB, 16 levels | The build stops and writes nothing |
+| Lists, menus and tabs | No limit, and nothing is virtualized. The cost grows in line with the number of items | See the times in [Performance](PERFORMANCE.md). Show fewer items or bring your own virtual list |
+| Stylesheets | One per page. A small one lacks the classes that only host pages use | See [Styles](STYLES.md#host-only-classes-not-included-in-the-tiers) |
+| Task state | In memory, in one tab | Save `snapshot()`. Two tabs do not share a store |
+| Sidebar cookie | 7 days, path `/`, one name for the site | Use `persistState={false}` and `open` for your own storage |
+
+## Codes from the task store
+
+`createTaskStore`, `start` and `restore` throw. A `TaskError` has the code.
+
+| Code | Cause | What your app does |
+| --- | --- | --- |
+| `ODS_TASK_ID` | The id is not a string of 1 to 256 characters | Pass a short id |
+| `ODS_TASK_LIMIT` | No task can be dropped, or the snapshot has too many | Call `remove` for tasks that left the screen, or raise `maxTasks` |
+| `ODS_TASK_VERSION` | A newer package wrote the snapshot | Keep the data. Install that version, or start without it |
+| `ODS_TASK_SNAPSHOT` | The data is damaged. The message names the field | Report it, then repair the data or start without it |
+
+`createTaskStore({ maxTasks: 0 })` throws a `RangeError`.
+
+After a crash you have what you saved last. A task that ran comes back as `interrupted`, and `resume` continues from its cursor. The store never retries by itself.
+
+## Codes from `validateTree`
+
+It returns a list of `{ path, code, message, fix }` and does not throw for a bad tree. Do not draw a tree that has an issue. Show your own fallback, and give the list back to the tool that wrote the tree.
+
+| Code | Cause | What to change |
+| --- | --- | --- |
+| `ODS_UNKNOWN_COMPONENT` | The node is malformed, or the name is not in the registry | Use a name from `registry/components.json` |
+| `ODS_UNKNOWN_PROP` | The prop is not allowed. `style`, `dangerouslySetInnerHTML` and unsafe keys never are | Remove it |
+| `ODS_PROP_TYPE` | Wrong type, also of a field inside an object or list prop. An action is not `{ "$action": "name" }`. Plain data has a field `component` or `$action`, which are reserved. A prop needs a function, a ref or a DOM element, which JSON cannot hold | Pass the type that `fix` names, or set the prop in code |
+| `ODS_PROP_VALUE` | Not one of the allowed values, or a required prop or field is missing. `as` takes a short list of elements, and never `script`, `style` or `img` | Use a listed value |
+| `ODS_MISSING_NAME` | No accessible name | Add `aria-label`, `label` or visible text |
+| `ODS_NESTING` | Wrong parent, child or ancestor. A node with `asChild` does not have exactly one component as its child | Move the node, or remove `asChild` |
+| `ODS_LIMIT` | Too deep, too many nodes, or a cycle | Send a smaller tree. The check stopped here, so there can be more issues |
+
+The one error that it throws is `ODS_REGISTRY_VERSION`: the registry is newer than the validator. Install both from one version.
+
+A test draws 1,200 random trees that pass the check, and none of them fails. The check does not know your data: two tabs can have the same `id`, and an unknown field in an item is ignored. Keep an error boundary around a generated screen.
+
+## Other errors in an app
+
+| What | Cause | What to do |
+| --- | --- | --- |
+| `useSidebar must be used within a SidebarProvider.` | The hook runs outside the provider | Add the provider, or use `useOptionalSidebar()` |
+| A listener of a task store throws | Your code | The other listeners still run. The error reaches `window.onerror`, or `uncaughtException` in Node.js |
+| `emit` throws an error of yours | Your own `schedule` threw | The state is current. The next chunk asks for a frame again |
+| A voice callback rejects | Your capture or transcription | The recorder shows its error state with Retry. See [Mobile](mobile.md) |
+
+## Codes from the build
+
+For maintainers. Each script writes nothing when it stops.
+
+| Code | Cause | Fix |
+| --- | --- | --- |
+| `ODS_TOKEN_JSON` | Not valid JSON, not an object, over 1 MB, or over 16 levels | Repair `tokens/tokens.json` |
+| `ODS_TOKEN_VALUE` | A number out of range, a unit that is not `px`, a missing field, or a missing or old entry in `figma/tokens.figma.json` | Change the value at the path in the message. Add a new token in both files |
+| `ODS_TOKEN_COLOR` | A color that is not hex or `oklch()`, or a `var()` | Write the color itself |
+| `ODS_TOKEN_PRIMITIVE` | `$primitive` is missing or empty, or two rungs have one value | Keep one rung for one value |
+| `ODS_TOKEN_NAME` | A name that CSS or Swift cannot use, or two names that become the same | Rename it |
+| `ODS_TOKEN_REGION` | An `@tokens` mark is missing, double, nested or open | Restore the marks from git |
+| `ODS_TOKEN_FIXED_ROLE` | A role in `$fixedRoles` is unknown, double, or has two values | Correct the list or the values |
+| `ODS_TOKEN_PLATFORM` | An unknown platform, a path that the base does not have, or a wrong Dynamic Type style | Use `ios` and a path from the base |
+| `ODS_STYLE_VAR` | A small stylesheet would lose a variable that it uses | Look at the class or variable in the message |
+| `ODS_STYLE_ORDER` | A small stylesheet is not a subsequence of the complete one | Run `npm run build:react` and `npm run build:css` first |
+| `ODS_STYLE_TIER` | A class of a component is missing, or a small sheet is not inside the next one | Add the source file to `TIERS` in `scripts/build-styles.mjs` |
+| `ODS_REGISTRY_BUILD` | A contract is missing, names something that does not exist, or its example does not compile | Correct the file in `registry/contracts/` |
+| `ODS_PIN_SHA`, `ODS_PIN_GIT` | The commit id is not 40 characters, or git does not know it | Pass a commit of this repository |
+| `ODS_PIN_MISSING_EXPORTS` | The documents name an entry that the commit does not have | Pin a later commit |
+| `ODS_PIN_TARGET`, `ODS_PIN_STALE` | No address to change, or an old commit id is left | Restore the install command, or run `scripts/set-install-pin.mjs` again |

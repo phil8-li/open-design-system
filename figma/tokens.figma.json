@@ -39,9 +39,9 @@
         { "name": "Reading/Highlight", "cssVar": "--sem-reading-highlight", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "oklch(0.94 0.08 100)", "dark": "oklch(0.82 0.12 100 / 40%)", "$codeSyntax": { "WEB": "var(--sem-reading-highlight)" } },
         { "name": "Text and Icon/Link", "cssVar": "--sem-text-icon-link", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "oklch(0.52 0.17 250)", "dark": "oklch(0.78 0.13 240)", "$codeSyntax": { "WEB": "var(--sem-text-icon-link)" } },
         { "name": "Reading/Marker", "cssVar": "--sem-reading-marker", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "oklch(0 0 0 / 32%)", "dark": "oklch(1 0 0 / 34%)", "$codeSyntax": { "WEB": "var(--sem-reading-marker)" } },
-        { "name": "Reading/Row hover", "cssVar": "--sem-reading-row-hover", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "oklch(0 0 0 / 4%)", "dark": "var( --base-paper-a06 )", "$codeSyntax": { "WEB": "var(--sem-reading-row-hover)" } },
+        { "name": "Reading/Row hover", "cssVar": "--sem-reading-row-hover", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "oklch(0 0 0 / 4%)", "dark": "oklch(1 0 0 / 6%)", "$codeSyntax": { "WEB": "var(--sem-reading-row-hover)" } },
         { "name": "Reading/Rule", "cssVar": "--sem-reading-rule", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "oklch(0 0 0 / 8%)", "dark": "oklch(1 0 0 / 10%)", "$codeSyntax": { "WEB": "var(--sem-reading-rule)" } },
-        { "name": "Reading/Selection", "cssVar": "--sem-reading-selection", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "oklch(0.52 0.17 250 / 0.16)", "dark": "var( --base-blue-7813-a28 )", "$codeSyntax": { "WEB": "var(--sem-reading-selection)" } },
+        { "name": "Reading/Selection", "cssVar": "--sem-reading-selection", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "oklch(0.52 0.17 250 / 0.16)", "dark": "oklch(0.78 0.13 240 / 0.28)", "$codeSyntax": { "WEB": "var(--sem-reading-selection)" } },
         { "name": "Overlay/Primary", "cssVar": "--sem-overlay-primary", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "#0c1014b2", "dark": "#0c1014b2", "$codeSyntax": { "WEB": "var(--sem-overlay-primary)" } },
         { "name": "Scrollbar/Thumb", "cssVar": "--sem-scrollbar-thumb", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "oklch(0 0 0 / 0.26)", "dark": "oklch(1 0 0 / 0.28)", "$codeSyntax": { "WEB": "var(--sem-scrollbar-thumb)" } },
         { "name": "Scrollbar/Thumb hover", "cssVar": "--sem-scrollbar-thumb-hover", "scope": ["FRAME_FILL", "SHAPE_FILL"], "light": "oklch(0 0 0 / 0.45)", "dark": "oklch(1 0 0 / 0.5)", "$codeSyntax": { "WEB": "var(--sem-scrollbar-thumb-hover)" } },
@@ -177,5 +177,13 @@
     { "name": "fullScreen", "visualDuration": 0.45, "bounce": 0.1 },
     { "name": "lively", "visualDuration": 0.3, "bounce": 0.2 },
     { "name": "sinkInRecede", "visualDuration": 0.24, "bounce": 0.2 }
+  ],
+  "motionEasing": [
+    { "name": "reveal", "cssVar": "--ease-reveal", "value": [0.22, 1, 0.36, 1] },
+    { "name": "exit", "cssVar": "--ease-exit", "value": [0.23, 1, 0.32, 1] },
+    { "name": "strongOut", "cssVar": "--ease-strong-out", "value": [0.23, 1, 0.32, 1] },
+    { "name": "inOut", "cssVar": "--ease-in-out", "value": [0.77, 0, 0.175, 1] },
+    { "name": "outGentle", "cssVar": "--ease-out-gentle", "value": [0.25, 0.46, 0.45, 1] },
+    { "name": "emphasized", "cssVar": "--ease-emphasized", "value": [0.32, 0.72, 0, 1] }
   ]
 }

@@ -288,7 +288,7 @@ heroInstallBtn?.addEventListener("click", async () => {
   clearTimeout(heroInstallBtn._t);
   heroInstallBtn._t = setTimeout(() => {
     heroInstallBtn.removeAttribute("data-copied");
-    if (heroInstallLabel) heroInstallLabel.textContent = "Install v0.1.0";
+    if (heroInstallLabel) heroInstallLabel.textContent = "Install v0.2.0";
   }, 1800);
 });
 

@@ -119,27 +119,30 @@
   --doc-row-hover: var(--sem-reading-row-hover);
 
   /* ── Radius ladder (px in comments) ──────────────────────────────────────── */
-  --radius-xs: 0.25rem;   /*  4  protected micro floor */
-  --radius-sm: 0.5rem;    /*  8 */
-  --radius-md: 0.625rem;  /* 10 */
-  --radius-lg: 0.75rem;   /* 12  default, menus, context menus, hover previews */
-  --radius-xl: 0.75rem;   /* 12  segmented control, nav row highlight */
-  --radius-2xl: 0.875rem; /* 14  action buttons, menu items, minimized tabs */
-  --radius-3xl: 1rem;     /* 16  cards, contextual surfaces */
-  --radius-4xl: 1rem;     /* 16 */
-  --radius-5xl: 1.125rem; /* 18  modals, dialogs, overlay windows */
-  --radius-6xl: 1.375rem; /* 22  large cards */
-  --radius-7xl: 1.625rem; /* 26  composer, large card */
-  --radius-8xl: 1.875rem; /* 30  big marketing panel */
-  --radius-9xl: 2.125rem; /* 34  expanded shell */
+  /* @tokens radius */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 0.875rem;
+  --radius-3xl: 1rem;
+  --radius-4xl: 1rem;
+  --radius-5xl: 1.125rem;
+  --radius-6xl: 1.375rem;
+  --radius-7xl: 1.625rem;
+  --radius-8xl: 1.875rem;
+  --radius-9xl: 2.125rem;
   --radius-pill: 999px;
   --radius: var(--radius-lg);
   --action-button-radius: var(--radius-2xl);
   --modal-radius: var(--radius-5xl);
   --row-radius: var(--radius-xl);
+  /* @tokens end */
   --corner-smoothing-shape: squircle;
 
   /* ── Spacing (4px grid; the 2px step is micro-only) ──────────────────────── */
+  /* @tokens space */
   --space-3xs: 2px;
   --space-2xs: 4px;
   --space-xs: 6px;
@@ -151,14 +154,18 @@
   --space-3xl: 28px;
   --space-4xl: 32px;
   --space-5xl: 40px;
+  /* @tokens end */
+  /* @tokens component */
   --row-height: 36px;
   --header-height: 56px;
   --section-label-height: 32px;
   --touch-target: 44px;
+  --min-target: 24px;
   --content-max: 1240px;
   --content-max-wide: 1320px;
-  --page-gutter: 16px;          /* 32 at ≥768, 40 at ≥1024 (see base.css) */
-  --section-beat: 40px;         /* between page sections */
+  --page-gutter: 16px;
+  --section-beat: 40px;
+  /* @tokens end */
 
   /* Reading rhythm (rem, ratio-based, independent of the 4px grid) */
   --doc-space-block: 1.5rem;
@@ -172,33 +179,94 @@
   --doc-space-bind-kicker: 0.4rem;
 
   /* ── Typography ─────────────────────────────────────────────────────────── */
+  /* @tokens font */
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "SF Pro", ui-sans-serif, system-ui, sans-serif;
-  --font-sans-alt: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans-alt: Inter, ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  /* @tokens end */
 
-  --type-display-size: 40px;  --type-display-leading: 44px;  --type-display-weight: 650;  --type-display-tracking: -0.035em;
-  --type-h1-size: 36px;       --type-h1-leading: 40px;       --type-h1-weight: 650;       --type-h1-tracking: -0.035em;
-  --type-h2-size: 32px;       --type-h2-leading: 36px;       --type-h2-weight: 650;       --type-h2-tracking: -0.03em;
-  --type-h3-size: 24px;       --type-h3-leading: 26px;       --type-h3-weight: 650;       --type-h3-tracking: -0.025em;
-  --type-h4-size: 20px;       --type-h4-leading: 22px;       --type-h4-weight: 650;       --type-h4-tracking: -0.02em;
-  --type-body-size: 16px;     --type-body-leading: 26px;     --type-body-weight: 400;     --type-body-tracking: -0.02em;
+  /* @tokens type */
+  --type-display-size: calc(40px * var(--native-text-scale, 1));
+  --type-display-leading: calc(44px * var(--native-text-scale, 1));
+  --type-display-weight: 650;
+  --type-display-tracking: -0.035em;
+  --type-h1-size: calc(36px * var(--native-text-scale, 1));
+  --type-h1-leading: calc(40px * var(--native-text-scale, 1));
+  --type-h1-weight: 650;
+  --type-h1-tracking: -0.035em;
+  --type-h2-size: calc(32px * var(--native-text-scale, 1));
+  --type-h2-leading: calc(36px * var(--native-text-scale, 1));
+  --type-h2-weight: 650;
+  --type-h2-tracking: -0.03em;
+  --type-h3-size: calc(24px * var(--native-text-scale, 1));
+  --type-h3-leading: calc(26px * var(--native-text-scale, 1));
+  --type-h3-weight: 650;
+  --type-h3-tracking: -0.025em;
+  --type-h4-size: calc(20px * var(--native-text-scale, 1));
+  --type-h4-leading: calc(22px * var(--native-text-scale, 1));
+  --type-h4-weight: 650;
+  --type-h4-tracking: -0.02em;
+  --type-body-size: calc(16px * var(--native-text-scale, 1));
+  --type-body-leading: calc(26px * var(--native-text-scale, 1));
+  --type-body-weight: 400;
+  --type-body-tracking: -0.02em;
+  --type-bodySemibold-size: calc(16px * var(--native-text-scale, 1));
+  --type-bodySemibold-leading: calc(26px * var(--native-text-scale, 1));
+  --type-bodySemibold-weight: 600;
+  --type-bodySemibold-tracking: -0.02em;
+  --type-body-semibold-size: calc(16px * var(--native-text-scale, 1));
+  --type-body-semibold-leading: calc(26px * var(--native-text-scale, 1));
+  --type-body-semibold-weight: 600;
+  --type-body-semibold-tracking: -0.02em;
   --type-body-strong-weight: 600;
-  --type-body-sm-size: 14px;  --type-body-sm-leading: 22px;  --type-body-sm-weight: 400;  --type-body-sm-tracking: -0.01em;
+  --type-bodySm-size: calc(14px * var(--native-text-scale, 1));
+  --type-bodySm-leading: calc(22px * var(--native-text-scale, 1));
+  --type-bodySm-weight: 400;
+  --type-bodySm-tracking: -0.01em;
+  --type-body-sm-size: calc(14px * var(--native-text-scale, 1));
+  --type-body-sm-leading: calc(22px * var(--native-text-scale, 1));
+  --type-body-sm-weight: 400;
+  --type-body-sm-tracking: -0.01em;
+  --type-bodySmSemibold-size: calc(14px * var(--native-text-scale, 1));
+  --type-bodySmSemibold-leading: calc(22px * var(--native-text-scale, 1));
+  --type-bodySmSemibold-weight: 600;
+  --type-bodySmSemibold-tracking: -0.01em;
+  --type-body-sm-semibold-size: calc(14px * var(--native-text-scale, 1));
+  --type-body-sm-semibold-leading: calc(22px * var(--native-text-scale, 1));
+  --type-body-sm-semibold-weight: 600;
+  --type-body-sm-semibold-tracking: -0.01em;
   --type-body-sm-strong-weight: 600;
-  --type-caption-size: 12px;  --type-caption-leading: 16px;  --type-caption-weight: 500;  --type-caption-tracking: 0em;
+  --type-caption-size: calc(12px * var(--native-text-scale, 1));
+  --type-caption-leading: calc(16px * var(--native-text-scale, 1));
+  --type-caption-weight: 500;
+  --type-caption-tracking: 0em;
+  --type-captionSemibold-size: calc(12px * var(--native-text-scale, 1));
+  --type-captionSemibold-leading: calc(16px * var(--native-text-scale, 1));
+  --type-captionSemibold-weight: 600;
+  --type-captionSemibold-tracking: 0em;
+  --type-caption-semibold-size: calc(12px * var(--native-text-scale, 1));
+  --type-caption-semibold-leading: calc(16px * var(--native-text-scale, 1));
+  --type-caption-semibold-weight: 600;
+  --type-caption-semibold-tracking: 0em;
   --type-caption-strong-weight: 600;
-  --type-badge-size: 10px;    --type-badge-leading: 10px;
+  --type-badge-size: calc(10px * var(--native-text-scale, 1));
+  --type-badge-leading: calc(10px * var(--native-text-scale, 1));
+  --type-badge-weight: 500;
+  --type-badge-tracking: 0em;
   --eyebrow-tracking: 0.08em;
+  /* @tokens end */
 
   /* ── Icons ──────────────────────────────────────────────────────────────── */
-  --icon-marker: 12px;   /* passive status markers, dense pills */
-  --icon-inline: 14px;   /* inline chrome, breadcrumb, small tags */
-  --icon-action: 16px;   /* DEFAULT: rows, toolbars, menus, close */
-  --icon-chrome: 18px;   /* primary floating chrome, search fields */
-  --icon-header: 20px;   /* detail-view header controls */
-  --icon-feature: 24px;  /* empty states, success confirmation */
+  /* @tokens icon */
+  --icon-marker: 12px;
+  --icon-inline: 14px;
+  --icon-action: 16px;
+  --icon-chrome: 18px;
+  --icon-header: 20px;
+  --icon-feature: 24px;
   --icon-stroke-width: 2;
-  --icon-stroke-quiet: 1.75; /* badges/eyebrows only, never a peer in an action band */
+  --icon-stroke-quiet: 1.75;
+  /* @tokens end */
 
   /* ── Elevation: one cool top-front key light, five tiers ──────────────────
      Light reads elevation from cast shadow; dark from a top rim highlight. */
@@ -235,16 +303,20 @@
   --identity-rim-width: 1px;
 
   /* ── Motion ─────────────────────────────────────────────────────────────── */
-  --ease-reveal: cubic-bezier(0.22, 1, 0.36, 1);      /* settle-in: appearing things */
-  --ease-exit: cubic-bezier(0.23, 1, 0.32, 1);        /* crisp ease-out: leaving things */
+  /* @tokens ease */
+  --ease-reveal: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-strong-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);     /* a secondary mass carried by an action */
-  --ease-out-gentle: cubic-bezier(0.25, 0.46, 0.45, 1); /* a follower that must still read as moving */
-  --ease-emphasized: cubic-bezier(0.32, 0.72, 0, 1);  /* lateral panel slides */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-out-gentle: cubic-bezier(0.25, 0.46, 0.45, 1);
+  --ease-emphasized: cubic-bezier(0.32, 0.72, 0, 1);
+  /* @tokens end */
+  /* @tokens duration */
   --duration-exit: 150ms;
   --duration-reveal: 250ms;
   --duration-resize: 320ms;
   --duration-hover: 150ms;
+  /* @tokens end */
 
   /* ── Misc treatments ────────────────────────────────────────────────────── */
   --dash-color: color-mix(in oklch, var(--foreground) 16%, transparent);

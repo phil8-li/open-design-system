@@ -1,0 +1,60 @@
+{
+  "module": "src/components/ui/textarea.tsx",
+  "import": "@phil8-li/open-design-system/react/textarea",
+  "styles": ["@phil8-li/open-design-system/react/primitives.css"],
+  "purpose": "Multiline text input supporting default, code, table, and title registers with validation styling.",
+  "parts": [],
+  "capabilities": ["multiline-input", "code-register", "validation"],
+  "nativeProps": [
+    "id",
+    "className",
+    "name",
+    "value",
+    "defaultValue",
+    "placeholder",
+    "rows",
+    "cols",
+    "disabled",
+    "readOnly",
+    "required",
+    "maxLength",
+    "title",
+    "tabIndex",
+    "aria-label",
+    "aria-labelledby",
+    "aria-describedby",
+    "aria-invalid",
+    "aria-required",
+    "data-testid"
+  ],
+  "actions": [
+    { "name": "change", "prop": "onChange", "keys": [] },
+    { "name": "keydown", "prop": "onKeyDown", "keys": ["Escape"] }
+  ],
+  "accessibility": {
+    "role": "textbox",
+    "name": "required",
+    "required": ["aria-label", "aria-labelledby", "id"],
+    "targetMin": 24,
+    "wcag": ["1.3.1", "1.4.3", "2.4.7", "3.3.1", "4.1.2"],
+    "automated": ["axe label", "focus-visible ring", "aria-invalid state"],
+    "manual": ["VoiceOver", "NVDA", "IME composition"]
+  },
+  "composition": {
+    "parents": [],
+    "children": [],
+    "notInside": ["Button"]
+  },
+  "layout": {
+    "minInlineSize": 120,
+    "responds": "none"
+  },
+  "states": ["default", "focus-visible", "disabled", "readonly", "invalid"],
+  "transitions": [
+    { "from": "default", "to": "focus-visible", "trigger": "focus" },
+    { "from": "default", "to": "invalid", "trigger": "prop:aria-invalid" },
+    { "from": "default", "to": "disabled", "trigger": "prop:disabled" },
+    { "from": "default", "to": "readonly", "trigger": "prop:readOnly" }
+  ],
+  "example": "<Textarea variant=\"default\" aria-label=\"Notes\" placeholder=\"Write a summary\" rows={3} />"
+}

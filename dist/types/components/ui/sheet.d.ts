@@ -3,9 +3,11 @@ import { Dialog as SheetPrimitive } from "radix-ui";
 declare function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>): React.JSX.Element;
 declare function SheetTrigger({ ...props }: React.ComponentProps<typeof SheetPrimitive.Trigger>): React.JSX.Element;
 declare function SheetClose({ ...props }: React.ComponentProps<typeof SheetPrimitive.Close>): React.JSX.Element;
-declare function SheetContent({ className, children, side, showCloseButton, presentation, style, ...props }: React.ComponentProps<typeof SheetPrimitive.Content> & {
+declare function SheetContent({ className, children, side, showCloseButton, closeLabel, presentation, style, ...props }: React.ComponentProps<typeof SheetPrimitive.Content> & {
     side?: "top" | "right" | "bottom" | "left";
     showCloseButton?: boolean;
+    /** Accessible name of the close button. */
+    closeLabel?: string;
     /** Full-page detail navigation on compact screens; default preserves drawer geometry. */
     presentation?: "drawer" | "page";
 }): React.JSX.Element;

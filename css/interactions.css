@@ -10,6 +10,9 @@
  *   2. Anything revealed on hover is ALSO revealed on keyboard focus, while its
  *      menu is open, and permanently on coarse pointers (touch).
  *   3. Keyboard focus is :focus-visible only. Pointer focus paints nothing extra.
+ *
+ * Text follows --native-text-scale. A control has a fixed height at scale 1, and
+ * from there on it is as high as its text and the same space around it.
  * ───────────────────────────────────────────────────────────────────────────── */
 
 /* ── Action surfaces (buttons) ─────────────────────────────────────────────── */
@@ -19,13 +22,13 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 36px;
+  height: max(36px, calc(var(--type-body-sm-leading) + 14px));
   padding: 0 12px;
   border: 1px solid transparent;
   border-radius: var(--action-button-radius);
   background-clip: padding-box;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--type-body-sm-size);
   font-weight: 500;
   white-space: nowrap;
   user-select: none;
@@ -51,12 +54,12 @@
 .ui-action[aria-disabled="true"] { pointer-events: none; opacity: 0.5; }
 
 /* Sizes: 24 / 32 / 36 (default) / 40 / 44. 44 is also the touch target. */
-.ui-action[data-size="xs"] { height: 24px; gap: 4px; padding: 0 12px; font-size: 12px; }
+.ui-action[data-size="xs"] { height: max(24px, calc(var(--type-caption-leading) + 8px)); gap: 4px; padding: 0 12px; font-size: var(--type-caption-size); }
 .ui-action[data-size="xs"] svg { width: var(--icon-marker); height: var(--icon-marker); }
-.ui-action[data-size="sm"] { height: 32px; gap: 4px; }
-.ui-action[data-size="lg"] { height: 40px; padding: 0 16px; }
-.ui-action[data-size="xl"] { height: 44px; gap: 8px; padding: 0 20px; }
-.ui-action[data-size^="icon"] { padding: 0; width: 36px; }
+.ui-action[data-size="sm"] { height: max(32px, calc(var(--type-body-sm-leading) + 10px)); gap: 4px; }
+.ui-action[data-size="lg"] { height: max(40px, calc(var(--type-body-sm-leading) + 18px)); padding: 0 16px; }
+.ui-action[data-size="xl"] { height: max(44px, calc(var(--type-body-sm-leading) + 22px)); gap: 8px; padding: 0 20px; }
+.ui-action[data-size^="icon"] { padding: 0; width: 36px; height: 36px; } /* An icon has no text to follow. */
 .ui-action[data-size="icon-xs"] { width: 24px; height: 24px; }
 .ui-action[data-size="icon-sm"] { width: 32px; height: 32px; }
 .ui-action[data-size="icon-lg"] { width: 40px; height: 40px; }
@@ -113,20 +116,20 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  height: 36px;
+  height: max(36px, calc(var(--type-body-leading) + 10px));
   padding: 4px 12px;
   border: 1px solid transparent;
   border-radius: var(--radius-3xl);
   background-color: color-mix(in srgb, var(--input) 50%, transparent);
   color: var(--foreground);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--type-body-size);
   outline: none;
   transition-property: color, box-shadow, border-color, background-color;
   transition-duration: var(--duration-hover);
   transition-timing-function: var(--ease-strong-out);
 }
-@media (min-width: 768px) { .ui-field { font-size: 14px; } }
+@media (min-width: 768px) { .ui-field { font-size: var(--type-body-sm-size); } }
 .ui-field::placeholder { color: var(--muted-foreground); opacity: 1; }
 .ui-field:focus-visible { border-color: var(--ring); }
 .ui-field[aria-invalid="true"] {
@@ -147,7 +150,8 @@
    Set --row-actions-width to the cluster's width (e.g. 1 button = 1.75rem,
    2 = 3.25rem, 3 = 5rem). The title fades out under the cluster instead of
    being cut off or reflowing. Actions keep their space while hidden, so
-   revealing them never moves anything. */
+   revealing them never moves anything. A row without a cluster keeps its title
+   and its meta: nothing has to make room. */
 [data-row] {
   --row-wash: var(--row-hover);
   --row-actions-width: 1.75rem;
@@ -161,7 +165,7 @@
   transition: background-color var(--duration-hover) var(--ease-strong-out);
 }
 [data-row] > [data-row-content] { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-[data-row] > [data-row-meta] { color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; transition: opacity var(--duration-hover) var(--ease-strong-out); }
+[data-row] > [data-row-meta] { color: var(--muted-foreground); font-size: var(--type-caption-size); font-variant-numeric: tabular-nums; transition: opacity var(--duration-hover) var(--ease-strong-out); }
 [data-row] > [data-row-actions] {
   position: absolute;
   right: 8px;
@@ -179,13 +183,13 @@
 @media (hover: hover) and (pointer: fine) {
   [data-row]:hover { background-color: var(--row-wash); }
   [data-row]:hover > [data-row-actions] { opacity: 1; pointer-events: auto; }
-  [data-row]:hover > [data-row-meta] { opacity: 0; }
+  [data-row]:where(:has(> [data-row-actions])):hover > [data-row-meta] { opacity: 0; }
 }
 [data-row]:is(:has(> [data-row-actions] :is(:focus-visible, [data-state="open"], [aria-expanded="true"], [data-armed="true"])), [data-dragging]) > [data-row-actions] { opacity: 1; pointer-events: auto; }
 [data-row]:is(:has(> [data-row-actions] :is(:focus-visible, [data-state="open"], [aria-expanded="true"], [data-armed="true"])), [data-dragging]) > [data-row-meta] { opacity: 0; }
 @media (pointer: coarse) {
   [data-row] > [data-row-actions] { opacity: 1; pointer-events: auto; }
-  [data-row] > [data-row-meta] { opacity: 0; }
+  [data-row]:where(:has(> [data-row-actions])) > [data-row-meta] { opacity: 0; }
   [data-row] { min-height: var(--touch-target); }
 }
 /* A cluster that reports STATE (a pin, a lock) stays lit: hiding it hides the state. */
@@ -193,7 +197,7 @@
 
 /* The fade mask under the cluster, applied whenever the cluster is visible. */
 @media (hover: hover) and (pointer: fine) {
-  [data-row]:hover > [data-row-content] {
+  [data-row]:where(:has(> [data-row-actions])):hover > [data-row-content] {
     mask-image: linear-gradient(to right, #000 calc(100% - var(--row-actions-width) - 0.75rem), transparent calc(100% - var(--row-actions-width)));
   }
 }
@@ -204,7 +208,7 @@
   mask-image: linear-gradient(to right, #000 calc(100% - var(--row-actions-width) - 4.5rem), transparent calc(100% - var(--row-actions-width) - 3.75rem));
 }
 @media (pointer: coarse) {
-  [data-row] > [data-row-content] {
+  [data-row]:where(:has(> [data-row-actions])) > [data-row-content] {
     mask-image: linear-gradient(to right, #000 calc(100% - var(--row-actions-width) - 0.75rem), transparent calc(100% - var(--row-actions-width)));
   }
 }
@@ -247,7 +251,7 @@
   gap: 12px;
   padding: 8px 12px;
   border-radius: var(--radius-md);                       /* concentric: 16 − 6 = 10 */
-  font-size: 14px;
+  font-size: var(--type-body-sm-size);
   font-weight: 500;
   white-space: nowrap;
   cursor: default;
@@ -260,8 +264,8 @@
 .dark .menu-item[data-variant="destructive"] { color: var(--destructive); }
 .menu-item[data-variant="destructive"]:is(:focus, [data-highlighted]) { background: color-mix(in srgb, var(--destructive) 10%, transparent); }
 .menu-item[data-disabled] { pointer-events: none; opacity: 0.5; }
-.menu-shortcut { margin-left: auto; font-size: 12px; letter-spacing: 0.1em; color: var(--muted-foreground); }
-.menu-label { padding: 12px; font-size: 12px; color: var(--muted-foreground); }
+.menu-shortcut { margin-left: auto; font-size: var(--type-caption-size); letter-spacing: 0.1em; color: var(--muted-foreground); }
+.menu-label { padding: 12px; font-size: var(--type-caption-size); color: var(--muted-foreground); }
 .menu-separator { height: 1px; margin: 6px -6px; background: color-mix(in srgb, var(--border) 50%, transparent); }
 
 /* Menus open in their FINAL geometry, instantly: no scale, no fade, no slide.
@@ -279,8 +283,8 @@
   border-radius: var(--radius-xl);
   background: var(--foreground);
   color: var(--background);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
   box-shadow: var(--elev-tooltip);
   animation: none;                                        /* tooltips open instantly */
 }
@@ -324,13 +328,12 @@
   border-radius: var(--radius-2xl);
   background: var(--popover);
   color: var(--popover-foreground);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--type-body-sm-size);
+  line-height: calc(20px * var(--native-text-scale, 1));
   box-shadow: var(--elev-overlay);
   transform-origin: bottom left;
 }
 .dark .ui-toast { border-color: var(--border); box-shadow: var(--elev-2); }
-.ui-toast[hidden] { display: none; }
 .ui-toast[data-state="open"] { animation: toast-in 180ms var(--ease-reveal) both; }
 .ui-toast[data-state="closed"] { animation: toast-out 140ms var(--ease-exit) both; pointer-events: none; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
@@ -343,7 +346,7 @@
 .ui-confirm-delete svg { overflow: visible; }
 .ui-confirm-delete [data-trash-part] { transition: transform 160ms var(--ease-strong-out); }
 .ui-confirm-delete [data-trash-part="lid"] { transform-box: view-box; transform-origin: 19px 6px; }
-.ui-confirm-delete [data-confirm-label] { display: none; font-size: 12px; font-weight: 600; line-height: 1; }
+.ui-confirm-delete [data-confirm-label] { display: none; font-size: var(--type-caption-size); font-weight: 600; line-height: 1; }
 @media (hover: hover) and (pointer: fine) {
   .ui-confirm-delete.ui-confirm-delete:hover {
     --icon-button-ink: var(--destructive);
@@ -416,7 +419,7 @@
   background: transparent;
   color: var(--muted-foreground);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--type-body-sm-size);
   font-weight: 500;
   transition: background-color var(--duration-hover) var(--ease-strong-out), color var(--duration-hover) var(--ease-strong-out);
 }
@@ -577,3 +580,9 @@
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   .working-label > [data-shimmer-ink] { display: none; }
 }
+
+/* ── The hidden attribute wins ────────────────────────────────────────────────
+   Every recipe that sets `display` would show a hidden element otherwise. The
+   browser finds text in an element with hidden="until-found", so that one keeps
+   its own rule. */
+:is(.ui-action, .ui-field, [data-row], [data-row-actions], .glyph-plate, .menu-item, .tooltip-surface, .ui-toast, .segmented, .skeleton, .working-label)[hidden]:not([hidden="until-found"]) { display: none; }

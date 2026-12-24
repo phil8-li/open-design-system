@@ -10,7 +10,9 @@ import surfaceMotion from "./surface-motion.module.css"
 
 import { cn } from "../../lib/utils.js"
 import { SUBMENU_SIDE_OFFSET } from "../../lib/overlay-gap.js"
+import { useInertBackground } from "../../lib/inert-background.js"
 import { usePortalContainer } from "../../lib/portal-container.js"
+import { useSharedRef } from "../../lib/shared-ref.js"
 import { iconSize } from "../../lib/icon-tokens.js"
 import { CheckIcon, ChevronRightIcon } from "@phil8-li/open-icon-library/react"
 
@@ -19,20 +21,20 @@ import { CheckIcon, ChevronRightIcon } from "@phil8-li/open-icon-library/react"
 const MENU_SURFACE_CLASS = "bg-[var(--content-canvas-bg,var(--background))] dark:border-border dark:shadow-[0_1px_2px_oklch(var(--sem-elevation-ink)/0.35),0_8px_20px_-4px_oklch(var(--sem-elevation-ink)/0.55)]"
 
 const DROPDOWN_MENU_SURFACE_PREFIX =
-  "z-[150] max-h-(--radix-dropdown-menu-content-available-height) w-max min-w-48 max-w-(--radix-dropdown-menu-content-available-width) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto border border-border/55 p-1.5 text-popover-foreground shadow-[0_14px_44px_rgb(0_0_0_/_0.12)] data-[state=closed]:overflow-hidden"
+  "z-[150] max-h-(--radix-dropdown-menu-content-available-height) w-max min-w-[min(12rem,var(--radix-dropdown-menu-content-available-width))] max-w-(--radix-dropdown-menu-content-available-width) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto border border-border/55 p-1.5 text-popover-foreground shadow-[0_14px_44px_rgb(0_0_0_/_0.12)] data-[state=closed]:overflow-hidden"
 const DROPDOWN_MENU_ITEM_CLASS =
-  "group/dropdown-menu-item relative flex cursor-default items-center gap-3 rounded-[var(--dropdown-menu-inner-radius,var(--radius-2xl))] px-3 py-2 text-sm font-medium whitespace-nowrap outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-inset:pl-9.5 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-[variant=destructive]:*:[svg]:text-destructive"
+  "group/dropdown-menu-item relative flex cursor-default items-center gap-3 rounded-[var(--dropdown-menu-inner-radius,var(--radius-2xl))] px-3 py-2 text-sm font-medium whitespace-normal wrap-anywhere outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-inset:pl-9.5 [--destructive-ink:color-mix(in_oklch,var(--destructive)_82%,black)] dark:[--destructive-ink:var(--destructive)] data-[variant=destructive]:text-(color:--destructive-ink) data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-(color:--destructive-ink) dark:data-[variant=destructive]:focus:bg-destructive/20 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-[variant=destructive]:*:[svg]:text-(color:--destructive-ink)"
 const DROPDOWN_MENU_CHOICE_ITEM_CLASS =
-  "relative flex cursor-default items-center gap-3 rounded-[var(--dropdown-menu-inner-radius,var(--radius-2xl))] py-2 pr-8 pl-3 text-sm font-medium whitespace-nowrap outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:**:text-accent-foreground data-inset:pl-9.5 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+  "relative flex cursor-default items-center gap-3 rounded-[var(--dropdown-menu-inner-radius,var(--radius-2xl))] py-2 pr-8 pl-3 text-sm font-medium whitespace-normal wrap-anywhere outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:**:text-accent-foreground data-inset:pl-9.5 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
 const DROPDOWN_MENU_LABEL_CLASS =
   "px-3 py-3 text-xs text-muted-foreground data-inset:pl-9.5"
 const DROPDOWN_MENU_SEPARATOR_CLASS = "-mx-1.5 my-1.5 h-px bg-border/50"
 const DROPDOWN_MENU_SHORTCUT_CLASS =
-  "ml-auto text-xs tracking-widest text-muted-foreground group-focus/dropdown-menu-item:text-accent-foreground"
+  "ml-auto shrink-0 text-xs tracking-widest text-muted-foreground group-focus/dropdown-menu-item:text-accent-foreground"
 const DROPDOWN_MENU_SUB_TRIGGER_CLASS =
-  "flex cursor-default items-center gap-2 rounded-[var(--dropdown-menu-inner-radius,var(--radius-2xl))] px-3 py-2 text-sm font-medium whitespace-nowrap outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-inset:pl-9.5 data-open:bg-accent data-open:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+  "flex cursor-default items-center gap-2 rounded-[var(--dropdown-menu-inner-radius,var(--radius-2xl))] px-3 py-2 text-sm font-medium whitespace-normal wrap-anywhere outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-inset:pl-9.5 data-open:bg-accent data-open:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
 const DROPDOWN_MENU_SUB_CONTENT_PREFIX =
-  "z-[150] max-h-(--radix-dropdown-menu-content-available-height) min-w-36 origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto data-[state=closed]:overflow-hidden border border-border/55 p-1.5 text-popover-foreground shadow-[0_14px_44px_rgb(0_0_0_/_0.12)]"
+  "z-[150] max-h-(--radix-dropdown-menu-content-available-height) w-max min-w-[min(9rem,var(--radix-dropdown-menu-content-available-width))] max-w-(--radix-dropdown-menu-content-available-width) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto data-[state=closed]:overflow-hidden border border-border/55 p-1.5 text-popover-foreground shadow-[0_14px_44px_rgb(0_0_0_/_0.12)]"
 const DROPDOWN_MENU_SUB_TRIGGER_CHEVRON_CLASS = `ml-auto ${iconSize.inline.class}`
 
 function DropdownMenu({
@@ -98,9 +100,10 @@ function DropdownMenuSurface({
   // rectangle makes bottom-aligned Profile and top-aligned Workspace fly up.
   // warmHover preserves immediate dismissal only; travel belongs to tooltips
   // and destination previews, never interactive dropdown menus.
+  const ref = useSharedRef<HTMLDivElement>(useInertBackground(), forwardedRef)
   return (
     <DropdownMenuPrimitive.Content
-      ref={forwardedRef}
+      ref={ref}
       data-slot="dropdown-menu-content"
       data-warm-hover={warmHover ? "" : undefined}
       data-squircle=""
@@ -270,22 +273,36 @@ function DropdownMenuShortcut({
   )
 }
 
+// The row a submenu opens from. Radix knows it only by an id that a caller can
+// replace, so the submenu gets the element itself.
+const SubTriggerContext = React.createContext<React.RefObject<HTMLDivElement | null> | null>(null)
+
 function DropdownMenuSub({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Sub>) {
-  return <DropdownMenuPrimitive.Sub data-slot="dropdown-menu-sub" {...props} />
+  const trigger = React.useRef<HTMLDivElement>(null)
+  return (
+    <SubTriggerContext.Provider value={trigger}>
+      <DropdownMenuPrimitive.Sub data-slot="dropdown-menu-sub" {...props} />
+    </SubTriggerContext.Provider>
+  )
 }
 
 function DropdownMenuSubTrigger({
   className,
   inset,
   children,
+  ref: forwardedRef,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubTrigger> & {
   inset?: boolean
 }) {
+  const trigger = React.useContext(SubTriggerContext)
+  const setTrigger = React.useCallback((node: HTMLDivElement | null) => { if (trigger) trigger.current = node }, [trigger])
+  const ref = useSharedRef<HTMLDivElement>(setTrigger, forwardedRef)
   return (
     <DropdownMenuPrimitive.SubTrigger
+      ref={ref}
       data-slot="dropdown-menu-sub-trigger"
       data-inset={inset}
       className={className ? cn(DROPDOWN_MENU_SUB_TRIGGER_CLASS, className) : DROPDOWN_MENU_SUB_TRIGGER_CLASS}
@@ -301,6 +318,21 @@ function DropdownMenuSubTrigger({
       <ChevronRightIcon className={DROPDOWN_MENU_SUB_TRIGGER_CHEVRON_CLASS} />
     </DropdownMenuPrimitive.SubTrigger>
   )
+}
+
+// The narrowest readable submenu: the 9rem of `min-w` in its class string.
+const SUBMENU_MIN_REM = 9
+const AVAILABLE_WIDTH = "--radix-dropdown-menu-content-available-width"
+
+/** The width a submenu wants in this window. Radix limits it to the space beside
+ * its menu, so the panel's own width says nothing about the space it needs. */
+function submenuWidth(panel: HTMLElement, windowWidth: number) {
+  const limit = panel.style.getPropertyValue(AVAILABLE_WIDTH)
+  panel.style.setProperty(AVAILABLE_WIDTH, `${windowWidth}px`)
+  // `offsetWidth` rounds down. One pixel more keeps the last word on its line.
+  const width = Math.min(panel.offsetWidth + 1, windowWidth)
+  panel.style.setProperty(AVAILABLE_WIDTH, limit)
+  return width
 }
 
 /**
@@ -331,12 +363,46 @@ function DropdownMenuSubContent({
   className,
   style,
   sideOffset = SUBMENU_SIDE_OFFSET,
+  ref: forwardedRef,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent>) {
+  // On a phone, or with large text, neither side of the menu has room for a
+  // readable submenu. It then overlaps its menu by the missing width.
+  const [panel, setPanel] = React.useState<HTMLDivElement | null>(null)
+  const [room, setRoom] = React.useState(Infinity)
+  const triggerRef = React.useContext(SubTriggerContext)
+  React.useLayoutEffect(() => {
+    if (!panel) return
+    const measure = () => {
+      const trigger = triggerRef?.current
+      if (!trigger) return
+      const { left, right } = trigger.getBoundingClientRect()
+      const windowWidth = document.documentElement.clientWidth
+      const spaceRight = windowWidth - right
+      const width = submenuWidth(panel, windowWidth)
+      const readable = Math.min(width, SUBMENU_MIN_REM * Number.parseFloat(getComputedStyle(document.documentElement).fontSize))
+      // Radix opens to the reading side, and to the other one when that has room.
+      // An overlap counts from the reading side, where the panel then always fits.
+      const reading = panel.dir === "rtl" ? left : spaceRight
+      setRoom(Math.max(left, spaceRight) - sideOffset >= readable ? Infinity : reading - width)
+    }
+    measure()
+    window.addEventListener("resize", measure)
+    // A menu that opens together with its submenu gets its position later, and only then has its row a place.
+    const menu = triggerRef?.current?.closest("[data-radix-popper-content-wrapper]")
+    const moved = new MutationObserver(measure)
+    if (menu) moved.observe(menu, { attributeFilter: ["style"] })
+    return () => {
+      window.removeEventListener("resize", measure)
+      moved.disconnect()
+    }
+  }, [panel, sideOffset, triggerRef])
+  const ref = useSharedRef<HTMLDivElement>(setPanel, forwardedRef)
   return (
     <DropdownMenuPrimitive.SubContent
+      ref={ref}
       data-slot="dropdown-menu-sub-content"
-      sideOffset={sideOffset}
+      sideOffset={Math.min(sideOffset, room)}
       className={
         className
           ? cn(DROPDOWN_MENU_SUB_CONTENT_PREFIX, className, surfaceMotion.menu, MENU_SURFACE_CLASS, CONTEXT_SURFACE_RADIUS_CLASS)

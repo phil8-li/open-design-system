@@ -9,6 +9,28 @@ export type TabStripItem = {
     onRename?: (title: string) => void;
     closeLabel?: string;
     maxLabelCh?: number;
+    panelId?: string;
+};
+/** The words a strip adds around its tabs. Defaults are English. */
+export type TabStripLabels = {
+    titleField: string;
+    empty: string;
+    pinned: string;
+    selected: string;
+    closeHint: string;
+    tabActions: string;
+    pin: string;
+    unpin: string;
+    renameTab: string;
+    closeTab: string;
+    closeOthers: string;
+    closeRight: string;
+    moveLeft: string;
+    moveRight: string;
+    reopen: string;
+    goTo: string;
+    close: (label: string) => string;
+    rename: (label: string) => string;
 };
 export type TabStripColors = {
     activeText: string;
@@ -33,7 +55,8 @@ export type TabStripCoreProps = {
     keepFocusOnMouseDown?: boolean;
     closeVisibility?: "reveal" | "always";
     focusActiveTab?: boolean;
+    labels?: Partial<TabStripLabels>;
 };
 /** Props accepted by the lean `./react/tab-strip` `TabStrip` (exactly what it consumes). */
 export type TabStripProps = TabStripCoreProps;
-export declare function TabStrip({ items, activeIndex, onSelect, size, indicator, colors, layoutIdScope, ariaLabel, className, keepFocusOnMouseDown, closeVisibility, focusActiveTab, }: TabStripCoreProps): React.JSX.Element;
+export declare function TabStrip({ items, activeIndex, onSelect, size, indicator, colors, layoutIdScope, ariaLabel, className, keepFocusOnMouseDown, closeVisibility, focusActiveTab, labels, }: TabStripCoreProps): React.JSX.Element;

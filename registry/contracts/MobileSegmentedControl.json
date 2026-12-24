@@ -1,0 +1,43 @@
+{
+  "module": "src/components/mobile/controls.tsx",
+  "import": "@phil8-li/open-design-system/react/mobile-controls",
+  "styles": [
+    "@phil8-li/open-design-system/react/desktop.css",
+    "@phil8-li/open-design-system/css/liquid-glass.css",
+    "@phil8-li/open-design-system/css/mobile-first.css"
+  ],
+  "purpose": "Single-selection segmented pill control with 44px touch targets, roving arrow-key navigation, and live status/error announcements.",
+  "parts": [],
+  "capabilities": ["selection", "segmented-control", "keyboard-navigation", "live-status"],
+  "nativeProps": [
+    "aria-describedby",
+    "data-testid"
+  ],
+  "actions": [
+    { "name": "select", "prop": "onValueChange", "keys": ["ArrowLeft", "ArrowRight", "Home", "End", "Enter", "Space"] }
+  ],
+  "accessibility": {
+    "role": "radiogroup",
+    "name": "required",
+    "required": ["label"],
+    "targetMin": 44,
+    "wcag": ["1.4.3", "2.1.1", "2.5.8", "4.1.2"],
+    "automated": ["axe radiogroup", "44px target size", "roving tabindex"],
+    "manual": ["VoiceOver iOS", "TalkBack"]
+  },
+  "composition": {
+    "parents": [],
+    "children": [],
+    "notInside": ["Button"]
+  },
+  "layout": {
+    "minInlineSize": 180,
+    "responds": "container"
+  },
+  "states": ["default", "selected", "error"],
+  "transitions": [
+    { "from": "default", "to": "selected", "trigger": "action:select" },
+    { "from": "default", "to": "error", "trigger": "prop:error" }
+  ],
+  "example": "<MobileSegmentedControl label=\"View\" value=\"all\" onValueChange={() => {}} items={[{ value: \"all\", label: \"All\" }, { value: \"open\", label: \"Open\" }]} />"
+}

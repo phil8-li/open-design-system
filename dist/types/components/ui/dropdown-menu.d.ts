@@ -25,7 +25,7 @@ declare function DropdownMenuLabel({ className, inset, ...props }: React.Compone
 declare function DropdownMenuSeparator({ className, ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Separator>): React.JSX.Element;
 declare function DropdownMenuShortcut({ className, ...props }: React.ComponentProps<"span">): React.JSX.Element;
 declare function DropdownMenuSub({ ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Sub>): React.JSX.Element;
-declare function DropdownMenuSubTrigger({ className, inset, children, ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.SubTrigger> & {
+declare function DropdownMenuSubTrigger({ className, inset, children, ref: forwardedRef, ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.SubTrigger> & {
     inset?: boolean;
 }): React.JSX.Element;
 /**
@@ -42,5 +42,5 @@ declare function DropdownMenuSubTrigger({ className, inset, children, ...props }
  * `data-[state=closed]:overflow-hidden` restores the clip for the closing
  * zoom-out, so a scrollbar cannot flash over the animation.
  */
-declare function DropdownMenuSubContent({ className, style, sideOffset, ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent>): React.JSX.Element;
+declare function DropdownMenuSubContent({ className, style, sideOffset, ref: forwardedRef, ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent>): React.JSX.Element;
 export { DropdownMenu, DropdownMenuPortal, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, };

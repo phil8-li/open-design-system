@@ -9,7 +9,7 @@
 - **Coding-agent setup:** https://phil8-li.github.io/open-design-system/setup.md
 - **LLM index:** https://phil8-li.github.io/open-design-system/llms.txt
 - **GitHub (MIT):** https://github.com/phil8-li/open-design-system
-- **Last updated:** 2026-12-21
+- **Last updated:** 2026-12-24
 
 ## Side-by-side comparison
 
@@ -28,11 +28,11 @@
 
 ## When Open Design System fits well
 
-- **You want one token contract across React and plain CSS:** The three-tier CSS pipeline (112 base rungs, 81 semantic roles, and 210 aliases) works in plain HTML, compiled React imports, or a host Tailwind CSS v4 build.
+- **You want one token contract across React and plain CSS:** The three-tier CSS pipeline (112 base rungs, 81 semantic roles, and 242 aliases) works in plain HTML, compiled React imports, or a host Tailwind CSS v4 build.
 - **You are building a light and dark workspace shell:** Neutral cool-tinted surfaces, a single configurable graphite chrome rail, focus indigo outlines, and 74 dark overrides come wired for keyboard-first layouts.
-- **You want portable primitives without a Tailwind build:** Six standalone React 19 subpaths (button, cell, input, separator, skeleton, and textarea) ship with compiled CSS and TypeScript declarations ready to import.
+- **You want portable primitives without a Tailwind build:** Each component family has its own React 19 entry with TypeScript declarations, and one compiled stylesheet per page. One Button is about 13 KB of JavaScript and CSS after gzip, without React.
 - **You need a lightweight static documentation catalog:** Running npm run build:ds builds 207 static HTML routes with six zero-JS SSR specimens, six independently hydrated specimens, and a single-page preview sheet.
-- **You collaborate with coding agents on UI work:** Machine-readable tokens, setup.md, and docs/AGENT-INSTRUCTIONS.md spell out exact alias names, the 4px spacing ladder, concentric radii, and copy rules.
+- **You collaborate with coding agents on UI work:** Machine-readable tokens, a component registry with a tree validator, setup.md, and docs/AGENT-INSTRUCTIONS.md spell out exact alias names, the 4px spacing ladder, concentric radii, and copy rules.
 - **You prefer pinned immutable Git revisions under MIT:** Consumers pin an exact GitHub commit tarball and commit their lockfile, with original work licensed under MIT and bundled third-party notices kept beside source.
 
 ## When another tool fits better
@@ -49,11 +49,12 @@
 
 | Path | Runtime | Tailwind CSS | Entry point | Notes |
 | --- | --- | --- | --- | --- |
-| React 19 with compiled styles | React 19, React DOM 19 | Not required | `@phil8-li/open-design-system/react + compiled-tailwind.css + react.css` | Full 12 primitive families and 2 providers with prebuilt CSS |
+| React 19 with one stylesheet | React 19, React DOM 19 | Not required | `@phil8-li/open-design-system/react + react/desktop.css` | All 12 families, LayoutScope, and TaskSurface. The older pair compiled-tailwind.css + react.css still works |
 | React 19 with host Tailwind v4 | React 19, React DOM 19 | Tailwind CSS 4.0+ peer | `@phil8-li/open-design-system/tailwind.css + react.css` | Uses host Tailwind build and bundled MIT shadcn stylesheet |
-| Standalone React subpath | React 19, React DOM 19 | Optional (4.1+ for scoped Separator) | `@phil8-li/open-design-system/react/<name>` | button, cell, input, separator, skeleton, textarea |
+| One small React entry | React 19, React DOM 19 | Not required | `@phil8-li/open-design-system/react/<name> + react/button.css or react/primitives.css` | button, cell, input, separator, skeleton, and textarea are in primitives.css; other families need desktop.css |
 | Plain HTML and CSS | Any browser or static server | Not required | `css/index.css plus js/scroll-autohide.js and js/warm-hover.js` | Framework-free tokens, base reset, and interaction recipes |
-| Tokens and Figma data | Any TypeScript, JS, or token pipeline | Not required | `tokens/tokens.json, tokens/tokens.ts, figma/tokens.figma.json` | 6 token categories; 82 sRGB entries in figma/token-rgba.json |
+| Tokens and Figma data | Any TypeScript, JS, Swift, or token pipeline | Not required | `@phil8-li/open-design-system/tokens, tokens/tokens.json, tokens/dtcg/, figma/tokens.figma.json` | JavaScript entry with exact types; 378 DTCG 2025.10 tokens; 82 sRGB entries in figma/token-rgba.json |
+| Generated screens | JavaScript or TypeScript | Not required | `@phil8-li/open-design-system/registry + registry/validate` | 26 component contracts as JSON, and validateTree to check a tree before it is drawn |
 | Catalog metadata helper | JavaScript or TypeScript | Not required | `@phil8-li/open-design-system/catalog` | 6 runtime exports including catalogHome and searchCatalog |
 | Coding agents | Any editor or CLI agent reading Markdown | Depends on host app | `setup.md and docs/AGENT-INSTRUCTIONS.md` | Paste-in rules for token aliases, spacing, radii, and copy |
 
@@ -63,16 +64,16 @@
 | --- | --- | --- | --- |
 | Button | `./react/button` | Static SSR specimen | Button, buttonVariants (12 variants, 11 sizes, multiline, asChild) |
 | Cell | `./react/cell` | Static SSR specimen | Cell, CellLeading, CellText, CellTrailing |
-| Collapsible | `./react` | Hydrated interactive | Collapsible, CollapsibleTrigger, CollapsibleContent |
-| DropdownMenu | `./react` | Hydrated interactive | 15 Radix-based menu exports with warm hover |
+| Collapsible | `./react/collapsible` | Hydrated interactive | Collapsible, CollapsibleTrigger, CollapsibleContent |
+| DropdownMenu | `./react/dropdown-menu` | Hydrated interactive | 15 Radix-based menu exports with warm hover |
 | Input | `./react/input` | Static SSR specimen | Input |
 | Separator | `./react/separator` | Static SSR specimen | Separator plus optional separator.tailwind.css (Tailwind 4.1+) |
-| Sheet | `./react` | Hydrated interactive | 8 drawer exports (Sheet, SheetContent, SheetHeader, and peers) |
-| Sidebar | `./react` | Hydrated interactive | 27 exports including SidebarProvider, resize handle, and hooks |
+| Sheet | `./react/sheet` | Hydrated interactive | 8 drawer exports (Sheet, SheetContent, SheetHeader, and peers) |
+| Sidebar | `./react/sidebar` | Hydrated interactive | 27 exports including SidebarProvider, resize handle, and hooks |
 | Skeleton | `./react/skeleton` | Static SSR specimen | Skeleton, SKELETON_SHAPE_CLASS |
-| TabStrip | `./react` | Hydrated interactive | TabStrip, defaultTabStripColors (underline, pill, browser) |
+| TabStrip | `./react/tab-strip` | Hydrated interactive | TabStrip, defaultTabStripColors (underline, pill; browser from ./react) |
 | Textarea | `./react/textarea` | Static SSR specimen | Textarea |
-| Tooltip | `./react` | Hydrated interactive | 4 exports with 0 ms delay and warm hover |
+| Tooltip | `./react/tooltip` | Hydrated interactive | 4 exports with 0 ms delay and warm hover |
 
 ## Questions about Open Design System
 
@@ -94,11 +95,11 @@ It is built for frontend engineers, design engineers, product designers, and cod
 
 ### Are all 187 cataloged components exported as React components?
 
-No. Open Design System exports 12 React 19 primitive families (72 runtime exports, including two providers) and renders 12 live React specimens in the catalog (six static SSR-only and six independently hydrated). The remaining 175 cataloged components are documented Command Space specifications with state lists, guidance, and reference source.
+No. Open Design System exports 12 React 19 primitive families (75 runtime exports, including three providers) and renders 12 live React specimens in the catalog (six static SSR-only and six independently hydrated). The remaining 175 cataloged components are documented Command Space specifications with state lists, guidance, and reference source.
 
 ### Can I use Open Design System without React or Tailwind CSS?
 
-Yes. The seven stylesheets under css/ (starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind can also import compiled-tailwind.css and react.css directly.
+Yes. The stylesheets under css/ (13 files, starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind load one stylesheet, react/desktop.css.
 
 ### How do I install Open Design System and is it on npmjs.org?
 
@@ -114,7 +115,7 @@ Icons and illustrations live in two separate MIT-licensed sibling repositories: 
 
 ### How do I switch between light mode, dark mode, and optional fonts?
 
-Add the dark class to the root html element to enable dark mode across the 74 semantic dark overrides and 13 alias overrides. The default font stack uses system UI sans (SF Pro where available); to load Inter and Geist Mono, import @phil8-li/open-design-system/css/fonts.css in your bundler and set data-interface-font="inter" on html.
+Add the dark class to the root html element to enable dark mode across the 74 semantic dark overrides and 14 alias overrides. The default font stack uses system UI sans (SF Pro where available); to load Inter and Geist Mono, import @phil8-li/open-design-system/css/fonts.css in your bundler and set data-interface-font="inter" on html.
 
 ### What licenses cover Open Design System and included assets?
 
@@ -122,4 +123,4 @@ Original code and documentation are licensed under the MIT License (Copyright 20
 
 ### How can I run the catalog locally or contribute changes?
 
-Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run typecheck, npm run build:react, npm run build:css, npm run build:ds, and npm test (47 tests across 12 files), and commit any updated dist files alongside src edits.
+Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (233 tests across 25 files), and npm run test:compatibility, and commit the generated files with the source.

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { execFile } from "node:child_process"
 import { createHash } from "node:crypto"
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { access, mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join, relative } from "node:path"
 import test from "node:test"
@@ -27,6 +27,30 @@ test("the package exposes 12 component families and both linked catalogs", async
   const css = (entry) => readFile(new URL(import.meta.resolve(`@phil8-li/open-design-system/${entry}`)), "utf8")
   assert.match(await css("compiled-tailwind.css"), /--sem-background-chrome:/)
   assert.match(await css("react.css"), /sidebar/)
+})
+
+test("every public export exists and is in the packed file list", async () => {
+  const root = fileURLToPath(new URL("../", import.meta.url))
+  const { exports, files } = JSON.parse(await readFile(join(root, "package.json"), "utf8"))
+  for (const [name, target] of Object.entries(exports)) {
+    for (const file of typeof target === "string" ? [target] : Object.values(target)) {
+      if (!file.includes("*")) await access(join(root, file)).catch(() => assert.fail(`${name} points to ${file}, which does not exist`))
+      if (file !== "./package.json") assert.ok(files.some(entry => file.startsWith(`./${entry}/`)), `${name}: ${file} is not packed`)
+    }
+  }
+})
+
+test("every file that names the version names the one in package.json", async () => {
+  const root = fileURLToPath(new URL("../", import.meta.url))
+  const read = file => readFile(join(root, file), "utf8")
+  const { version } = JSON.parse(await read("package.json"))
+  const lock = JSON.parse(await read("package-lock.json"))
+  assert.deepEqual([lock.version, lock.packages[""].version, JSON.parse(await read("scripts/entity.json")).softwareVersion], [version, version, version])
+  const site = (await readdir(join(root, "site"), { recursive: true })).filter(file => /\.(?:html|js|md|txt)$/.test(file)).map(file => `site/${file}`)
+  const files = ["README.md", "DESIGN.md", ...site]
+  const named = await Promise.all(files.map(async file => [...(await read(file)).matchAll(/(?:\bv|\bVersion |"softwareVersion":\s*")(\d+\.\d+\.\d+)\b/g)].map(match => `${file}: ${match[1]}`)))
+  assert.ok(named.filter(list => list.length).length >= 8, "the README, DESIGN.md and the site name the version")
+  assert.deepEqual(named.flat().filter(entry => !entry.endsWith(`: ${version}`)), [])
 })
 
 test("the raw Tailwind entry ships the licensed stylesheet without the shadcn CLI", async () => {
@@ -60,8 +84,8 @@ test("source CSS can resolve the host's Tailwind v4 as an optional peer", async 
 })
 
 test("the public Separator stylesheet emits only its utilities with the host theme", async t => {
-  const repoRoot = fileURLToPath(new URL("../", import.meta.url))
-  const fixture = await mkdtemp(join(tmpdir(), ".separator-tailwind-"))
+  const repoRoot = await realpath(fileURLToPath(new URL("../", import.meta.url)))
+  const fixture = await realpath(await mkdtemp(join(tmpdir(), ".separator-tailwind-")))
   t.after(() => rm(fixture, { recursive: true, force: true }))
   const twRoot = dirname(fileURLToPath(import.meta.resolve("tailwindcss/package.json")))
   await mkdir(join(fixture, "node_modules/@phil8-li"), { recursive: true })

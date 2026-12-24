@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url"
 import { ROOT, filesUnder, loadCatalogSource, readJson } from "./ds-source-index.mjs"
 import { buildCss } from "./build-css.mjs"
 import { buildReact } from "./build-react.mjs"
+import { isEntry, realRoot } from "./entry.mjs"
 
 const CACHE_SCHEMA_VERSION = 3
 const IO_CONCURRENCY = 48
@@ -1667,6 +1668,7 @@ function hashStageKeys(keys, inputMap, extra = "") {
 }
 
 export async function buildDs({ root = ROOT, force = false, skipUpstream = false, basePath = "" } = {}) {
+  root = realRoot(root)
   const base = normalizeBasePath(basePath)
   const withBase = p => (base && typeof p === "string" && p.startsWith("/") && !p.startsWith("//") && p !== base && !p.startsWith(base + "/")) ? base + p : p
   const { link, actionLink, glyph, sourceLink } = makeLinkHelpers(withBase)
@@ -2905,7 +2907,7 @@ ${stylesheets}<script>(()=>{${mobileHead}})()</script><script type="module" src=
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isEntry(import.meta.url)) {
   const argv = process.argv.slice(2)
   const args = new Set(argv)
   const force = args.has("--force") || process.env.ODS_NO_CACHE === "1"

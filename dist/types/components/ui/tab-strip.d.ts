@@ -1,5 +1,5 @@
 import { type TabStripCoreProps } from "./tab-strip-core.js";
-export { defaultTabStripColors, type TabStripColors, type TabStripItem, type TabStripSize, } from "./tab-strip-core.js";
+export { defaultTabStripColors, type TabStripColors, type TabStripItem, type TabStripLabels, type TabStripSize, } from "./tab-strip-core.js";
 export type TabStripIndicator = "underline" | "pill" | "browser";
 export type TabStripProps = Omit<TabStripCoreProps, "indicator"> & {
     indicator?: TabStripIndicator;

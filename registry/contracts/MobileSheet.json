@@ -1,0 +1,47 @@
+{
+  "module": "src/components/mobile/sheet.tsx",
+  "import": "@phil8-li/open-design-system/react/mobile-sheet",
+  "styles": [
+    "@phil8-li/open-design-system/react/desktop.css",
+    "@phil8-li/open-design-system/css/liquid-glass.css",
+    "@phil8-li/open-design-system/css/mobile-first.css"
+  ],
+  "purpose": "Touch-first modal bottom sheet backed by native HTML dialog with medium/large detents, drag dismiss, and focus return.",
+  "parts": [],
+  "capabilities": ["dialog", "detents", "drag-dismiss", "focus-management", "live-status"],
+  "nativeProps": [
+    "aria-describedby",
+    "data-testid"
+  ],
+  "actions": [
+    { "name": "toggleOpen", "prop": "onOpenChange", "keys": ["Escape"] }
+  ],
+  "accessibility": {
+    "role": "dialog",
+    "name": "required",
+    "required": ["title"],
+    "targetMin": 44,
+    "wcag": ["2.1.1", "2.1.2", "2.4.3", "2.5.8", "4.1.2"],
+    "automated": ["top-layer dialog", "Escape dismiss", "focus trap and return", "44px touch targets"],
+    "manual": ["VoiceOver iOS", "TalkBack"]
+  },
+  "composition": {
+    "parents": [],
+    "children": ["any"],
+    "notInside": ["TooltipContent"]
+  },
+  "layout": {
+    "minInlineSize": 320,
+    "responds": "window"
+  },
+  "states": ["closed", "open-medium", "open-large", "dragging", "error"],
+  "transitions": [
+    { "from": "closed", "to": "open-medium", "trigger": "prop:open" },
+    { "from": "open-medium", "to": "open-large", "trigger": "expand" },
+    { "from": "open-large", "to": "open-medium", "trigger": "shrink" },
+    { "from": "open-medium", "to": "closed", "trigger": "Escape" },
+    { "from": "open-medium", "to": "dragging", "trigger": "pointerdown" },
+    { "from": "dragging", "to": "closed", "trigger": "dismiss-gesture" }
+  ],
+  "example": "<MobileSheet open={true} onOpenChange={() => {}} title=\"Share\"><p>Copy link</p></MobileSheet>"
+}

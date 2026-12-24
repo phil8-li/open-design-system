@@ -3,7 +3,7 @@
 import {
   MobileList,
   MobileListItem
-} from "./chunks/chunk-4TQOUBAG.js";
+} from "./chunks/chunk-GIODJSK5.js";
 import "./chunks/chunk-53FOPQWU.js";
 export {
   MobileList,

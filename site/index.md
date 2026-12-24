@@ -2,9 +2,9 @@
 
 > MIT-licensed open-source design system by Haoyang (Phil) Li with 81 semantic color roles, 12 React 19 primitive families, and a 207-route catalog.
 
-Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It ships portable three-tier CSS tokens, 12 React 19 primitive families (six with standalone portable subpaths), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog covering 187 components and 1,187 documented states.
+Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It ships portable three-tier CSS tokens, 12 React 19 primitive families (each with its own small entry), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog covering 187 components and 1,187 documented states.
 
-- **Package:** `@phil8-li/open-design-system` (v0.1.0, MIT license, installed via GitHub commit tarball)
+- **Package:** `@phil8-li/open-design-system` (v0.2.0, MIT license, installed via GitHub commit tarball)
 - **Owner:** Haoyang (Phil) Li (`phil8-li`)
 - **Website:** https://phil8-li.github.io/open-design-system/
 - **Static catalog (207 routes):** https://phil8-li.github.io/open-design-system/ds/
@@ -13,17 +13,17 @@ Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-sourc
 - **Coding-agent setup guide:** https://phil8-li.github.io/open-design-system/setup.md
 - **LLM index:** https://phil8-li.github.io/open-design-system/llms.txt
 - **Source repository:** https://github.com/phil8-li/open-design-system
-- **Last updated:** 2026-12-21
+- **Last updated:** 2026-12-24
 
 ## Measured repository counts
 
 - **187** cataloged components across **6** surfaces
 - **1,187** documented states with usage guidance
 - **207** static HTML catalog routes (4 overview, 9 foundations, 187 components, 7 studies)
-- **12** exported React 19 primitive families (**72** runtime exports, including **2** providers) and **6** standalone portable subpaths
-- **112** base palette rungs, **81** semantic color roles (**74** dark overrides, **68** change value), and **210** alias CSS variables (**13** dark overrides)
-- **47** tests across **12** files (`node --test`)
-- Package tarball size: **159** files, **289 KiB** packed, **1009 KiB** unpacked
+- **12** exported React 19 primitive families (**75** runtime exports, including **3** providers) each with its own entry
+- **112** base palette rungs, **81** semantic color roles (**74** dark overrides, **68** change value), and **242** alias CSS variables (**14** dark overrides)
+- **248** tests across **25** files (`node --test`)
+- Package made with `npm pack`: **315** files, **527 KiB** packed, **2268 KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB
 
 ## Three-tier token architecture
 
@@ -31,7 +31,7 @@ Base rungs stay mode-independent, semantic roles swap in dark mode, and componen
 
 - **Tier 1 (base, `css/palette.css`):** 112 raw palette rungs
 - **Tier 2 (semantic, `css/palette.css`):** 81 semantic color roles with 74 `.dark` declarations
-- **Tier 3 (alias, `css/tokens.css`):** 210 alias variables across color, radius, spacing, typography, icons, elevation, motion, and chrome washes
+- **Tier 3 (alias, `css/tokens.css`):** 242 alias variables across color, radius, spacing, typography, icons, elevation, motion, and chrome washes
 - **Spacing:** 11 steps on a 4px grid (`3xs` 2px through `5xl` 40px; 10px retired)
 - **Radius:** 13 ladder rungs (`xs` 4px through `9xl` 34px) plus `pill` (999px), concentric math (`inner = outer - inset`), and progressive `corner-shape: squircle` with `.corner-round` opt-out
 - **Typography:** 3 font stacks (system UI default, optional Inter Variable, optional Geist Mono Variable) and 12 scale rungs
@@ -42,7 +42,7 @@ Base rungs stay mode-independent, semantic roles swap in dark mode, and componen
 
 ## Interactive demos on the landing page
 
-1. **Hero workbench:** Graphite chrome rail framing an inset canvas with Light/Dark switch, five rail presets (graphite, indigo, forest, plum, mist), live WCAG contrast readout, and Color, Motion, and Primitives slices.
+1. **Hero workbench:** Light and Dark switch, three densities, and live token values with their contrast, on real buttons, badges, an input, a popover, and a dialog.
 2. **Tabs and focus:** Segmented control with arrow-key support, primary/secondary/outline/destructive button variants, and focus-ring plus inline error inputs.
 3. **Inline delete:** Two-step delete without a confirmation modal (hinging trash lid arms on first click, confirms on second click, resets on Escape) paired with a toast offering Undo and Restore removed.
 4. **Menu and dialog:** Keyboard tooltip, floating options menu, and native `<dialog>` rename form with validation.
@@ -50,22 +50,22 @@ Base rungs stay mode-independent, semantic roles swap in dark mode, and componen
 
 ## Exported React 19 primitive families
 
-Only 12 families are exported as live React 19 primitives (plus `AppMotionProvider` and `NavSwapStaticProvider`). The other 175 cataloged components are documented Command Space reference specifications.
+Only 12 families are exported as live React 19 primitives (plus `LayoutScope`, `TaskSurface`, `AppMotionProvider` and `NavSwapStaticProvider`). The other 175 cataloged components are documented Command Space reference specifications.
 
 | Family | Entry | Catalog specimen | Key exports |
 | --- | --- | --- | --- |
 | Button | `./react/button` | Static SSR specimen | Button, buttonVariants (12 variants, 11 sizes, multiline, asChild) |
 | Cell | `./react/cell` | Static SSR specimen | Cell, CellLeading, CellText, CellTrailing |
-| Collapsible | `./react` | Hydrated interactive | Collapsible, CollapsibleTrigger, CollapsibleContent |
-| DropdownMenu | `./react` | Hydrated interactive | 15 Radix-based menu exports with warm hover |
+| Collapsible | `./react/collapsible` | Hydrated interactive | Collapsible, CollapsibleTrigger, CollapsibleContent |
+| DropdownMenu | `./react/dropdown-menu` | Hydrated interactive | 15 Radix-based menu exports with warm hover |
 | Input | `./react/input` | Static SSR specimen | Input |
 | Separator | `./react/separator` | Static SSR specimen | Separator plus optional separator.tailwind.css (Tailwind 4.1+) |
-| Sheet | `./react` | Hydrated interactive | 8 drawer exports (Sheet, SheetContent, SheetHeader, and peers) |
-| Sidebar | `./react` | Hydrated interactive | 27 exports including SidebarProvider, resize handle, and hooks |
+| Sheet | `./react/sheet` | Hydrated interactive | 8 drawer exports (Sheet, SheetContent, SheetHeader, and peers) |
+| Sidebar | `./react/sidebar` | Hydrated interactive | 27 exports including SidebarProvider, resize handle, and hooks |
 | Skeleton | `./react/skeleton` | Static SSR specimen | Skeleton, SKELETON_SHAPE_CLASS |
-| TabStrip | `./react` | Hydrated interactive | TabStrip, defaultTabStripColors (underline, pill, browser) |
+| TabStrip | `./react/tab-strip` | Hydrated interactive | TabStrip, defaultTabStripColors (underline, pill; browser from ./react) |
 | Textarea | `./react/textarea` | Static SSR specimen | Textarea |
-| Tooltip | `./react` | Hydrated interactive | 4 exports with 0 ms delay and warm hover |
+| Tooltip | `./react/tooltip` | Hydrated interactive | 4 exports with 0 ms delay and warm hover |
 
 ## Static catalog and specimen routes
 
@@ -94,8 +94,7 @@ npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/e2371
 ### React 19 usage
 
 ```tsx
-import "@phil8-li/open-design-system/compiled-tailwind.css"
-import "@phil8-li/open-design-system/react.css"
+import "@phil8-li/open-design-system/react/desktop.css"
 import { AppMotionProvider, Button } from "@phil8-li/open-design-system/react"
 
 export function Example() {

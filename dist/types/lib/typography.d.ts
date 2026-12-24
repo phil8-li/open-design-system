@@ -3,10 +3,10 @@ export declare const fontChoiceOptions: Record<string, FontChoice>;
 /** Unsupported persisted values resolve to the system face. */
 export declare function normalizeFontChoice(value: unknown): FontChoice;
 export declare const SF_PRO_STACK = "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"SF Pro\", ui-sans-serif, system-ui, sans-serif";
+export declare const SEMIBOLD_WEIGHT = 600;
 export declare const fontStacks: Record<FontChoice, string | null>;
 export type TypeToken = "display" | "h1" | "h2" | "h3" | "h4" | "body" | "bodySemibold" | "bodySm" | "bodySmSemibold" | "caption" | "captionSemibold";
 export type TypeKind = "heading" | "body" | "label";
-export declare const SEMIBOLD_WEIGHT = 600;
 export type TypeTokenDef = {
     label: string;
     size: number;

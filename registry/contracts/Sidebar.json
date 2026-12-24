@@ -1,0 +1,184 @@
+{
+  "module": "src/components/ui/sidebar.tsx",
+  "import": "@phil8-li/open-design-system/react/sidebar",
+  "styles": ["@phil8-li/open-design-system/react/desktop.css"],
+  "purpose": "Collapsible navigation rail and drawer system with desktop rail, icon collapse, resize handle, and compact overlay fallback.",
+  "parts": [
+    "SidebarContent",
+    "SidebarFooter",
+    "SidebarGroup",
+    "SidebarGroupAction",
+    "SidebarGroupContent",
+    "SidebarGroupLabel",
+    "SidebarHeader",
+    "SidebarInput",
+    "SidebarInset",
+    "SidebarMenu",
+    "SidebarMenuAction",
+    "SidebarMenuBadge",
+    "SidebarMenuButton",
+    "SidebarMenuItem",
+    "SidebarMenuSkeleton",
+    "SidebarMenuSub",
+    "SidebarMenuSubButton",
+    "SidebarMenuSubItem",
+    "SidebarProvider",
+    "SidebarRail",
+    "SidebarResizeHandle",
+    "SidebarSeparator",
+    "SidebarTrigger"
+  ],
+  "partSpecs": {
+    "SidebarProvider": {
+      "purpose": "Context and responsive-width provider required by Sidebar and its interactive controls.",
+      "accessibility": { "role": "none", "name": "none" },
+      "composition": { "children": ["any"] }
+    },
+    "SidebarInset": {
+      "purpose": "Main content canvas beside a Sidebar inside SidebarProvider.",
+      "accessibility": { "role": "main", "name": "optional" },
+      "composition": { "ancestors": ["SidebarProvider"], "children": ["any"] }
+    },
+    "SidebarHeader": {
+      "purpose": "Pinned top section inside a Sidebar.",
+      "accessibility": { "role": "none", "name": "optional" },
+      "composition": { "ancestors": ["SidebarProvider"], "children": ["any"] }
+    },
+    "SidebarFooter": {
+      "purpose": "Pinned bottom section inside a Sidebar.",
+      "accessibility": { "role": "none", "name": "optional" },
+      "composition": { "ancestors": ["SidebarProvider"], "children": ["any"] }
+    },
+    "SidebarContent": {
+      "purpose": "Scrollable middle region holding SidebarGroup sections.",
+      "accessibility": { "role": "none", "name": "optional" },
+      "composition": { "ancestors": ["SidebarProvider"], "children": ["any"] }
+    },
+    "SidebarGroup": {
+      "purpose": "Logical section inside SidebarContent.",
+      "accessibility": { "role": "group", "name": "optional" },
+      "composition": { "ancestors": ["SidebarProvider"], "children": ["any"] }
+    },
+    "SidebarGroupLabel": {
+      "purpose": "Heading label for a SidebarGroup.",
+      "accessibility": { "role": "none", "name": "from-children" },
+      "composition": { "ancestors": ["SidebarProvider"], "children": ["any"] }
+    },
+    "SidebarGroupAction": {
+      "purpose": "Compact icon action aligned with SidebarGroupLabel.",
+      "accessibility": { "role": "button", "name": "optional" },
+      "composition": { "ancestors": ["SidebarProvider"], "children": ["any"] }
+    },
+    "SidebarGroupContent": {
+      "purpose": "Body container for a SidebarGroup.",
+      "accessibility": { "role": "none", "name": "optional" },
+      "composition": { "ancestors": ["SidebarProvider"], "children": ["any"] }
+    },
+    "SidebarInput": {
+      "purpose": "Compact search or filter Input styled for Sidebar headers.",
+      "accessibility": { "role": "textbox", "name": "required", "required": ["aria-label", "aria-labelledby", "id"] },
+      "composition": { "ancestors": ["SidebarProvider"], "children": [] },
+      "nativeProps": ["placeholder", "value", "defaultValue", "disabled", "readOnly", "type", "name"]
+    },
+    "SidebarSeparator": {
+      "purpose": "Horizontal divider styled for Sidebar sections.",
+      "accessibility": { "role": "separator", "name": "none" },
+      "composition": { "ancestors": ["SidebarProvider"], "children": [] }
+    },
+    "SidebarMenu": {
+      "purpose": "Navigation list inside a SidebarGroup.",
+      "accessibility": { "role": "list", "name": "optional" },
+      "composition": { "ancestors": ["SidebarProvider"], "children": ["any"] }
+    },
+    "SidebarMenuItem": {
+      "purpose": "Single navigation row inside a SidebarMenu.",
+      "accessibility": { "role": "listitem", "name": "optional" },
+      "composition": { "ancestors": ["SidebarProvider"], "children": ["any"] }
+    },
+    "SidebarMenuButton": {
+      "purpose": "Primary clickable navigation control inside a SidebarMenuItem with optional collapsed tooltip.",
+      "accessibility": { "role": "button", "name": "from-children" },
+      "composition": { "ancestors": ["SidebarProvider"], "children": ["any"] }
+    },
+    "SidebarMenuAction": {
+      "purpose": "Secondary inline action button inside a SidebarMenuItem.",
+      "accessibility": { "role": "button", "name": "optional" },
+      "composition": { "ancestors": ["SidebarProvider"], "children": ["any"] }
+    },
+    "SidebarMenuBadge": {
+      "purpose": "Count or status badge inside a SidebarMenuItem.",
+      "accessibility": { "role": "none", "name": "optional" },
+      "composition": { "ancestors": ["SidebarProvider"], "children": ["any"] }
+    },
+    "SidebarMenuSkeleton": {
+      "purpose": "Loading placeholder row inside a SidebarMenu.",
+      "accessibility": { "role": "none", "name": "none" },
+      "composition": { "ancestors": ["SidebarProvider"], "children": [] }
+    },
+    "SidebarMenuSub": {
+      "purpose": "Nested sub-navigation list inside a SidebarMenuItem.",
+      "accessibility": { "role": "list", "name": "optional" },
+      "composition": { "ancestors": ["SidebarProvider"], "children": ["any"] }
+    },
+    "SidebarMenuSubItem": {
+      "purpose": "Single row inside a SidebarMenuSub.",
+      "accessibility": { "role": "listitem", "name": "optional" },
+      "composition": { "ancestors": ["SidebarProvider"], "children": ["any"] }
+    },
+    "SidebarMenuSubButton": {
+      "purpose": "Link control inside a SidebarMenuSubItem.",
+      "accessibility": { "role": "link", "name": "from-children" },
+      "composition": { "ancestors": ["SidebarProvider"], "children": ["any"] }
+    },
+    "SidebarRail": {
+      "purpose": "Edge drag/click rail that toggles Sidebar collapse.",
+      "accessibility": { "role": "button", "name": "optional" },
+      "composition": { "ancestors": ["SidebarProvider"], "children": [] }
+    },
+    "SidebarResizeHandle": {
+      "purpose": "Draggable edge handle for resizing Sidebar width.",
+      "accessibility": { "role": "separator", "name": "optional" },
+      "composition": { "ancestors": ["SidebarProvider"], "children": [] }
+    },
+    "SidebarTrigger": {
+      "purpose": "Toolbar icon button that toggles the enclosing SidebarProvider.",
+      "accessibility": { "role": "button", "name": "optional" },
+      "composition": { "ancestors": ["SidebarProvider"], "children": [] }
+    }
+  },
+  "capabilities": ["navigation", "collapsible", "resizable", "responsive-overlay"],
+  "nativeProps": [
+    "id",
+    "className",
+    "role",
+    "aria-label",
+    "aria-labelledby",
+    "data-testid"
+  ],
+  "actions": [],
+  "accessibility": {
+    "role": "complementary",
+    "name": "optional",
+    "required": [],
+    "targetMin": 24,
+    "wcag": ["1.3.1", "1.4.10", "2.1.1", "2.4.7"],
+    "automated": ["axe landmark", "reflow at 320px", "keyboard shortcut toggle"],
+    "manual": ["VoiceOver", "NVDA"]
+  },
+  "composition": {
+    "parents": ["SidebarProvider"],
+    "children": ["SidebarHeader", "SidebarContent", "SidebarFooter", "SidebarRail", "SidebarResizeHandle", "any"],
+    "notInside": ["Sidebar", "TooltipContent"]
+  },
+  "layout": {
+    "minInlineSize": 48,
+    "responds": "container"
+  },
+  "states": ["expanded", "collapsed", "mobile-overlay"],
+  "transitions": [
+    { "from": "expanded", "to": "collapsed", "trigger": "toggle" },
+    { "from": "collapsed", "to": "expanded", "trigger": "toggle" },
+    { "from": "expanded", "to": "mobile-overlay", "trigger": "compact-width" }
+  ],
+  "example": "<SidebarProvider><Sidebar><SidebarHeader>Workspace</SidebarHeader><SidebarContent><SidebarGroup><SidebarMenu><SidebarMenuItem><SidebarMenuButton isActive>Home</SidebarMenuButton></SidebarMenuItem></SidebarMenu></SidebarGroup></SidebarContent></Sidebar><SidebarInset><SidebarTrigger /></SidebarInset></SidebarProvider>"
+}

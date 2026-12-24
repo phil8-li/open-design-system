@@ -197,6 +197,16 @@ test("public package budgets: barrel tree-shaking, compiled CSS and utils chunk"
   assert.ok(!utilsChunk.includes("getDefaultConfig"), "cn() chunk must not reference getDefaultConfig")
   assert.ok(utilsChunk.length <= 12_000, `cn() chunk ${utilsChunk.length} B`)
 
+  // Measured 3,174 B, 12,917 B and 113,177 B, plus about 3%.
+  const [taskStore, taskSurface, everything] = await Promise.all([
+    probe("createTaskStore", "./dist/task-store.js"),
+    probe("TaskSurface", "./dist/react/task.js"),
+    probe(Object.keys(await import(join(dir, "dist/react.js"))).join(", ")),
+  ])
+  assert.ok(gz(taskStore) <= 3_270, `task-store ${gz(taskStore)} B gz`)
+  assert.ok(gz(taskSurface) <= 13_300, `task ${gz(taskSurface)} B gz`)
+  assert.ok(gz(everything) <= 116_600, `every desktop export ${gz(everything)} B gz`)
+
   const pkg = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8"))
   assert.deepEqual(pkg.sideEffects, ["*.css"])
 })

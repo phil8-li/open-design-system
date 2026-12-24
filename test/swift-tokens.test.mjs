@@ -1,15 +1,13 @@
 import assert from "node:assert/strict"
-import { execFile } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
-import { promisify } from "node:util"
-import { generate, loadBasePalette, parseColorToRGBA } from "../scripts/build-swift.mjs"
+import { DYNAMIC_TYPE_STYLES, generate, loadBasePalette, parseColorToRGBA } from "../scripts/build-swift.mjs"
 import { generateFigmaRgba } from "../scripts/build-figma-rgba.mjs"
+import { browserTest, launch, preText } from "../test-support/chromium.mjs"
 
-const execFileAsync = promisify(execFile)
 const ROOT = new URL("../", import.meta.url)
 const readRepo = rel => readFileSync(new URL(rel, ROOT), "utf8")
 
@@ -108,18 +106,6 @@ function extractEnumBlock(source, name) {
   assert.fail(`Unclosed enum \`${name}\``)
 }
 
-async function findChrome() {
-  for (const bin of ["google-chrome", "chromium", "chromium-browser"]) {
-    try {
-      await execFileAsync(bin, ["--version"], { timeout: 5000 })
-      return bin
-    } catch {
-      // Try next candidate.
-    }
-  }
-  return null
-}
-
 test("the shipped Swift token tree is byte-identical to generate() and preserves legacy declarations", () => {
   const generatedDefault = generate(tokens)
   const generatedExplicit = generate(tokens, { baseVars })
@@ -172,12 +158,27 @@ test("Swift identifiers cannot overwrite a role or inject source, and generate()
     () => generate({ typography: { scale: { mystery: { size: 12, lineHeight: 16, weight: 400, trackingEm: 0 } } } }),
     /DynamicTypeStyle/,
   )
-  assert.throws(() => generate(tokens, { baseVars: new Map() }), /Unresolved/)
+  // Resolved tokens.json needs no palette lookup; explicit var() still fails closed without baseVars.
+  assert.equal(generate(tokens, { baseVars: new Map() }), shippedSwift)
+  assert.throws(
+    () => generate({ color: { bad: { light: "var(--base-paper-a06)", dark: "#fff", cssVar: "--sem-bad" } } }, { baseVars: new Map() }),
+    /Unresolved/,
+  )
   assert.throws(
     () => generate({ color: { bad: { light: "var(--base-missing)", dark: "#fff", cssVar: "--sem-bad" } } }),
     /Unresolved/,
   )
   assert.equal(generate({ radius: { roles: { a: "sm" } } }).includes("undefined"), false)
+
+  // $platform.ios.dynamicType matches the exported DYNAMIC_TYPE_STYLES default, and platform overrides emit cleanly.
+  assert.deepEqual(tokens.$platform.ios.dynamicType, DYNAMIC_TYPE_STYLES)
+  const withoutPlatform = structuredClone(tokens)
+  delete withoutPlatform.$platform
+  const generatedNoPlatform = generate(withoutPlatform, { baseVars })
+  assert.ok(generatedNoPlatform.includes("public static let `dynamicTypeStyle`: DynamicTypeStyle = .largeTitle"))
+  assert.equal(generatedNoPlatform.includes("public enum `platform` {"), false)
+  const platformBlock = extractEnumBlock(shippedSwift, "platform")
+  assert.ok(platformBlock.includes("public static let `minTarget`: Double = 44"))
 })
 
 test("loadBasePalette and parseColorToRGBA handle all formats and fail closed on invalid inputs", () => {
@@ -337,13 +338,7 @@ test("parsed sRGB matches every color role in figma/token-rgba.json with zero st
   assert.equal(figmaRgba.tokenCount, Object.keys(figmaRgba.tokens).length)
 })
 
-test("all 162 color expressions and css/interactions.css contrast fixes match Chromium getComputedStyle", async t => {
-  const chrome = await findChrome()
-  if (!chrome) {
-    t.skip("Chromium/Chrome binary not installed in this environment")
-    return
-  }
-
+test("all 162 color expressions and css/interactions.css contrast fixes match Chromium getComputedStyle", browserTest, async t => {
   const dir = await mkdtemp(join(tmpdir(), "ods-swift-chrome-"))
   t.after(() => rm(dir, { recursive: true, force: true }))
 
@@ -399,14 +394,9 @@ test("all 162 color expressions and css/interactions.css contrast fixes match Ch
 
   const file = join(dir, "check.html")
   await writeFile(file, html, "utf8")
-  const { stdout } = await execFileAsync(chrome, ["--headless", "--disable-gpu", "--dump-dom", `file://${file}`], {
-    timeout: 20000,
-    maxBuffer: 10 * 1024 * 1024,
-  })
-  const match = stdout.match(/<pre id="out">([\s\S]*?)<\/pre>/)
-  assert.ok(match, "Missing Chromium probe output")
-  const decoded = match[1].replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-  const report = JSON.parse(decoded)
+  const browser = await launch()
+  t.after(browser.close)
+  const report = JSON.parse(await preText(browser, file))
 
   assert.equal(report.entries.length, 162)
   for (const item of report.entries) {

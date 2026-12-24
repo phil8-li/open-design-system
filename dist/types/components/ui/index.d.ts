@@ -3,6 +3,7 @@ export * from "./cell.js";
 export * from "./collapsible.js";
 export * from "./dropdown-menu.js";
 export * from "./input.js";
+export * from "./layout-scope.js";
 export * from "./separator.js";
 export * from "./sheet.js";
 export * from "./sidebar.js";

@@ -1,3 +1,5 @@
+import { spacingTokens } from "./radius-tokens.js"
+
 /**
  * OVERLAY GAP — the air between an overlay and the surface it hangs off.
  *
@@ -16,7 +18,7 @@
  * Change the air HERE. A call site that re-spells it is the defect
  * `tests/unit/left-rail-flyout.test.ts` fails on.
  */
-export const OVERLAY_GAP = 4
+export const OVERLAY_GAP = spacingTokens["2xs"].px
 
 /**
  * How far inside a menu's OUTER edge its rows sit: `p-1.5` (6px) plus the 1px
@@ -28,7 +30,7 @@ export const OVERLAY_GAP = 4
  * parent right 324, panel left 321. The same shape of problem as the left
  * rail's, where the anchor is a control inset inside the rail's padding.
  */
-export const MENU_SURFACE_INSET = 7
+export const MENU_SURFACE_INSET = spacingTokens.xs.px + 1
 
 /**
  * What a submenu passes Radix so the visible air between the two panels is

@@ -2,7 +2,7 @@
 
 > MIT-licensed open-source design system by Haoyang (Phil) Li with 81 semantic color roles, 12 React 19 primitive families, and a 207-route catalog.
 
-Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It ships portable three-tier CSS tokens, 12 React 19 primitive families (six with standalone portable subpaths), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog covering 187 components and 1,187 documented states.
+Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It ships portable three-tier CSS tokens, 12 React 19 primitive families (each with its own small entry), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog covering 187 components and 1,187 documented states.
 
 ## Start here
 
@@ -14,19 +14,24 @@ Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-sourc
 
 ## Core verified facts
 
-- **Package & license:** `@phil8-li/open-design-system` v0.1.0, MIT license, maintained by Haoyang (Phil) Li (`phil8-li`). Not published on npmjs.org.
+- **Package & license:** `@phil8-li/open-design-system` v0.2.0, MIT license, maintained by Haoyang (Phil) Li (`phil8-li`). Not published on npmjs.org.
 - **Install command:** `npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/e237164ec7b8c5953aaf2fb047713c5d58e29606`
 - **Requirements:** Node.js 24+, React 19 peer dependency for primitives, Tailwind CSS 4 optional (4.1+ for `react/separator.tailwind.css`).
-- **Tokens:** 112 base palette rungs, 81 semantic color roles (74 dark overrides, 68 change value), 210 alias CSS variables (13 dark overrides), 11 spacing steps (4px grid), 13 radius rungs + pill, 12 type rungs, 7 springs, 6 easing curves, 3 tween durations (150/250/320 ms).
-- **React primitives:** 12 exported families (72 runtime exports incl. 2 providers); 6 standalone portable subpaths (`button`, `cell`, `input`, `separator`, `skeleton`, `textarea`). Remaining 175 cataloged components are documented Command Space specs.
-- **Framework-free assets:** 7 CSS files under `css/`, 2 vanilla JS helpers under `js/`, `tokens/tokens.json`, `tokens/tokens.ts`, and 2 Figma JSON exports (no `.fig` binary).
+- **Tokens:** 112 base palette rungs, 81 semantic color roles (74 dark overrides, 68 change value), 242 alias CSS variables (14 dark overrides), 11 spacing steps (4px grid), 13 radius rungs + pill, 12 type rungs, 7 springs, 6 easing curves, 3 tween durations (150/250/320 ms).
+- **React primitives:** 12 exported families (75 runtime exports incl. 3 providers), each with a small entry of its own. One stylesheet per page: `react/button.css`, `react/primitives.css` or `react/desktop.css`. Remaining 175 cataloged components are documented Command Space specs.
+- **Long work, panels and tools:** `react/task` and `task-store` for many jobs with phases, `LayoutScope` for overlays inside a panel, `registry` with `registry/validate` for generated screens, and `tokens` for JavaScript.
+- **Framework-free assets:** 13 CSS files under `css/`, 2 vanilla JS helpers under `js/`, `tokens/tokens.json`, `tokens/tokens.ts`, `tokens/DesignTokens.swift`, DTCG files under `tokens/dtcg/`, and 2 Figma JSON exports (no `.fig` binary).
 - **Linked sibling libraries:** [Open Icon Library](https://github.com/phil8-li/open-icon-library) (175 pinned icons, MIT + Lucide ISC) and [Open Illustration](https://github.com/phil8-li/open-illustration) (20 ink + 4 filled SVGs, MIT).
-- **Tests:** 47 tests across 12 files (`npm test`).
+- **Tests:** 248 tests across 25 files (`npm test`).
 
 ## Repository documentation
 
 - [GitHub repository](https://github.com/phil8-li/open-design-system)
 - [README.md](https://github.com/phil8-li/open-design-system/blob/main/README.md)
+- [API reference](https://github.com/phil8-li/open-design-system/blob/main/docs/API.md)
+- [Styles](https://github.com/phil8-li/open-design-system/blob/main/docs/STYLES.md), [Layout](https://github.com/phil8-li/open-design-system/blob/main/docs/LAYOUT.md), [Tasks](https://github.com/phil8-li/open-design-system/blob/main/docs/TASKS.md), [Registry](https://github.com/phil8-li/open-design-system/blob/main/docs/REGISTRY.md), [Tokens](https://github.com/phil8-li/open-design-system/blob/main/docs/TOKENS.md)
+- [Limits and error codes](https://github.com/phil8-li/open-design-system/blob/main/docs/LIMITS.md), [Compatibility](https://github.com/phil8-li/open-design-system/blob/main/docs/COMPATIBILITY.md), [Performance](https://github.com/phil8-li/open-design-system/blob/main/docs/PERFORMANCE.md), [Migration](https://github.com/phil8-li/open-design-system/blob/main/docs/MIGRATION.md), [Troubleshooting](https://github.com/phil8-li/open-design-system/blob/main/docs/TROUBLESHOOTING.md)
+- [Changelog](https://github.com/phil8-li/open-design-system/blob/main/CHANGELOG.md) and [guide for agents that change the repository](https://github.com/phil8-li/open-design-system/blob/main/AGENTS.md)
 - [Adoption guide](https://github.com/phil8-li/open-design-system/blob/main/docs/ADOPTION-GUIDE.md)
 - [Agent instructions snippet](https://github.com/phil8-li/open-design-system/blob/main/docs/AGENT-INSTRUCTIONS.md)
 - [Micro-interaction recipes](https://github.com/phil8-li/open-design-system/blob/main/docs/MICRO-INTERACTIONS.md)

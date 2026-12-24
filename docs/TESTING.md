@@ -1,89 +1,111 @@
-# Verification
+# Tests
 
-Run from the repository root with Node.js 24 or later. Use a virtual environment for Python. Apple builds require macOS with Xcode (and XcodeGen if generating a host project). See [setup instructions](../README.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) for prerequisites.
+Run from the repository root with Node.js 24 or later, after `npm ci`. What a passing test proves on which system: [Compatibility](COMPATIBILITY.md).
 
-## Standard checks
-
-```sh
-npm ci
-npm run typecheck
-node --test test/hover-motion.test.mjs
-npm test
-npm run build:react
-npm run build:css
-npm run build:ds
-npm run build:swift
-```
-
-What the key commands cover:
-
-- `npm run typecheck`: strict TypeScript check (`tsc --noEmit`).
-- `npm test`: runs all `test/*.test.mjs` suites via `node --test`, including:
-  - `test/mobile-react.test.mjs`: posture detection, SSR snapshots, native-container host mode, list/text-field/voice accessibility, shared subpath identity, desktop isolation, mobile controls gzip ceiling, and headless Chromium interaction checks (auto-skips if Chrome is absent).
-  - `test/mobile-catalog.test.mjs`: pre-paint desktop isolation, lazy `catalog/mobile-sheet.js` split, desktop return cleanup, sprite deduplication, gzip ceilings, incremental cache invalidation, and `--base-path` propagation.
-  - `test/mobile-visual-a11y.test.mjs`: headless Chromium geometry, overflow, contrast, reduced-motion, reduced-transparency, RTL, `200%` text scaling, and standalone vs native-container semantic checks against `examples/mobile/` (auto-skips if Chrome is absent).
-  - `test/swift-tokens.test.mjs`: byte-identical `tokens/DesignTokens.swift` output, verbatim legacy declarations, fail-closed `loadBasePalette` and `parseColorToRGBA` checks, all 81 color roles (162 light/dark entries) against Chromium `getComputedStyle` (auto-skips if Chrome is absent), `figma/token-rgba.json` parity, Dynamic Type / unit / radius / motion mappings, structural Swift syntax invariants, and `css/interactions.css` contrast rules.
-  - `test/perf-budgets.test.mjs`, `test/public-package.test.mjs`, `test/public-types.test.mjs`, `test/portable-react.test.mjs`, `test/react-runtime.test.mjs`, `test/catalog.test.mjs`, `test/catalog-client.test.mjs`, `test/build-cache.test.mjs`, `test/preview-page.test.mjs`, `test/serve-ds.test.mjs`, and `test/hover-motion.test.mjs`.
-- `npm run build:css`: compiles `dist/tailwind.css`. Note that `src/app/tailwind.css` excludes `docs/`, `test/`, and `examples/` via `@source not` so documentation and fixtures do not emit utility classes into `dist/tailwind.css`.
-- `npm run build:swift`: regenerates `tokens/DesignTokens.swift` from `tokens/tokens.json` and `css/palette.css`.
-
-Set `CHROME_BIN` (or put `google-chrome` / `chromium` on `PATH`) so the headless Chromium tests run instead of skipping.
-
-## Separate stress and performance benchmark
-
-Keep longer stress runs and alternating performance benchmarks outside regular `npm test` CI:
+Browser tests need Chrome or Chromium. They find the one of Playwright, and on Linux an installed one. Name any other, or they are skipped:
 
 ```sh
-npm run bench:mobile
-npm run bench:mobile -- --out /tmp/ods-bench
-npm run bench:mobile -- --baseline /path/to/baseline-checkout --out /tmp/ods-bench --screenshots /tmp/ods-shots
+export CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 ```
 
-`scripts/bench-mobile.mjs` measures per-entry bundle sizes (raw, gzip level 9, brotli quality 11), sheet open-to-first-paint latency, 60 Hz scroll frame-drop rate, and 100 sheet open/close cycles plus 50 viewport/posture rotations in simulated headless Chromium.
+When `CI` is set, a missing browser is a failure and not a skipped test. The test workflow names the browser on macOS and finds it on Ubuntu. The suites pass with the full Chrome and with the headless build that comes with Playwright (`chrome-headless-shell`).
 
-## Acceptance scenario
+All tests start the browser with `launch` in `test-support/chromium.mjs`. Each command has a time limit, each browser test ends after 5 minutes at the latest, and the browser stops when its run stops, also when somebody kills it. A browser that never opens its first tab is started again, three times at most, and says so. One that stops to answer later fails its test. Give a new test `browserTest` as its options and `closeAll` for its cleanup.
 
-A keyboard or pointer user moves between neighboring controls. Nearby tooltips travel once and reduced-motion users see no animation.
+Every page has a mouse, also on a computer that reports none. Without one, no rule inside `@media (hover: hover) and (pointer: fine)` applies. For a touch screen, call `Emulation.setTouchEmulationEnabled` on the tab. Start a page of your own with `<!doctype html>`: without it, `matches(":hover")` is false for everything but a link.
 
-Test scoped hover timing, focus restoration, system appearance, and deterministic token generation. Confirm CSS and font loading in a clean consumer.
+Read a place, a size, a color or a picture only when nothing moves. `settled` from the same file waits for that, and in `components.test.mjs` every step does it by itself. Before a check that something has happened, wait for it with `until`. A fixed time is only for a check that nothing happens. To see on a fast computer what fails on a slow one, run the pages at a sixth of their speed:
 
-## Simulated headless Chromium vs physical device and macOS checks
+```sh
+ODS_TEST_SLOW=6 npm run test:integration
+```
 
-Record skipped checks separately from passing checks, and never report simulated headless results as device sign-off.
+## Commands
 
-| Check | Runs in simulated headless Chromium / Node | Requires physical device or macOS |
+The time is one run on an Apple M5 Pro with Node.js 24 while other work ran. On a very busy day the same commands took up to five times as long.
+
+| Command | Time | What it proves |
 | --- | --- | --- |
-| DOM roles, ARIA attributes, focus capture/return on `<dialog>` | Yes (`npm test`) | Also verify with VoiceOver (iOS/macOS) and TalkBack (Android) |
-| Touch target geometry (`>= 44x44` px) and overflow across viewports | Yes (fixed viewport sizes and `fontSize: "200%"`) | Also verify with real OS Dynamic Type / font scaling and hardware safe areas |
-| IME composition submit guard | Partial only: synthetic `CompositionEvent`, `isComposing`, and `keyCode === 229` | Yes: real iOS/Android OS IMEs (Pinyin, Kana/Romaji, Hangul, swipe, dictation) |
-| Software keyboard inset and sheet clearance | Partial only: simulated `--mobile-keyboard-inset` | Yes: real iOS Safari / WKWebView and Android Chrome / WebView `visualViewport` and pinch-zoom |
-| RTL lens, RTL slide-to-cancel, and `prefers-reduced-*` | Yes (via `dir="rtl"` and CDP `Emulation.setEmulatedMedia`) | Also verify OS-level Reduce Transparency, Reduce Motion, Increased Contrast, and Windows Forced Colors |
-| Foldable dual-pane transitions | Partial only: `data-device-posture` override and media queries | Yes: foldable hardware with `horizontal-viewport-segments: 2` |
-| Sheet open latency, scroll drop rate, and 100-cycle / 50-rotation stress | Yes (`npm run bench:mobile`, simulated headless Chromium) | Also verify real GPU `backdrop-filter` and thermal/frame behavior on target phones |
-| `tokens/DesignTokens.swift` compilation | Partial only: structural delimiter, `#if` nesting, guarded import, and identifier checks | Yes: macOS `swiftc -typecheck tokens/DesignTokens.swift` and Apple SDK builds covering UIKit, AppKit, SwiftUI, watchOS, and tvOS |
+| `npm run test:smoke` | 41 s | Types, generated token files, package contents, public types |
+| `npm run test:regression`, the same as `npm test` | 117 s | All test files |
+| `npm run test:integration` | 161 s | The seven suites that drive a browser |
+| `npm run test:performance` | 80 s | Size limits of bundles, stylesheets and catalog, and that a small stylesheet draws the same as the complete pair. It measures no time |
+| `npm run test:compatibility` | 12 s | The packed package: every export loads, an app of 0.1.0 and one with all new entries compile |
+| `npm run test:stress` | 10 s | 500 tasks with 1,000 events each, and 100 rounds of each voice flow |
+| `npm run test:soak` | 60 s of real time | Tasks that start, stream, stop and leave keep the heap flat. `ODS_SOAK_SECONDS=600 npm run test:soak` runs longer |
+| `npm run bench:react` | 8 minutes for both commands [below](#benchmarks) | Times, main-thread work, late frames and memory of the desktop components |
+| `npm run bench:mobile` | not timed | Mobile bundle sizes, time to open a sheet and dropped frames. Add `-- --baseline <checkout>` to compare, `-- --out <folder>` for files |
 
-On macOS with Swift installed, run:
+`test:stress` and `test:soak` need a POSIX shell. In a normal run two tests are skipped: they are these two.
 
-```sh
-swiftc -typecheck tokens/DesignTokens.swift
-```
+## Benchmarks
 
-## Distribution check
-
-Run `npm pack --dry-run` and inspect the file list. Then pack and install the actual archive into a clean directory outside this checkout so parent `node_modules` cannot mask missing files or exports:
+`npm run bench:react` measures lists with 100 and 1,000 items, 100 tasks, three interactions and memory. Compare with an older revision in the same rounds:
 
 ```sh
-npm pack --dry-run
-TARBALL="$(npm pack | tail -n 1)"
-mkdir -p /tmp/ods-consumer
-cd /tmp/ods-consumer
-npm init -y
-npm install "/path/to/open-design-system/$TARBALL" react react-dom
+git worktree add .baseline 6f2f6f1
+npm run bench:react -- --baseline .baseline --rounds 100 --only lists --out lists.json
+npm run bench:react -- --baseline .baseline --rounds 30 --only tasks,interactions,memory --out other.json
+git worktree remove .baseline
 ```
 
-Verify from that clean directory:
+The result file has every sample, both commits, the versions and the load of the machine. The files behind [Performance](PERFORMANCE.md) are in `benchmarks/`. Nothing in this command passes or fails: read the numbers.
 
-- `mountWarmHover(node, scope, family, reduced, motion)` resolves and runs through its public export (`@phil8-li/open-design-system/js/warm-hover.js`).
-- The mobile exports (`@phil8-li/open-design-system/react/mobile`, lean subpaths such as `react/mobile-controls`, `css/liquid-glass.css`, `css/mobile-first.css`, and `css/mobile-tokens.css`) resolve and match `dist/types/` without parent dependencies.
-- CSS and optional font loading work as expected.
-- For repositories with tracked `dist/` output, compare a fresh build against the checked-in files (`git status` should stay clean after rebuilding).
+## Which file guards what
+
+| File in `test/` | Subject |
+| --- | --- |
+| `tokens`, `swift-tokens` | All formats equal the source, bad input writes nothing, contrast of text roles, Swift output |
+| `styles` | The three small stylesheets, compared box by box in a browser |
+| `registry` | Contracts, generated file, `validateTree` with 2,000 random trees and trees that must be refused |
+| `components` | Overlays, tabs, rename, list refresh, narrow and wide panels, also with a wide font as on Linux, forced colors, long sessions, the browser runner and its mouse, and 1,200 generated trees that must draw |
+| `task-state`, `task-store`, `task-surface` | Task rules with 10,000 random event sequences, limits, snapshots, and the examples of [Tasks](TASKS.md) |
+| `react-runtime`, `portable-react`, `hover-motion` | Class names, server render, the small entries, warm hover |
+| `mobile-react`, `mobile-visual-a11y`, `mobile-voice-hardening`, `mobile-catalog` | Mobile controls, touch size, contrast, input methods, voice flows |
+| `public-package`, `public-types`, `perf-budgets` | Exports, versions, licenses, strict types, sizes |
+| `build-paths`, `build-cache`, `serve-ds`, `catalog`, `catalog-client`, `preview-page` | Builds, install address, local server, catalog and preview |
+| `docs` | Links, public names, error codes, code samples and counts in these documents |
+
+One file: `node --test test/tokens.test.mjs`. One test: add `--test-name-pattern="part of the name"`.
+
+Other switches: `ODS_SCREENSHOTS=<folder>` saves pictures from the task tests, and `ODS_AXE=<axe.js>` uses another axe.
+
+## Site
+
+```sh
+node scripts/stage-pages.mjs --out .pages-build --base-path /open-design-system
+node scripts/check-site.mjs --only static --staged .pages-build --base-path /open-design-system
+node scripts/aeo-gen.mjs --check
+node scripts/aeo-audit.mjs --staged .pages-build
+```
+
+## Swift
+
+On a Mac with Swift 6:
+
+```sh
+swiftc -typecheck -swift-version 6 tokens/DesignTokens.swift
+```
+
+## The installed package
+
+`npm run test:compatibility` uses the packages of this checkout. For a real install, use an empty folder outside of it, so that no parent `node_modules` hides a missing file:
+
+```sh
+npm pack
+mkdir -p ~/ods-consumer && cd ~/ods-consumer && npm init -y
+npm install <path to the .tgz file> react@19 react-dom@19
+```
+
+Then run the [quick start](../README.md#quick-start).
+
+## By hand
+
+Run these before you say that a device works, and write down the version. No automated run replaces them.
+
+- A screen reader through a menu in a sheet, both tab strips, a task that fails, and the voice recorder.
+- An input method for Chinese, Japanese or Korean while you rename a tab and send a text field.
+- A phone with its own keyboard open over `MobileSheet`, and a foldable that opens.
+- Windows High Contrast, 200% text, reduced motion and reduced transparency from the system settings.
+
+Report a skipped check as skipped. A test in a headless browser is not a device result.

@@ -109,6 +109,7 @@
 /* Fixed type utilities. Each carries its own leading/tracking/weight defaults,
    which leading-*, tracking-* and font-* still override deterministically. */
 @theme {
+  /* @tokens type */
   --text-badge: 0.625rem;
   --text-badge--line-height: 0.625rem;
   --text-caption: 0.75rem;
@@ -143,4 +144,14 @@
   --text-display--line-height: 2.75rem;
   --text-display--letter-spacing: -0.035em;
   --text-display--font-weight: 650;
+  /* @tokens end */
+
+  /* Adaptive container size classes (@medium:, @expanded:, @large:, @extra-large:). */
+  /* @tokens layout */
+  --container-compact: 0rem;
+  --container-medium: 37.5rem;
+  --container-expanded: 52.5rem;
+  --container-large: 75rem;
+  --container-extra-large: 100rem;
+  /* @tokens end */
 }

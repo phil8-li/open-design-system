@@ -1,140 +1,106 @@
 # Open Design System
 
-MIT-licensed open-source design system by Haoyang (Phil) Li (`phil8-li`) with three-tier CSS tokens, 12 React 19 primitive families, a Tailwind v4 bridge, Figma JSON exports, and a 207-route static catalog.
+Design tokens, React 19 components and plain CSS for light and dark work apps. MIT license, v0.2.0, by Haoyang (Phil) Li (`phil8-li`).
 
-[Landing page](https://phil8-li.github.io/open-design-system/) · [Live catalog (`/ds/`)](https://phil8-li.github.io/open-design-system/ds/) · [Specimen sheet (`/preview/`)](https://phil8-li.github.io/open-design-system/preview/) · [Compare with peer tools](https://phil8-li.github.io/open-design-system/compare/) · [Agent setup guide (`setup.md`)](https://phil8-li.github.io/open-design-system/setup.md) · [`llms.txt`](https://phil8-li.github.io/open-design-system/llms.txt)
+[Landing page](https://phil8-li.github.io/open-design-system/) · [Live catalog](https://phil8-li.github.io/open-design-system/ds/) · [Specimen sheet](https://phil8-li.github.io/open-design-system/preview/) · [Compare with other tools](https://phil8-li.github.io/open-design-system/compare/) · [Setup for coding agents](https://phil8-li.github.io/open-design-system/setup.md)
 
-## What it is
+## What it does
 
-Open Design System extracts the reusable foundations and UI primitives from Command Space into a single package (`@phil8-li/open-design-system`). It owns typography, color and theme roles, spacing, radius, elevation, brand assets, motion, and interaction treatments. Two sibling repositories own the illustrations and glyph geometry.
+- **Tokens from one file.** `tokens/tokens.json` holds color, type, space, radius, icon size, motion, target size and container widths. One command writes CSS, Tailwind, TypeScript, JavaScript, Swift, Figma JSON and DTCG 2025.10 files from it.
+- **12 component families for React 19:** Button, Cell, Collapsible, DropdownMenu, Input, Separator, Sheet, Sidebar, Skeleton, TabStrip, Textarea and Tooltip. A second entry holds mobile controls.
+- **Panels.** `LayoutScope` keeps menus, sheets and fixed bars inside a split view or a side pane.
+- **Long work.** `TaskSurface` and a small store show many tasks that load, stream, fail, stop and continue. Old content stays on screen.
+- **A registry for tools.** JSON describes each component, and `validateTree` checks a generated screen before you draw it.
+- **Without React:** CSS files and two small JavaScript helpers.
 
-| Library | Owned here |
-| --- | --- |
-| **Open Design System** | Foundations, 12 React primitive families, typography, branding, motion, and micro-interactions |
-| [Open Illustration](https://github.com/phil8-li/open-illustration) | Illustration styles, drawings, masters, and creation skill (20 ink and 4 filled SVGs pinned here) |
-| [Open Icon Library](https://github.com/phil8-li/open-icon-library) | SVGs, sprite, React glyphs, and icon provenance (175 catalog icons pinned here) |
+It is for people and coding agents who build dense, keyboard-first web apps.
 
-## Who it is for
+**What it does not do.** It has no table, date picker, form library or chart. It sends no requests, saves no content and decides no permissions: your app does. It is not on npmjs.org. Icons come from [Open Icon Library](https://github.com/phil8-li/open-icon-library), drawings from [Open Illustration](https://github.com/phil8-li/open-illustration).
 
-Frontend engineers, design engineers, product designers, and coding agents building light and dark, keyboard-first web workspaces. React consumers can use React 19 with compiled CSS or a host Tailwind CSS v4 build; non-React projects can load the framework-free CSS and JavaScript helpers directly.
+## Install
 
-## Core capabilities and counts
-
-- **Three-tier CSS tokens:** 112 base palette rungs, 81 semantic color roles (74 `.dark` overrides; 68 change value), and 210 alias CSS variables (13 `.dark` overrides)
-- **Scales and motion:** 11 spacing steps on a 4px grid (10px retired), 13 radius rungs plus `pill` with concentric squircle rules, 12 type scale rungs, 6 icon sizes (24px grid, 2px stroke), 7 named springs across 3 tiers, 6 easing curves, 3 bounded tween durations (150, 250, and 320 ms), and 21 micro-interaction recipes
-- **React 19 primitives:** 12 exported primitive families (`Button`, `Cell`, `Collapsible`, `DropdownMenu`, `Input`, `Separator`, `Sheet`, `Sidebar`, `Skeleton`, `TabStrip`, `Textarea`, `Tooltip`) plus `AppMotionProvider` and `NavSwapStaticProvider` (72 runtime exports total), with 6 standalone portable subpaths
-- **Framework-free files:** 7 portable CSS files under `css/`, 2 vanilla JS helpers (`scroll-autohide.js`, `warm-hover.js`), `tokens/tokens.json`, `tokens/tokens.ts`, and 2 Figma JSON exports (`figma/tokens.figma.json`, `figma/token-rgba.json`; no `.fig` binary file is shipped)
-- **Static catalog:** 207 static HTML routes covering 187 cataloged components across 6 surfaces (1,187 documented states), 9 foundations, 28 content design rules, 5 consolidation clusters, and 7 study routes (40 chat captures). Twelve cataloged components render live React specimens (6 static SSR-only and 6 independently hydrated); the remaining 175 are documented Command Space specifications
-- **Package scope:** `@phil8-li/open-design-system` v0.1.0 is distributed as an immutable GitHub commit tarball (not published on npmjs.org) and requires Node.js 24 or later
-
-## Use it
-
-Install the catalog and primitives at the verified revision. Commit your lockfile so your app and CI use the same package. For coding-agent setup steps, see [setup.md](https://phil8-li.github.io/open-design-system/setup.md).
+You need Node.js 24 or later and React 19. Tailwind is optional.
 
 ```sh
-npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/e237164ec7b8c5953aaf2fb047713c5d58e29606
+npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/e237164ec7b8c5953aaf2fb047713c5d58e29606 react@19 react-dom@19
 ```
 
-For plain HTML or your own components, use the [portable CSS](css/index.css). The [adoption guide](docs/ADOPTION-GUIDE.md) shows the token roles and styling recipes. For coding agents working in a host repo, paste the rules from [docs/AGENT-INSTRUCTIONS.md](docs/AGENT-INSTRUCTIONS.md) into `AGENTS.md` or `CLAUDE.md`.
+The address names one commit, so your app and your CI get the same files. Commit your lockfile.
 
-For the React components, load the compiled foundations and component styles once.
+## Quick start
 
-Apps that compile their own utilities can import `@phil8-li/open-design-system/tailwind.css` instead of the compiled foundations. This path uses the host's Tailwind CSS v4 build and the package's included shadcn stylesheet. The compiled styles and React subpaths can be used without a Tailwind build.
+Load one stylesheet per page, then import components.
+
+`app.tsx`
 
 ```tsx
-import "@phil8-li/open-design-system/compiled-tailwind.css"
-import "@phil8-li/open-design-system/react.css"
-import { AppMotionProvider, Button } from "@phil8-li/open-design-system/react"
+import "@phil8-li/open-design-system/react/desktop.css"
+import { useState } from "react"
+import { createRoot } from "react-dom/client"
+import { AppMotionProvider, Button, Input } from "@phil8-li/open-design-system/react"
 
-export function Example() {
-  return <AppMotionProvider><Button>New project</Button></AppMotionProvider>
+function App() {
+  const [name, setName] = useState("")
+  const [created, setCreated] = useState("")
+  return (
+    <AppMotionProvider>
+      <Input aria-label="Project name" value={name} onChange={event => setName(event.target.value)} />
+      <Button onClick={() => setCreated(name)} disabled={!name}>Create project</Button>
+      <p role="status">{created && `${created} was created`}</p>
+    </AppMotionProvider>
+  )
 }
+
+createRoot(document.getElementById("root")!).render(<App />)
 ```
 
-To use a portable primitive on its own, import it from its matching React subpath.
+In an app that you have, that is all. In an empty folder, add this `index.html`, run the two commands below, and open the file in a browser.
 
-```tsx
-import { Button } from "@phil8-li/open-design-system/react/button"
+```html
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8">
+  <title>Projects</title>
+  <link rel="stylesheet" href="app.css">
+  <div id="root"></div>
+  <script src="app.js"></script>
+</html>
 ```
-
-The portable subpaths are `button`, `cell`, `input`, `separator`, `skeleton`, and `textarea` under `@phil8-li/open-design-system/react/`. They use the same components, types, and CSS as the full React entry.
-
-Tailwind CSS 4.1 or later can compile the scoped Separator stylesheet. Install a revision that exports `react/separator.tailwind.css` (included in `e237164` above) and import it in the stylesheet for your Separator adapter. Reference your host theme so the divider uses the same spacing, border, and muted colors.
-
-The compiled package styles already include Separator. For Tailwind 4.0 or a host without Tailwind, use the compiled styles shown above.
-
-```css
-@reference "./globals.css";
-@import "@phil8-li/open-design-system/react/separator.tailwind.css";
-```
-
-Apply `dark` to the root document element to switch appearance. The system font stack uses SF Pro where available and falls back to platform fonts. For Inter and Geist Mono, import `@phil8-li/open-design-system/css/fonts.css` in your bundler. Set `data-interface-font="inter"` on the root element to select Inter.
-
-## Explore and maintain
-
-- [Interactive catalog (`/ds/`)](https://phil8-li.github.io/open-design-system/ds/) and [compact specimen sheet (`/preview/`)](https://phil8-li.github.io/open-design-system/preview/)
-- [Brand assets](brand/) and [Figma token data](figma/tokens.figma.json)
-- [Machine-readable foundations](tokens/tokens.json) and [numeric TypeScript tokens](tokens/tokens.ts)
-- [Component families and CSS](src/components/ui/index.ts)
-- [Motion and interaction recipes](docs/MICRO-INTERACTIONS.md)
-- [Coding-agent instructions snippet](docs/AGENT-INSTRUCTIONS.md)
-- [Mobile controls, Liquid Glass, host modes, lists, text fields, voice recorder, and folding layouts](docs/mobile.md)
-
-## Run the /ds catalog
-
-Use Node.js 24 and run `npm ci`, then `npm run dev:ds`. Open `http://localhost:8093/ds`.
-
-Open the [mobile studio](http://localhost:8093/mobile-studio/) to compare the phone, folded cover, and unfolded dual-pane layouts. Switch to a Duo preview and select **Fold** or **Unfold** to resize the live page in place. For a direct preview without the bezel, use `/ds/?posture=iphone-18-pro&sat=62&sab=34&theme=dark`. The posture override also accepts `duo-closed`, `duo-open`, and `desktop`; `sat` and `sab` are top and bottom safe-area insets in CSS pixels.
-
-The catalog preserves Command Space's route structure under `/ds`. It includes the 187-component matrix, nine foundations, content guidance, consolidation reviews, and seven study routes. It uses the React package for 12 live primitive specimens and the asset packages for the icon and illustration galleries. Study pages use local fixtures and 40 original chat study captures. Product-backed specimens have their original source, states, and usage guidance in the [Command Space reference](reference/command-space/README.md).
-
-Run `npm run build:ds` to generate a static site in `.catalog-build/`. Serve that directory at the site root with directory indexes enabled (or stage the full landing page, `/ds/`, and `/preview/` with `node scripts/stage-pages.mjs --out .pages-build --base-path /open-design-system`). `npm run preview` serves the compact specimen at `http://localhost:8093/preview/`.
-
-## Use the catalog in an app
-
-Import catalog headings, layout values, and search from `@phil8-li/open-design-system/catalog`. Your app provides the component list and routes. Use lowercase text in each entry's `search` field.
-
-```js
-import { catalogHome, searchCatalog } from "@phil8-li/open-design-system/catalog"
-
-const components = [
-  { label: "Button", href: "/ds/components/ui/button", search: "button action" },
-  { label: "Input", href: "/ds/components/ui/input", search: "input field" },
-]
-
-console.log(catalogHome.title)
-console.log(searchCatalog(components, "Button")[0]?.href)
-```
-
-Command Space supplies its live specimens and local registry. For app updates,
-pin the desired Open Design System Git commit in Command Space, update its
-lockfile, and review both `/ds` surfaces.
-
-## Maintainer handoff
-
-The typed JS hover helper accepts windowMs, duration and easing. Its state is scoped to a document or portal. Release on unmount to capture the last displayed position.
-
-Read the [handoff](docs/HANDOFF.md), [requirements](docs/REQUIREMENTS.md) and [test guide](docs/TESTING.md).
-
-### Swift foundations
-
-Run `npm run build:swift` after editing `tokens/tokens.json` or `css/palette.css`. Add the shipped `tokens/DesignTokens.swift` to a Swift target. Existing string and numeric properties (such as `DesignTokens.motion.durationS.reveal`, `DesignTokens.spacing.scale.x2xl`, and CSS expressions on `DesignTokens.color.textIconPrimary.dark`) remain intact; hyphenated keys become camel case and numeric keys gain an `x` prefix. Alongside them, `DesignTokens` generates standard-library value types (`RGBA`, `AdaptiveColor`, `Units`, `DynamicTypeStyle`, `TypographyRole`, `CubicBezier`, and `SpringSpec`): resolved `lightRGBA`, `darkRGBA`, and `semantic` (`AdaptiveColor`) values for all 81 color roles (with `isChannelTint` on `elevationInk` for `.withAlpha(_:)`), Dynamic Type roles for all 12 typography rungs, resolved point constants on `radius.roles`, and optional `#if canImport(...)` bridges for CoreGraphics, UIKit, AppKit, and SwiftUI. See [docs/HANDOFF.md](docs/HANDOFF.md) and [docs/TESTING.md](docs/TESTING.md) for details.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) and the [maintenance guide](docs/MAINTENANCE.md) for local setup, repository conventions, and asset pin updates. Run the checks below before tagging a release or opening a pull request (`npm test` runs all `test/*.test.mjs` suites via `node --test`; see [docs/TESTING.md](docs/TESTING.md) for the suite breakdown and `npm run bench:mobile`):
 
 ```sh
-npm run typecheck
-npm run build:react
-npm run build:css
-npm run build:ds
-npm run build:swift
-npm test
+npm install --save-dev esbuild
+npx esbuild app.tsx --bundle --jsx=automatic --outdir=.
 ```
 
-Commit the built React bundle, React declarations, and Tailwind output with source changes. Update the two asset commit pins and lockfile to adopt a new asset release. If you change `site/` or `scripts/entity.json`, regenerate AEO files with `node scripts/aeo-gen.mjs` and verify with `node scripts/aeo-audit.mjs`.
+Add the class `dark` to `<html>` for the dark appearance.
 
-## License and attributions
+## The main ideas
 
-[MIT license](LICENSE) for original work (Copyright 2026 Haoyang Li). The [shadcn](licenses/shadcn.txt) MIT notice and the [Inter](licenses/inter.txt) and [Geist Mono](licenses/geist-mono.txt) SIL OFL 1.1 font licenses accompany their respective sources (the landing page also self-hosts Instrument Sans under SIL OFL 1.1). Icon attribution follows [Open Icon Library](https://github.com/phil8-li/open-icon-library)'s MIT and Lucide ISC notices. The Command Space name and mark identify the source project.
+| Idea | Rule |
+| --- | --- |
+| Three token tiers | `--base-*` is the raw palette, `--sem-*` a role that changes in dark, and names such as `--muted` are what you use |
+| One stylesheet per page | `react/button.css`, `react/primitives.css` or `react/desktop.css`. Each one contains the one before it. See [Styles](docs/STYLES.md) |
+| Small entries | `react/button` loads only Button. `react` holds all desktop components. See the [API](docs/API.md) |
+| Panels hold their overlays | Wrap a pane in `LayoutScope`. See [Layout](docs/LAYOUT.md) |
+| State is yours | The task store holds phases and cursors, never content. See [Tasks](docs/TASKS.md) |
+| Generated files are never edited | Edit the source, run `npm run build`, commit both. See [Tokens](docs/TOKENS.md) |
+
+Other ways to use it: [host Tailwind v4 build](docs/STYLES.md#with-your-own-tailwind-build), [plain HTML and CSS](docs/ADOPTION-GUIDE.md), [mobile controls](docs/mobile.md), [Swift](docs/API.md#swift), [generated screens](docs/REGISTRY.md).
+
+## Limits
+
+- One Button is 13,138 B of JavaScript and CSS after gzip, without React, when the page loads `react/button.css`. All desktop components are 128,576 B with `react/desktop.css`. See [Performance](docs/PERFORMANCE.md).
+- `BrowserTabStrip` with 1,000 tabs takes about 0.3 s to mount on a fast laptop. No list is virtualized.
+- Tested in headless Chromium, and one component in WebKit on macOS. Not tested with a screen reader, in Safari or Firefox, or on a phone. Automated accessibility checks are not a WCAG conformance claim. See [Compatibility](docs/COMPATIBILITY.md).
+- All limits and error codes, with what to do: [Limits](docs/LIMITS.md).
+
+## Documents
+
+- **Use it:** [API](docs/API.md) · [Styles](docs/STYLES.md) · [Layout](docs/LAYOUT.md) · [Tasks](docs/TASKS.md) · [Registry](docs/REGISTRY.md) · [Tokens](docs/TOKENS.md) · [Mobile](docs/mobile.md)
+- **Design with it:** [Adoption guide](docs/ADOPTION-GUIDE.md) · [Micro-interactions](docs/MICRO-INTERACTIONS.md) · [Chat styles](docs/CHAT-DESIGN.md) · [Rules to paste for a coding agent](docs/AGENT-INSTRUCTIONS.md)
+- **Run it:** [Compatibility](docs/COMPATIBILITY.md) · [Performance](docs/PERFORMANCE.md) · [Limits](docs/LIMITS.md) · [Migration](docs/MIGRATION.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Changelog](CHANGELOG.md)
+- **Change it:** [Contributing](CONTRIBUTING.md) · [Agent guide](AGENTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Tests](docs/TESTING.md) · [Handoff](docs/HANDOFF.md)
+
+## License
+
+[MIT](LICENSE) for original work (Copyright 2026 Haoyang Li). The [shadcn](licenses/shadcn.txt) stylesheet is MIT. [Inter](licenses/inter.txt) and [Geist Mono](licenses/geist-mono.txt) are SIL OFL 1.1, and so is Instrument Sans on the landing page. Icons follow the MIT and Lucide ISC notices of Open Icon Library. The Command Space name and mark identify the project that this system comes from.

@@ -1,14 +1,8 @@
-# Contributing to Open Design System
+# Contributing
 
-Thank you for contributing to Open Design System.
+## Set up
 
-## Prerequisites
-
-- Node.js 24 or later (matching `engines.node` in `package.json`)
-- Git
-- Optional: Chromium or Google Chrome on `PATH` (or via `CHROME_BIN`) for the headless browser checks in `test/preview-page.test.mjs`
-
-## Setup
+You need Node.js 24 or later and git. For the browser tests, set `CHROME_BIN` to a Chrome or Chromium program ([Tests](docs/TESTING.md)). `npm run preview` also needs Python 3.
 
 ```sh
 git clone https://github.com/phil8-li/open-design-system.git
@@ -16,53 +10,50 @@ cd open-design-system
 npm ci
 ```
 
-## Local development
+## See your change
 
-- Build and serve the 207-route static catalog at `http://localhost:8093/ds`:
-  ```sh
-  npm run dev:ds
-  ```
-- Prepare and serve the compact single-page specimen at `http://localhost:8093/preview/`:
-  ```sh
-  npm run preview
-  ```
-- Stage the complete GitHub Pages bundle (landing page, `/ds/`, and `/preview/`) locally and serve it:
-  ```sh
-  node scripts/stage-pages.mjs --out .pages-build --base-path /open-design-system
-  node scripts/serve-site.mjs --root .pages-build --subpath /open-design-system
-  ```
+| Command | Opens |
+| --- | --- |
+| `npm run dev:ds` | The catalog with 207 pages at `http://localhost:8093/ds`, and the phone and foldable view at `/mobile-studio/` |
+| `npm run preview` | One page with all tokens at `http://localhost:8093/preview/` |
 
-## Verification before opening a pull request
-
-Run the checks below and confirm they pass:
-
-```sh
-npm run typecheck
-npm run build:react
-npm run build:css
-npm run build:ds
-npm test
-```
-
-The repository test suite runs 47 tests across 12 files via `node --test`.
-
-If you edited `site/`, `DESIGN.md`, `scripts/build-ds.mjs`, or `scripts/stage-pages.mjs`, also run the static site gate against a staged subpath build:
+Both use port 8093, so run one at a time. Neither rebuilds when you save. The complete site, as it is published:
 
 ```sh
 node scripts/stage-pages.mjs --out .pages-build --base-path /open-design-system
-node scripts/check-site.mjs --only static --staged .pages-build --base-path /open-design-system
+node scripts/serve-site.mjs --root .pages-build --subpath /open-design-system
 ```
 
-## Repository conventions
+## Build
 
-- Keep `package.json#files` minimal; do not put generated site output or the landing page in `docs/`.
-- Commit rebuilt files under `dist/` (`dist/react.js`, `dist/react/`, `dist/react.css`, `dist/catalog.js`, `dist/types/`, `dist/tailwind.css`) alongside edits to `src/`.
-- Do not edit files under `reference/command-space/` without updating `reference/command-space/snapshot.json` in the same change.
-- Follow the token and copy rules in `docs/ADOPTION-GUIDE.md` (sentence case, no em dashes, no trailing periods on fragments).
-- Read `DESIGN.md` before editing the landing page in `site/`, and keep frontmatter tokens in sync with `site/landing/styles.css`.
-- When updating the pinned `shadcn` version, sync `src/app/shadcn-tailwind.css`, `licenses/shadcn.txt`, and the SHA-256 checksum in `test/public-package.test.mjs`.
-- See `docs/MAINTENANCE.md` for asset pin updates and release steps.
+```sh
+npm run build
+```
 
-## Pull requests
+It writes the token files, `dist/` and `registry/`. All of them are committed, so commit them with your change. A second run changes nothing. The order and the single steps are in [Architecture](docs/ARCHITECTURE.md#how-data-flows).
 
-Open a focused pull request describing the change, the commands you ran, and before/after screenshots for visual edits in both light and dark appearance.
+## Before you open a pull request
+
+```sh
+npm run build
+npm run typecheck
+npm test
+npm run test:compatibility
+```
+
+For a change in `site/`, `DESIGN.md`, `docs/` or `scripts/entity.json`, also run `node scripts/aeo-gen.mjs` and the [site checks](docs/TESTING.md#site).
+
+In the pull request, say what changed, which commands you ran, and what you did not test. Add pictures in light and dark for a visual change.
+
+## Rules
+
+- Edit the source, never a generated file. [AGENTS.md](AGENTS.md#map) says which is which.
+- Keep every export, prop, attribute and default. If a user can notice a change, add it to [CHANGELOG.md](CHANGELOG.md) and [Migration](docs/MIGRATION.md).
+- A new component needs a contract in `registry/contracts/`, and its names in [API](docs/API.md).
+- Text on screen follows section 10 of the [Adoption guide](docs/ADOPTION-GUIDE.md#10-content-design): sentence case, no em dashes, no period after a fragment.
+- Read [DESIGN.md](DESIGN.md) before you change the landing page.
+- Do not edit `reference/command-space/` without its `snapshot.json`.
+- Do not put generated pages in `docs/`. That folder is in the package.
+- Use made-up data. Do not commit private names, addresses or local paths.
+
+Asset updates and releases: [Maintenance](docs/MAINTENANCE.md).

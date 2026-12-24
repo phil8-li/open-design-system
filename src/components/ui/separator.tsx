@@ -4,6 +4,7 @@ import * as React from "react"
 import { Separator as SeparatorPrimitive } from "radix-ui"
 
 import { cn } from "../../lib/utils.js"
+import { SEPARATOR_SLOT } from "./forced-colors.js"
 
 // Separator has weight and inset axes. The hairline is a rule; the thick
 // variant is a full-width surface band with clearance and no inset.
@@ -40,7 +41,7 @@ function Separator({
       : SEPARATOR_VERTICAL
   return (
     <SeparatorPrimitive.Root
-      data-slot="separator"
+      data-slot={SEPARATOR_SLOT}
       data-weight={thick ? "thick" : "hairline"}
       data-inset={!thick && inset ? "" : undefined}
       decorative={decorative}

@@ -2,14 +2,15 @@
 "use client";
 import {
   TabStrip
-} from "./react/chunks/chunk-RNNYNYY6.js";
+} from "./react/chunks/chunk-IVNAFJC3.js";
 import {
   defaultTabStripColors
-} from "./react/chunks/chunk-OA4IPK5V.js";
+} from "./react/chunks/chunk-23KZFT65.js";
 import {
   NavSwapStaticProvider
 } from "./react/chunks/chunk-OMRASEKP.js";
-import "./react/chunks/chunk-VUPLMDHG.js";
+import "./react/chunks/chunk-5GPRWGQK.js";
+import "./react/chunks/chunk-XD4U5VGU.js";
 import {
   Sidebar,
   SidebarContent,
@@ -38,14 +39,14 @@ import {
   useOptionalSidebar,
   useSidebar,
   useSidebarReflow
-} from "./react/chunks/chunk-QSXGRKHD.js";
+} from "./react/chunks/chunk-QZGEBYXZ.js";
 import "./react/chunks/chunk-3I7M7N2L.js";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger
-} from "./react/chunks/chunk-VRUQ7U6R.js";
+} from "./react/chunks/chunk-WJSC4MOQ.js";
 import {
   AppMotionProvider
 } from "./react/chunks/chunk-VFLZVBBY.js";
@@ -65,11 +66,11 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger
-} from "./react/chunks/chunk-DX6WNWGQ.js";
-import "./react/chunks/chunk-BVCOOCSD.js";
-import "./react/chunks/chunk-HEI6F6VE.js";
+} from "./react/chunks/chunk-4JCSWAMF.js";
+import "./react/chunks/chunk-VLU4N4PZ.js";
+import "./react/chunks/chunk-CXMFTCV4.js";
 import "./react/chunks/chunk-I3N3M3JN.js";
-import "./react/chunks/chunk-M2AS4OCN.js";
+import "./react/chunks/chunk-S6HU3BIG.js";
 import {
   Sheet,
   SheetClose,
@@ -79,17 +80,20 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger
-} from "./react/chunks/chunk-TIEUWQXO.js";
-import "./react/chunks/chunk-D7WNIMY6.js";
+} from "./react/chunks/chunk-CMFTK7DX.js";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger
 } from "./react/chunks/chunk-PBZDAE75.js";
 import {
+  LayoutScope
+} from "./react/chunks/chunk-44UDKQD7.js";
+import "./react/chunks/chunk-KEIY7PP5.js";
+import {
   Button,
   buttonVariants
-} from "./react/chunks/chunk-B4VNQUDW.js";
+} from "./react/chunks/chunk-HWEBPEI2.js";
 import {
   Cell,
   CellLeading,
@@ -98,19 +102,25 @@ import {
 } from "./react/chunks/chunk-KT27RASN.js";
 import {
   Input
-} from "./react/chunks/chunk-Z54EZGBQ.js";
+} from "./react/chunks/chunk-OQ2NBDWI.js";
 import {
   Separator
-} from "./react/chunks/chunk-EDCQR5I5.js";
+} from "./react/chunks/chunk-IS4CQ6DD.js";
 import {
   SKELETON_SHAPE_CLASS,
   Skeleton
-} from "./react/chunks/chunk-IP7LPNCA.js";
+} from "./react/chunks/chunk-YISL6R3R.js";
+import "./react/chunks/chunk-AON3I57L.js";
 import {
   Textarea
 } from "./react/chunks/chunk-IDWZI4GW.js";
 import "./react/chunks/chunk-47LU6E6M.js";
+import "./react/chunks/chunk-42VIIGBL.js";
 import "./react/chunks/chunk-RTHUXRJU.js";
+import {
+  PortalContainerProvider,
+  usePortalContainer
+} from "./react/chunks/chunk-JYDYYPNS.js";
 export {
   AppMotionProvider,
   Button,
@@ -137,7 +147,9 @@ export {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
   Input,
+  LayoutScope,
   NavSwapStaticProvider,
+  PortalContainerProvider,
   SKELETON_SHAPE_CLASS,
   Separator,
   Sheet,
@@ -182,6 +194,7 @@ export {
   buttonVariants,
   defaultTabStripColors,
   useOptionalSidebar,
+  usePortalContainer,
   useSidebar,
   useSidebarReflow
 };

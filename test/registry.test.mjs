@@ -1,0 +1,557 @@
+import assert from "node:assert/strict"
+import { execFile } from "node:child_process"
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join, resolve } from "node:path"
+import test from "node:test"
+import { fileURLToPath } from "node:url"
+import { performance } from "node:perf_hooks"
+import { promisify } from "node:util"
+import { buildRegistry } from "../scripts/build-registry.mjs"
+import { realRoot } from "../scripts/entry.mjs"
+import { validateTree } from "../registry/validate.js"
+import { collectTreeNodes, generateValidNode, makePropsFor, makeRng, pick } from "../test-support/registry-trees.mjs"
+
+const execFileAsync = promisify(execFile)
+const ROOT = realRoot(resolve(fileURLToPath(new URL("..", import.meta.url))))
+
+async function createRegistryWorkspace(t, { subdir = "" } = {}) {
+  const base = await mkdtemp(join(tmpdir(), "ods-registry-test-"))
+  t.after(() => rm(base, { recursive: true, force: true }))
+  const dir = subdir ? join(base, subdir) : base
+  if (subdir) await mkdir(dir, { recursive: true })
+  await Promise.all([
+    cp(join(ROOT, "src"), join(dir, "src"), { recursive: true }),
+    cp(join(ROOT, "registry"), join(dir, "registry"), { recursive: true }),
+    cp(join(ROOT, "package.json"), join(dir, "package.json")),
+    cp(join(ROOT, "tsconfig.json"), join(dir, "tsconfig.json")),
+    cp(join(ROOT, "css-modules.d.ts"), join(dir, "css-modules.d.ts")),
+    symlink(join(ROOT, "node_modules"), join(dir, "node_modules")),
+  ])
+  return dir
+}
+
+test("buildRegistry is deterministic, checkout-path independent, has no dates, and passes --check", async t => {
+  const dir = await createRegistryWorkspace(t)
+  const r1 = await buildRegistry({ root: dir })
+  assert.ok(r1.contracts >= 20)
+  assert.ok(r1.components >= r1.contracts)
+
+  const [c1, s1] = await Promise.all([
+    readFile(join(dir, "registry/components.json"), "utf8"),
+    readFile(join(dir, "registry/components.schema.json"), "utf8"),
+  ])
+  await buildRegistry({ root: dir })
+  const [c2, s2] = await Promise.all([
+    readFile(join(dir, "registry/components.json"), "utf8"),
+    readFile(join(dir, "registry/components.schema.json"), "utf8"),
+  ])
+  assert.equal(c1, c2)
+  assert.equal(s1, s2)
+  assert.doesNotMatch(c1, /generatedAt|timestamp|\d{4}-\d{2}-\d{2}T/)
+
+  const parsed = JSON.parse(c1)
+  assert.equal(parsed.version, 1)
+  assert.equal(parsed.package, "@phil8-li/open-design-system")
+  const names = parsed.components.map(c => c.name)
+  assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b)))
+
+  await buildRegistry({ root: dir, check: true })
+
+  // Checkout located below a folder named "src" must produce a byte-identical registry.
+  const srcDir = await createRegistryWorkspace(t, { subdir: "src/ods" })
+  await buildRegistry({ root: srcDir, check: true })
+  await buildRegistry({ root: srcDir })
+  assert.equal(await readFile(join(srcDir, "registry/components.json"), "utf8"), c1)
+
+  // Component defaults come from the component's own code/cva, and parts carry real roles/names.
+  const sidebarTrigger = parsed.components.find(c => c.name === "SidebarTrigger")
+  assert.equal(sidebarTrigger.props.find(p => p.name === "variant")?.default, "ghost")
+  assert.equal(sidebarTrigger.props.find(p => p.name === "size")?.default, "icon-sm")
+  const menuItem = parsed.components.find(c => c.name === "DropdownMenuItem")
+  assert.equal(menuItem.accessibility.role, "menuitem")
+  const sidebarInput = parsed.components.find(c => c.name === "SidebarInput")
+  assert.equal(sidebarInput.accessibility.role, "textbox")
+  assert.equal(sidebarInput.accessibility.name, "required")
+
+  // Tampering fails --check
+  await writeFile(join(dir, "registry/components.json"), c1 + "\n")
+  await assert.rejects(() => buildRegistry({ root: dir, check: true }), /out of date/)
+})
+
+test("buildRegistry fails on every invalid contract condition", async t => {
+  // 1. Missing contract for an exported component
+  {
+    const dir = await createRegistryWorkspace(t)
+    await rm(join(dir, "registry/contracts/Button.json"))
+    await assert.rejects(() => buildRegistry({ root: dir }), /no contract.*Button/)
+  }
+
+  // 2. Contract action names a prop that does not exist
+  {
+    const dir = await createRegistryWorkspace(t)
+    const p = join(dir, "registry/contracts/Button.json")
+    const c = JSON.parse(await readFile(p, "utf8"))
+    c.actions.push({ name: "bogus", prop: "onNonExistent", keys: [] })
+    await writeFile(p, JSON.stringify(c, null, 2))
+    await assert.rejects(() => buildRegistry({ root: dir }), /unknown prop "onNonExistent"/)
+  }
+
+  // 3. Contract names a state that does not exist
+  {
+    const dir = await createRegistryWorkspace(t)
+    const p = join(dir, "registry/contracts/Button.json")
+    const c = JSON.parse(await readFile(p, "utf8"))
+    c.transitions.push({ from: "default", to: "ghost-state", trigger: "click" })
+    await writeFile(p, JSON.stringify(c, null, 2))
+    await assert.rejects(() => buildRegistry({ root: dir }), /undeclared state/)
+  }
+
+  // 4. Contract names a component that does not exist in composition
+  {
+    const dir = await createRegistryWorkspace(t)
+    const p = join(dir, "registry/contracts/Button.json")
+    const c = JSON.parse(await readFile(p, "utf8"))
+    c.composition.notInside.push("NoSuchComponent")
+    await writeFile(p, JSON.stringify(c, null, 2))
+    await assert.rejects(() => buildRegistry({ root: dir }), /unknown component "NoSuchComponent"/)
+  }
+
+  // 5. Example does not type-check in strict mode
+  {
+    const dir = await createRegistryWorkspace(t)
+    const p = join(dir, "registry/contracts/Button.json")
+    const c = JSON.parse(await readFile(p, "utf8"))
+    c.example = '<Button variant="not-a-real-variant">Oops</Button>'
+    await writeFile(p, JSON.stringify(c, null, 2))
+    await assert.rejects(() => buildRegistry({ root: dir }), /strict TypeScript check/)
+  }
+
+  // 6. Forbidden nativeProps (dangerouslySetInnerHTML, style, on*) are rejected
+  {
+    const dir = await createRegistryWorkspace(t)
+    const p = join(dir, "registry/contracts/Button.json")
+    const c = JSON.parse(await readFile(p, "utf8"))
+    c.nativeProps.push("dangerouslySetInnerHTML")
+    await writeFile(p, JSON.stringify(c, null, 2))
+    await assert.rejects(() => buildRegistry({ root: dir }), /forbidden nativeProp/)
+  }
+
+  // 7-11. Contract references: accessibility.required, transition prop trigger, import subpath, invalid aria-*, wrong-component example
+  const refCases = [
+    ["accessibility.required unknown prop", c => c.accessibility.required.push("noSuchProp"), /accessibility\.required references unknown prop/],
+    ["transition prop: trigger unknown prop", c => { c.transitions[0].trigger = "prop:noSuchProp" }, /transition trigger.*unknown prop/],
+    ["unexported import subpath", c => { c.import = "@phil8-li/open-design-system/react/no-such-entry" }, /is not exported in package\.json/],
+    ["invalid aria-* nativeProp", c => c.nativeProps.push("aria-no-such"), /not a valid ARIA attribute/],
+    ["example with a prop that a tree cannot set", c => { c.example = '<Button style={{ color: "red" }}>Save</Button>' }, /example sets "style" on Button/],
+    ["prop as that is any text", () => {}, /"as" of Button can be an element that is not in TREE_ELEMENTS/, async dir => {
+      const file = join(dir, "src/components/ui/button.tsx")
+      await writeFile(file, (await readFile(file, "utf8")).replace("    asChild?: boolean\n", "    asChild?: boolean\n    as?: string\n"))
+    }],
+    ["example renders another component", c => { c.example = "<Separator />" }, /example does not render "Button"/],
+  ]
+  for (const [label, mutate, pattern, prepare] of refCases) {
+    const dir = await createRegistryWorkspace(t)
+    await prepare?.(dir)
+    const p = join(dir, "registry/contracts/Button.json")
+    const c = JSON.parse(await readFile(p, "utf8"))
+    mutate(c)
+    await writeFile(p, JSON.stringify(c, null, 2))
+    await assert.rejects(() => buildRegistry({ root: dir }), pattern, `Expected rejection for ${label}`)
+  }
+})
+
+test("validateTree blocks unsafe props (including inside objects), enforces ancestors/void children, accepts valid unions, checks versions, and never throws", async () => {
+  const registry = JSON.parse(await readFile(join(ROOT, "registry/components.json"), "utf8"))
+
+  // Forward-compat: unknown fields ignored, higher version refused
+  assert.deepEqual(
+    validateTree({ component: "Button", props: { variant: "default", onClick: { $action: "save" } }, children: ["Save"] }, { ...registry, futureField: true }),
+    [],
+  )
+  assert.throws(() => validateTree({ component: "Button" }, { ...registry, version: 2 }), /ODS_REGISTRY_VERSION/)
+
+  // Unsafe props refused at top level
+  const unsafe = validateTree(
+    {
+      component: "Button",
+      props: {
+        dangerouslySetInnerHTML: { __html: "<img onerror=alert(1)>" },
+        style: { color: "red" },
+        onMouseOver: "alert(1)",
+        onClick: "alert(1)",
+      },
+      children: ["Click"],
+    },
+    registry,
+  )
+  const codesByPath = Object.fromEntries(unsafe.map(i => [i.path, i.code]))
+  assert.equal(codesByPath["$.props.dangerouslySetInnerHTML"], "ODS_UNKNOWN_PROP")
+  assert.equal(codesByPath["$.props.style"], "ODS_UNKNOWN_PROP")
+  assert.equal(codesByPath["$.props.onMouseOver"], "ODS_UNKNOWN_PROP")
+  assert.equal(codesByPath["$.props.onClick"], "ODS_PROP_TYPE")
+
+  // Unsafe props inside object props are refused at every depth
+  const unsafeObjTrees = [
+    {
+      component: "SidebarProvider",
+      props: { defaultOpen: false },
+      children: [{ component: "SidebarMenuButton", props: { tooltip: { children: "x", hidden: false, style: { position: "fixed", inset: 0 } } }, children: ["Nav"] }],
+    },
+    {
+      component: "SidebarProvider",
+      props: { defaultOpen: false },
+      children: [{ component: "SidebarMenuButton", props: { tooltip: { hidden: false, dangerouslySetInnerHTML: { __html: "<img src=x>" } } }, children: ["Nav"] }],
+    },
+    {
+      component: "MobileNavHeader",
+      props: { title: "T", back: { label: "Back", dangerouslySetInnerHTML: { __html: "x" } } },
+    },
+    {
+      component: "FloatingTabBar",
+      props: { label: "N", value: "a", onValueChange: { $action: "go" }, items: [{ value: "a", label: "A" }], companion: { label: "C", style: { position: "fixed" }, onClick: "alert(1)" } },
+    },
+  ]
+  for (const tree of unsafeObjTrees) {
+    const issues = validateTree(tree, registry)
+    assert.ok(issues.length > 0, `Expected unsafe object prop tree to be refused: ${JSON.stringify(tree)}`)
+  }
+  // Legitimate action inside object prop is still accepted
+  assert.deepEqual(
+    validateTree({ component: "MobileNavHeader", props: { title: "T", back: { label: "Back", onClick: { $action: "goBack" } } } }, registry),
+    [],
+  )
+
+  // Standalone parts, Tooltip without provider, void Input children, and Cell as:{} are refused
+  for (const badTree of [
+    { component: "CollapsibleContent" },
+    { component: "DropdownMenuItem", children: ["Item"] },
+    { component: "SheetContent", children: ["Body"] },
+    { component: "SidebarTrigger" },
+    { component: "TooltipTrigger", children: ["Hint"] },
+    { component: "Tooltip", children: [{ component: "TooltipTrigger", children: ["Hint"] }] },
+    { component: "Input", props: { "aria-label": "Name" }, children: ["text"] },
+    { component: "Cell", props: { cellSize: "52", as: {} }, children: [{ component: "CellText", children: ["Row"] }] },
+    { component: "SidebarProvider", children: [{ component: "SidebarMenuButton", props: { tooltip: { asChild: true, children: "Hint" } }, children: ["Nav"] }] },
+  ]) {
+    const issues = validateTree(badTree, registry)
+    assert.ok(issues.length > 0, `Expected invalid tree to be refused: ${JSON.stringify(badTree)}`)
+  }
+
+  // Valid union props and TooltipTrigger asChild wrapping Button are accepted
+  for (const goodTree of [
+    { component: "DropdownMenu", children: [{ component: "DropdownMenuContent", props: { collisionPadding: 8 }, children: [{ component: "DropdownMenuCheckboxItem", props: { checked: true }, children: ["A"] }, { component: "DropdownMenuCheckboxItem", props: { checked: false }, children: ["B"] }, { component: "DropdownMenuCheckboxItem", props: { checked: "indeterminate" }, children: ["C"] }] }] },
+    { component: "SidebarProvider", children: [{ component: "SidebarMenuButton", props: { tooltip: "Settings" }, children: ["Nav"] }] },
+    { component: "Cell", props: { cellSize: "52", as: "section" }, children: [{ component: "CellText", children: ["Row"] }] },
+    { component: "TooltipProvider", children: [{ component: "Tooltip", children: [{ component: "TooltipTrigger", props: { asChild: true }, children: [{ component: "Button", children: ["Save"] }] }, { component: "TooltipContent", props: { collisionPadding: 8 }, children: ["Hint"] }] }] },
+    { component: "MobileList", props: { label: "Rows" }, children: [{ component: "MobileListItem", props: { title: "One", current: true } }, { component: "MobileListItem", props: { title: "Two", current: "page" } }] },
+  ]) {
+    assert.deepEqual(validateTree(goodTree, registry), [], `Expected valid tree to pass: ${JSON.stringify(goodTree)}`)
+  }
+
+  // LayoutScope and TaskSurface have their own entries, and both work in a tree.
+  const task = { id: "report", phase: "streaming", attempt: 1, seq: 3, content: "partial", confirmed: "none", optimistic: false, recoverable: false, progress: 0.4, cursor: null, error: null }
+  assert.deepEqual(validateTree({ component: "LayoutScope", props: { role: "region", "aria-label": "Details" }, children: [
+    { component: "TaskSurface", props: { label: "Report", task, className: "w-80", onCancel: { $action: "stop" } }, children: ["Revenue grew"] },
+  ] }, registry), [])
+
+  // A list prop takes a list only, and a prop that needs a DOM element cannot come from a tree: React would throw.
+  const typeIssues = tree => validateTree(tree, registry).map(({ path, code }) => `${path} ${code}`)
+  const strip = { ariaLabel: "Views", layoutIdScope: "views", activeIndex: 0, onSelect: { $action: "open" } }
+  assert.deepEqual(typeIssues({ component: "TabStrip", props: { ...strip, items: {} } }), ["$.props.items ODS_PROP_TYPE"])
+  assert.deepEqual(typeIssues({ component: "TabStrip", props: { ...strip, items: [{ id: "a", label: "Plan" }] } }), [])
+  assert.deepEqual(typeIssues({ component: "PortalContainerProvider", props: { container: {} }, children: ["x"] }), ["$.props.container ODS_PROP_TYPE"])
+  assert.deepEqual(typeIssues({ component: "DropdownMenu", children: [{ component: "DropdownMenuPortal", props: { container: {} }, children: [{ component: "DropdownMenuContent", props: { collisionBoundary: [{}] } }] }] }),
+    ["$.children[0].props.container ODS_PROP_TYPE", "$.children[0].children[0].props.collisionBoundary ODS_PROP_TYPE"])
+
+  // An element that runs code, loads a file or refuses children never passes, whatever the tree or an old registry says.
+  for (const component of ["Cell", "CellLeading", "CellText", "CellTrailing"]) for (const as of ["script", "style", "img", "iframe", "object", "link", "a b", "SCRIPT", "", 1, null, { $action: "x" }]) {
+    const node = { component, props: { ...(component === "Cell" ? { cellSize: "44" } : {}), as }, children: ["window.pwned = 1"] }
+    const issues = validateTree(component === "Cell" ? node : { component: "Cell", props: { cellSize: "44" }, children: [node] }, registry)
+    assert.ok(issues.some(({ path }) => path.endsWith(".props.as")), `${component} as ${JSON.stringify(as)}`)
+  }
+  const free = structuredClone(registry)
+  for (const { props } of free.components) for (const prop of props) if (prop.name === "as") { prop.type = "string"; delete prop.values }
+  assert.deepEqual(validateTree({ component: "Cell", props: { cellSize: "44", as: "script" }, children: ["x"] }, free).map(({ code }) => code), ["ODS_PROP_VALUE"])
+  // A cell that is a button follows the nesting rule of Button.
+  const inCell = as => typeIssues({ component: "Cell", props: { cellSize: "44", as }, children: [{ component: "Button", children: ["Open"] }] })
+  assert.deepEqual([inCell("li"), inCell("button")], [[], ["$.children[0] ODS_NESTING"]])
+
+  // asChild needs one component: React throws for text, and for two children.
+  const button = { component: "Button", children: ["Save"] }
+  for (const children of [["Save"], [], [button, button], [button, "Save"]]) {
+    assert.ok(typeIssues({ component: "Button", props: { asChild: true, "aria-label": "Save" }, children }).includes("$ ODS_NESTING"), JSON.stringify(children))
+    assert.ok(typeIssues({ component: "DropdownMenu", children: [{ component: "DropdownMenuTrigger", props: { asChild: true, "aria-label": "Menu" }, children }] }).includes("$.children[0] ODS_NESTING"))
+  }
+  assert.deepEqual(typeIssues({ component: "DropdownMenu", children: [{ component: "DropdownMenuTrigger", props: { asChild: true }, children: [button] }] }), [])
+  // These add their own markup beside the child, so asChild can never work there.
+  for (const name of ["DropdownMenuCheckboxItem", "DropdownMenuRadioItem", "DropdownMenuSubTrigger", "SheetContent", "SidebarTrigger"]) assert.ok(!registry.components.find(c => c.name === name).props.some(p => p.name === "asChild"), name)
+
+  // Fields inside an object prop: a function has no form in JSON, and a wrong or missing field would make React throw.
+  const surface = props => typeIssues({ component: "TaskSurface", props: { label: "Report", task, ...props } })
+  assert.deepEqual(surface({ labels: { loading: "Wird geladen" } }), [])
+  for (const name of ["announcement", "progress", "action"]) for (const value of ["hello", null, { $action: "x" }]) assert.deepEqual(surface({ labels: { [name]: value } }), [`$.props.labels.${name} ODS_PROP_TYPE`])
+  assert.deepEqual(typeIssues({ component: "TabStrip", props: { ...strip, items: [{ label: "A" }], labels: { rename: "Rename", close: "Close", pin: "Fix" } } }), ["$.props.labels.close ODS_PROP_TYPE", "$.props.labels.rename ODS_PROP_TYPE"])
+  assert.deepEqual(surface({ task: { ...task, phase: "paused", progress: null, error: { code: 1 } } }), ["$.props.task.error.code ODS_PROP_TYPE", "$.props.task.phase ODS_PROP_VALUE"])
+  assert.deepEqual(typeIssues({ component: "TabStrip", props: { ...strip, items: ["Plan", { id: "a" }, { label: {} }, { label: "B", icon: "x", onClose: "close()" }, null] } }), [
+    "$.props.items[3].onClose ODS_PROP_TYPE", "$.props.items[0] ODS_PROP_TYPE", "$.props.items[1].label ODS_PROP_VALUE", "$.props.items[2].label ODS_PROP_TYPE", "$.props.items[3].icon ODS_PROP_TYPE", "$.props.items[3].onClose ODS_PROP_TYPE", "$.props.items[4] ODS_PROP_TYPE"])
+  // An item that is a component or an action would be drawn as one, without its label.
+  for (const item of [{ component: "Skeleton", label: "A" }, { $action: "go", label: "A" }]) assert.deepEqual(typeIssues({ component: "TabStrip", props: { ...strip, items: [item] } }), ["$.props.items[0] ODS_PROP_TYPE"])
+  // Plain data never has the two names that a renderer looks for, at any depth and also in a field that the registry does not know.
+  for (const extra of [{ component: 123 }, { component: null }, { component: {} }, { $action: 5 }, { $action: "" }, { $action: "go", note: 1 }]) {
+    assert.deepEqual(surface({ task: { ...task, ...extra } }), ["$.props.task ODS_PROP_TYPE"], JSON.stringify(extra))
+    assert.deepEqual(surface({ task: { ...task, note: { deep: [extra] } } }), ["$.props.task.note.deep[0] ODS_PROP_TYPE"], JSON.stringify(extra))
+    assert.deepEqual(typeIssues({ component: "TabStrip", props: { ...strip, items: [{ label: "A", ...extra }] } }), ["$.props.items[0] ODS_PROP_TYPE"], JSON.stringify(extra))
+  }
+  // A component inside an object prop gets every check of a node.
+  const bar = icon => typeIssues({ component: "FloatingTabBar", props: { label: "Main", value: "a", onValueChange: { $action: "go" }, items: [{ value: "a", label: "A", icon }] } })
+  assert.deepEqual(bar({ component: "Skeleton" }), [])
+  assert.deepEqual(bar({ component: "Cell", props: { cellSize: "44", as: "script" }, children: ["x"] }), ["$.props.items[0].icon.props.as ODS_PROP_VALUE"])
+  assert.deepEqual(bar({ component: "Nothing" }), ["$.props.items[0].icon ODS_UNKNOWN_COMPONENT"])
+  assert.deepEqual(bar({ type: "svg" }), ["$.props.items[0].icon ODS_UNKNOWN_COMPONENT"])
+  assert.deepEqual(typeIssues({ component: "DuoSplitView", props: { masterRef: {}, master: "M" }, children: ["D"] }), ["$.props.masterRef ODS_PROP_TYPE"])
+
+  // SidebarInput without an accessible name fails with ODS_MISSING_NAME
+  const namelessSidebarInput = validateTree({ component: "SidebarProvider", children: [{ component: "SidebarInput", props: {} }] }, registry)
+  assert.ok(namelessSidebarInput.some(i => i.code === "ODS_MISSING_NAME"))
+
+  // Never throws on malformed tree inputs or throwing getters
+  const throwingGetter = { component: "Button", props: { get size() { throw new Error("boom") } }, children: ["x"] }
+  const getterIssues = validateTree(throwingGetter, registry)
+  assert.ok(getterIssues.some(i => i.code === "ODS_PROP_TYPE"))
+
+  for (const bad of [null, undefined, 42, "hello", [], { component: 123 }, { component: "Button", props: "bad", children: "bad" }]) {
+    const res = validateTree(bad, registry)
+    assert.ok(Array.isArray(res) && res.length > 0)
+  }
+})
+
+test("2,000 fixed-seed random trees: 1,000 valid (including parts) return [] and 1,000 random single-fault trees report the exact code", async () => {
+  const registry = JSON.parse(await readFile(join(ROOT, "registry/components.json"), "utf8"))
+  const byName = new Map(registry.components.map(c => [c.name, c]))
+  const rng = makeRng(0x5eed1234)
+
+  // 1,000 valid random trees (covering both top-level components and composed parts)
+  let sawPart = false
+  for (let i = 0; i < 1000; i++) {
+    const tree = generateValidNode(rng, registry, byName)
+    if (collectTreeNodes(tree).some(n => byName.get(n.component)?.partOf)) sawPart = true
+    const issues = validateTree(tree, registry)
+    assert.deepEqual(issues, [], `Valid random tree #${i} failed: ${JSON.stringify(tree)} -> ${JSON.stringify(issues)}`)
+  }
+  assert.ok(sawPart, "expected valid random trees to exercise family subcomponents")
+
+  // 1,000 single-fault random trees across all 6 fault categories, each injected into a random valid tree
+  const faultKinds = [
+    "ODS_UNKNOWN_COMPONENT",
+    "ODS_UNKNOWN_PROP",
+    "ODS_PROP_TYPE",
+    "ODS_PROP_VALUE",
+    "ODS_MISSING_NAME",
+    "ODS_NESTING",
+  ]
+  const seenCounts = Object.fromEntries(faultKinds.map(k => [k, 0]))
+  const nameRequiring = registry.components.filter(c =>
+    c.accessibility.name === "required"
+    && (c.composition.parents?.length ?? 0) === 0
+    && (c.composition.ancestors?.length ?? 0) === 0,
+  )
+  const ancestorParts = registry.components.filter(c => (c.composition.ancestors?.length ?? 0) > 0)
+  const voidComponents = registry.components.filter(c =>
+    Array.isArray(c.composition.children)
+    && c.composition.children.length === 0
+    && (c.composition.parents?.length ?? 0) === 0
+    && (c.composition.ancestors?.length ?? 0) === 0,
+  )
+
+  for (let i = 0; i < 1000; i++) {
+    const fault = faultKinds[i % faultKinds.length]
+    const tree = generateValidNode(rng, registry, byName)
+    const nodes = collectTreeNodes(tree)
+    const target = pick(rng, nodes)
+    const targetComp = byName.get(target.component)
+
+    switch (fault) {
+      case "ODS_UNKNOWN_COMPONENT":
+        target.component = `FakeWidget_${i}`
+        break
+      case "ODS_UNKNOWN_PROP": {
+        const badKey = pick(rng, [`bogusProp_${i}`, "style", "dangerouslySetInnerHTML"])
+        target.props = { ...(target.props ?? {}), [badKey]: badKey === "style" ? { color: "red" } : "x" }
+        break
+      }
+      case "ODS_PROP_TYPE": {
+        const typedProp = targetComp.props.find(p => p.name !== "children" && p.type !== "object" && p.type !== "node")
+        if (typedProp) {
+          target.props = { ...(target.props ?? {}), [typedProp.name]: { notValid: true } }
+        } else {
+          target.props = "not-an-object"
+        }
+        break
+      }
+      case "ODS_PROP_VALUE": {
+        const enumProp = targetComp.props.find(p => p.type === "enum" && !Array.isArray(p.types))
+        const reqProp = targetComp.props.find(p => p.required && p.name !== "children")
+        if (enumProp) {
+          target.props = { ...(target.props ?? {}), [enumProp.name]: `invalid_${i}` }
+        } else if (reqProp) {
+          target.props = { ...(target.props ?? {}) }
+          delete target.props[reqProp.name]
+        } else {
+          // Wrap inside a valid tree root with a random enum prop violation on Button
+          tree.component = "Button"
+          tree.props = { variant: `invalid_${i}` }
+          tree.children = ["Ok"]
+        }
+        break
+      }
+      case "ODS_MISSING_NAME": {
+        const comp = pick(rng, nameRequiring)
+        const props = makePropsFor(rng, comp)
+        for (const k of ["aria-label", "aria-labelledby", "title", "label", "id", ...comp.accessibility.required]) {
+          delete props[k]
+        }
+        target.component = comp.name
+        target.props = props
+        delete target.children
+        break
+      }
+      case "ODS_NESTING": {
+        const mode = i % 3
+        if (mode === 0) {
+          // Standalone part without its required ancestor
+          const part = pick(rng, ancestorParts)
+          tree.component = part.name
+          tree.props = makePropsFor(rng, part)
+          tree.children = part.composition.children.length ? ["x"] : []
+        } else if (mode === 1) {
+          // Void component given a text child
+          const vc = pick(rng, voidComponents)
+          tree.component = vc.name
+          tree.props = makePropsFor(rng, vc)
+          tree.children = ["illegal-child"]
+        } else {
+          // Button nested inside Button
+          tree.component = "Button"
+          tree.props = {}
+          tree.children = [{ component: "Button", props: {}, children: ["Nested"] }]
+        }
+        break
+      }
+    }
+
+    const issues = validateTree(tree, registry)
+    assert.ok(
+      issues.some(iss => iss.code === fault),
+      `Fault #${i} (${fault}) missing in ${JSON.stringify(issues)} for tree ${JSON.stringify(tree)}`,
+    )
+    seenCounts[fault]++
+  }
+
+  for (const kind of faultKinds) {
+    assert.ok(seenCounts[kind] >= 160, `Expected >=160 tests for ${kind}, got ${seenCounts[kind]}`)
+  }
+})
+
+test("validateTree bounds work and output on cycles, 100k nodes, depth 10k, shared-reference fan-out, and 2M text children in under 1 second", async () => {
+  const registry = JSON.parse(await readFile(join(ROOT, "registry/components.json"), "utf8"))
+
+  // 1. Cycle
+  const t0 = performance.now()
+  const cyclic = { component: "AppMotionProvider", props: {}, children: [] }
+  cyclic.children.push(cyclic)
+  const cycleIssues = validateTree(cyclic, registry)
+  assert.ok(cycleIssues.some(i => i.code === "ODS_LIMIT" && /Cycle/i.test(i.message)))
+  assert.ok(performance.now() - t0 < 1000)
+
+  // 2. 100,000 nodes (wide tree)
+  const t1 = performance.now()
+  const wideChildren = Array.from({ length: 100_000 }, () => ({ component: "Separator", props: {} }))
+  const wide = { component: "AppMotionProvider", props: {}, children: wideChildren }
+  const wideIssues = validateTree(wide, registry)
+  const wideMs = performance.now() - t1
+  assert.ok(wideIssues.some(i => i.code === "ODS_LIMIT" && /node count/i.test(i.message)))
+  assert.ok(wideMs < 1000, `100,000-node tree took ${wideMs.toFixed(1)} ms (>= 1000 ms)`)
+
+  // 3. Depth 10,000 chain (no stack overflow)
+  const t2 = performance.now()
+  let deep = { component: "Separator", props: {} }
+  for (let i = 0; i < 10_000; i++) {
+    deep = { component: "AppMotionProvider", props: {}, children: [deep] }
+  }
+  const deepIssues = validateTree(deep, registry)
+  const deepMs = performance.now() - t2
+  assert.ok(deepIssues.some(i => i.code === "ODS_LIMIT" && /depth/i.test(i.message)))
+  assert.ok(deepMs < 1000, `depth-10,000 tree took ${deepMs.toFixed(1)} ms (>= 1000 ms)`)
+
+  // 4. 10,000 x 10,000 shared-reference fan-out at maxDepth=1 and at default maxDepth=64
+  const t3 = performance.now()
+  const leaf = { component: "Separator" }
+  const q = { component: "AppMotionProvider", props: {}, children: Array(10_000).fill(leaf) }
+  const fanOutShallow = { component: "AppMotionProvider", props: {}, children: Array(10_000).fill(q) }
+  const fanIssues1 = validateTree(fanOutShallow, registry, { maxDepth: 1 })
+  assert.ok(fanIssues1.some(i => i.code === "ODS_LIMIT"))
+  assert.ok(fanIssues1.length <= 1000)
+
+  let fanOutDefault = { component: "AppMotionProvider", props: {}, children: Array(9_000).fill(q) }
+  for (let i = 0; i < 63; i++) fanOutDefault = { component: "AppMotionProvider", props: {}, children: [fanOutDefault] }
+  const fanIssues2 = validateTree(fanOutDefault, registry)
+  assert.ok(fanIssues2.some(i => i.code === "ODS_LIMIT"))
+  assert.ok(fanIssues2.length <= 1000)
+  assert.ok(performance.now() - t3 < 1000)
+
+  // 5. 2,000,000 text children hit ODS_LIMIT
+  const t4 = performance.now()
+  const manyTexts = { component: "MobileList", props: { label: "x" }, children: Array(2_000_000).fill("a") }
+  const textIssues = validateTree(manyTexts, registry)
+  assert.ok(textIssues.some(i => i.code === "ODS_LIMIT"))
+  assert.ok(performance.now() - t4 < 1000)
+})
+
+test("validateTree runs from a packed npm archive without React or runtime dependencies", async t => {
+  const scratch = await realpath(await mkdtemp(join(tmpdir(), "ods-registry-pack-")))
+  t.after(() => rm(scratch, { recursive: true, force: true }))
+  const stage = join(scratch, "stage")
+  const consumer = join(scratch, "consumer")
+  await mkdir(stage, { recursive: true })
+  await Promise.all([
+    cp(join(ROOT, "registry"), join(stage, "registry"), { recursive: true }),
+    cp(join(ROOT, "package.json"), join(stage, "package.json")),
+  ])
+  const pkg = JSON.parse(await readFile(join(stage, "package.json"), "utf8"))
+  if (!pkg.files.includes("registry")) pkg.files.push("registry")
+  pkg.exports["./registry"] = "./registry/components.json"
+  pkg.exports["./registry/validate"] = {
+    types: "./registry/validate.d.ts",
+    default: "./registry/validate.js",
+  }
+  await writeFile(join(stage, "package.json"), JSON.stringify(pkg, null, 2) + "\n")
+
+  const { stdout: packOut } = await execFileAsync(
+    "npm",
+    ["pack", "--json", "--ignore-scripts", "--pack-destination", scratch],
+    { cwd: stage },
+  )
+  const tgz = join(scratch, JSON.parse(packOut)[0].filename)
+  const pkgDest = join(consumer, "node_modules/@phil8-li/open-design-system")
+  await mkdir(pkgDest, { recursive: true })
+  await execFileAsync("tar", ["-xzf", tgz, "--strip-components=1", "-C", pkgDest])
+  await writeFile(join(consumer, "package.json"), JSON.stringify({ name: "consumer", type: "module" }) + "\n")
+  await writeFile(
+    join(consumer, "run.mjs"),
+    `import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { validateTree } from "@phil8-li/open-design-system/registry/validate";
+const req = createRequire(import.meta.url);
+const registry = JSON.parse(readFileSync(req.resolve("@phil8-li/open-design-system/registry"), "utf8"));
+const ok = validateTree({ component: "Button", props: { variant: "default", onClick: { $action: "submit" } }, children: ["Go"] }, registry);
+const bad = validateTree({ component: "Button", props: { dangerouslySetInnerHTML: { __html: "x" } }, children: ["Go"] }, registry);
+console.log(JSON.stringify({ okCount: ok.length, badCodes: bad.map(i => i.code), components: registry.components.length }));
+`,
+  )
+  const { stdout } = await execFileAsync(process.execPath, [join(consumer, "run.mjs")], { cwd: consumer })
+  const res = JSON.parse(stdout.trim())
+  assert.equal(res.okCount, 0)
+  assert.deepEqual(res.badCodes, ["ODS_UNKNOWN_PROP"])
+  assert.ok(res.components >= 24)
+})

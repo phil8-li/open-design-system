@@ -4,13 +4,41 @@ permissions:
   contents: read
 jobs:
   package:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: npm ci
+      # Every generated file is committed, so a build changes nothing and adds nothing.
+      - run: npm run build
+      - run: git diff --exit-code && test -z "$(git status --porcelain)"
       - run: npm run typecheck
+      - run: swiftc -typecheck -swift-version 6 tokens/DesignTokens.swift
+        if: runner.os == 'macOS'
+      # Ubuntu has its browser where the tests look. A run on CI without a browser fails, and skips nothing.
+      - run: echo "CHROME_BIN=/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" >> "$GITHUB_ENV"
+        if: runner.os == 'macOS'
       - run: npm test
       - run: npm pack --dry-run
+  consumer:
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: npm run test:smoke
+      - run: npm run test:compatibility

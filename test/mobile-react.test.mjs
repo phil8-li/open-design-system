@@ -1,16 +1,13 @@
 import assert from "node:assert/strict"
-import { execFile } from "node:child_process"
-import { existsSync } from "node:fs"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
-import { pathToFileURL } from "node:url"
-import { promisify } from "node:util"
 import { gzipSync } from "node:zlib"
 import { build } from "esbuild"
 import { createElement as h } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
+import { browserTest, finalText, until } from "../test-support/chromium.mjs"
 import {
   DuoSplitView, FloatingTabBar, MobileNavHeader, MobileSegmentedControl, MobileSheet,
   getDevicePosture, useDevicePosture, useIsMobile,
@@ -252,6 +249,7 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   const pointer = (target, type, x = 100, y = 100) => flushSync(() => target.dispatchEvent(new PointerEvent(type, {
     bubbles: true, isPrimary: true, pointerId: 1, clientX: x, clientY: y,
   })))
+  // Only before a check that nothing happened. For all others: until.
   const tick = () => new Promise(resolve => setTimeout(resolve, 25))
   const listeners = []
   const count = () => listeners.reduce((sum, set) => sum + set.size, 0)
@@ -382,6 +380,7 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   })
   const state = () => get("[data-state]").dataset.state
   const hold = () => get(".ods-mobile-hold")
+  const reach = (expected, label, more = () => true) => until(() => state() === expected && more(), label, state)
   render(h("div", { dir: "rtl" }, voice))
   pointer(hold(), "pointerdown")
   check(state() === "arming", "voice arming")
@@ -390,29 +389,24 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   check(!starts && state() === "idle", "short press did not record")
   for (const type of ["orientationchange", "blur", "lostpointercapture", "pointercancel", "pointerup"]) {
     pointer(hold(), "pointerdown")
-    await tick()
-    check(state() === "recording", `voice start for ${type}`)
+    await reach("recording", `voice start for ${type}`)
     pointer(hold(), "pointermove", 0)
     await tick()
     check(state() === "recording", "wrong RTL direction")
     pointer(hold(), "pointermove", 200)
-    await tick()
-    check(state() === "canceling", "RTL cancel preview")
+    await reach("canceling", "RTL cancel preview")
     if (type === "blur" || type === "orientationchange") window.dispatchEvent(new Event(type))
     else pointer(hold(), type, 200)
-    await tick()
-    check(signal.aborted && cancels === starts && state() === "canceled", `clean interruption: ${type}`)
+    await reach("canceled", `clean interruption: ${type}`, () => signal.aborted && cancels === starts)
   }
   key(hold(), " ")
   key(hold(), "Escape")
   check(state() === "canceled" && signal.aborted, "keyboard cancel")
   key(hold(), "Enter")
   key(hold(), " ")
-  await tick()
-  check(state() === "review" && document.activeElement === get("textarea"), "review transcript focus")
+  await reach("review", "review transcript focus", () => document.activeElement === get("textarea"))
   key(get("textarea"), "Enter", { ctrlKey: true })
-  await tick()
-  check(confirmed === "Draft" && state() === "idle", "confirm transcript")
+  await reach("idle", "confirm transcript", () => confirmed === "Draft")
   // Long-press-only list row: short pointer tap must NOT trigger onLongPress, while keyboard (detail=0) does.
   let longOnlyCount = 0
   render(h(MobileList, { label: "Long only" }, h(MobileListItem, { title: "Hold row", onLongPress: () => longOnlyCount++ })))
@@ -425,17 +419,14 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   render(h(MobileSheet, { title: "Voice", open: true, onOpenChange() {} }, voice))
   key(hold(), "Enter")
   render(h(MobileSheet, { title: "Voice", open: false, onOpenChange() {} }, voice))
-  await tick()
-  check(signal.aborted && state() === "canceled", "closing a mounted sheet stops recording")
+  await reach("canceled", "closing a mounted sheet stops recording", () => signal.aborted)
   // Closing a mounted sheet while in review must also abort/clear stale transcript before reopen.
   render(h(MobileSheet, { title: "Voice", open: true, onOpenChange() {} }, voice))
   key(hold(), "Enter")
   key(hold(), " ")
-  await tick()
-  check(state() === "review" && get("textarea").value === "Draft", "entered review inside mounted sheet")
+  await reach("review", "entered review inside mounted sheet", () => get("textarea").value === "Draft")
   render(h(MobileSheet, { title: "Voice", open: false, onOpenChange() {} }, voice))
-  await tick()
-  check(state() === "canceled" && signal.aborted, "closing mounted sheet in review clears stale session")
+  await reach("canceled", "closing mounted sheet in review clears stale session", () => signal.aborted)
   render(h(MobileSheet, { title: "Voice", open: true, onOpenChange() {} }, voice))
   check(state() === "canceled" && !document.querySelector("textarea"), "reopened sheet starts clean without stale transcript")
   // Synchronous onConfirm closing its parent sheet must settle as idle without firing onCancel.
@@ -449,8 +440,9 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   syncSheet(true)
   key(hold(), "Enter")
   key(hold(), " ")
-  await tick()
+  await reach("review", "sync confirm: review")
   flushSync(() => [...document.querySelectorAll("button")].find(b => b.textContent === "Confirm").click())
+  await reach("idle", "sync confirm", () => syncConfirmed === "Saved")
   await tick()
   check(syncConfirmed === "Saved" && syncCancels === 0 && state() === "idle", "sync confirm closing sheet stays idle")
   // Closing a sheet while an async onConfirm is still pending must abort it and ignore late rejection.
@@ -464,12 +456,11 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   asyncSheet(true)
   key(hold(), "Enter")
   key(hold(), " ")
-  await tick()
+  await reach("review", "async confirm: review")
   flushSync(() => [...document.querySelectorAll("button")].find(b => b.textContent === "Confirm").click())
-  await tick()
-  check(state() === "submitting", "entered async confirm submitting")
+  await reach("submitting", "entered async confirm submitting", () => rejectConfirm)
   asyncSheet(false)
-  await tick()
+  await reach("canceled", "closing sheet during unresolved confirm aborts", () => pendingConfirmSignal.aborted)
   rejectConfirm(new Error("transcription-failed"))
   await tick()
   check(pendingConfirmSignal.aborted && asyncCancels === 1 && state() === "canceled", "closing sheet during unresolved confirm aborts and ignores late rejection")
@@ -482,8 +473,7 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   render(h(MobileVoiceRecorder, { key: "pending", onStop: () => new Promise(resolve => { resolveStop = resolve }) }))
   key(hold(), "Enter")
   key(hold(), "Enter")
-  await tick()
-  check(state() === "submitting" && document.activeElement.textContent === "Cancel", "cancel pending stop")
+  await reach("submitting", "cancel pending stop", () => resolveStop && document.activeElement.textContent === "Cancel")
   window.dispatchEvent(new Event("blur"))
   await tick()
   check(state() === "submitting", "blur does not abort pending long-audio transcription")
@@ -494,10 +484,9 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   render(voice)
   for (const [x, y] of [[10, 100], [100, 10]]) {
     pointer(hold(), "pointerdown")
-    await tick()
+    await reach("recording", "voice start before a cancellation")
     pointer(hold(), "pointermove", x, y)
-    await tick()
-    check(state() === "canceling", "LTR or upward cancellation")
+    await reach("canceling", "LTR or upward cancellation")
     pointer(hold(), "pointerup", x, y)
     check(state() === "canceled" && signal.aborted, "release to cancel")
   }
@@ -511,10 +500,7 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   check(signal.aborted && !count(), "abort on unmount")
 }
 
-test("Chrome: keyboard, IME, focus, drag and recorder lifecycles", async t => {
-  const chrome = [process.env.CHROME_BIN, "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"]
-    .find(path => path && existsSync(path))
-  if (!chrome) return t.skip("Set CHROME_BIN to run browser interaction checks")
+test("Chrome: keyboard, IME, focus, drag and recorder lifecycles", browserTest, async t => {
   const dir = await mkdtemp(join(tmpdir(), "ods-mobile-"))
   t.after(() => rm(dir, { recursive: true, force: true }))
   const page = join(dir, "index.html")
@@ -524,6 +510,7 @@ test("Chrome: keyboard, IME, focus, drag and recorder lifecycles", async t => {
       import { createRoot } from "react-dom/client"
       import { flushSync } from "react-dom"
       import * as mobile from "./dist/react/mobile.js"
+      window.until = ${until}
       ;(${browserChecks})(createElement, createRoot, flushSync, mobile)
         .then(() => document.body.textContent = "PASS", error => document.body.textContent = error.stack)
     ` },
@@ -531,9 +518,5 @@ test("Chrome: keyboard, IME, focus, drag and recorder lifecycles", async t => {
   })
   const css = await bundle('@import "./css/liquid-glass.css"; @import "./css/mobile-first.css";', "css")
   await writeFile(page, `<style>${css}</style><button id="open">Open</button><button id="next">Next</button><main></main><script>${outputFiles[0].text}</script>`)
-  const { stdout } = await promisify(execFile)(chrome, [
-    "--headless", "--disable-background-networking", "--no-first-run", `--user-data-dir=${dir}/profile`,
-    "--dump-dom", "--virtual-time-budget=5000", pathToFileURL(page).href,
-  ], { timeout: 30000 })
-  assert.equal(stdout.match(/<body>([\s\S]*?)<\/body>/)?.[1].slice(0, 500), "PASS")
+  assert.equal((await finalText(page, { timeout: 30000 })).slice(0, 500), "PASS")
 })

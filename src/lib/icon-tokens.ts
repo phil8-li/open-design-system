@@ -29,34 +29,45 @@ export type IconSizeDef = {
   usage: string
 }
 
+// @tokens icon-sizes
+const ICON_PX = {
+  marker: 12,
+  inline: 14,
+  action: 16,
+  chrome: 18,
+  header: 20,
+  feature: 24,
+} as const
+// @tokens end
+
 export const iconSize: Record<IconSizeToken, IconSizeDef> = {
   marker: {
-    px: 12,
+    px: ICON_PX.marker,
     class: "size-3",
     usage: "Passive status markers, dense inline pills.",
   },
   inline: {
-    px: 14,
+    px: ICON_PX.inline,
     class: "size-3.5",
     usage: "Secondary / inline chrome, breadcrumb, small tags.",
   },
   action: {
-    px: 16,
+    px: ICON_PX.action,
     class: "size-4",
     usage: "Default action icons — rows, toolbars, menus, closes.",
   },
   chrome: {
-    px: 18,
+    px: ICON_PX.chrome,
     class: "size-4.5", // 18px, on the 4px grid (Tailwind v4 dynamic spacing)
     usage: "Primary floating chrome — create, search fields, reader header.",
   },
   header: {
-    px: 20,
+    px: ICON_PX.header,
     class: "size-5",
     usage: "Details-view header controls — back arrow, right-panel toggle.",
   },
   feature: {
-    px: 24,
+    px: ICON_PX.feature,
     class: "size-6",
     usage: "Feature moments — empty states, success confirmation.",
   },
@@ -65,7 +76,9 @@ export const iconSize: Record<IconSizeToken, IconSizeDef> = {
 // Stroke weight for the quiet badge/eyebrow register (pairs with EYEBROW text).
 // The artifact TYPE badges use the action size at this softer stroke so the card
 // top band (badge + action icons) reads as one weight, not two.
+// @tokens icon-stroke
 export const ICON_STROKE_QUIET = 1.75
+// @tokens end
 export const HEADER_ICON_CLASS = "size-[var(--header-icon-size,20px)]"
 
 // The card top-band icons — the category badge glyph, the Google-Doc provenance

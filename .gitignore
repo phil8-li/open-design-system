@@ -4,4 +4,5 @@ preview/assets/
 .catalog-build/
 .catalog-cache/
 .pages-build/
+.baseline/
 .site/

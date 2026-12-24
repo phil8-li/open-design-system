@@ -10,9 +10,10 @@ Apply the `dark` class to the root `<html>` element for dark appearance.
 
 ## Quick start: three modular entries
 
-Load the two mobile stylesheets once and import components from the mobile React entry:
+Load a stylesheet with the colors, then the two mobile ones, and import components from the mobile React entry. `css/index.css` is for a page with only mobile parts. With desktop components on the page, load `react/desktop.css` in its place. Without either, the parts take the colors of the browser and ignore `dark`. All choices: [Styles](STYLES.md#pages-with-mobile-parts).
 
 ```tsx
+import "@phil8-li/open-design-system/css/index.css"
 import "@phil8-li/open-design-system/css/liquid-glass.css"
 import "@phil8-li/open-design-system/css/mobile-first.css"
 import {
@@ -63,7 +64,7 @@ Every mobile React subpath resolves to the same shared chunks as `react/mobile`,
 
 Note: `useMobileViewport` is exported from `@phil8-li/open-design-system/react/mobile`.
 
-If a view uses only `MobileSegmentedControl`, `FloatingTabBar`, `MobileNavHeader`, or the Liquid Glass components (no `MobileSheet`, `DuoSplitView`, `MobileList`, `MobileTextField`, or `MobileVoiceRecorder`), you can import `css/liquid-glass.css`, `css/mobile-tokens.css`, and `css/mobile-controls.css` instead of `css/mobile-first.css`.
+If a view uses only `MobileSegmentedControl`, `FloatingTabBar`, `MobileNavHeader`, or the Liquid Glass components (no `MobileSheet`, `DuoSplitView`, `MobileList`, `MobileTextField`, or `MobileVoiceRecorder`), you can replace `css/mobile-first.css` with `css/mobile-tokens.css` and `css/mobile-controls.css`.
 
 ### Desktop isolation and refraction splitting
 
@@ -166,9 +167,9 @@ If a view uses only `MobileSegmentedControl`, `FloatingTabBar`, `MobileNavHeader
 | Default row | Grouped inset container by default (`inset={true}`, `data-inset="true"`). Rows have `min-height: 52px`, optional `leading`, `title`, `subtitle`, and `trailing`. Renders a `<button type="button">` when `onClick` or `onLongPress` is set, otherwise a `<div>` |
 | Selected / `aria-current` | `<li>` receives `data-selected={selected}`; the interactive element receives `aria-current={current ?? selected}` (active rows also get an underline in CSS) |
 | Disabled | `disabled` on button rows (or `aria-disabled` on static `<div>` rows), disables long-press, and disables the optional `secondaryAction` button |
-| Loading | `loading={true}` renders `<p role="status">{loadingMessage}</p>` (default `"Loading…"`), sets `aria-busy="true"` on `<ul>`, and hides `children` |
+| Loading | `loading={true}` sets `aria-busy="true"` on `<ul>` and announces `loadingMessage` (default `"Loading…"`) with `role="status"`. Rows stay on screen; the message is visible only when there are no rows |
 | Empty | When not `loading` or `error` and `children` is empty, renders `<p role="status">{emptyMessage}</p>` if provided |
-| Error and Retry | When not `loading`, `error` renders `<p role="alert">{error}</p>`, hides `children`, and renders an optional keyboard-operable `onRetry` button (`>= 44x44px`, `retryLabel` default `"Retry"`) |
+| Error and Retry | When not `loading`, `error` renders `<p role="alert">{error}</p>` after the rows, which stay, and an optional keyboard-operable `onRetry` button (`>= 44x44px`, `retryLabel` default `"Retry"`). When the button leaves with the focus, the list takes the focus |
 | Long-press and keyboard parity | `onLongPress` uses `useLongPress` with `holdDelayMs: 500`, suppresses the trailing pointer `click` after a triggered or canceled press, prevents native `contextmenu`, and fires on `Shift+F10` or `ContextMenu`. Pass `secondaryAction={{ label, icon?, onClick }}` for an explicit `>= 44x44px` sibling button |
 
 ### `MobileTextField`
@@ -211,6 +212,7 @@ See also `examples/mobile/standalone.tsx`. In standalone mode (the default), the
 
 ```tsx
 import { useRef, useState } from "react"
+import "@phil8-li/open-design-system/css/index.css"
 import "@phil8-li/open-design-system/css/liquid-glass.css"
 import "@phil8-li/open-design-system/css/mobile-first.css"
 import {
@@ -340,6 +342,7 @@ See also `examples/mobile/native-container.tsx`. Wrap the same screen in `<Mobil
 
 ```tsx
 import { useState } from "react"
+import "@phil8-li/open-design-system/css/index.css"
 import "@phil8-li/open-design-system/css/liquid-glass.css"
 import "@phil8-li/open-design-system/css/mobile-first.css"
 import {

@@ -2,7 +2,7 @@
 name: Open Design System Landing
 hero_archetype: H12
 footer_archetype: F3
-closing_device: "Hairline-bordered modular bento directory with one high-contrast inverted accent tile for the copyable install command and live v0.1.0 status dot"
+closing_device: "Hairline-bordered modular bento directory with one high-contrast inverted accent tile for the copyable install command and live v0.2.0 status dot"
 ground_temp: neutral
 colors:
   bg: "#ffffff"
@@ -104,7 +104,7 @@ Every corner applies `corner-shape: squircle` inside `@supports (corner-shape: s
 - **Top bar (`.nav`):** Always-visible structured 56px sticky bar with 1px bottom hairline seated outside the hero bento container, holding the brand mark, `./ds/` (207), `./preview/`, `Tokens`, `GitHub`, and the live Light/Dark `#theme-toggle`.
 - **Hero workbench (`.bento-workbench`):** Live polarity toggle (`Light` / `Dark`) and density switcher (`Compact` / `Default` / `Comfortable`) updating real ODS-styled buttons, badges, input, popover, native dialog trigger, and 5-rung neutral surface strip instantaneously (`0ms` under `prefers-reduced-motion`).
 - **Peeking spec strip (`.spec-strip`):** Six hairline-bordered shortcut cells (`COLOR`, `TYPE`, `RADIUS`, `MOTION`, `12 FAMILIES`, `207 ROUTES`) collapsing to a horizontal-scroll strip with a right fade cue on narrow screens.
-- **Footer grid (`.footer-bento`):** `F3` modular bento grid pairing one inverted install and status card (`v0.1.0 · React 19`) with neutral cards for Catalog and docs, Primitives and tokens, and Open Craft and MIT (linking public sibling repos only).
+- **Footer grid (`.footer-bento`):** `F3` modular bento grid pairing one inverted install and status card (`v0.2.0 · React 19`) with neutral cards for Catalog and docs, Primitives and tokens, and Open Craft and MIT (linking public sibling repos only).
 
 ## Do's and Don'ts
 

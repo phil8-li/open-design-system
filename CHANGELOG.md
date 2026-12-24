@@ -1,0 +1,61 @@
+# Changelog
+
+Dates are year-month-day. How to upgrade, and how to go back: [Migration](docs/MIGRATION.md).
+
+## 0.2.0, 2026-12-24
+
+New entries, and defects repaired. Nothing was removed.
+
+### Added
+
+- **Small stylesheets.** `react/button.css`, `react/primitives.css` and `react/desktop.css` replace the old pair for most apps. With `react/button.css`, one Button needs 13,138 B after gzip, and needed 29,373 B. A page that keeps the old pair loads 1,342 B more than before.
+- **Tasks.** `react/task` with `TaskSurface` and `useTask`, and `task-store` without React: many tasks with phases, stop signals, cursors, limits, save and restore.
+- **Panels.** `LayoutScope`, `PortalContainerProvider` and `usePortalContainer`, in `react` and `react/layout-scope`.
+- **Registry.** `registry` and `registry/validate`: 26 contracts for 83 components and parts, and `validateTree` for generated screens. [Registry](docs/REGISTRY.md) has a renderer to copy.
+- **Tokens for JavaScript.** `tokens` works in Node.js and has all 81 color roles, fonts, component sizes, target sizes and container widths, with exact types.
+- **DTCG 2025.10 files** in `tokens/dtcg/`: 378 tokens in four files, and a resolver for light, dark, web and iOS.
+- **One token command.** `npm run build:tokens` writes CSS, Tailwind, TypeScript, JavaScript, Swift, Figma and DTCG from `tokens/tokens.json`, and `-- --check` finds an old file.
+- **Container widths** as Tailwind variants, for example `@medium:` and `@expanded:`.
+- **Props:** `TabStrip` `labels` and `panelId` on an item; `SheetContent` `closeLabel`; `SidebarProvider` `compactBelow` and `persistState`; `SidebarTrigger` and `SidebarRail` `label`; `Sidebar` `mobileTitle` and `mobileDescription`.
+- **Commands:** `npm run build`, `bench:react`, and `test:smoke`, `test:regression`, `test:integration`, `test:performance`, `test:stress`, `test:soak` and `test:compatibility`.
+- **Since commit `e237164`, the README address before this version:** mobile controls, sheet, list, text field, voice recorder, host modes, foldable layout and Liquid Glass styles; the small entries `react/tab-strip`, `react/browser-tab-strip`, `react/sidebar`, `react/tooltip`, `react/dropdown-menu`, `react/sheet` and `react/collapsible`; `css/chat.css`; sRGB colors, Dynamic Type and platform values in the Swift file; the landing page.
+
+### Changed on screen
+
+- React buttons have their 14 px corners, and `Textarea variant="code"` its fixed-width font. The compiled stylesheet lacked both variables.
+- Destructive text is darker in light, so that it reaches a contrast of 4.5 to 1. In dark the hover fill is 25%, not 30%.
+- `TabStrip` has one tab stop, and arrow keys, Home and End select. Close buttons are 24 px. The strip scrolls sideways when it does not fit.
+- `MobileList` keeps its rows during `loading` and `error`. The message comes after them.
+- Long menu text wraps. A tooltip and a submenu stay inside a narrow window.
+- `Sidebar` becomes an overlay when its provider is under 600 px wide.
+- The utility `ease-in-out` in the compiled stylesheet has the curve of the tokens.
+- `SidebarTrigger` inside `SidebarInset` has the text color of the page. It was white on white in light. A trigger with its own `iconTone` keeps it, and its focus ring now has the color of its icon.
+- In forced colors, focus and selection are visible, and `Separator` and `Skeleton` are drawn.
+- Icons come from Open Icon Library 0.2.0. The close icon is a little larger, and the file icon is simpler at 16 px and below.
+- In a list row without `data-row-actions`, the meta text stays visible on touch screens and under the mouse, and the title does not fade out. Nothing has to make room there.
+
+### Fixed
+
+- Translated labels of `TabStrip` that are `undefined`, or text where a function belongs, keep the English default. They stopped the page.
+- For maintainers: `npm run build` after an edit writes the same type files as a clean build. The order inside a union could change, and CI refused it.
+- A submenu that opens in the same moment as its menu left a narrow window.
+- A menu, tooltip or sheet inside `MobileSheet` opened behind it.
+- An input method that confirms text with Enter ended the rename of a tab. A blank title was saved.
+- Two sidebars on one page both answered the shortcut.
+- The page behind a modal menu was hidden from screen readers but could still take the focus. It is inert now while the menu is open.
+- Tab strips kept one rectangle for each view that was ever open.
+- `Input` reserved the wrong side for an icon in right-to-left text.
+- Two dark reading colors were a `var()` in `tokens.json`, which only CSS could read. They are colors now.
+- A build in a folder behind a symbolic link deleted its own output.
+- `validateTree` refuses a field with the reserved name `component` or `$action` in plain data. A renderer could draw it in the place of the data.
+- The buttons, fields, menus, tooltips and toasts of `css/interactions.css` follow `--native-text-scale`. Only headings and running text did. At scale 1 nothing changes.
+- `.ui-action` and the other recipes no longer show an element with the attribute `hidden`.
+- `scripts/set-install-pin.mjs` left the old address on the landing page.
+
+### Known gaps
+
+Six size, memory and speed goals were missed, see [Performance](docs/PERFORMANCE.md). No screen reader, Safari, Firefox or phone was tested, see [Compatibility](docs/COMPATIBILITY.md).
+
+## 0.1.0, 2026-12-05
+
+First public version: palette and alias variables, 12 React component families, Figma JSON, interaction classes, brand files, and later in the same version the catalog, the scoped Separator stylesheet and the Swift file.

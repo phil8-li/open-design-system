@@ -1,0 +1,108 @@
+"use client";
+
+// src/lib/radius-tokens.ts
+var radiusTokens = {
+  "xs": {
+    "css": "var(--radius-xs)",
+    "px": 4
+  },
+  "sm": {
+    "css": "var(--radius-sm)",
+    "px": 8
+  },
+  "md": {
+    "css": "var(--radius-md)",
+    "px": 10
+  },
+  "lg": {
+    "css": "var(--radius-lg)",
+    "px": 12
+  },
+  "xl": {
+    "css": "var(--radius-xl)",
+    "px": 12
+  },
+  "2xl": {
+    "css": "var(--radius-2xl)",
+    "px": 14
+  },
+  "3xl": {
+    "css": "var(--radius-3xl)",
+    "px": 16
+  },
+  "4xl": {
+    "css": "var(--radius-4xl)",
+    "px": 16
+  },
+  "5xl": {
+    "css": "var(--radius-5xl)",
+    "px": 18
+  },
+  "6xl": {
+    "css": "var(--radius-6xl)",
+    "px": 22
+  },
+  "7xl": {
+    "css": "var(--radius-7xl)",
+    "px": 26
+  },
+  "8xl": {
+    "css": "var(--radius-8xl)",
+    "px": 30
+  },
+  "9xl": {
+    "css": "var(--radius-9xl)",
+    "px": 34
+  }
+};
+var spacingTokens = {
+  "3xs": {
+    "css": "var(--space-3xs)",
+    "px": 2
+  },
+  "2xs": {
+    "css": "var(--space-2xs)",
+    "px": 4
+  },
+  "xs": {
+    "css": "var(--space-xs)",
+    "px": 6
+  },
+  "sm": {
+    "css": "var(--space-sm)",
+    "px": 8
+  },
+  "md": {
+    "css": "var(--space-md)",
+    "px": 12
+  },
+  "lg": {
+    "css": "var(--space-lg)",
+    "px": 16
+  },
+  "xl": {
+    "css": "var(--space-xl)",
+    "px": 20
+  },
+  "2xl": {
+    "css": "var(--space-2xl)",
+    "px": 24
+  },
+  "3xl": {
+    "css": "var(--space-3xl)",
+    "px": 28
+  },
+  "4xl": {
+    "css": "var(--space-4xl)",
+    "px": 32
+  },
+  "5xl": {
+    "css": "var(--space-5xl)",
+    "px": 40
+  }
+};
+
+export {
+  radiusTokens,
+  spacingTokens
+};
