@@ -201,7 +201,7 @@ F.submenu = function Submenu() {
       <DS.DropdownMenuItem>{LONG}</DS.DropdownMenuItem></DS.DropdownMenuSubContent></DS.DropdownMenuSub></DS.DropdownMenuContent></DS.DropdownMenu>
 }
 F.openSubmenu = function OpenSubmenu() {
-  const sub = <DS.DropdownMenuSubContent><DS.DropdownMenuItem>Quarterly planning</DS.DropdownMenuItem><DS.DropdownMenuItem>Architecture notes</DS.DropdownMenuItem></DS.DropdownMenuSubContent>
+  const sub = <DS.DropdownMenuSubContent><DS.DropdownMenuItem>{LONG}</DS.DropdownMenuItem></DS.DropdownMenuSubContent>
   return <DS.DropdownMenu dir={P.dir} defaultOpen><DS.DropdownMenuTrigger>Menu</DS.DropdownMenuTrigger><DS.DropdownMenuContent style={{ width: 206 }}>
     <DS.DropdownMenuSub open><DS.DropdownMenuSubTrigger>Move</DS.DropdownMenuSubTrigger>{P.portal ? <DS.DropdownMenuPortal>{sub}</DS.DropdownMenuPortal> : sub}</DS.DropdownMenuSub></DS.DropdownMenuContent></DS.DropdownMenu>
 }
