@@ -121,7 +121,7 @@ Only `TaskSurface` shows all of these states, and it can hold any content. The o
 | `MobileList` | one row | one row | yes, with Retry | yes | yes, the rows stay | no |
 | `MobileTextField` | yes, and read-only | no | yes | no | `status` text | no |
 | `MobileSheet` | no | no | yes | no | `status` text | no |
-| `MobileVoiceRecorder` | yes | no | yes, with Retry | no | yes | keeps partial text |
+| `MobileVoiceRecorder` | its buttons, while it works | no | yes, with Retry | no | yes | shows partial text |
 
 A `Button` has no pending state. Give it `disabled` and a new text, such as "Saving", or let `TaskSurface` show the work and its Stop button.
 
