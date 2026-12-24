@@ -8,7 +8,7 @@ import { extname, join, resolve, sep } from "node:path"
 import test from "node:test"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import esbuild from "esbuild"
-import { browserTest, closeAll, launch } from "../test-support/chromium.mjs"
+import { browserTest, closeAll, launch, settled } from "../test-support/chromium.mjs"
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)))
 const PREVIEW_HTML_PATH = join(ROOT, "preview/index.html")
@@ -149,13 +149,7 @@ async function startReadOnlyPreviewServer({ includeKitCss = true, assets: shared
 
 async function withPage(cdp, fn) {
   const { browserContextId } = await cdp.send("Target.createBrowserContext", { disposeOnDetach: true })
-  const { targetId } = await cdp.send("Target.createTarget", {
-    url: "about:blank",
-    browserContextId,
-    width: 1440,
-    height: 900,
-  })
-  const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true })
+  const { targetId, sessionId } = await cdp.attach({ browserContextId, width: 1440, height: 900 })
   const send = (method, params = {}) => cdp.send(method, params, sessionId)
   const consoleErrors = []
   const exceptions = []
@@ -206,7 +200,7 @@ async function withPage(cdp, fn) {
     const loaded = cdp.once(sessionId, "Page.loadEventFired", 15000)
     await send("Page.navigate", { url })
     await loaded
-    await evalJs(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))`)
+    await evalJs(`(${settled})()`)
   }
 
   try {

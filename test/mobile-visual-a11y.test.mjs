@@ -7,7 +7,7 @@ import { basename, join, resolve } from "node:path"
 import test, { after } from "node:test"
 import { fileURLToPath } from "node:url"
 import esbuild from "esbuild"
-import { browserTest, closeAll, launch } from "../test-support/chromium.mjs"
+import { browserTest, closeAll, launch, settled } from "../test-support/chromium.mjs"
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)))
 const VIEWPORTS = [
@@ -425,8 +425,7 @@ function installProbeHelpers() {
 
 async function openPage(cdp, url) {
   const { browserContextId } = await cdp.send("Target.createBrowserContext", { disposeOnDetach: true })
-  const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank", browserContextId, width: 390, height: 844 })
-  const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true })
+  const { targetId, sessionId } = await cdp.attach({ browserContextId, width: 390, height: 844 })
   const send = (method, params = {}) => cdp.send(method, params, sessionId)
   const errors = []
   const disposers = [
@@ -456,14 +455,14 @@ async function openPage(cdp, url) {
   const loaded = cdp.once(sessionId, "Page.loadEventFired", 15000)
   await send("Page.navigate", { url })
   await loaded
-  await evalJs(`(${installProbeHelpers})(); new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`)
+  await evalJs(`(${installProbeHelpers})(); window.__settled = ${settled}; window.__settled()`)
   return {
     send,
     evalJs,
     errors,
     setViewport: async ({ width, height }) => {
       await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: true })
-      await evalJs("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+      await evalJs("window.__settled()")
     },
     setMode: async (mode) => {
       await send("Emulation.setEmulatedMedia", { features: mode.media })
@@ -472,7 +471,7 @@ async function openPage(cdp, url) {
         root.classList.toggle("dark", ${JSON.stringify(mode.dark)})
         root.dir = ${JSON.stringify(mode.dir)}
         root.style.fontSize = ${JSON.stringify(mode.fontSize)}
-        return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+        return window.__settled()
       })()`)
     },
     close: async () => {
@@ -607,7 +606,7 @@ test("contrast >= 4.5:1 in Light and Dark modes, keyboard inset occlusion, focus
       const clickTab = async (label) => {
         const btn = [...document.querySelectorAll('[data-native-host-bar="bottom"] button')].find(b => b.textContent.trim() === label)
         btn.click()
-        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+        await window.__settled()
         return {
           hostTitle: document.querySelector("[data-native-host-title]").textContent,
           h1: document.querySelector("h1").textContent,
@@ -652,7 +651,7 @@ test("contrast >= 4.5:1 in Light and Dark modes, keyboard inset occlusion, focus
       input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }))
       const sim = [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Simulate error")
       sim.click()
-      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+      await window.__settled()
     })()`)
 
     for (const mode of [MODES[0], MODES[1], MODES[5], { ...MODES[5], dark: true, name: "dark-reduced-transparency" }]) {
@@ -661,7 +660,7 @@ test("contrast >= 4.5:1 in Light and Dark modes, keyboard inset occlusion, focus
       await standalone.evalJs(`(async () => {
         const retry = document.querySelector(".ods-mobile-list > button")
         if (retry) retry.click()
-        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+        await window.__settled()
       })()`)
       const listPass = await standalone.evalJs(
         `window.__odsProbe.auditContrast(${JSON.stringify(contrastTargets.filter(([l]) => !l.startsWith("list error") && !l.startsWith("list retry")))})`,
@@ -669,7 +668,7 @@ test("contrast >= 4.5:1 in Light and Dark modes, keyboard inset occlusion, focus
       await standalone.evalJs(`(async () => {
         const sim = [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Simulate error")
         sim.click()
-        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+        await window.__settled()
       })()`)
       const errorPass = await standalone.evalJs(
         `window.__odsProbe.auditContrast(${JSON.stringify(contrastTargets.filter(([l]) => l.startsWith("list error") || l.startsWith("list retry")))})`,
@@ -677,13 +676,13 @@ test("contrast >= 4.5:1 in Light and Dark modes, keyboard inset occlusion, focus
       // Open sheet and audit sheet contrast (including voice error alert).
       await standalone.evalJs(`(async () => {
         document.querySelector(".ods-demo-btn-primary").click()
-        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+        await window.__settled()
       })()`)
       const sheetPass = await standalone.evalJs(`window.__odsProbe.auditContrast(${JSON.stringify(sheetContrastTargets)})`)
       await standalone.evalJs(`(async () => {
         const close = [...document.querySelectorAll(".ods-mobile-sheet header button")].find(b => b.textContent.trim() === "Close")
         close.click()
-        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+        await window.__settled()
       })()`)
       assert.deepEqual([...listPass, ...errorPass, ...sheetPass], [], `contrast failures in ${mode.name}`)
     }
@@ -693,13 +692,13 @@ test("contrast >= 4.5:1 in Light and Dark modes, keyboard inset occlusion, focus
     await standalone.evalJs(`(async () => {
       const retry = document.querySelector(".ods-mobile-list > button")
       if (retry) retry.click()
-      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+      await window.__settled()
     })()`)
 
     // 3. MobileSheet open & close restores focus back to the triggering button (Close button and Escape).
     const focusCheck = await standalone.evalJs(`(async () => {
       const trigger = document.querySelector(".ods-demo-btn-primary")
-      const waitFrames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+      const waitFrames = () => window.__settled()
       trigger.focus()
       trigger.click()
       await waitFrames()
@@ -722,7 +721,7 @@ test("contrast >= 4.5:1 in Light and Dark modes, keyboard inset occlusion, focus
 
     // 4. Simulated keyboard inset (--mobile-keyboard-inset: 300px) — zero occlusion on low focused input & sheet panel without manual scroll.
     const standaloneKb = await standalone.evalJs(`(async () => {
-      const waitFrames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+      const waitFrames = () => window.__settled()
       const port = document.querySelector(".ods-duo > div:not([hidden])")
       const input = document.querySelector(".ods-mobile-field input")
       // Position the field low in the viewport (inside the 300px keyboard band) before opening the keyboard.
@@ -768,7 +767,7 @@ test("contrast >= 4.5:1 in Light and Dark modes, keyboard inset occlusion, focus
 
     // Native-container MobileHostProvider keyboardInset={300}: zero focus loss and automatic clearance without manual scroll.
     const nativeKb = await native.evalJs(`(async () => {
-      const waitFrames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+      const waitFrames = () => window.__settled()
       const input = document.querySelector(".ods-mobile-field input")
       const lowMargin = Math.max(0, window.innerHeight - 220 - input.getBoundingClientRect().top)
       input.closest(".ods-mobile-field").style.marginTop = lowMargin + "px"
@@ -802,7 +801,7 @@ test("contrast >= 4.5:1 in Light and Dark modes, keyboard inset occlusion, focus
 
     // 5. Voice recorder error states (permission-denied, no-speech, transcription-failed) + happy path.
     const voiceCheck = await standalone.evalJs(`(async () => {
-      const waitFrames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+      const waitFrames = () => window.__settled()
       const waitFor = async (fn, ms = 2000) => {
         const end = performance.now() + ms
         while (performance.now() < end) {

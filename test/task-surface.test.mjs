@@ -12,7 +12,7 @@ import { build } from "esbuild"
 import { createElement as h } from "react"
 import { renderToString } from "react-dom/server"
 import ts from "typescript"
-import { browserTest, closeAll, launch } from "../test-support/chromium.mjs"
+import { browserTest, closeAll, launch, settled } from "../test-support/chromium.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const PKG = "@phil8-li/open-design-system"
@@ -238,7 +238,7 @@ async function open(source, { html = "", width = 800, height = 900, media = [], 
       return result.value
     },
     wait: ms => new Promise(resolve => setTimeout(resolve, ms)),
-    frame: () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)))),
+    frame: () => page.evaluate(settled),
     async point(selector) {
       return page.evaluate(sel => { const r = document.querySelector(sel).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] }, selector)
     },

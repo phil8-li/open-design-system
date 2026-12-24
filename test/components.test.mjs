@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url"
 import { build } from "esbuild"
 import { createElement as h } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { browserTest, closeAll, findChrome, launch, skip } from "../test-support/chromium.mjs"
+import { browserTest, closeAll, findChrome, launch, settled, skip, slow } from "../test-support/chromium.mjs"
 import { collectTreeNodes, generateValidNode, makeRng } from "../test-support/registry-trees.mjs"
 import { validateTree } from "../registry/validate.js"
 import * as ui from "@phil8-li/open-design-system/react"
@@ -237,13 +237,7 @@ function Root() {
 }
 const mount = document.getElementById("root")
 window.flushSync = flushSync
-// Resolves when nothing moves: two frames for the places that Radix measures, then the end of each animation that has one.
-window.settled = async () => {
-  const frame = () => new Promise(done => requestAnimationFrame(() => setTimeout(done)))
-  await frame(); await frame()
-  await Promise.allSettled(document.getAnimations().filter(({ effect }) => effect.getComputedTiming().endTime !== Infinity).map(({ finished }) => finished))
-  await frame()
-}
+window.settled = ${settled}
 if (P.hydrate) {
   mount.innerHTML = renderToString(<Root />)
   window.serverMobile = mount.querySelector("[data-id]")?.dataset.mobile
@@ -283,7 +277,7 @@ before(async () => {
     const { pathname, searchParams } = new URL(request.url, "http://localhost")
     if (files[pathname]) return response.writeHead(200, { "content-type": files[pathname][1] }).end(files[pathname][0])
     if (pathname !== "/") return response.writeHead(404).end()
-    const { dir = "ltr", theme = "light", text = "100%", mode = "development" } = JSON.parse(searchParams.get("p"))
+    const { dir = "ltr", theme = "light", text = "100%", mode = "development" } = JSON.parse(searchParams.get("p") ?? "{}") // Another program on the computer may ask too.
     response.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><html lang="en" dir="${dir}" class="${theme}" style="font-size:${text}">
       <head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>fixture</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/app.css"></head><body><div id="root"></div><script src="/${mode}.js"></script></body></html>`)
   })
@@ -316,8 +310,10 @@ async function open(t, fixture, params = {}, { width = 1280, height = 800, media
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
     return result.value
   }
+  // With reduced motion each step waits until nothing moves. A test that asks for motion looks at it on its way, and waits by itself.
+  const rest = () => media["prefers-reduced-motion"] === "no-preference" ? undefined : evaluate(() => window.settled())
   const until = async (fn, ...args) => {
-    for (let i = 0; i < 150; i++) { if (await evaluate(`(...args) => Boolean((${fn})(...args))`, ...args)) return; await wait(20) }
+    for (let i = 0; i < 150 * slow; i++) { if (await evaluate(`(...args) => Boolean((${fn})(...args))`, ...args)) return rest(); await wait(20) }
     assert.fail(`Timed out: ${fn} ${JSON.stringify(args)}; focus ${await evaluate(() => document.activeElement?.outerHTML.slice(0, 200))}`)
   }
   await until(() => window.ready === true)
@@ -326,16 +322,18 @@ async function open(t, fixture, params = {}, { width = 1280, height = 800, media
     await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", ...code })
     if (name === "Enter") await cdp("Input.dispatchKeyEvent", { type: "char", ...code, text: "\r" })
     await cdp("Input.dispatchKeyEvent", { type: "keyUp", ...code })
+    await rest()
   }
   const mouse = async (type, x, y) => cdp("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" ? "none" : "left", clickCount: type === "mouseMoved" ? 0 : 1 })
   const click = async (selector, index = 0) => {
     const [x, y] = await evaluate((s, i) => { const r = document.querySelectorAll(s)[i].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] }, selector, index)
     await mouse("mouseMoved", x, y); await mouse("mousePressed", x, y); await mouse("mouseReleased", x, y)
+    await rest()
   }
   t.after(() => browser.send("Target.closeTarget", { targetId }))
-  return { cdp, evaluate, until, key, click, mouse, resize, errors, focused: () => evaluate(() => document.activeElement === document.body ? "body" : document.activeElement.id && !document.activeElement.dataset.tabIdentity ? document.activeElement.id : document.activeElement.textContent.trim()),
+  return { cdp, evaluate, until, key, click, mouse, errors, resize: async (...size) => { await resize(...size); await rest() }, focused: () => evaluate(() => document.activeElement === document.body ? "body" : document.activeElement.id && !document.activeElement.dataset.tabIdentity ? document.activeElement.id : document.activeElement.textContent.trim()),
     log: () => evaluate(() => window.log.splice(0)),
-    shot: async clip => (await cdp("Page.captureScreenshot", { format: "png", ...(clip ? { clip: { ...clip, scale: 1 } } : {}) })).data }
+    shot: async clip => (await rest(), await cdp("Page.captureScreenshot", { format: "png", ...(clip ? { clip: { ...clip, scale: 1 } } : {}) })).data }
 }
 
 // 1. Overlays -------------------------------------------------------------------------------------
@@ -485,7 +483,7 @@ test("LayoutScope holds a sheet, a tab bar and a nested panel, and forwards its 
 
 // Radix places a panel again in the first frame, after its size is known. This
 // resolves when that frame is on the screen.
-const painted = page => page.evaluate(() => new Promise(done => requestAnimationFrame(() => setTimeout(done))))
+const painted = page => page.evaluate(() => window.settled())
 
 test("a submenu stays in a narrow window, also with large text", browserTest, async t => {
   for (const text of ["100%", "200%"]) for (const dir of ["ltr", "rtl"]) {
@@ -931,7 +929,6 @@ test("forced colors: focus, selection, separator and skeleton each change pixels
       const rest = await shot(first, id)
       await first.evaluate(id => document.getElementById(id).querySelector("[role=tab],button,input").focus(), id)
       await first.evaluate(() => { document.activeElement.style.caretColor = "transparent" })
-      await wait(200)
       assert.notEqual(await shot(first, id), rest, `${scheme}: focus in ${id}`)
     }
   }

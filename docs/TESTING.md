@@ -12,6 +12,12 @@ When `CI` is set, a missing browser is a failure and not a skipped test. The tes
 
 All tests start the browser with `launch` in `test-support/chromium.mjs`. Each command has a time limit, each browser test ends after 5 minutes at the latest, and the browser stops when its run stops, also when somebody kills it. Give a new test `browserTest` as its options and `closeAll` for its cleanup.
 
+Read a place, a size, a color or a picture only when nothing moves. `settled` from the same file waits for that, and in `components.test.mjs` every step does it by itself. To see on a fast computer what fails on a slow one, run the pages at a sixth of their speed:
+
+```sh
+ODS_TEST_SLOW=6 npm run test:integration
+```
+
 ## Commands
 
 The time is one run on an Apple M5 Pro with Node.js 24 while other work ran. On a very busy day the same commands took up to five times as long.

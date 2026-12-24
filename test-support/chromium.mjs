@@ -31,8 +31,24 @@ export const skip = chrome ? false : "no Chromium found, set CHROME_BIN"
 /** The browser and its helpers get a process group of their own, so that one signal reaches all of them. */
 const hasGroups = process.platform !== "win32"
 
+/** How many times slower the pages run, from ODS_TEST_SLOW. A slow CI machine draws late, and 6 shows on a fast computer what fails there. */
+export const slow = Math.max(1, Number(process.env.ODS_TEST_SLOW) || 1)
+
 /** The options of a test that needs the browser. A test without a time limit would hold a CI job for hours. */
-export const browserTest = { skip, timeout: 300_000 }
+export const browserTest = { skip, timeout: 300_000 * slow }
+
+/**
+ * Runs in a page. Resolves when nothing moves in two frames, one after the other. Call it before you read a place, a size,
+ * a color or a picture: a part that opens is somewhere else in its first frames. An animation without an end does not count.
+ */
+export async function settled() {
+  const moving = () => document.getAnimations().filter(({ playState, pending, effect }) => (pending || playState === "running") && effect.getComputedTiming().endTime !== Infinity)
+  const limit = performance.now() + 20_000
+  for (let still = 0; still < 2; still = moving().length ? 0 : still + 1) {
+    if (performance.now() > limit) throw new Error(`Still moving after 20 seconds: ${moving().map(({ effect }) => effect.target?.outerHTML.slice(0, 80)).join(", ")}`)
+    await new Promise(done => requestAnimationFrame(() => setTimeout(done)))
+  }
+}
 
 /**
  * Starts a browser with an empty profile. `send` gives it a command, and `on` and `once` hear its events.
@@ -41,7 +57,7 @@ export const browserTest = { skip, timeout: 300_000 }
  * Each command has a time limit, because a browser that does not answer would otherwise hold the whole run. A guard
  * stops the browser when this process ends without `close`, for example when somebody kills the tests.
  */
-export async function launch({ timeout = 30_000, answer = 60_000, args = [] } = {}) {
+export async function launch({ timeout = 30_000, answer = 60_000 * slow, args = [] } = {}) {
   const profile = await mkdtemp(join(tmpdir(), "ods-chromium-"))
   const browser = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--disable-background-networking", "--disable-extensions", "--disable-breakpad", "--disable-crash-reporter", "--no-first-run",
     ...args, "--remote-debugging-pipe", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"], detached: hasGroups })
@@ -94,7 +110,7 @@ export async function launch({ timeout = 30_000, answer = 60_000, args = [] } = 
     listeners.get(key).add(listener)
     return () => listeners.get(key).delete(listener)
   }
-  const once = (sessionId, method, limit = 15_000) => new Promise((resolve, reject) => {
+  const once = (sessionId, method, limit = 15_000 * slow) => new Promise((resolve, reject) => {
     const timer = setTimeout(() => { off(); reject(new Error(`No ${method} in ${limit} ms`)) }, limit)
     const off = on(sessionId, method, params => { clearTimeout(timer); off(); resolve(params) })
   })
@@ -120,9 +136,10 @@ export async function launch({ timeout = 30_000, answer = 60_000, args = [] } = 
   }
 
   /** Each tab gets its own window. In one window the full browser draws only the front tab, and no frame or picture comes from the others. */
-  const attach = async () => {
-    const { targetId } = await send("Target.createTarget", { url: "about:blank", newWindow: true })
+  const attach = async options => {
+    const { targetId } = await send("Target.createTarget", { url: "about:blank", newWindow: true, ...options })
     const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true })
+    if (slow > 1) await send("Emulation.setCPUThrottlingRate", { rate: slow }, sessionId)
     return { targetId, sessionId }
   }
   const page = async url => {
@@ -152,7 +169,7 @@ export async function closeAll(steps) {
  * `--dump-dom` is shorter, but the full browser prints nothing with it on a Mac without a display clock.
  */
 export async function finalText(file, { timeout }) {
-  const end = Date.now() + timeout
+  const end = Date.now() + timeout * slow
   const browser = await launch({ timeout })
   try {
     const page = await browser.page(pathToFileURL(file).href)
