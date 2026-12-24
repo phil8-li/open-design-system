@@ -250,8 +250,9 @@ function validateFields(spec, val, path, compName, pushIssue) {
   for (let i = 0; i < items.length; i++) {
     const item = safeGet(items, i).value
     const itemPath = isList ? `${path}[${i}]` : path
-    if (!isPlainObject(item)) {
-      pushIssue(issue(itemPath, "ODS_PROP_TYPE", `${itemPath} on "${compName}" must be an object`, "Pass a plain JSON object"))
+    // A node or an action here would become an element or a function, and lose the fields.
+    if (!isPlainObject(item) || typeof safeGet(item, "component").value === "string" || safeGet(item, "$action").value !== undefined) {
+      pushIssue(issue(itemPath, "ODS_PROP_TYPE", `${itemPath} on "${compName}" must be an object with the fields of the registry, and not a component or an action`, "Pass a plain JSON object"))
       continue
     }
     for (const field of spec.fields) {

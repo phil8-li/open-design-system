@@ -295,6 +295,8 @@ test("validateTree blocks unsafe props (including inside objects), enforces ance
   assert.deepEqual(surface({ task: { ...task, phase: "paused", progress: null, error: { code: 1 } } }), ["$.props.task.error.code ODS_PROP_TYPE", "$.props.task.phase ODS_PROP_VALUE"])
   assert.deepEqual(typeIssues({ component: "TabStrip", props: { ...strip, items: ["Plan", { id: "a" }, { label: {} }, { label: "B", icon: "x", onClose: "close()" }, null] } }), [
     "$.props.items[3].onClose ODS_PROP_TYPE", "$.props.items[0] ODS_PROP_TYPE", "$.props.items[1].label ODS_PROP_VALUE", "$.props.items[2].label ODS_PROP_TYPE", "$.props.items[3].icon ODS_PROP_TYPE", "$.props.items[3].onClose ODS_PROP_TYPE", "$.props.items[4] ODS_PROP_TYPE"])
+  // An item that is a component or an action would be drawn as one, without its label.
+  for (const item of [{ component: "Skeleton", label: "A" }, { $action: "go", label: "A" }]) assert.deepEqual(typeIssues({ component: "TabStrip", props: { ...strip, items: [item] } }), ["$.props.items[0] ODS_PROP_TYPE"])
   // A component inside an object prop gets every check of a node.
   const bar = icon => typeIssues({ component: "FloatingTabBar", props: { label: "Main", value: "a", onValueChange: { $action: "go" }, items: [{ value: "a", label: "A", icon }] } })
   assert.deepEqual(bar({ component: "Skeleton" }), [])
