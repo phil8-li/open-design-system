@@ -7,7 +7,7 @@ import test from "node:test"
 import { build } from "esbuild"
 import { createElement as h } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { finalText, skip } from "../test-support/chromium.mjs"
+import { browserTest, finalText } from "../test-support/chromium.mjs"
 import {
   MobileSegmentedControl,
   MobileTextField,
@@ -464,7 +464,7 @@ async function browserHardeningChecks(h, createRoot, flushSync, mobile) {
   app.unmount()
 }
 
-test("Chrome: voice hardening regressions (draft preservation, sync locks, long-audio retry, IME, live regions)", { skip }, async t => {
+test("Chrome: voice hardening regressions (draft preservation, sync locks, long-audio retry, IME, live regions)", browserTest, async t => {
   const dir = await mkdtemp(join(tmpdir(), "ods-voice-hardening-"))
   t.after(() => rm(dir, { recursive: true, force: true }))
   const page = join(dir, "index.html")
@@ -768,7 +768,7 @@ async function browserStressAndMatrixChecks(h, createRoot, flushSync, mobile) {
   check(activeTimeouts.size === 0, `leaked timeouts: ${activeTimeouts.size}`)
 }
 
-test("Chrome: 320-430pt/landscape/200%/light+dark matrix and 100x5 voice+sheet stress with zero leaks", { skip }, async t => {
+test("Chrome: 320-430pt/landscape/200%/light+dark matrix and 100x5 voice+sheet stress with zero leaks", browserTest, async t => {
   const dir = await mkdtemp(join(tmpdir(), "ods-voice-stress-"))
   t.after(() => rm(dir, { recursive: true, force: true }))
   const page = join(dir, "index.html")

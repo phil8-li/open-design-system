@@ -2,17 +2,15 @@
 // container width, overflow, forced colors, contrast and long sessions. Every check drives dist/
 // through the public exports. Skips cleanly when no Chromium binary is set.
 import assert from "node:assert/strict"
-import { spawn } from "node:child_process"
-import { mkdtemp, readFile, rm } from "node:fs/promises"
+import { readFile } from "node:fs/promises"
 import { createServer } from "node:http"
-import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test, { after, before } from "node:test"
 import { fileURLToPath } from "node:url"
 import { build } from "esbuild"
 import { createElement as h } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { chrome, findChrome, skip } from "../test-support/chromium.mjs"
+import { browserTest, closeAll, findChrome, launch, skip } from "../test-support/chromium.mjs"
 import { collectTreeNodes, generateValidNode, makeRng } from "../test-support/registry-trees.mjs"
 import { validateTree } from "../registry/validate.js"
 import * as ui from "@phil8-li/open-design-system/react"
@@ -235,6 +233,13 @@ function Root() {
 }
 const mount = document.getElementById("root")
 window.flushSync = flushSync
+// Resolves when nothing moves: two frames for the places that Radix measures, then the end of each animation that has one.
+window.settled = async () => {
+  const frame = () => new Promise(done => requestAnimationFrame(() => setTimeout(done)))
+  await frame(); await frame()
+  await Promise.allSettled(document.getAnimations().filter(({ effect }) => effect.getComputedTiming().endTime !== Infinity).map(({ finished }) => finished))
+  await frame()
+}
 if (P.hydrate) {
   mount.innerHTML = renderToString(<Root />)
   window.serverMobile = mount.querySelector("[data-id]")?.dataset.mobile
@@ -249,7 +254,7 @@ const KEYS = {
 }
 const MODIFIERS = { Alt: 1, Control: 2, Meta: 4, Shift: 8 }
 
-let send, origin
+let browser, origin
 const stops = []
 const wait = ms => new Promise(done => setTimeout(done, ms))
 
@@ -268,7 +273,8 @@ before(async () => {
     build({ stdin: { contents: ["dist/tailwind.css", "dist/react.css", "css/liquid-glass.css", "css/mobile-first.css"].map(f => `@import "./${f}";`).join(""),
       resolveDir: root, loader: "css" }, bundle: true, write: false, logLevel: "silent" }),
   ])
-  const files = { "/development.js": [development.outputFiles[0].contents, "text/javascript"], "/production.js": [production.outputFiles[0].contents, "text/javascript"], "/app.css": [style.outputFiles[0].contents, "text/css"] }
+  const files = { "/development.js": [development.outputFiles[0].contents, "text/javascript"], "/production.js": [production.outputFiles[0].contents, "text/javascript"], "/app.css": [style.outputFiles[0].contents, "text/css"],
+    "/wide.woff2": [await readFile(join(root, "node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")), "font/woff2"] }
   const server = createServer((request, response) => {
     const { pathname, searchParams } = new URL(request.url, "http://localhost")
     if (files[pathname]) return response.writeHead(200, { "content-type": files[pathname][1] }).end(files[pathname][0])
@@ -281,50 +287,19 @@ before(async () => {
   stops.push(() => { server.closeAllConnections(); return new Promise(done => server.close(done)) })
   origin = `http://127.0.0.1:${server.address().port}`
 
-  const profile = await mkdtemp(join(tmpdir(), "ods-components-"))
-  const child = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--disable-background-networking", "--no-first-run",
-    "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] })
-  stops.push(async () => {
-    const exited = new Promise(done => child.once("exit", done))
-    const force = setTimeout(() => child.kill("SIGKILL"), 3000)
-    if (child.exitCode === null && child.signalCode === null) { child.kill(); await exited }
-    clearTimeout(force)
-    await rm(profile, { recursive: true, force: true, maxRetries: 6, retryDelay: 150 })
-  })
-  const url = await new Promise((done, fail) => {
-    let output = ""
-    child.stderr.on("data", chunk => { output += chunk; const match = output.match(/listening on (ws:\S+)/); if (match) done(match[1]) })
-    child.once("exit", code => fail(new Error(`Chromium stopped (${code}): ${output}`)))
-  })
-  const socket = new WebSocket(url)
-  await new Promise((done, fail) => { socket.onopen = done; socket.onerror = fail })
-  stops.push(() => socket.close())
-  const waiting = new Map()
-  const listeners = new Map()
-  let id = 0
-  socket.onmessage = ({ data }) => {
-    const message = JSON.parse(data)
-    if (!message.id) return listeners.get(message.sessionId)?.(message)
-    const { done, fail } = waiting.get(message.id)
-    waiting.delete(message.id)
-    message.error ? fail(new Error(message.error.message)) : done(message.result)
-  }
-  send = (method, params, sessionId) => new Promise((done, fail) => { waiting.set(++id, { done, fail }); socket.send(JSON.stringify({ id, method, params, sessionId })) })
-  send.listen = (sessionId, listener) => listeners.set(sessionId, listener)
-})
-after(async () => { for (const stop of stops.reverse()) await stop() })
+  browser = await launch({ args: ["--disable-gpu"] })
+  stops.push(browser.close)
+}, { timeout: 120_000 })
+after(() => closeAll(stops))
 
 async function open(t, fixture, params = {}, { width = 1280, height = 800, media = {} } = {}) {
-  const { targetId } = await send("Target.createTarget", { url: "about:blank" })
-  const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true })
-  const cdp = (method, options = {}) => send(method, options, sessionId)
+  const { targetId, sessionId } = await browser.attach()
+  const cdp = (method, options = {}) => browser.send(method, options, sessionId)
   const errors = []
-  send.listen(sessionId, ({ method, params }) => {
-    if (method === "Runtime.exceptionThrown") errors.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text)
-    if (method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(params.type)) {
-      const text = params.args.map(a => a.value ?? a.description).join(" ")
-      if (!text.includes("Reduced Motion")) errors.push(text)
-    }
+  browser.on(sessionId, "Runtime.exceptionThrown", ({ exceptionDetails }) => errors.push(exceptionDetails.exception?.description ?? exceptionDetails.text))
+  browser.on(sessionId, "Runtime.consoleAPICalled", ({ type, args }) => {
+    const text = args.map(a => a.value ?? a.description).join(" ")
+    if (["error", "warning"].includes(type) && !text.includes("Reduced Motion")) errors.push(text)
   })
   await Promise.all([cdp("Page.enable"), cdp("Runtime.enable")])
   const resize = (w, h = height) => cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false })
@@ -353,7 +328,7 @@ async function open(t, fixture, params = {}, { width = 1280, height = 800, media
     const [x, y] = await evaluate((s, i) => { const r = document.querySelectorAll(s)[i].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] }, selector, index)
     await mouse("mouseMoved", x, y); await mouse("mousePressed", x, y); await mouse("mouseReleased", x, y)
   }
-  t.after(() => send("Target.closeTarget", { targetId }))
+  t.after(() => browser.send("Target.closeTarget", { targetId }))
   return { cdp, evaluate, until, key, click, mouse, resize, errors, focused: () => evaluate(() => document.activeElement === document.body ? "body" : document.activeElement.id && !document.activeElement.dataset.tabIdentity ? document.activeElement.id : document.activeElement.textContent.trim()),
     log: () => evaluate(() => window.log.splice(0)),
     shot: async clip => (await cdp("Page.captureScreenshot", { format: "png", ...(clip ? { clip: { ...clip, scale: 1 } } : {}) })).data }
@@ -361,7 +336,7 @@ async function open(t, fixture, params = {}, { width = 1280, height = 800, media
 
 // 1. Overlays -------------------------------------------------------------------------------------
 
-for (const place of ["mobile-sheet", "scope", "scope-sheet"]) test(`a menu in ${place} answers pointer and keyboard and gives the focus back`, { skip }, async t => {
+for (const place of ["mobile-sheet", "scope", "scope-sheet"]) test(`a menu in ${place} answers pointer and keyboard and gives the focus back`, browserTest, async t => {
   const page = await open(t, "overlay", { place })
   const menus = () => page.evaluate(() => document.querySelectorAll("[role=menu]").length)
   const closed = async () => { await page.until(() => !document.querySelector("[role=menu]")); await page.until(() => document.activeElement?.id === "trigger") }
@@ -399,7 +374,7 @@ for (const place of ["mobile-sheet", "scope", "scope-sheet"]) test(`a menu in ${
   assert.deepEqual(page.errors, [])
 })
 
-test("100 menu cycles leave no node, listener, mark or inert element", { skip }, async t => {
+test("100 menu cycles leave no node, listener, mark or inert element", browserTest, async t => {
   const page = await open(t, "overlay", { place: "mobile-sheet" })
   const count = () => page.evaluate(() => ({ nodes: document.querySelectorAll("*").length, inert: document.querySelectorAll("[inert]").length, hidden: document.querySelectorAll("[data-aria-hidden]").length }))
   const listeners = async () => {
@@ -420,7 +395,7 @@ test("100 menu cycles leave no node, listener, mark or inert element", { skip },
   assert.equal(start.inert, 0)
 })
 
-test("the page behind a modal menu is inert only while the menu is open", { skip }, async t => {
+test("the page behind a modal menu is inert only while the menu is open", browserTest, async t => {
   const page = await open(t, "overlay", { place: "page" })
   const inert = () => page.evaluate(() => Boolean(document.querySelector("main").closest("[inert]")))
   await page.click("#trigger"); await page.until(() => document.querySelector("[inert] #trigger"))
@@ -439,7 +414,7 @@ test("the page behind a modal menu is inert only while the menu is open", { skip
   assert.equal(await loose.evaluate(() => document.querySelectorAll("[inert]").length), 0)
 })
 
-test("the page stays inert when a menu stays open after an item ran", { skip }, async t => {
+test("the page stays inert when a menu stays open after an item ran", browserTest, async t => {
   for (const how of ["prevent", "refuse"]) {
     const page = await open(t, "held", { how })
     await page.click("#trigger"); await page.until(() => document.querySelector("#behind[inert]"))
@@ -461,7 +436,7 @@ test("the page stays inert when a menu stays open after an item ran", { skip }, 
   await page.until(() => document.querySelector("#behind[inert]"))
 })
 
-test("a menu that opens again during its exit animation makes the page inert again", { skip }, async t => {
+test("a menu that opens again during its exit animation makes the page inert again", browserTest, async t => {
   const page = await open(t, "held", {}, { media: { "prefers-reduced-motion": "no-preference" } })
   await page.click("#trigger"); await page.until(() => document.querySelector("#behind[inert]"))
   await page.evaluate(() => { window.menu = document.querySelector("[role=menu]"); window.menu.style.setProperty("animation-duration", "2s", "important") })
@@ -472,7 +447,7 @@ test("a menu that opens again during its exit animation makes the page inert aga
   assert.equal(await page.evaluate(() => Boolean(document.querySelector("#behind[inert]"))), true)
 })
 
-test("a menu item can open a sheet, and the sheet takes the focus", { skip }, async t => {
+test("a menu item can open a sheet, and the sheet takes the focus", browserTest, async t => {
   const page = await open(t, "menuOpensSheet")
   await page.click("#trigger"); await page.until(() => document.activeElement?.closest("[role=menu]"))
   await page.until(() => document.activeElement.textContent === "Details" || document.activeElement.role === "menu")
@@ -483,7 +458,7 @@ test("a menu item can open a sheet, and the sheet takes the focus", { skip }, as
   assert.equal(await page.evaluate(() => document.querySelectorAll("[inert]").length), 0)
 })
 
-test("LayoutScope holds a sheet, a tab bar and a nested panel, and forwards its ref", { skip }, async t => {
+test("LayoutScope holds a sheet, a tab bar and a nested panel, and forwards its ref", browserTest, async t => {
   const page = await open(t, "scoped")
   const box = selector => page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom } }, selector)
   const [scope, dock, nested, inner] = [await box("#scope"), await box(".ods-mobile-dock"), await box("#nested"), await box("#nested-sheet")]
@@ -500,7 +475,7 @@ test("LayoutScope holds a sheet, a tab bar and a nested panel, and forwards its 
 // resolves when that frame is on the screen.
 const painted = page => page.evaluate(() => new Promise(done => requestAnimationFrame(() => setTimeout(done))))
 
-test("a submenu stays in a narrow window, also with large text", { skip }, async t => {
+test("a submenu stays in a narrow window, also with large text", browserTest, async t => {
   for (const text of ["100%", "200%"]) for (const dir of ["ltr", "rtl"]) {
     const page = await open(t, "submenu", { text, dir }, { width: 320 })
     await page.evaluate(() => document.getElementById("trigger").focus())
@@ -513,7 +488,7 @@ test("a submenu stays in a narrow window, also with large text", { skip }, async
   }
 })
 
-test("a submenu keeps a readable width when a little space is left beside its menu", { skip }, async t => {
+test("a submenu keeps a readable width when a little space is left beside its menu", browserTest, async t => {
   const box = page => page.evaluate(() => { const menu = document.querySelectorAll("[role=menu]")[1], { left, right, height } = menu.getBoundingClientRect(); return { left, right, height, cut: menu.scrollWidth > menu.clientWidth + 1 } })
   const openSub = async page => {
     await page.evaluate(() => document.querySelector("[data-slot=dropdown-menu-sub-trigger]").focus())
@@ -540,7 +515,7 @@ test("a submenu keeps a readable width when a little space is left beside its me
   assert.ok(wide.left >= await page.evaluate(() => document.querySelector("[role=menu]").getBoundingClientRect().right))
 })
 
-test("a submenu that opens together with its menu waits for the place of its row", { skip }, async t => {
+test("a submenu that opens together with its menu waits for the place of its row", browserTest, async t => {
   for (const dir of ["ltr", "rtl"]) for (const portal of [false, true]) {
     const page = await open(t, "openSubmenu", { dir, portal }, { width: 320, height: 640 })
     await page.until(() => document.querySelectorAll("[role=menu]").length === 2)
@@ -563,7 +538,7 @@ test("the layout-scope module exports what its contract names", async () => {
 // 2. Tabs -----------------------------------------------------------------------------------------
 
 for (const strip of ["core", "browser"]) {
-  test(`${strip} strip: one tab stop, arrows in both directions, Home and End`, { skip }, async t => {
+  test(`${strip} strip: one tab stop, arrows in both directions, Home and End`, browserTest, async t => {
     for (const dir of ["ltr", "rtl"]) {
       const page = await open(t, "tabs", { strip, dir })
       const [forward, back] = dir === "ltr" ? ["ArrowRight", "ArrowLeft"] : ["ArrowLeft", "ArrowRight"]
@@ -587,7 +562,7 @@ for (const strip of ["core", "browser"]) {
     }
   })
 
-  test(`${strip} strip: an index out of range leaves the first tab reachable`, { skip }, async t => {
+  test(`${strip} strip: an index out of range leaves the first tab reachable`, browserTest, async t => {
     const page = await open(t, "tabs", { strip, active: 9, closable: true })
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("[role=tab]")].map(tab => [tab.tabIndex, tab.ariaSelected])), [[0, "false"], [-1, "false"], [-1, "false"], [-1, "false"]])
     await page.evaluate(() => document.querySelector("[role=tab]").focus())
@@ -595,7 +570,7 @@ for (const strip of ["core", "browser"]) {
     assert.deepEqual([await page.focused(), await page.log()], ["Four", [3]])
   })
 
-  test(`${strip} strip: Delete closes a tab and the focus stays in the strip`, { skip }, async t => {
+  test(`${strip} strip: Delete closes a tab and the focus stays in the strip`, browserTest, async t => {
     for (const [active, name, next] of [[0, "One", "Two"], [1, "Two", "Three"], [3, "Four", "Three"]]) {
       const page = await open(t, "tabs", { strip, active, closable: true })
       await page.evaluate(i => document.querySelectorAll("[role=tab]")[i].focus(), active)
@@ -611,7 +586,7 @@ for (const strip of ["core", "browser"]) {
     assert.equal(await page.evaluate(() => document.activeElement === document.body), false)
   })
 
-  test(`${strip} strip: a tab that the caller removes gives its focus to the active tab, and takes none from elsewhere`, { skip }, async t => {
+  test(`${strip} strip: a tab that the caller removes gives its focus to the active tab, and takes none from elsewhere`, browserTest, async t => {
     for (const ids of [true, false]) {
       const page = await open(t, "tabs", { strip, ids, active: 2, closable: true })
       await page.evaluate(() => document.querySelectorAll("[role=tab]")[2].focus())
@@ -622,7 +597,7 @@ for (const strip of ["core", "browser"]) {
     }
   })
 
-  test(`${strip} strip: with an index out of range, the focus of a lost tab goes to the first one`, { skip }, async t => {
+  test(`${strip} strip: with an index out of range, the focus of a lost tab goes to the first one`, browserTest, async t => {
     const start = async () => {
       const page = await open(t, "tabs", { strip, active: 9, closable: true })
       await page.evaluate(() => document.querySelectorAll("[role=tab]")[1].focus())
@@ -644,7 +619,7 @@ for (const strip of ["core", "browser"]) {
     assert.equal(await menu.focused(), "One")
   })
 
-  test(`${strip} strip: names, panels and ownership`, { skip }, async t => {
+  test(`${strip} strip: names, panels and ownership`, browserTest, async t => {
     const page = await open(t, "tabs", { strip, closable: true })
     const tree = await page.evaluate(() => {
       const list = document.querySelector("[role=tablist]"), owned = list.getAttribute("aria-owns").split(" ").map(id => document.getElementById(id))
@@ -658,7 +633,7 @@ for (const strip of ["core", "browser"]) {
     assert.deepEqual(list.childIds.map(id => byId.get(id).role.value), ["tab", "tab", "tab", "tab"])
   })
 
-  test(`${strip} strip: rename keeps composed text, refuses a blank title and cancels on Escape`, { skip }, async t => {
+  test(`${strip} strip: rename keeps composed text, refuses a blank title and cancels on Escape`, browserTest, async t => {
     const start = async () => {
       const page = await open(t, "tabs", { strip, rename: true })
       await page.evaluate(() => document.querySelector("[role=tab]").focus())
@@ -708,7 +683,7 @@ for (const strip of ["core", "browser"]) {
   })
 }
 
-test("each strip form keeps its size, its close target and its scroll range", { skip }, async t => {
+test("each strip form keeps its size, its close target and its scroll range", browserTest, async t => {
   const page = await open(t, "matrix", {}, { width: 390, height: 1200 })
   const seen = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll("main > div > div")].map(box => {
     const list = box.querySelector("[role=tab]"), close = box.querySelector("[data-icon-button]")?.getBoundingClientRect()
@@ -723,7 +698,7 @@ test("each strip form keeps its size, its close target and its scroll range", { 
   }
 })
 
-test("labels translate both strips, the sheet and the sidebar", { skip }, async t => {
+test("labels translate both strips, the sheet and the sidebar", browserTest, async t => {
   const labels = { titleField: "Titel", pin: "Anheften", unpin: "Lösen", renameTab: "Umbenennen", closeTab: "Schließen", closeOthers: "Andere schließen", closeRight: "Rechte schließen",
     moveLeft: "Nach links", moveRight: "Nach rechts", reopen: "Wieder öffnen", goTo: "Gehe zu", tabActions: "Aktionen", closeHint: "Entfernen", empty: "Leer", pinned: "Angeheftet", selected: "Gewählt" }
   for (const strip of ["core", "browser"]) {
@@ -752,7 +727,7 @@ test("labels translate both strips, the sheet and the sidebar", { skip }, async 
 
 // 4. List -----------------------------------------------------------------------------------------
 
-test("a refresh keeps the rows, their place and the focus", { skip }, async t => {
+test("a refresh keeps the rows, their place and the focus", browserTest, async t => {
   const page = await open(t, "list")
   const rows = () => page.evaluate(() => {
     window.rows ??= [...document.querySelectorAll("li")]
@@ -790,7 +765,7 @@ test("a list without rows prints what it printed before", () => {
 
 // 5. Sidebar --------------------------------------------------------------------------------------
 
-test("the sidebar follows the width of its provider", { skip }, async t => {
+test("the sidebar follows the width of its provider", browserTest, async t => {
   const page = await open(t, "sidebar", { width: 1000 })
   const mobile = () => page.evaluate(() => document.querySelector("[data-id=one]").dataset.mobile)
   const set = width => page.evaluate(async w => { document.getElementById("box").style.width = `${w}px`; await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))) }, width)
@@ -819,7 +794,7 @@ test("the sidebar follows the width of its provider", { skip }, async t => {
   assert.deepEqual([page.errors, old.errors], [[], []])
 })
 
-test("the compact sidebar opens over its content at a bounded width", { skip }, async t => {
+test("the compact sidebar opens over its content at a bounded width", browserTest, async t => {
   for (const [window_, expected] of [[320, 249.6], [390, 288], [740, 288], [1280, 288]]) {
     const page = await open(t, "sidebar", { width: Math.min(window_, 420) }, { width: window_ })
     await page.click("[data-slot=sidebar-trigger]"); await page.until(() => document.querySelector("[role=dialog]"))
@@ -828,14 +803,14 @@ test("the compact sidebar opens over its content at a bounded width", { skip }, 
   }
 })
 
-test("a server render hydrates without a warning, then takes the panel's width before paint", { skip }, async t => {
+test("a server render hydrates without a warning, then takes the panel's width before paint", browserTest, async t => {
   const page = await open(t, "sidebar", { width: 400, hydrate: true })
   assert.equal(await page.evaluate(() => window.serverMobile), "false")
   assert.equal(await page.evaluate(() => document.querySelector("[data-id=one]").dataset.mobile), "true")
   assert.deepEqual(page.errors, [])
 })
 
-test("two sidebars: the newest answers the shortcut, and the other answers when it leaves", { skip }, async t => {
+test("two sidebars: the newest answers the shortcut, and the other answers when it leaves", browserTest, async t => {
   const states = page => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("[data-id]")].map(node => [node.dataset.id, node.dataset.state])))
   for (const [gone, kept] of [["b", "a"], ["a", "b"]]) {
     const page = await open(t, "two")
@@ -850,7 +825,7 @@ test("two sidebars: the newest answers the shortcut, and the other answers when 
   }
 })
 
-test("persistState={false} writes no cookie", { skip }, async t => {
+test("persistState={false} writes no cookie", browserTest, async t => {
   const page = await open(t, "sidebar", { width: 900, persistState: false })
   await page.evaluate(() => { document.cookie = "sidebar_state=; max-age=0; path=/" })
   await page.key("b", "Alt", "Control")
@@ -860,26 +835,47 @@ test("persistState={false} writes no cookie", { skip }, async t => {
 
 // 6. Space and forced colors ----------------------------------------------------------------------
 
-test("18 components fit 9 widths, both directions, and 200% text", { skip }, async t => {
+// Linux has neither the system font of a Mac nor its scrollbars without width: text is wider there, and an area that scrolls has 15 px less.
+const WIDE = `@font-face{font-family:wide;src:url(/wide.woff2);font-weight:100 900;size-adjust:116%}
+  :root{--font-sans:wide!important}::-webkit-scrollbar{width:15px;height:15px}`
+
+/** Shows one component, waits until it stands still, and returns what does not fit. */
+const misfits = (page, name) => page.evaluate(async name => {
+  window.show(name)
+  await window.settled()
+  const root = document.documentElement, found = [], call = node => `${node.tagName.toLowerCase()} ${node.dataset.slot ?? node.role ?? node.className}`
+  if (root.scrollWidth > innerWidth) found.push(`the page is ${root.scrollWidth} px wide, allowed ${innerWidth}`)
+  for (const node of document.querySelectorAll("[role=menu],[role=dialog],[data-slot=tooltip-content],.ods-mobile-panel,.ods-mobile-dock")) {
+    const { width, left, right } = node.getBoundingClientRect()
+    if (width && (right > innerWidth + 1 || left < -1)) found.push(`${call(node)} goes from ${left} to ${right} px, allowed 0 to ${innerWidth}`)
+  }
+  for (const node of document.querySelectorAll("[role=menu],[role=menuitem]")) {
+    if (node.scrollWidth > node.clientWidth + 1) found.push(`${call(node)} has ${node.scrollWidth} px of text, allowed ${node.clientWidth}`)
+  }
+  return found
+}, name)
+
+for (const [extra, css] of [["", ""], [", with a wide font and scrollbars that take space", WIDE]]) test(`18 components fit 9 widths, both directions, and 200% text${extra}`, browserTest, async t => {
   const failures = []
   let cells = 0
   await Promise.all(["100%", "200%"].flatMap(text => ["ltr", "rtl"].map(async dir => {
     const page = await open(t, "part", { text, dir }, { width: 320 })
     const names = await page.evaluate(() => window.show("Button"))
+    if (css) {
+      const width = () => page.evaluate(() => document.querySelector("button").offsetWidth)
+      const before = await width()
+      await page.evaluate(async css => { document.head.append(Object.assign(document.createElement("style"), { textContent: css })); await document.fonts.load("16px wide") }, css)
+      assert.ok(await width() > before * 1.1, "the wide font is in use")
+    }
     for (const width of [320, 360, 414, 600, 768, 1024, 1280, 1440, 1920]) {
       await page.resize(width)
       for (const name of names) {
         cells++
-        const problem = await page.evaluate(async name => {
-          window.show(name)
-          await new Promise(done => setTimeout(done, 30))
-          const w = innerWidth
-          const layers = [...document.querySelectorAll("[role=menu],[role=dialog],[data-slot=tooltip-content],.ods-mobile-panel,.ods-mobile-dock")]
-          const outside = layers.find(node => { const r = node.getBoundingClientRect(); return r.width && (r.right > w + 1 || r.left < -1) })
-          const cut = [...document.querySelectorAll("[role=menu],[role=menuitem]")].find(node => node.scrollWidth > node.clientWidth + 1)
-          return document.documentElement.scrollWidth > w ? "page" : outside ? "layer" : cut ? "text" : null
-        }, name)
-        if (problem) failures.push(`${name} ${width} ${dir} ${text}: ${problem}`)
+        for (const problem of await misfits(page, name)) {
+          failures.push(`${name}, ${width} px, ${dir}, text ${text}: ${problem}`)
+          // At once, because a run that stops early must still say what was wrong.
+          console.error(failures.at(-1))
+        }
       }
     }
   })))
@@ -887,7 +883,16 @@ test("18 components fit 9 widths, both directions, and 200% text", { skip }, asy
   assert.deepEqual(failures, [])
 })
 
-test("forced colors: focus, selection, separator and skeleton each change pixels", { skip }, async t => {
+test("a part that moves in is measured where it stops, and a part that does not fit is named with its numbers", browserTest, async t => {
+  // The sheet starts 32 px outside of the window. A fixed wait measured it there when the computer drew slowly.
+  const page = await open(t, "part", {}, { width: 390, media: { "prefers-reduced-motion": "no-preference" } })
+  await page.evaluate(() => { document.head.append(Object.assign(document.createElement("style"), { textContent: "[data-slot=sheet-content]{animation-duration:.4s!important}" })) })
+  assert.deepEqual(await misfits(page, "Sheet"), [])
+  await page.evaluate(() => { document.head.append(Object.assign(document.createElement("style"), { textContent: "[data-slot=sheet-content]{right:-40px!important}" })) })
+  assert.deepEqual(await misfits(page, "Sheet"), ["div sheet-content goes from 137.5 to 430 px, allowed 0 to 390"])
+})
+
+test("forced colors: focus, selection, separator and skeleton each change pixels", browserTest, async t => {
   for (const scheme of ["light", "dark"]) {
     const media = { "forced-colors": "active", "prefers-color-scheme": scheme }
     const [first, second] = [await open(t, "forced", { active: 0 }, { media }), await open(t, "forced", { active: 1 }, { media })]
@@ -919,7 +924,7 @@ test("forced colors: focus, selection, separator and skeleton each change pixels
 
 // 7. Contrast -------------------------------------------------------------------------------------
 
-test("text on every Button variant and on the destructive menu item reaches 4.5:1", { skip }, async t => {
+test("text on every Button variant and on the destructive menu item reaches 4.5:1", browserTest, async t => {
   for (const theme of ["light", "dark"]) {
     const page = await open(t, "contrast", { theme }, { height: 900 })
     await page.evaluate(() => { document.head.append(Object.assign(document.createElement("style"), { textContent: "*{transition:none!important}" })) })
@@ -953,7 +958,7 @@ test("text on every Button variant and on the destructive menu item reaches 4.5:
   }
 })
 
-test("the button that opens the sidebar has 3:1 on the page, and its focus shows", { skip }, async t => {
+test("the button that opens the sidebar has 3:1 on the page, and its focus shows", browserTest, async t => {
   // The page of docs/LAYOUT.md in light and dark, and a page area with its own colors.
   for (const params of [{ theme: "light" }, { theme: "dark" }, { theme: "light", ground: "rgb(20, 20, 60)", ink: "rgb(250, 250, 250)" }, { theme: "light", tone: "primary" }]) {
     const page = await open(t, "sidebarSample", params, { width: 390 })
@@ -983,7 +988,7 @@ test("the button that opens the sidebar has 3:1 on the page, and its focus shows
 
 // 8. Long sessions --------------------------------------------------------------------------------
 
-test("10,000 view changes keep no rectangle and no heap", { skip }, async t => {
+test("10,000 view changes keep no rectangle and no heap", browserTest, async t => {
   // With reduced motion the strip measures nothing, and the check would prove nothing.
   const page = await open(t, "session", { mode: "production" }, { media: { "prefers-reduced-motion": "no-preference" } })
   const heap = async () => {
@@ -1013,7 +1018,7 @@ test("10,000 view changes keep no rectangle and no heap", { skip }, async t => {
   assert.equal(await page.evaluate(() => document.querySelector("[role=tab][aria-selected=true]").textContent), "Four")
 })
 
-test("the indicator moves between tabs and across a remount, but not from an old view", { skip }, async t => {
+test("the indicator moves between tabs and across a remount, but not from an old view", browserTest, async t => {
   const page = await open(t, "remount", {}, { media: { "prefers-reduced-motion": "no-preference" } })
   const moved = next => page.evaluate(next => { window.go(next); return document.querySelector("[aria-selected=true] > span").style.transform !== "" }, next)
   const settle = () => page.until(() => document.querySelector("[aria-selected=true] > span").style.transform === "")
@@ -1049,7 +1054,7 @@ test("a CI service without a browser fails, and a computer without one skips", (
 
 // 10. Generated trees -----------------------------------------------------------------------------
 
-test("a tree without an issue draws: overlays that are open, 1,200 random trees, and actions inside props", { skip }, async t => {
+test("a tree without an issue draws: overlays that are open, 1,200 random trees, and actions inside props", browserTest, async t => {
   const registry = JSON.parse(await readFile(join(root, "registry/components.json"), "utf8"))
   const byName = new Map(registry.components.map(component => [component.name, component]))
   const page = await open(t, "trees", { mode: "production" })

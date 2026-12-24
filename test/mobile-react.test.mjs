@@ -7,7 +7,7 @@ import { gzipSync } from "node:zlib"
 import { build } from "esbuild"
 import { createElement as h } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { finalText, skip } from "../test-support/chromium.mjs"
+import { browserTest, finalText } from "../test-support/chromium.mjs"
 import {
   DuoSplitView, FloatingTabBar, MobileNavHeader, MobileSegmentedControl, MobileSheet,
   getDevicePosture, useDevicePosture, useIsMobile,
@@ -508,7 +508,7 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   check(signal.aborted && !count(), "abort on unmount")
 }
 
-test("Chrome: keyboard, IME, focus, drag and recorder lifecycles", { skip }, async t => {
+test("Chrome: keyboard, IME, focus, drag and recorder lifecycles", browserTest, async t => {
   const dir = await mkdtemp(join(tmpdir(), "ods-mobile-"))
   t.after(() => rm(dir, { recursive: true, force: true }))
   const page = join(dir, "index.html")

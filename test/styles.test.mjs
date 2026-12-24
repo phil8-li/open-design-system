@@ -1,9 +1,8 @@
 import assert from "node:assert/strict"
-import { spawn } from "node:child_process"
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
-import test, { after } from "node:test"
+import test from "node:test"
 import { fileURLToPath } from "node:url"
 import { gzipSync } from "node:zlib"
 import { build as esbuild } from "esbuild"
@@ -18,100 +17,10 @@ import {
 } from "../scripts/build-styles.mjs"
 import { KEEP_CLASSES } from "../scripts/build-css.mjs"
 import { realRoot } from "../scripts/entry.mjs"
-import { chrome as chromeBin } from "../test-support/chromium.mjs"
+import { browserTest, launch } from "../test-support/chromium.mjs"
 
 const ROOT = realRoot(resolve(fileURLToPath(new URL("..", import.meta.url))))
 const gz = buf => gzipSync(buf, { level: 9 }).length
-
-class SimpleCdp {
-  constructor(ws) {
-    this.ws = ws
-    this.nextId = 1
-    this.pending = new Map()
-    ws.addEventListener("message", event => {
-      const msg = JSON.parse(String(event.data))
-      if (msg.id) {
-        const entry = this.pending.get(msg.id)
-        if (!entry) return
-        this.pending.delete(msg.id)
-        if (msg.error) entry.reject(new Error(msg.error.message || JSON.stringify(msg.error)))
-        else entry.resolve(msg.result)
-      }
-    })
-  }
-
-  static async connect(wsUrl) {
-    const ws = new WebSocket(wsUrl)
-    await new Promise((resolveOpen, reject) => {
-      ws.addEventListener("open", resolveOpen, { once: true })
-      ws.addEventListener("error", () => reject(new Error(`CDP connect failed: ${wsUrl}`)), { once: true })
-    })
-    return new SimpleCdp(ws)
-  }
-
-  send(method, params = {}, sessionId = undefined) {
-    const id = this.nextId++
-    const payload = sessionId ? { id, method, params, sessionId } : { id, method, params }
-    return new Promise((resolveMsg, reject) => {
-      this.pending.set(id, { resolve: resolveMsg, reject })
-      this.ws.send(JSON.stringify(payload))
-    })
-  }
-
-  close() {
-    this.ws.close()
-  }
-}
-
-async function launchChrome(chromeBin) {
-  const userDataDir = await mkdtemp(join(tmpdir(), "ods-styles-chrome-"))
-  const proc = spawn(
-    chromeBin,
-    [
-      "--headless=new",
-      "--disable-gpu",
-      "--no-sandbox",
-      "--disable-dev-shm-usage",
-      "--disable-extensions",
-      "--disable-background-networking",
-      "--disable-default-apps",
-      "--no-first-run",
-      "--remote-debugging-port=0",
-      `--user-data-dir=${userDataDir}`,
-      "about:blank",
-    ],
-    { stdio: ["ignore", "pipe", "pipe"] },
-  )
-  const wsUrl = await new Promise((resolveUrl, reject) => {
-    let stderr = ""
-    const timer = setTimeout(() => reject(new Error(`Chrome startup timeout:\n${stderr}`)), 15000)
-    proc.stderr.on("data", chunk => {
-      stderr += chunk.toString("utf8")
-      const match = stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/)
-      if (match) {
-        clearTimeout(timer)
-        resolveUrl(match[1])
-      }
-    })
-    proc.once("exit", code => {
-      clearTimeout(timer)
-      reject(new Error(`Chrome exited early (${code}):\n${stderr}`))
-    })
-  })
-  return {
-    wsUrl,
-    stop: async () => {
-      if (proc.exitCode === null && proc.signalCode === null) {
-        const exited = new Promise(r => proc.once("exit", r))
-        proc.kill("SIGTERM")
-        const fallback = setTimeout(() => proc.kill("SIGKILL"), 5000)
-        await exited
-        clearTimeout(fallback)
-      }
-      await rm(userDataDir, { recursive: true, force: true })
-    },
-  }
-}
 
 test("tier stylesheets satisfy subsequence, nesting, variable closure, ceilings, data-icon retention, docs completeness, and determinism", async t => {
   const dir = await mkdtemp(join(tmpdir(), "ods-styles-unit-"))
@@ -463,8 +372,7 @@ async function bundleSpecimen(jsx) {
 }
 
 async function openSpecimenPage(cdp, js, sheets) {
-  const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" })
-  const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true })
+  const { targetId, sessionId } = await cdp.attach()
   await cdp.send("Page.enable", {}, sessionId)
   await cdp.send("DOM.enable", {}, sessionId)
   await cdp.send("CSS.enable", {}, sessionId)
@@ -602,20 +510,7 @@ async function openSpecimenPage(cdp, js, sheets) {
   }
 }
 
-let chromeHandle = null
-after(async () => {
-  if (chromeHandle) {
-    chromeHandle.cdp.close()
-    await chromeHandle.chrome.stop()
-  }
-})
-
-test("tier stylesheets match full pair computed styles across all registry variants, themes, viewports, media, forced pseudo-states on every control, and paired load orders", async t => {
-  if (!chromeBin) {
-    t.skip("No Chromium binary available (set CHROME_BIN to run browser style parity)")
-    return
-  }
-
+test("tier stylesheets match full pair computed styles across all registry variants, themes, viewports, media, forced pseudo-states on every control, and paired load orders", browserTest, async t => {
   const dir = await mkdtemp(join(tmpdir(), "ods-styles-browser-"))
   t.after(() => rm(dir, { recursive: true, force: true }))
   await mkdir(join(dir, "dist/react"), { recursive: true })
@@ -645,9 +540,8 @@ test("tier stylesheets match full pair computed styles across all registry varia
   ])
   const jsMap = { button: btnJs, primitives: primJs, desktop: deskJs }
 
-  const chrome = await launchChrome(chromeBin)
-  const cdp = await SimpleCdp.connect(chrome.wsUrl)
-  chromeHandle = { chrome, cdp }
+  const cdp = await launch({ args: ["--disable-gpu"] })
+  t.after(cdp.close)
 
   const mediaModes = [
     { name: "normal", features: [] },
@@ -795,8 +689,7 @@ test("each documented setup defines every token that the mobile sheets read", as
   }
 })
 
-test("a sheet and an inset list are dark on a dark page that does not set color-scheme", async t => {
-  if (!chromeBin) return t.skip("No Chromium binary available (set CHROME_BIN to run the mobile color check)")
+test("a sheet and an inset list are dark on a dark page that does not set color-scheme", browserTest, async t => {
   const [reads, mobileCss] = [await mobileTokens(), await readAll(MOBILE_SHEETS)]
   const setups = {}
   // src/app/tailwind.css needs a Tailwind build. dist/tailwind.css is that build.
@@ -816,11 +709,9 @@ test("a sheet and an inset list are dark on a dark page that does not set color-
     bundle: true, write: false, format: "iife", platform: "browser", jsx: "automatic", logLevel: "silent",
     define: { "process.env.NODE_ENV": '"production"' },
   })
-  const chrome = await launchChrome(chromeBin)
-  const cdp = await SimpleCdp.connect(chrome.wsUrl)
-  t.after(async () => { cdp.close(); await chrome.stop() })
-  const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" })
-  const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true })
+  const cdp = await launch({ args: ["--disable-gpu"] })
+  t.after(cdp.close)
+  const { targetId, sessionId } = await cdp.attach()
   // The system is light, so a system color cannot pass by chance.
   await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] }, sessionId)
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 800, deviceScaleFactor: 1, mobile: true }, sessionId)

@@ -1,7 +1,6 @@
 // TaskSurface in a real browser, built from source with the source stylesheet. Set CHROME_BIN to run it.
 // The axe check runs when `axe-core` is installed, or when ODS_AXE names its file.
 import assert from "node:assert/strict"
-import { spawn } from "node:child_process"
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { createRequire } from "node:module"
@@ -13,7 +12,7 @@ import { build } from "esbuild"
 import { createElement as h } from "react"
 import { renderToString } from "react-dom/server"
 import ts from "typescript"
-import { chrome, skip } from "../test-support/chromium.mjs"
+import { browserTest, closeAll, launch } from "../test-support/chromium.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const PKG = "@phil8-li/open-design-system"
@@ -25,7 +24,7 @@ const SOURCES = {
 const dir = await mkdtemp(join(tmpdir(), "ods-task-surface-"))
 await symlink(join(root, "node_modules"), join(dir, "node_modules"))
 const cleanups = [() => rm(dir, { recursive: true, force: true })]
-after(async () => { for (const clean of cleanups.reverse()) await clean() })
+after(() => closeAll(cleanups))
 
 /** The `tsx` examples of the guide, in order: refresh, streaming answer, parallel tasks. */
 const guide = await readFile(join(root, "docs/TASKS.md"), "utf8")
@@ -182,49 +181,6 @@ async function compileCss() {
   return compiler.build(classes)
 }
 
-async function startBrowser() {
-  const profile = await mkdtemp(join(tmpdir(), "ods-task-chrome-"))
-  const proc = spawn(chrome, [
-    "--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--disable-extensions", "--no-first-run",
-    "--disable-background-networking", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank",
-  ], { stdio: ["ignore", "ignore", "pipe"] })
-  cleanups.push(async () => {
-    if (proc.exitCode === null && proc.signalCode === null) {
-      const gone = new Promise(resolve => proc.once("exit", resolve))
-      proc.kill("SIGKILL")
-      await gone
-    }
-    await rm(profile, { recursive: true, force: true, maxRetries: 6, retryDelay: 150 })
-  })
-  const url = await new Promise((resolve, reject) => {
-    let text = ""
-    const timer = setTimeout(() => reject(new Error(`Chrome did not start:\n${text}`)), 20_000)
-    proc.stderr.on("data", data => {
-      text += data
-      const match = text.match(/DevTools listening on (ws:\/\/\S+)/)
-      if (match) { clearTimeout(timer); resolve(match[1]) }
-    })
-    proc.once("exit", code => { clearTimeout(timer); reject(new Error(`Chrome ended with ${code}:\n${text}`)) })
-  })
-  const socket = new WebSocket(url)
-  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = () => reject(new Error(`No connection to ${url}`)) })
-  const waiting = new Map(), events = new Map()
-  let next = 0
-  socket.onmessage = ({ data }) => {
-    const message = JSON.parse(data)
-    if (!message.id) return events.get(message.sessionId)?.(message)
-    const { resolve, reject } = waiting.get(message.id)
-    waiting.delete(message.id)
-    message.error ? reject(new Error(message.error.message)) : resolve(message.result)
-  }
-  const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
-    waiting.set(++next, { resolve, reject })
-    socket.send(JSON.stringify({ id: next, method, params, sessionId }))
-  })
-  cleanups.push(() => socket.close())
-  return { send, events }
-}
-
 let shared
 function setup() {
   shared ??= (async () => {
@@ -235,8 +191,9 @@ function setup() {
     })
     await new Promise(resolve => server.listen(0, "127.0.0.1", resolve))
     cleanups.push(() => { server.closeAllConnections(); return new Promise(resolve => server.close(resolve)) })
-    const [css, browser] = await Promise.all([compileCss(), startBrowser()])
-    return { pages, css, ...browser, origin: `http://127.0.0.1:${server.address().port}` }
+    const browser = await launch({ args: ["--disable-gpu"] })
+    cleanups.push(browser.close)
+    return { pages, css: await compileCss(), browser, origin: `http://127.0.0.1:${server.address().port}` }
   })()
   return shared
 }
@@ -252,7 +209,7 @@ const PRELUDE = `
 let serial = 0
 /** Opens a page. `evaluate` runs a function there and returns its JSON value. */
 async function open(source, { html = "", width = 800, height = 900, media = [], touch = false } = {}) {
-  const { pages, css, send, events, origin } = await setup()
+  const { pages, css, browser, origin } = await setup()
   const name = `/page-${++serial}`
   const bundled = await build({
     stdin: { contents: PRELUDE + source, resolveDir: root, loader: "tsx" },
@@ -268,19 +225,13 @@ async function open(source, { html = "", width = 800, height = 900, media = [], 
   const output = type => bundled.outputFiles.find(file => file.path.endsWith(type))?.text ?? ""
   pages.set(`${name}.js`, output(".js"))
   pages.set(name, `<!doctype html><html lang="en" ${html}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Tasks</title><style>${css}${output(".css")}</style></head><body><main id="root"></main><script type="module" src="${name}.js"></script></body></html>`)
-  const { targetId } = await send("Target.createTarget", { url: "about:blank" })
-  const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true })
+  const { targetId, sessionId } = await browser.attach()
   const errors = []
-  let loaded
-  const load = new Promise(resolve => { loaded = resolve })
-  events.set(sessionId, ({ method, params }) => {
-    if (method === "Page.loadEventFired") loaded()
-    if (method === "Runtime.exceptionThrown") errors.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text)
-    if (method === "Runtime.consoleAPICalled" && params.type === "error") errors.push(params.args.map(arg => arg.value ?? arg.description).join(" "))
-  })
+  browser.on(sessionId, "Runtime.exceptionThrown", ({ exceptionDetails }) => errors.push(exceptionDetails.exception?.description ?? exceptionDetails.text))
+  browser.on(sessionId, "Runtime.consoleAPICalled", ({ type, args }) => { if (type === "error") errors.push(args.map(arg => arg.value ?? arg.description).join(" ")) })
   const page = {
     errors,
-    cdp: (method, params) => send(method, params, sessionId),
+    cdp: (method, params) => browser.send(method, params, sessionId),
     async evaluate(fn, ...args) {
       const { result, exceptionDetails } = await page.cdp("Runtime.evaluate", { expression: `(${fn})(...${JSON.stringify(args)})`, awaitPromise: true, returnByValue: true })
       if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
@@ -300,13 +251,14 @@ async function open(source, { html = "", width = 800, height = 900, media = [], 
       await page.cdp("Input.dispatchKeyEvent", { ...event, type: codes[key][1] ? "keyDown" : "rawKeyDown", text: codes[key][1], autoRepeat })
       if (up) await page.cdp("Input.dispatchKeyEvent", { ...event, type: "keyUp" })
     },
-    async close() { events.delete(sessionId); await send("Target.closeTarget", { targetId }) },
+    close: () => browser.send("Target.closeTarget", { targetId }),
   }
   await Promise.all(["Page.enable", "Runtime.enable"].map(method => page.cdp(method)))
   await page.cdp("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: touch })
   if (touch) await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: true })
   // Forced colors follow the scheme of the system. axe reads a page without a background as white, so on a dark system every text fails.
   await page.cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }, ...media] })
+  const load = browser.once(sessionId, "Page.loadEventFired")
   await page.cdp("Page.navigate", { url: origin + name })
   await load
   return page
@@ -343,7 +295,7 @@ const MODES = {
   "reduced motion": { media: [{ name: "prefers-reduced-motion", value: "reduce" }] },
 }
 
-test("every state in every mode: size, names, contrast and axe", { skip }, async t => {
+test("every state in every mode: size, names, contrast and axe", browserTest, async t => {
   const axe = await findAxe()
   if (!axe) t.diagnostic("axe-core is not installed, so its rules did not run. Set ODS_AXE to its file.")
   for (const [mode, options] of Object.entries(MODES)) {
@@ -449,7 +401,7 @@ const start = (page, mode = "submit", chunks = 0) => page.evaluate((m, n) => {
   for (let seq = 1; seq <= n; seq++) window.run.emit({ type: "chunk", seq, cursor: `c${seq}` })
 }, mode, chunks)
 
-test("1,000 chunks change the live regions exactly once", { skip }, async () => {
+test("1,000 chunks change the live regions exactly once", browserTest, async () => {
   const page = await open(LIVE)
   await start(page)
   await page.frame()
@@ -474,7 +426,7 @@ test("1,000 chunks change the live regions exactly once", { skip }, async () => 
   await page.close()
 })
 
-test("keyboard path: Stop, Continue, interruption, Continue, done. Same nodes, same place, focus never lost", { skip }, async () => {
+test("keyboard path: Stop, Continue, interruption, Continue, done. Same nodes, same place, focus never lost", browserTest, async () => {
   const page = await open(LIVE)
   await start(page, "submit", 3)
   await page.evaluate(() => { document.querySelector("[data-slot=task-action]").focus() })
@@ -504,7 +456,7 @@ test("keyboard path: Stop, Continue, interruption, Continue, done. Same nodes, s
   await page.close()
 })
 
-test("a double click on Stop stops once, also when the person clicks slowly", { skip }, async () => {
+test("a double click on Stop stops once, also when the person clicks slowly", browserTest, async () => {
   for (const pause of [60, 460]) {
     const page = await open(LIVE)
     await start(page, "submit", 2)
@@ -528,7 +480,7 @@ test("a double click on Stop stops once, also when the person clicks slowly", { 
   }
 })
 
-test("a held Enter key acts once", { skip }, async () => {
+test("a held Enter key acts once", browserTest, async () => {
   const page = await open(LIVE)
   await start(page, "submit", 1)
   await page.evaluate(() => { document.querySelector("[data-slot=task-action]").focus() })
@@ -538,7 +490,7 @@ test("a held Enter key acts once", { skip }, async () => {
   await page.close()
 })
 
-test("focus moves to the group when the focused part goes away, and is never taken from elsewhere", { skip }, async () => {
+test("focus moves to the group when the focused part goes away, and is never taken from elsewhere", browserTest, async () => {
   const page = await open(LIVE)
   const focus = selector => page.evaluate(sel => { document.querySelector(sel).focus() }, selector)
   const settle = async act => { await page.evaluate(act); await page.frame(); return (await look(page)).focus }
@@ -567,7 +519,7 @@ test("focus moves to the group when the focused part goes away, and is never tak
   await page.close()
 })
 
-test("the touch area is 44 px, and the visible button stays 32 px", { skip }, async () => {
+test("the touch area is 44 px, and the visible button stays 32 px", browserTest, async () => {
   const page = await open(LIVE, { touch: true, width: 390 })
   await start(page)
   await page.frame()
@@ -579,7 +531,7 @@ test("the touch area is 44 px, and the visible button stays 32 px", { skip }, as
   await page.close()
 })
 
-test("hydration of a finished task gives no warning", { skip }, async () => {
+test("hydration of a finished task gives no warning", browserTest, async () => {
   const task = [{ type: "start" }, { type: "done" }].reduce(reduceTask, idleTask("a"))
   const html = renderToString(h(TaskSurface, { task, label: "Report" }, "Body"))
   const page = await open(`
@@ -607,7 +559,7 @@ const surface = (page, label) => page.evaluate(name => {
 }, label)
 const press = (page, text) => page.evaluate(label => { [...document.querySelectorAll("button")].find(b => (b.getAttribute("aria-label") ?? b.textContent) === label).click() }, text)
 
-test("guide example 1: a refresh keeps its rows while it runs, fails and stops", { skip }, async () => {
+test("guide example 1: a refresh keeps its rows while it runs, fails and stops", browserTest, async () => {
   const page = await open(`
     import { Invoices } from "example:0"
     window.calls = []
@@ -643,7 +595,7 @@ test("guide example 1: a refresh keeps its rows while it runs, fails and stops",
   await page.close()
 })
 
-test("guide example 2: a streaming answer stops, continues from its cursor and survives a lost connection", { skip }, async () => {
+test("guide example 2: a streaming answer stops, continues from its cursor and survives a lost connection", browserTest, async () => {
   const page = await open(`
     import { Answer } from "example:1"
     const words = ["One ", "two ", "three ", "four ", "five"]
@@ -689,7 +641,7 @@ test("guide example 2: a streaming answer stops, continues from its cursor and s
   await page.close()
 })
 
-test("guide example 3: ten tasks, three of them stopped, one failed", { skip }, async () => {
+test("guide example 3: ten tasks, three of them stopped, one failed", browserTest, async () => {
   const page = await open(`
     import { Reports } from "example:2"
     const names = Array.from({ length: 10 }, (_, i) => "Report " + (i + 1))

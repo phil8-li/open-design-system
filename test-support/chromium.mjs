@@ -20,48 +20,89 @@ export function findChrome({ CHROME_BIN: named, CI } = process.env, exists = exi
 export const chrome = findChrome()
 export const skip = chrome ? false : "no Chromium found, set CHROME_BIN"
 
-/** Starts a browser with an empty profile. `page()` opens a tab and returns a function that sends it a command. */
-export async function launch({ timeout = 30_000, args = [] } = {}) {
+/** The options of a test that needs the browser. A test without a time limit would hold a CI job for hours. */
+export const browserTest = { skip, timeout: 300_000 }
+
+/**
+ * Starts a browser with an empty profile. `send` gives it a command, and `on` and `once` hear its events.
+ * `page()` opens a tab and returns a function that sends it a command.
+ *
+ * Commands go through a pipe and not through a port. The browser stops by itself when the pipe closes, so none is left
+ * when the tests crash or somebody stops them. Each command has a time limit, because a browser that does not answer
+ * would otherwise hold the whole run.
+ */
+export async function launch({ timeout = 30_000, answer = 60_000, args = [] } = {}) {
   const profile = await mkdtemp(join(tmpdir(), "ods-chromium-"))
-  const browser = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--disable-background-networking", "--no-first-run",
-    ...args, "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] })
-  const stopped = new Promise(done => browser.once("exit", done))
-  let socket
+  const browser = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--disable-background-networking", "--disable-extensions", "--no-first-run",
+    ...args, "--remote-debugging-pipe", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] })
+  const [, , log, input, output] = browser.stdio
+  let printed = "", ended
+  log.on("data", chunk => { printed = (printed + chunk).slice(-4000) })
+  const waiting = new Map()
+  const stop = reason => {
+    ended ??= new Error(reason)
+    for (const { fail } of waiting.values()) fail(ended)
+  }
+  const stopped = new Promise(done => {
+    browser.once("exit", (code, signal) => { stop(`Chromium stopped (${signal ?? code}): ${printed}`); done() })
+    browser.once("error", error => { stop(`Chromium did not start: ${error.message}`); done() })
+  })
+  for (const stream of [input, output, log]) stream.on("error", () => {}) // The browser is gone, and `stop` says it.
+
+  const listeners = new Map()
+  const receive = ({ id, sessionId = "", method, params, result, error }) => {
+    if (!id) return listeners.get(`${sessionId}:${method}`)?.forEach(listener => listener(params))
+    error ? waiting.get(id)?.fail(new Error(error.message)) : waiting.get(id)?.done(result)
+  }
+  let rest = []
+  output.on("data", chunk => {
+    for (let end; (end = chunk.indexOf(0)) !== -1; chunk = chunk.subarray(end + 1), rest = []) receive(JSON.parse(Buffer.concat([...rest, chunk.subarray(0, end)])))
+    rest.push(chunk)
+  })
+
+  let last = 0
+  const send = (method, params = {}, sessionId, limit = answer) => new Promise((resolve, reject) => {
+    if (ended) return reject(ended)
+    const id = ++last
+    const timer = setTimeout(() => settle(reject)(new Error(`Chromium did not answer ${method} in ${limit} ms`)), limit)
+    const settle = finish => value => { clearTimeout(timer); waiting.delete(id); finish(value) }
+    waiting.set(id, { done: settle(resolve), fail: settle(reject) })
+    input.write(`${JSON.stringify({ id, method, params, sessionId })}\0`)
+  })
+  /** Calls `listener` with the data of each such event. Returns a function that ends it. */
+  const on = (sessionId, method, listener) => {
+    const key = `${sessionId}:${method}`
+    if (!listeners.has(key)) listeners.set(key, new Set())
+    listeners.get(key).add(listener)
+    return () => listeners.get(key).delete(listener)
+  }
+  const once = (sessionId, method, limit = 15_000) => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { off(); reject(new Error(`No ${method} in ${limit} ms`)) }, limit)
+    const off = on(sessionId, method, params => { clearTimeout(timer); off(); resolve(params) })
+  })
   const close = async () => {
-    socket?.close()
-    if (browser.exitCode === null && browser.signalCode === null) browser.kill("SIGKILL")
+    stop("The test closed Chromium")
+    if (browser.pid && browser.exitCode === null && browser.signalCode === null) browser.kill("SIGKILL")
     await stopped
-    // A helper process can keep this pipe open for minutes, and Node.js would wait for it.
-    browser.stderr.destroy()
+    // A helper process can keep a pipe open for minutes, and Node.js would wait for it.
+    for (const stream of [input, output, log]) stream.destroy()
     await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   }
   try {
-    const address = await new Promise((done, fail) => {
-      let output = ""
-      browser.stderr.on("data", chunk => { output += chunk; const match = output.match(/listening on (ws:\S+)/); if (match) done(match[1]) })
-      browser.once("exit", code => fail(new Error(`Chromium stopped (${code}): ${output}`)))
-      setTimeout(() => fail(new Error(`Chromium did not start: ${output}`)), timeout).unref()
-    })
-    socket = new WebSocket(address)
-    await new Promise((done, fail) => { socket.onopen = done; socket.onerror = () => fail(new Error(`No connection to ${address}`)) })
+    await send("Browser.getVersion", {}, undefined, timeout)
   } catch (error) {
     await close()
     throw error
   }
-  const waiting = new Map()
-  let id = 0
-  socket.onmessage = ({ data }) => {
-    const message = JSON.parse(data)
-    if (!message.id) return
-    const { done, fail } = waiting.get(message.id)
-    waiting.delete(message.id)
-    message.error ? fail(new Error(message.error.message)) : done(message.result)
-  }
-  socket.onclose = () => { for (const { fail } of waiting.values()) fail(new Error("Chromium closed the connection")) }
-  const send = (method, params = {}, sessionId) => new Promise((done, fail) => { waiting.set(++id, { done, fail }); socket.send(JSON.stringify({ id, method, params, sessionId })) })
-  const page = async url => {
-    const { targetId } = await send("Target.createTarget", { url: "about:blank" })
+
+  /** Each tab gets its own window. In one window the full browser draws only the front tab, and no frame or picture comes from the others. */
+  const attach = async () => {
+    const { targetId } = await send("Target.createTarget", { url: "about:blank", newWindow: true })
     const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true })
+    return { targetId, sessionId }
+  }
+  const page = async url => {
+    const { targetId, sessionId } = await attach()
     const command = (method, params) => send(method, params, sessionId)
     command.evaluate = async expression => {
       const { result, exceptionDetails } = await command("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })
@@ -73,7 +114,13 @@ export async function launch({ timeout = 30_000, args = [] } = {}) {
     await command("Page.navigate", { url })
     return command
   }
-  return { send, page, close }
+  return { send, on, once, attach, page, close, pid: browser.pid }
+}
+
+/** Runs every step, also after one failed, because a server or a browser that stays keeps Node.js alive. Then it reports the failures. */
+export async function closeAll(steps) {
+  const failed = (await Promise.allSettled(steps.map(async step => step()))).filter(({ status }) => status === "rejected").map(({ reason }) => reason)
+  if (failed.length) throw new AggregateError(failed, `The tests did not clean up: ${failed.map(error => error.message).join("; ")}`)
 }
 
 /**

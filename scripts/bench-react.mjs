@@ -86,7 +86,8 @@ const scratch = await mkdtemp(join(tmpdir(), "ods-bench-"))
 /** One checkout in its own browser, so that its heap and its engine are its own. Both sides use the React of this checkout. */
 async function side(name, dir) {
   const hasTasks = existsSync(join(dir, "dist/react/task.js"))
-  const browser = await launch()
+  // One command can hold a whole series of rounds.
+  const browser = await launch({ answer: 900_000 })
   let files = 0
   const open = async (code, { motion = false } = {}) => {
     const file = join(scratch, `${name}-${files++}`)

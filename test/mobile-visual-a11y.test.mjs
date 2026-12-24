@@ -2,15 +2,12 @@
 // for examples/mobile/{standalone,native-container}.tsx. Reuses one browser instance for speed
 // and skips cleanly when no Chromium binary is installed.
 import assert from "node:assert/strict"
-import { spawn } from "node:child_process"
-import { mkdtemp, rm } from "node:fs/promises"
 import { createServer } from "node:http"
-import { tmpdir } from "node:os"
 import { basename, join, resolve } from "node:path"
 import test, { after } from "node:test"
 import { fileURLToPath } from "node:url"
 import esbuild from "esbuild"
-import { chrome as chromeBin } from "../test-support/chromium.mjs"
+import { browserTest, closeAll, launch } from "../test-support/chromium.mjs"
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)))
 const VIEWPORTS = [
@@ -42,129 +39,6 @@ const MODES = [
     media: [{ name: "prefers-reduced-transparency", value: "reduce" }],
   },
 ]
-
-class SimpleCdp {
-  constructor(ws) {
-    this.ws = ws
-    this.nextId = 1
-    this.pending = new Map()
-    this.listeners = new Map()
-    ws.addEventListener("message", (event) => {
-      const msg = JSON.parse(String(event.data))
-      if (msg.id) {
-        const entry = this.pending.get(msg.id)
-        if (!entry) return
-        this.pending.delete(msg.id)
-        if (msg.error) entry.reject(new Error(msg.error.message || JSON.stringify(msg.error)))
-        else entry.resolve(msg.result)
-        return
-      }
-      if (msg.method) {
-        const set = this.listeners.get(`${msg.sessionId ?? ""}:${msg.method}`)
-        if (set) for (const fn of set) fn(msg.params)
-      }
-    })
-  }
-
-  static async connect(wsUrl) {
-    const ws = new WebSocket(wsUrl)
-    await new Promise((resolveOpen, reject) => {
-      ws.addEventListener("open", resolveOpen, { once: true })
-      ws.addEventListener("error", () => reject(new Error(`CDP connection failed: ${wsUrl}`)), { once: true })
-    })
-    return new SimpleCdp(ws)
-  }
-
-  send(method, params = {}, sessionId = undefined) {
-    const id = this.nextId++
-    const payload = sessionId ? { id, method, params, sessionId } : { id, method, params }
-    return new Promise((resolveMsg, reject) => {
-      this.pending.set(id, { resolve: resolveMsg, reject })
-      this.ws.send(JSON.stringify(payload))
-    })
-  }
-
-  on(sessionId, method, fn) {
-    const key = `${sessionId ?? ""}:${method}`
-    let set = this.listeners.get(key)
-    if (!set) {
-      set = new Set()
-      this.listeners.set(key, set)
-    }
-    set.add(fn)
-    return () => set.delete(fn)
-  }
-
-  once(sessionId, method, timeoutMs = 15000) {
-    return new Promise((resolveEvent, reject) => {
-      const timer = setTimeout(() => {
-        off()
-        reject(new Error(`Timed out waiting for ${method}`))
-      }, timeoutMs)
-      const off = this.on(sessionId, method, (params) => {
-        clearTimeout(timer)
-        off()
-        resolveEvent(params)
-      })
-    })
-  }
-
-  close() {
-    this.ws.close()
-  }
-}
-
-async function launchChrome(chromeBin) {
-  const userDataDir = await mkdtemp(join(tmpdir(), "ods-mobile-visual-chrome-"))
-  const proc = spawn(
-    chromeBin,
-    [
-      "--headless=new",
-      "--disable-gpu",
-      "--no-sandbox",
-      "--disable-dev-shm-usage",
-      "--disable-extensions",
-      "--disable-background-networking",
-      "--disable-default-apps",
-      "--no-first-run",
-      "--remote-debugging-port=0",
-      `--user-data-dir=${userDataDir}`,
-      "about:blank",
-    ],
-    { stdio: ["ignore", "pipe", "pipe"] },
-  )
-
-  const wsUrl = await new Promise((resolveUrl, reject) => {
-    let stderr = ""
-    const timer = setTimeout(() => reject(new Error(`Timed out starting Chrome:\n${stderr}`)), 15000)
-    proc.stderr.on("data", (chunk) => {
-      stderr += chunk.toString("utf8")
-      const match = stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/)
-      if (match) {
-        clearTimeout(timer)
-        resolveUrl(match[1])
-      }
-    })
-    proc.once("exit", (code) => {
-      clearTimeout(timer)
-      reject(new Error(`Chrome exited early (${code}):\n${stderr}`))
-    })
-  })
-
-  return {
-    wsUrl,
-    stop: async () => {
-      if (proc.exitCode === null && proc.signalCode === null) {
-        const exited = new Promise((r) => proc.once("exit", r))
-        proc.kill("SIGTERM")
-        const fallback = setTimeout(() => proc.kill("SIGKILL"), 5000)
-        await exited
-        clearTimeout(fallback)
-      }
-      await rm(userDataDir, { recursive: true, force: true, maxRetries: 6, retryDelay: 150 })
-    },
-  }
-}
 
 async function buildExamplesAndServe() {
   const built = await esbuild.build({
@@ -609,30 +483,23 @@ async function openPage(cdp, url) {
   }
 }
 
-let harnessPromise
-after(async () => {
-  if (!harnessPromise) return
-  const harness = await harnessPromise
-  harness.cdp.close()
-  await Promise.all([harness.server.stop(), harness.chrome.stop()])
-})
+const stops = []
+after(() => closeAll(stops))
 
-async function getHarness(t) {
-  if (!chromeBin) {
-    t.skip("No headless Chromium binary found")
-    return null
-  }
-  harnessPromise ??= (async () => {
-    const [chrome, server] = await Promise.all([launchChrome(chromeBin), buildExamplesAndServe()])
-    const cdp = await SimpleCdp.connect(chrome.wsUrl)
-    return { chrome, server, cdp }
+let harness
+function getHarness() {
+  harness ??= (async () => {
+    const server = await buildExamplesAndServe()
+    stops.push(server.stop)
+    const cdp = await launch({ args: ["--disable-gpu"] })
+    stops.push(cdp.close)
+    return { server, cdp }
   })()
-  return harnessPromise
+  return harness
 }
 
-test("standalone and native-container satisfy 44px targets, zero overflow, and zero occlusion across 6 viewports x 6 modes", async (t) => {
-  const harness = await getHarness(t)
-  if (!harness) return
+test("standalone and native-container satisfy 44px targets, zero overflow, and zero occlusion across 6 viewports x 6 modes", browserTest, async () => {
+  const harness = await getHarness()
   const [standalone, native] = await Promise.all([
     openPage(harness.cdp, `${harness.server.origin}/standalone`),
     openPage(harness.cdp, `${harness.server.origin}/native`),
@@ -665,9 +532,8 @@ test("standalone and native-container satisfy 44px targets, zero overflow, and z
   }
 })
 
-test("contrast >= 4.5:1 in Light and Dark modes, keyboard inset occlusion, focus return, voice errors, and semantic snapshots", async (t) => {
-  const harness = await getHarness(t)
-  if (!harness) return
+test("contrast >= 4.5:1 in Light and Dark modes, keyboard inset occlusion, focus return, voice errors, and semantic snapshots", browserTest, async () => {
+  const harness = await getHarness()
   const [standalone, native] = await Promise.all([
     openPage(harness.cdp, `${harness.server.origin}/standalone`),
     openPage(harness.cdp, `${harness.server.origin}/native`),
