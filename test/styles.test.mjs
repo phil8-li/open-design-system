@@ -17,7 +17,7 @@ import {
 } from "../scripts/build-styles.mjs"
 import { KEEP_CLASSES } from "../scripts/build-css.mjs"
 import { realRoot } from "../scripts/entry.mjs"
-import { browserTest, launch, settled } from "../test-support/chromium.mjs"
+import { browserTest, launch, settled, until } from "../test-support/chromium.mjs"
 
 const ROOT = realRoot(resolve(fileURLToPath(new URL("..", import.meta.url))))
 const gz = buf => gzipSync(buf, { level: 9 }).length
@@ -371,14 +371,19 @@ async function bundleSpecimen(jsx) {
   return out.outputFiles[0].text
 }
 
+/** Without a doctype the page is in quirks mode, where `matches(":hover")` is false for everything but a link. */
+async function writePage(cdp, sessionId, html) {
+  const { frameTree } = await cdp.send("Page.getFrameTree", {}, sessionId)
+  await cdp.send("Page.setDocumentContent", { frameId: frameTree.frame.id, html: `<!doctype html>${html}` }, sessionId)
+}
+
 async function openSpecimenPage(cdp, js, sheets) {
   const { targetId, sessionId } = await cdp.attach()
   await cdp.send("Page.enable", {}, sessionId)
   await cdp.send("DOM.enable", {}, sessionId)
   await cdp.send("CSS.enable", {}, sessionId)
-  const html = `<!doctype html><html class="light"><head><style id="ods-pause">${PAUSE_CSS}</style><style id="ods-sheet"></style></head><body><div id="root"></div></body></html>`
-  const { frameTree } = await cdp.send("Page.getFrameTree", {}, sessionId)
-  await cdp.send("Page.setDocumentContent", { frameId: frameTree.frame.id, html }, sessionId)
+  const html = `<html class="light"><head><style id="ods-pause">${PAUSE_CSS}</style><style id="ods-sheet"></style></head><body><div id="root"></div></body></html>`
+  await writePage(cdp, sessionId, html)
   await cdp.send("Runtime.evaluate", {
     expression: `window.__ODS_SHEETS = ${JSON.stringify(sheets)};
       window.__CSS_PROPS = (() => {
@@ -723,7 +728,7 @@ test("a sheet and an inset list are dark on a dark page that does not set color-
     assert.equal(exceptionDetails, undefined, exceptionDetails?.exception?.description)
     return result.value
   }
-  await evaluate(`document.documentElement.innerHTML = '<head><style id="sheet"></style></head><body><div id="root"></div></body>'`)
+  await writePage(cdp, sessionId, `<style id="sheet"></style><div id="root"></div>`)
   await evaluate(script.outputFiles[0].text)
   for (const [entry, css] of Object.entries(setups)) {
     for (const [theme, surface] of [["light", "#ffffff"], ["dark", "#171717"]]) {
@@ -782,13 +787,17 @@ test("the interaction classes follow the text scale, keep hidden elements hidden
     const { sessionId } = await browser.attach()
     const cdp = (method, params) => browser.send(method, params, sessionId)
     await cdp("Emulation.setDeviceMetricsOverride", { width: touch ? 390 : 1280, height: 900, deviceScaleFactor: 1, mobile: false })
+    await cdp("Emulation.setFocusEmulationEnabled", { enabled: true })
     if (touch) await cdp("Emulation.setTouchEmulationEnabled", { enabled: true })
     const evaluate = async (fn, ...args) => {
       const { result, exceptionDetails } = await cdp("Runtime.evaluate", { expression: `(${fn})(...${JSON.stringify(args)})`, returnByValue: true, awaitPromise: true })
       assert.equal(exceptionDetails, undefined, exceptionDetails?.exception?.description)
       return result.value
     }
-    await evaluate(html => { document.documentElement.innerHTML = `<head></head><body>${html}</body>` }, html)
+    await writePage(browser, sessionId, html)
+    // Say what is missing here. Without a mouse or a doctype the rows below would only look wrong.
+    const state = () => ({ mode: document.compatMode, focus: document.hasFocus(), mouse: matchMedia("(hover: hover) and (pointer: fine)").matches, touch: matchMedia("(hover: none) and (pointer: coarse)").matches })
+    assert.deepEqual(await evaluate(state), { mode: "CSS1Compat", focus: true, mouse: !touch, touch })
     const measure = scale => evaluate(scale => {
       document.documentElement.style.setProperty("--native-text-scale", scale)
       return Object.fromEntries(["xs", "sm", "md", "lg", "xl", "icon", "field", "menu", "toast", "tooltip", "segment"].map(id => {
@@ -809,7 +818,7 @@ test("the interaction classes follow the text scale, keep hidden elements hidden
         const [x, y] = await evaluate(id => { const { x, y } = document.getElementById(id).getBoundingClientRect(); return [x + 20, y + 5] }, id)
         await cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x, y })
         // A slow machine finds the element under the mouse some frames later.
-        await evaluate(async id => { for (const end = performance.now() + 10_000; !document.getElementById(id).matches(":hover") && performance.now() < end;) await new Promise(done => setTimeout(done, 20)) }, id)
+        await evaluate(`async id => (${until})(() => document.getElementById(id).matches(":hover"), "The mouse over #" + id, () => JSON.stringify((${state})()))`, id)
       }
       return evaluate(id => ["meta", "content"].map(part => getComputedStyle(document.querySelector(`#${id} > [data-row-${part}]`))).map((style, i) => i ? style.maskImage.split("(")[0] : style.opacity), id)
     }

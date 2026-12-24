@@ -1178,6 +1178,32 @@ test("a failed test file ends and leaves no browser: a wrong result, a frozen br
   }
 })
 
+test("each page has a mouse and a touch page has none, also when the computer reports no mouse", browserTest, async t => {
+  const dir = await mkdtemp(join(tmpdir(), "ods-mouse-"))
+  t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))
+  const program = join(dir, "browser"), quote = text => `'${text.replaceAll("'", `'\\''`)}'`
+  // The settings of a computer without a mouse. The ones of `launch` come after them.
+  await writeFile(program, `#!/bin/sh
+exec ${quote(process.env.CHROME_BIN || findChrome())} --blink-settings=primaryHoverType=1,availableHoverTypes=1,primaryPointerType=1,availablePointerTypes=1 "$@"
+`, { mode: 0o755 })
+  const code = `const { launch } = await import(${JSON.stringify(new URL("../test-support/chromium.mjs", import.meta.url).href)})
+    const browser = await launch()
+    try {
+      const page = await browser.page("about:blank")
+      const read = () => page.evaluate(${JSON.stringify(`["(hover: hover)", "(pointer: fine)", "(hover: none)", "(pointer: coarse)", "(pointer: none)"].filter(query => matchMedia(query).matches).join(" ")`)})
+      console.log(await read())
+      await page("Emulation.setTouchEmulationEnabled", { enabled: true })
+      console.log(await read())
+    } finally { await browser.close() }`
+  const { NODE_TEST_CONTEXT, ...env } = process.env
+  const run = spawn(process.execPath, ["--input-type=module", "-e", code], { env: { ...env, TMPDIR: dir, CHROME_BIN: program }, stdio: ["ignore", "pipe", "pipe"] })
+  let printed = "", said = ""
+  run.stdout.on("data", chunk => { printed += chunk })
+  run.stderr.on("data", chunk => { said += chunk })
+  assert.equal(await new Promise(done => run.once("close", done)), 0, said)
+  assert.deepEqual(printed.trim().split("\n"), ["(hover: hover) (pointer: fine)", "(hover: none) (pointer: coarse)"])
+})
+
 test("a browser that never opens a tab is started again, three times at most", browserTest, async t => {
   const dir = await mkdtemp(join(tmpdir(), "ods-start-"))
   t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))

@@ -34,6 +34,13 @@ const hasGroups = process.platform !== "win32"
 /** How many times slower the pages run, from ODS_TEST_SLOW. A slow CI machine draws late, and 6 shows on a fast computer what fails there. */
 export const slow = Math.max(1, Number(process.env.ODS_TEST_SLOW) || 1)
 
+/**
+ * Each page has a mouse, also on a computer without one. A CI machine can report none, and then no rule inside
+ * `@media (hover: hover) and (pointer: fine)` applies, although the page gets each mouse event. `Emulation.setTouchEmulationEnabled`
+ * makes one tab a touch screen, as before. The numbers are the ones of Chromium: hover 2 is "hover", and pointer 4 is "fine".
+ */
+const MOUSE = "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4"
+
 /** The options of a test that needs the browser. A test without a time limit would hold a CI job for hours. */
 export const browserTest = { skip, timeout: 300_000 * slow }
 
@@ -82,7 +89,7 @@ export async function launch(options) {
 
 async function start({ timeout = 30_000 * slow, answer = 60_000 * slow, args = [] } = {}) {
   const profile = await mkdtemp(join(tmpdir(), "ods-chromium-"))
-  const browser = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--disable-background-networking", "--disable-extensions", "--disable-breakpad", "--disable-crash-reporter", "--no-first-run",
+  const browser = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--disable-background-networking", "--disable-extensions", "--disable-breakpad", "--disable-crash-reporter", "--no-first-run", MOUSE,
     ...args, "--remote-debugging-pipe", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"], detached: hasGroups })
   const [, , log, input, output] = browser.stdio
   let printed = "", ended
