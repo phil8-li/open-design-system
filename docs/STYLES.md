@@ -11,6 +11,49 @@ Load **one** stylesheet for a page. There are three small ones, each inside the 
 | `@phil8-li/open-design-system/react/desktop.css` | All 12 desktop component families, `LayoutScope` and `TaskSurface` | 14.7 kB | Full desktop apps |
 | `@phil8-li/open-design-system/compiled-tailwind.css` with `@phil8-li/open-design-system/react.css` | The same, all utilities in the compiled sheet and the classes for host pages | 23.1 kB | Pages that use those classes in their own markup |
 
+## Tokens for your own CSS
+
+A small stylesheet has only the variables that its components read. **A `var()` with any other name gives nothing, and the browser shows no warning.** `css/tokens.css` has 242 names, and this is how many of them each stylesheet has:
+
+| Names | `css/tokens.css` | `react/button.css` | `react/primitives.css` | `react/desktop.css` | `compiled-tailwind.css` |
+| --- | --- | --- | --- | --- | --- |
+| All | 242 | 19 | 19 | 52 | 190 |
+| `--space-` | 11 | 0 | 0 | 11 | 11 |
+| `--radius-` | 14 | 1 | 1 | 13 | 14 |
+| `--type-`, text sizes | 67 | 0 | 0 | 0 | 67 |
+| `--icon-` | 8 | 0 | 0 | 0 | 8 |
+| `--duration-`, `--ease-` | 10 | 0 | 0 | 1 | 10 |
+| `--elev-` | 9 | 0 | 0 | 2 | 8 |
+| `--content-`, `--page-`, `--section-` | 5 | 0 | 0 | 0 | 5 |
+| `--positive-`, `--warning-`, `--alert-`, `--hue-` | 12 | 0 | 0 | 0 | 0 |
+| `--chart-` | 6 | 0 | 0 | 0 | 6 |
+
+If your page has its own text sizes, spacing or status colors, load the two token files before the small stylesheet, in this order:
+
+```css
+@import "@phil8-li/open-design-system/css/palette.css";
+@import "@phil8-li/open-design-system/css/tokens.css";
+@import "@phil8-li/open-design-system/react/desktop.css";
+```
+
+They hold variables only and no rule for an element, so the components look the same. They add 4.1 kB after gzip when your bundler minifies the three files, and 7.0 kB when the page loads them as shipped. `css/index.css` is the same two files with styles for the page and the interaction classes, so do not load it beside a small stylesheet.
+
+This finds the unknown names in your CSS. Put your own files in the place of `mine`:
+
+```js
+import { readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
+
+const kit = name => readFileSync(fileURLToPath(import.meta.resolve(`@phil8-li/open-design-system/${name}`)), "utf8")
+const loaded = kit("react/desktop.css")
+const mine = ".total { color: var(--positive-text); padding: var(--space-md) var(--page-gutter) }"
+
+const defined = new Set((loaded + mine).match(/--[\w-]+(?=\s*:)/g))
+for (const [, name] of mine.matchAll(/var\(\s*(--[\w-]+)/g)) if (!defined.has(name)) console.log(name)
+// --positive-text
+// --page-gutter
+```
+
 ## Pages with mobile parts
 
 Load `@phil8-li/open-design-system/css/liquid-glass.css` and `@phil8-li/open-design-system/css/mobile-first.css`, and before them **one** stylesheet that defines the colors:

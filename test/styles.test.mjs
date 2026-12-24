@@ -555,8 +555,11 @@ test("tier stylesheets match full pair computed styles across all registry varia
     { name: "disabled", states: ["disabled"] },
   ]
 
+  const tokenFiles = await Promise.all(["css/palette.css", "css/tokens.css"].map(file => readFile(join(ROOT, file), "utf8")))
   const sheets = {
     full: fullCss,
+    // The recipe of docs/STYLES.md for a page with its own text sizes and spacing.
+    "tokens+desktop": [...tokenFiles, deskCss].join("\n"),
     button: btnCss,
     primitives: primCss,
     desktop: deskCss,
@@ -621,7 +624,7 @@ test("tier stylesheets match full pair computed styles across all registry varia
     // 3. Two tiers loaded together in both orders (reusing the full-sheet baseline per specimen/theme).
     const pairGroups = [
       ["primitives", ["button+primitives", "primitives+button"]],
-      ["desktop", ["button+desktop", "desktop+button", "primitives+desktop", "desktop+primitives"]],
+      ["desktop", ["button+desktop", "desktop+button", "primitives+desktop", "desktop+primitives", "tokens+desktop"]],
     ]
     for (const [specimen, pairKeys] of pairGroups) {
       for (const theme of ["light", "dark"]) {
@@ -741,4 +744,26 @@ test("a sheet and an inset list are dark on a dark page that does not set color-
       assert.deepEqual(page, { scheme: "normal", sheet: surface, list: surface, empty: [] }, `${entry}, ${theme}`)
     }
   }
+})
+
+test("docs/STYLES.md counts the tokens of each stylesheet, and its recipe defines all of them", async () => {
+  const names = async file => new Set((await readAll([file])).match(/--[\w-]+(?=\s*:)/g))
+  const all = [...await names("css/tokens.css")]
+  const sheets = await Promise.all(["css/tokens.css", "dist/react/button.css", "dist/react/primitives.css", "dist/react/desktop.css", "dist/tailwind.css"].map(names))
+  const guide = await readFile(join(ROOT, "docs/STYLES.md"), "utf8")
+  const section = guide.slice(guide.indexOf("## Tokens for your own CSS")).split("\n## ")[0]
+  const rows = section.split("\n").filter(line => /^\| (?:All|`--)/.test(line))
+  assert.ok(rows.length >= 9)
+  for (const row of rows) {
+    const [label, ...counts] = row.split("|").slice(1, -1).map(cell => cell.trim())
+    const groups = label.match(/--[\w-]+/g) ?? ["--"]
+    const group = all.filter(name => groups.some(start => name.startsWith(start)))
+    assert.deepEqual(counts.map(Number), sheets.map(sheet => group.filter(name => sheet.has(name)).length), label)
+  }
+  const recipe = [...section.matchAll(/@import "@phil8-li\/open-design-system\/([^"]+)"/g)].map(([, file]) => file.replace(/^react\//, "dist/react/"))
+  assert.deepEqual(recipe, ["css/palette.css", "css/tokens.css", "dist/react/desktop.css"])
+  const css = await readAll(recipe), defined = new Set(css.match(/--[\w-]+(?=\s*:)/g))
+  assert.deepEqual(all.filter(name => !defined.has(name)), [])
+  // Only variables: a rule for an element would change the components.
+  assert.deepEqual([...new Set((await readAll(recipe.slice(0, 2))).match(/[^{}]+(?=\{)/g).map(selector => selector.trim()))], [":root", ".dark"])
 })
