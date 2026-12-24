@@ -635,6 +635,19 @@ test("build-react: a missing declaration plus an unrelated source edit is repair
   assert.ok((await stat(buttonTypes)).isFile())
 })
 
+test("build-react: declarations after edits are byte-identical to a clean build", async t => {
+  const { dir } = await cloneGolden(t, { ownDirs: ["src"], copyCatalog: false })
+  const source = join(dir, "src/components/ui/sidebar.tsx")
+  const declarations = () => readFile(join(dir, "dist/types/components/ui/sidebar.d.ts"), "utf8")
+  const original = await declarations()
+  // An incremental compile wrote only the edited file, and put the members of a union in another order.
+  for (const edit of [1, 2]) {
+    await writeFile(source, `${await readFile(source, "utf8")}\n// edit ${edit}\n`)
+    await buildReact({ root: dir, withTypes: true })
+    assert.equal(await declarations(), original, `edit ${edit}`)
+  }
+})
+
 test("build-ds: incremental output is byte-identical to a clean rebuild after each mutation", async t => {
   const cases = [
     {

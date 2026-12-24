@@ -215,10 +215,9 @@ async function recordOutputStats(root, relPaths) {
   return Object.fromEntries(entries)
 }
 
-async function runTypesEmit(root, force) {
+async function runTypesEmit(root) {
   const cacheDir = join(root, ".catalog-cache")
   await mkdir(cacheDir, { recursive: true })
-  const buildInfoPath = join(cacheDir, "types.tsbuildinfo")
   const typesDir = join(root, "dist/types")
   let tscBin
   try {
@@ -230,26 +229,18 @@ async function runTypesEmit(root, force) {
   }
 
   const tag = `${process.pid}.${Math.random().toString(36).slice(2, 8)}`
-  const emitDir = force ? join(cacheDir, `types-stage.${tag}`) : typesDir
+  const emitDir = join(cacheDir, `types-stage.${tag}`)
   try {
-    if (force) {
-      // Emit clean declarations into a staging directory so a failed or interrupted tsc run
-      // never deletes existing dist/types files.
-      await mkdir(emitDir, { recursive: true })
-      await execFileAsync(process.execPath, [
-        tscBin,
-        "-p", "tsconfig.types.json",
-        "--outDir", emitDir,
-        "--incremental", "false",
-      ], { cwd: root })
-    } else {
-      await execFileAsync(process.execPath, [
-        tscBin,
-        "-p", "tsconfig.types.json",
-        "--incremental",
-        "--tsBuildInfoFile", ".catalog-cache/types.tsbuildinfo",
-      ], { cwd: root })
-    }
+    // Emit clean declarations into a staging directory so a failed or interrupted tsc run
+    // never deletes existing dist/types files. Never incremental: tsc then writes the changed files alone,
+    // and orders the members of a union by what it read first, so the file differs from a clean build.
+    await mkdir(emitDir, { recursive: true })
+    await execFileAsync(process.execPath, [
+      tscBin,
+      "-p", "tsconfig.types.json",
+      "--outDir", emitDir,
+      "--incremental", "false",
+    ], { cwd: root })
 
     // Remove declarations whose source module no longer exists (renamed or deleted sources).
     const declarationFiles = await listFilesOptional(emitDir)
@@ -274,33 +265,24 @@ async function runTypesEmit(root, force) {
       }
     }
 
-    if (force) {
-      await mkdir(dirname(typesDir), { recursive: true })
-      const backupDir = join(cacheDir, `types-backup.${tag}`)
-      const hadExisting = await stat(typesDir).then(() => true, () => false)
+    await mkdir(dirname(typesDir), { recursive: true })
+    const backupDir = join(cacheDir, `types-backup.${tag}`)
+    const hadExisting = await stat(typesDir).then(() => true, () => false)
+    if (hadExisting) {
+      await rename(typesDir, backupDir)
+    }
+    try {
+      await rename(emitDir, typesDir)
+    } catch (swapError) {
       if (hadExisting) {
-        await rename(typesDir, backupDir)
+        await rename(backupDir, typesDir).catch(() => {})
       }
-      try {
-        await rename(emitDir, typesDir)
-      } catch (swapError) {
-        if (hadExisting) {
-          await rename(backupDir, typesDir).catch(() => {})
-        }
-        throw swapError
-      }
-      await Promise.all([
-        hadExisting ? rm(backupDir, { recursive: true, force: true }) : Promise.resolve(),
-        rm(buildInfoPath, { force: true }),
-      ])
-      return recordOutputStats(root, kept.map(file => join("dist/types", relative(emitDir, file))))
+      throw swapError
     }
-
-    return recordOutputStats(root, kept.map(file => relative(root, file)))
+    if (hadExisting) await rm(backupDir, { recursive: true, force: true })
+    return recordOutputStats(root, kept.map(file => join("dist/types", relative(emitDir, file))))
   } catch (error) {
-    if (force) {
-      await rm(emitDir, { recursive: true, force: true }).catch(() => {})
-    }
+    await rm(emitDir, { recursive: true, force: true }).catch(() => {})
     throw error
   }
 }
@@ -345,13 +327,7 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
 
   // Overlap tsc type emission with esbuild bundling (disjoint outputs: dist/types vs dist/react*).
   const typesPromise = (withTypes && !typesFresh)
-    ? (async () => {
-      const prevTypesIntact = !noCache
-        && prevCache?.schemaVersion === CACHE_SCHEMA_VERSION
-        && prevCache.typeOutputs
-        && await verifyOutputs(root, prevCache.typeOutputs)
-      return runTypesEmit(root, !prevTypesIntact)
-    })()
+    ? runTypesEmit(root)
     : Promise.resolve(null)
 
   const runtimePromise = !runtimeFresh ? (async () => {
