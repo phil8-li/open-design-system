@@ -8,7 +8,7 @@ What was run for v0.2.0, and what was not. "Tested" means that a command ran and
 | --- | --- | --- | --- |
 | Node.js | 24 or later | 24.24.0 and 26.8.2: all tests, packed package, old and new consumer | |
 | Node.js 22 | No: `engines` asks for 24 | 22.24.0: the same runs pass. npm prints a warning, and a strict setup refuses | |
-| React | 19 | REACTVERSIONS | 18 and older |
+| React | 19 | 19.2.4: all tests. 19.0.0: the samples of these documents | 18 and older |
 | TypeScript | | 5.9.3, strict, `NodeNext` and `Bundler` | Older versions, `node10` |
 | Tailwind | Optional. 4.0 or later, 4.1 for `react/separator.tailwind.css` | 4.3.2 | 4.0, 4.1 and 4.2 |
 | Bundler | One that reads `exports` and CSS imports | esbuild 0.28.1 | Vite, webpack, Rollup, Parcel |
@@ -21,7 +21,7 @@ What was run for v0.2.0, and what was not. "Tested" means that a command ran and
 
 | Where | What ran | Result |
 | --- | --- | --- |
-| Headless Chromium 153 | All browser tests | Pass |
+| Headless Chromium 153 | All browser tests, and the samples of these documents on an installed package | Pass |
 | Full Chromium 153 on macOS | The seven browser suites, 95 tests | Three mobile tests fail, and they fail on 0.1.0 too: without a display clock this browser prints no page text there. They pass in the headless one. The rest passes |
 | WebKit in a macOS `WKWebView` | `TaskSurface`: focus, place, announcements, 320 px, 200% text, right to left | 16 of 16 checks |
 | Safari, Firefox, Edge as apps | nothing | Not tested |
