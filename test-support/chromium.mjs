@@ -27,9 +27,8 @@ export const browserTest = { skip, timeout: 300_000 }
  * Starts a browser with an empty profile. `send` gives it a command, and `on` and `once` hear its events.
  * `page()` opens a tab and returns a function that sends it a command.
  *
- * Commands go through a pipe and not through a port. The browser stops by itself when the pipe closes, so none is left
- * when the tests crash or somebody stops them. Each command has a time limit, because a browser that does not answer
- * would otherwise hold the whole run.
+ * Each command has a time limit, because a browser that does not answer would otherwise hold the whole run. A guard
+ * stops the browser when this process ends without `close`, for example when somebody kills the tests.
  */
 export async function launch({ timeout = 30_000, answer = 60_000, args = [] } = {}) {
   const profile = await mkdtemp(join(tmpdir(), "ods-chromium-"))
@@ -48,6 +47,14 @@ export async function launch({ timeout = 30_000, answer = 60_000, args = [] } = 
     browser.once("error", error => { stop(`Chromium did not start: ${error.message}`); done() })
   })
   for (const stream of [input, output, log]) stream.on("error", () => {}) // The browser is gone, and `stop` says it.
+
+  // The browser itself does not always stop when its pipe closes. The guard reads a pipe that ends with this process.
+  // It has its own group, so that Ctrl-C does not stop it first.
+  const guard = browser.pid && process.platform !== "win32"
+    ? spawn("/bin/sh", ["-c", 'read _; kill -9 "$1"; rm -rf "$2"', "sh", String(browser.pid), profile], { stdio: ["pipe", "ignore", "ignore"], detached: true })
+    : undefined
+  guard?.on("error", () => {})
+  guard?.unref()
 
   const listeners = new Map()
   const receive = ({ id, sessionId = "", method, params, result, error }) => {
@@ -82,6 +89,7 @@ export async function launch({ timeout = 30_000, answer = 60_000, args = [] } = 
   })
   const close = async () => {
     stop("The test closed Chromium")
+    guard?.kill("SIGKILL") // First, so that it never stops another process that got the same number.
     if (browser.pid && browser.exitCode === null && browser.signalCode === null) browser.kill("SIGKILL")
     await stopped
     // A helper process can keep a pipe open for minutes, and Node.js would wait for it.

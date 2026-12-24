@@ -3,7 +3,7 @@
 // through the public exports. Skips cleanly when no Chromium binary is set.
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -1133,7 +1133,7 @@ test("a tree without an issue draws: overlays that are open, 1,200 random trees,
 
 test("a failed test file ends and leaves no browser: a wrong result, a frozen browser, a cleanup that throws, a killed run", browserTest, async t => {
   const dir = await mkdtemp(join(tmpdir(), "ods-runner-"))
-  t.after(() => rm(dir, { recursive: true, force: true }))
+  t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))
   const alive = pid => { try { process.kill(pid, 0); return true } catch { return false } }
   const cases = {
     "a wrong result": `assert.equal(await page.evaluate("1 + 1"), 3)`,
@@ -1163,7 +1163,7 @@ test("a failed test file ends and leaves no browser: a wrong result, a frozen br
       })`)
     // Without the mark of the outer run, so that the inner one works alone and reports with its exit code.
     const { NODE_TEST_CONTEXT, ...env } = process.env
-    const run = spawn(process.execPath, [file], { env, stdio: ["ignore", "pipe", "ignore"] })
+    const run = spawn(process.execPath, [file], { env: { ...env, TMPDIR: dir }, stdio: ["ignore", "pipe", "ignore"] })
     let printed = ""
     run.stdout.on("data", chunk => { printed += chunk })
     const limit = setTimeout(() => run.kill("SIGKILL"), 60_000)
@@ -1174,5 +1174,6 @@ test("a failed test file ends and leaves no browser: a wrong result, a frozen br
     assert.deepEqual([exit, signal], name === "a killed run" ? [null, "SIGKILL"] : [1, null], `${name}: ${printed}`)
     if (name === "a frozen browser") assert.match(printed, /did not answer Runtime\.evaluate in 3000 ms/)
     for (let i = 0; alive(pid); i++) { assert.ok(i < 200, `${name}: browser ${pid} is still there`); await wait(50) }
+    for (let i = 0; (await readdir(dir)).some(entry => entry.startsWith("ods-chromium-")); i++) { assert.ok(i < 200, `${name}: the profile is still there`); await wait(50) }
   }
 })
