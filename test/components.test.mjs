@@ -1073,6 +1073,22 @@ test("a tree without an issue draws: overlays that are open, 1,200 random trees,
   assert.deepEqual(failed.slice(0, 5), [])
   assert.ok(drawn.size >= 65, `${drawn.size} components were drawn`)
 
+  // A field with the name of a node or an action never replaces the object that has it. The check refuses it, and the sample keeps the fields also without the check.
+  const task = { id: "a", phase: "streaming", attempt: 1, seq: 1, content: "partial", confirmed: "none", optimistic: false, recoverable: false, progress: null, cursor: null, error: null }
+  const reserved = extra => [
+    { component: "TaskSurface", props: { label: "Report", task: { ...task, ...extra } }, children: ["Text"] },
+    { component: "TabStrip", props: { ariaLabel: "Views", layoutIdScope: "v", activeIndex: 0, onSelect: { $action: "go" }, items: [{ id: "a", label: "Plan", ...extra }] } },
+  ]
+  const shown = () => page.evaluate(() => [document.querySelector("[data-phase]")?.dataset.phase, document.querySelector("[role=tab]")?.textContent])
+  for (const extra of [{ component: 123 }, { component: null }, { component: { name: "Button" } }, { $action: 5 }, { $action: null }]) {
+    const [surface, strip] = reserved(extra)
+    for (const tree of [surface, strip]) assert.deepEqual(validateTree(tree, registry).map(({ code }) => code), ["ODS_PROP_TYPE"], JSON.stringify(extra))
+    assert.equal(await page.evaluate(tree => window.draw(tree), surface), null)
+    assert.deepEqual(await shown(), ["streaming", undefined], JSON.stringify(extra))
+    assert.equal(await page.evaluate(tree => window.draw(tree), strip), null)
+    assert.deepEqual(await shown(), [undefined, "Plan"], JSON.stringify(extra))
+  }
+
   // The parts of an overlay appear only while it is open, and random trees seldom hold that.
   const text = (component, props) => ({ component, ...(props && { props }), children: ["Text"] })
   const overlays = [

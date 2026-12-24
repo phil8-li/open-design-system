@@ -163,6 +163,11 @@ function inspectObjectPropSafety(rootVal, rootPath, maxSteps, nestedNodes, pushI
         nestedNodes.push({ node: val, path })
         continue
       }
+      // A renderer finds nodes and actions by these two names, so plain data never has them.
+      if (isValidAction(val)) continue
+      if (!nameRes.ok || nameRes.value !== undefined || safeGet(val, "$action").value !== undefined) {
+        pushIssue(issue(path, "ODS_PROP_TYPE", `"component" and "$action" are reserved in ${path}: they need a component name, or { "$action": "<name>" } and nothing else`, "Rename the field, or complete the node or the action"))
+      }
     }
 
     active.add(val)
@@ -251,7 +256,7 @@ function validateFields(spec, val, path, compName, pushIssue) {
     const item = safeGet(items, i).value
     const itemPath = isList ? `${path}[${i}]` : path
     // A node or an action here would become an element or a function, and lose the fields.
-    if (!isPlainObject(item) || typeof safeGet(item, "component").value === "string" || safeGet(item, "$action").value !== undefined) {
+    if (!isPlainObject(item) || typeof safeGet(item, "component").value === "string" || isValidAction(item)) {
       pushIssue(issue(itemPath, "ODS_PROP_TYPE", `${itemPath} on "${compName}" must be an object with the fields of the registry, and not a component or an action`, "Pass a plain JSON object"))
       continue
     }

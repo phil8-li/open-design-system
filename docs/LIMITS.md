@@ -41,7 +41,7 @@ It returns a list of `{ path, code, message, fix }` and does not throw for a bad
 | --- | --- | --- |
 | `ODS_UNKNOWN_COMPONENT` | The node is malformed, or the name is not in the registry | Use a name from `registry/components.json` |
 | `ODS_UNKNOWN_PROP` | The prop is not allowed. `style`, `dangerouslySetInnerHTML` and unsafe keys never are | Remove it |
-| `ODS_PROP_TYPE` | Wrong type, also of a field inside an object or list prop. An action is not `{ "$action": "name" }`. A prop needs a function, a ref or a DOM element, which JSON cannot hold | Pass the type that `fix` names, or set the prop in code |
+| `ODS_PROP_TYPE` | Wrong type, also of a field inside an object or list prop. An action is not `{ "$action": "name" }`. Plain data has a field `component` or `$action`, which are reserved. A prop needs a function, a ref or a DOM element, which JSON cannot hold | Pass the type that `fix` names, or set the prop in code |
 | `ODS_PROP_VALUE` | Not one of the allowed values, or a required prop or field is missing. `as` takes a short list of elements, and never `script`, `style` or `img` | Use a listed value |
 | `ODS_MISSING_NAME` | No accessible name | Add `aria-label`, `label` or visible text |
 | `ODS_NESTING` | Wrong parent, child or ancestor. A node with `asChild` does not have exactly one component as its child | Move the node, or remove `asChild` |

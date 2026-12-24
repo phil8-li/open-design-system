@@ -42,8 +42,9 @@ export type Actions = Map<string, (...details: unknown[]) => void>
 function read(value: unknown, actions: Actions): unknown {
   if (Array.isArray(value)) return value.map(item => read(item, actions))
   if (typeof value !== "object" || value === null) return value
-  if ("component" in value) return draw(value as RegistryNode, actions)
-  if ("$action" in value) return (...details: unknown[]) => actions.get(String(value.$action))?.(...details)
+  const { component, $action } = value as { component?: unknown; $action?: unknown }
+  if (typeof component === "string") return draw(value as RegistryNode, actions)
+  if (typeof $action === "string") return (...details: unknown[]) => actions.get($action)?.(...details)
   return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, read(field, actions)]))
 }
 
@@ -61,6 +62,7 @@ Put `AppMotionProvider` and an error boundary around the result. An app that sho
 
 - An action prop, such as `onClick` or `onOpenChange`, accepts only `{ "$action": "<name>" }`.
 - A component node inside an object prop, such as the `icon` of an item, gets every check that a child gets.
+- `component` and `$action` are reserved names. An object inside a prop that has one of them, and is not a complete node or action, is refused, because a renderer could draw it in the place of your data.
 - A prop that is not in `props` or `nativeProps` is refused. `dangerouslySetInnerHTML`, `style` and text for `on*` never pass, also not inside an object prop.
 - The check knows nothing about rights. Your app decides which action names exist, who may run them, and runs them.
 

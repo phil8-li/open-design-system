@@ -297,6 +297,12 @@ test("validateTree blocks unsafe props (including inside objects), enforces ance
     "$.props.items[3].onClose ODS_PROP_TYPE", "$.props.items[0] ODS_PROP_TYPE", "$.props.items[1].label ODS_PROP_VALUE", "$.props.items[2].label ODS_PROP_TYPE", "$.props.items[3].icon ODS_PROP_TYPE", "$.props.items[3].onClose ODS_PROP_TYPE", "$.props.items[4] ODS_PROP_TYPE"])
   // An item that is a component or an action would be drawn as one, without its label.
   for (const item of [{ component: "Skeleton", label: "A" }, { $action: "go", label: "A" }]) assert.deepEqual(typeIssues({ component: "TabStrip", props: { ...strip, items: [item] } }), ["$.props.items[0] ODS_PROP_TYPE"])
+  // Plain data never has the two names that a renderer looks for, at any depth and also in a field that the registry does not know.
+  for (const extra of [{ component: 123 }, { component: null }, { component: {} }, { $action: 5 }, { $action: "" }, { $action: "go", note: 1 }]) {
+    assert.deepEqual(surface({ task: { ...task, ...extra } }), ["$.props.task ODS_PROP_TYPE"], JSON.stringify(extra))
+    assert.deepEqual(surface({ task: { ...task, note: { deep: [extra] } } }), ["$.props.task.note.deep[0] ODS_PROP_TYPE"], JSON.stringify(extra))
+    assert.deepEqual(typeIssues({ component: "TabStrip", props: { ...strip, items: [{ label: "A", ...extra }] } }), ["$.props.items[0] ODS_PROP_TYPE"], JSON.stringify(extra))
+  }
   // A component inside an object prop gets every check of a node.
   const bar = icon => typeIssues({ component: "FloatingTabBar", props: { label: "Main", value: "a", onValueChange: { $action: "go" }, items: [{ value: "a", label: "A", icon }] } })
   assert.deepEqual(bar({ component: "Skeleton" }), [])
