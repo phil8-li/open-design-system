@@ -1181,3 +1181,40 @@ test("a failed test file ends and leaves no browser: a wrong result, a frozen br
     for (let i = 0; (await readdir(dir)).some(entry => entry.startsWith("ods-chromium-")); i++) { assert.ok(i < 200, `${name}: the profile is still there`); await wait(50) }
   }
 })
+
+test("a browser that never opens a tab is started again, three times at most", browserTest, async t => {
+  const dir = await mkdtemp(join(tmpdir(), "ods-start-"))
+  t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))
+  const starts = join(dir, "starts"), program = join(dir, "browser"), quote = text => `'${text.replaceAll("'", `'\\''`)}'`
+  // It counts its starts. The first ones answer only the question for the version, and the next one is the real browser.
+  await writeFile(join(dir, "dead.mjs"), `
+    import { createReadStream, createWriteStream } from "node:fs"
+    const out = createWriteStream(null, { fd: 4 })
+    let rest = ""
+    createReadStream(null, { fd: 3 }).on("data", chunk => {
+      const messages = (rest + chunk).split("\\0")
+      rest = messages.pop()
+      for (const { id, method } of messages.map(JSON.parse)) if (method === "Browser.getVersion") out.write(JSON.stringify({ id, result: { product: "dead" } }) + "\\0")
+    })`)
+  await writeFile(program, `#!/bin/sh
+echo start >> ${quote(starts)}
+if [ $(wc -l < ${quote(starts)}) -le $DEAD_STARTS ]; then exec ${quote(process.execPath)} ${quote(join(dir, "dead.mjs"))}; fi
+exec ${quote(process.env.CHROME_BIN || findChrome())} "$@"
+`, { mode: 0o755 })
+  const code = `const { launch } = await import(${JSON.stringify(new URL("../test-support/chromium.mjs", import.meta.url).href)})
+    const browser = await launch({ timeout: ${5000 * slow} }); const page = await browser.page("about:blank"); console.log(await page.evaluate("6 * 7")); await browser.close()`
+  const { NODE_TEST_CONTEXT, ...env } = process.env
+  for (const [dead, exit, answer, lines] of [[1, 0, "42", 1], [3, 1, "", 2]]) {
+    await rm(starts, { force: true })
+    const run = spawn(process.execPath, ["--input-type=module", "-e", code], { env: { ...env, TMPDIR: dir, CHROME_BIN: program, DEAD_STARTS: String(dead) }, stdio: ["ignore", "pipe", "pipe"] })
+    let printed = "", said = ""
+    run.stdout.on("data", chunk => { printed += chunk })
+    run.stderr.on("data", chunk => { said += chunk })
+    assert.equal(await new Promise(done => run.once("close", done)), exit, said)
+    assert.equal(printed.trim(), answer)
+    assert.deepEqual(said.match(/did not open a tab, start again \(\d of 3\)/g), ["did not open a tab, start again (2 of 3)", "did not open a tab, start again (3 of 3)"].slice(0, lines))
+    assert.equal((await readFile(starts, "utf8")).trim().split("\n").length, Math.min(dead + 1, 3))
+    if (exit) assert.match(said, /did not answer Target\.createTarget/)
+  }
+  assert.deepEqual((await readdir(dir)).filter(entry => entry.startsWith("ods-chromium-")), [])
+})

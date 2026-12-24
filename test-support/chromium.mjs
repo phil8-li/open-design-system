@@ -57,7 +57,18 @@ export async function settled() {
  * Each command has a time limit, because a browser that does not answer would otherwise hold the whole run. A guard
  * stops the browser when this process ends without `close`, for example when somebody kills the tests.
  */
-export async function launch({ timeout = 30_000, answer = 60_000 * slow, args = [] } = {}) {
+export async function launch(options) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await start(options)
+    } catch (error) {
+      if (!error.neverOpenedATab || attempt === 3) throw error
+      console.error(`Chromium did not open a tab, start again (${attempt + 1} of 3)`)
+    }
+  }
+}
+
+async function start({ timeout = 30_000 * slow, answer = 60_000 * slow, args = [] } = {}) {
   const profile = await mkdtemp(join(tmpdir(), "ods-chromium-"))
   const browser = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--disable-background-networking", "--disable-extensions", "--disable-breakpad", "--disable-crash-reporter", "--no-first-run",
     ...args, "--remote-debugging-pipe", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"], detached: hasGroups })
@@ -128,9 +139,16 @@ export async function launch({ timeout = 30_000, answer = 60_000 * slow, args = 
       await new Promise(done => setTimeout(done, 100))
     }
   }
+  let ready = false
   try {
     await send("Browser.getVersion", {}, undefined, timeout)
+    ready = true
+    // On a CI machine a browser can answer that and then never open a tab. Only this start is tried again: a browser
+    // that stops to answer later must fail its test.
+    const { targetId } = await send("Target.createTarget", { url: "about:blank", newWindow: true }, undefined, timeout)
+    await send("Target.closeTarget", { targetId }, undefined, timeout)
   } catch (error) {
+    error.neverOpenedATab = ready
     await close()
     throw error
   }

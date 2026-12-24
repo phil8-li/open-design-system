@@ -10,7 +10,7 @@ export CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 When `CI` is set, a missing browser is a failure and not a skipped test. The test workflow names the browser on macOS and finds it on Ubuntu. The suites pass with the full Chrome and with the headless build that comes with Playwright (`chrome-headless-shell`).
 
-All tests start the browser with `launch` in `test-support/chromium.mjs`. Each command has a time limit, each browser test ends after 5 minutes at the latest, and the browser stops when its run stops, also when somebody kills it. Give a new test `browserTest` as its options and `closeAll` for its cleanup.
+All tests start the browser with `launch` in `test-support/chromium.mjs`. Each command has a time limit, each browser test ends after 5 minutes at the latest, and the browser stops when its run stops, also when somebody kills it. A browser that never opens its first tab is started again, three times at most, and says so. One that stops to answer later fails its test. Give a new test `browserTest` as its options and `closeAll` for its cleanup.
 
 Read a place, a size, a color or a picture only when nothing moves. `settled` from the same file waits for that, and in `components.test.mjs` every step does it by itself. To see on a fast computer what fails on a slow one, run the pages at a sixth of their speed:
 
