@@ -25,7 +25,7 @@ What was run for v0.2.0, and what was not. "Tested" means that a command ran and
 | Full Chrome 160 on macOS, headless | The seven browser suites and the two token suites | Pass |
 | The Chrome of the CI service on Ubuntu, headless | All tests | Pass |
 | Full Chrome 160 on macOS, headless, that reports no mouse | All tests | Pass |
-| The same with DejaVu Sans, wide scrollbars and slow drawing, to come close to Ubuntu | The seven browser suites | Pass. It is not a run on Linux |
+| Full Chrome 160 on macOS with DejaVu Sans, wide scrollbars and slow drawing, to come close to Ubuntu | The seven browser suites | Pass. It is not a run on Linux |
 | WebKit in a macOS `WKWebView` | `TaskSurface`: focus, place, announcements, 320 px, 200% text, right to left | 16 of 16 checks |
 | Safari, Firefox, Edge as apps | nothing | Not tested |
 | iPhone, Android, a foldable | nothing | Not tested |
