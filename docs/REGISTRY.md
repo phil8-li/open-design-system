@@ -20,7 +20,7 @@ for (const { code, path, fix } of validateTree(tree, registry)) console.log(code
 // ODS_UNKNOWN_PROP $.children[1].props.style Remove "style" from "Button"
 ```
 
-An empty list means that the tree follows the rules. Draw it only then, with the function [below](#draw-the-tree). `validateTree` does not import React, has no dependency, and runs on Node.js 22, 24 and 26. A bundler that cannot read `with { type: "json" }` takes the same import without it.
+An empty list means that the tree follows the rules. Draw it only then, with the function [below](#draw-the-tree). `validateTree` does not import React, has no dependency, and runs on Node.js 22, 24 and 26. Leave out `with { type: "json" }` for a bundler that cannot read it, and in a TypeScript project without `"type": "module"`: `tsc` refuses it there.
 
 A third argument sets lower limits: `{ maxDepth: 64, maxNodes: 10000 }` are the defaults. The codes, and what your app does for each one: [Limits](LIMITS.md#codes-from-validatetree).
 
