@@ -25,7 +25,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger
-} from "./chunk-J2E2ZVNI.js";
+} from "./chunk-4JCSWAMF.js";
 import {
   radiusTokens
 } from "./chunk-VLU4N4PZ.js";
@@ -287,7 +287,7 @@ function DraggableTab({ id, active, pinned, disabled, list, children, onStart, o
   );
 }
 function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, focusActiveTab = false, sizing = "fill", labels }) {
-  const text = labels ? { ...defaultLabels, ...Object.fromEntries(Object.entries(labels).filter((entry) => entry[1])) } : defaultLabels;
+  const text = labels ? { ...defaultLabels, ...Object.fromEntries(Object.entries(labels).filter(([name, value]) => value && typeof value === typeof defaultLabels[name])) } : defaultLabels;
   const [draggingId, setDraggingId] = React.useState(null);
   const [order, setOrder] = React.useState([]);
   const [pinned, setPinned] = React.useState([]);

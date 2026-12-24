@@ -184,8 +184,8 @@ export function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, class
   items: TabStripItem[]; activeIndex: number; onSelect: (index: number) => void
   ariaLabel?: string; className?: string; focusActiveTab?: boolean; sizing?: "fill" | "end"; labels?: Partial<TabStripLabels>
 }) {
-  // A label passed as undefined keeps its default.
-  const text = labels ? { ...defaultLabels, ...Object.fromEntries(Object.entries(labels).filter(entry => entry[1])) } as TabStripLabels : defaultLabels
+  // A label that is undefined, or text where a function belongs, keeps its default.
+  const text = labels ? { ...defaultLabels, ...Object.fromEntries(Object.entries(labels).filter(([name, value]) => value && typeof value === typeof defaultLabels[name as keyof TabStripLabels])) } as TabStripLabels : defaultLabels
   const [draggingId, setDraggingId] = React.useState<string | null>(null)
   const [order, setOrder] = React.useState<string[]>([])
   const [pinned, setPinned] = React.useState<string[]>([])

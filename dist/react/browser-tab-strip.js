@@ -4,12 +4,12 @@ import {
   BrowserTabStrip,
   tabAfterClose,
   tabCornerRadius
-} from "./chunks/chunk-EPE6AYOF.js";
+} from "./chunks/chunk-5GPRWGQK.js";
 import "./chunks/chunk-XD4U5VGU.js";
 import "./chunks/chunk-3I7M7N2L.js";
 import "./chunks/chunk-WJSC4MOQ.js";
 import "./chunks/chunk-VFLZVBBY.js";
-import "./chunks/chunk-J2E2ZVNI.js";
+import "./chunks/chunk-4JCSWAMF.js";
 import "./chunks/chunk-VLU4N4PZ.js";
 import "./chunks/chunk-CXMFTCV4.js";
 import "./chunks/chunk-I3N3M3JN.js";

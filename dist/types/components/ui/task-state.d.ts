@@ -4,7 +4,7 @@ export type TaskContent = "none" | "partial" | "complete";
 export type TaskState = Readonly<{
     id: string;
     phase: TaskPhase;
-    /** Goes up by one for each start. */
+    /** Goes up by one for each start, and stays at Number.MAX_SAFE_INTEGER. */
     attempt: number;
     /** The last chunk of this attempt. 0 means that none arrived. */
     seq: number;

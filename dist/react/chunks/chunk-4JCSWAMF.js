@@ -372,7 +372,13 @@ function DropdownMenuSubContent({
     };
     measure();
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    const menu = triggerRef?.current?.closest("[data-radix-popper-content-wrapper]");
+    const moved = new MutationObserver(measure);
+    if (menu) moved.observe(menu, { attributeFilter: ["style"] });
+    return () => {
+      window.removeEventListener("resize", measure);
+      moved.disconnect();
+    };
   }, [panel, sideOffset, triggerRef]);
   const ref = useSharedRef(setPanel, forwardedRef);
   return /* @__PURE__ */ jsx(

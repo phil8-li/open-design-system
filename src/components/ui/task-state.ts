@@ -21,7 +21,7 @@ export type TaskContent = "none" | "partial" | "complete"
 export type TaskState = Readonly<{
   id: string
   phase: TaskPhase
-  /** Goes up by one for each start. */
+  /** Goes up by one for each start, and stays at Number.MAX_SAFE_INTEGER. */
   attempt: number
   /** The last chunk of this attempt. 0 means that none arrived. */
   seq: number
@@ -126,12 +126,14 @@ const codeText = (code: unknown) =>
 
 /** Returns the same object when the event changes nothing. */
 export function reduceTask(state: TaskState, event: TaskEvent): TaskState {
+  if (!event) return state
   if (event.type === "start") {
     const { mode = "load", optimistic = false } = event
     return {
       ...state,
       phase: mode === "submit" ? "pending" : "loading",
-      attempt: state.attempt + 1,
+      // A saved task can hold any safe integer. One more would be a number that restore() refuses.
+      attempt: Math.min(state.attempt + 1, Number.MAX_SAFE_INTEGER),
       seq: 0,
       // An earlier optimistic result can still be open. A new start does not
       // confirm it, so `confirmed` keeps the last content that is certain.

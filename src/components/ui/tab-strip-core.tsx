@@ -282,6 +282,9 @@ function TabIndicator({
   )
 }
 
+// Labels can come from JSON, where text can stand in the place of a function.
+const translate = (label: unknown, tab: string): string | undefined => typeof label === "function" ? label(tab) : undefined
+
 export function TabStrip({
   items,
   activeIndex,
@@ -485,7 +488,7 @@ export function TabStrip({
               aria-selected={active}
               title={
                 active && tab.onRename
-                  ? (labels?.rename?.(tab.label) ?? `Rename ${tab.label}`)
+                  ? (translate(labels?.rename, tab.label) ?? `Rename ${tab.label}`)
                   : capped
                     ? tab.label
                     : undefined
@@ -597,7 +600,7 @@ export function TabStrip({
                   aria-hidden="true"
                 />
                 <span className="sr-only">
-                  {tab.closeLabel ?? labels?.close?.(tab.label) ?? `Close ${tab.label}`}
+                  {tab.closeLabel ?? translate(labels?.close, tab.label) ?? `Close ${tab.label}`}
                 </span>
               </button>
             </span>

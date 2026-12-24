@@ -58,12 +58,14 @@ function share(progress) {
 var isContent = (value) => value === "none" || value === "partial" || value === "complete";
 var codeText = (code) => typeof code === "string" || typeof code === "number" ? String(code) : "unknown";
 function reduceTask(state, event) {
+  if (!event) return state;
   if (event.type === "start") {
     const { mode = "load", optimistic = false } = event;
     return {
       ...state,
       phase: mode === "submit" ? "pending" : "loading",
-      attempt: state.attempt + 1,
+      // A saved task can hold any safe integer. One more would be a number that restore() refuses.
+      attempt: Math.min(state.attempt + 1, Number.MAX_SAFE_INTEGER),
       seq: 0,
       // An earlier optimistic result can still be open. A new start does not
       // confirm it, so `confirmed` keeps the last content that is certain.
@@ -350,13 +352,14 @@ function createTaskStore({
       };
       const run = {
         id,
-        attempt: task.state.attempt + 1,
+        attempt: Math.min(task.state.attempt + 1, Number.MAX_SAFE_INTEGER),
         signal: controller.signal,
         // Events often come straight from a server, so the other types are refused here.
-        emit: (event) => event.type === "chunk" || event.type === "progress" ? send(event) : task.run === controller,
+        // So is an empty one.
+        emit: (event) => event?.type === "chunk" || event?.type === "progress" ? send(event) : task.run === controller,
         done: (content) => send({ type: "done", content }),
         interrupt: (code) => send({ type: "interrupt", code }),
-        fail: (code, { message, recoverable } = {}) => send({ type: "fail", code, message, recoverable })
+        fail: (code, options2) => send({ type: "fail", code, message: options2?.message, recoverable: options2?.recoverable })
       };
       apply(task, { type: "start", mode: options?.mode, optimistic: options?.optimistic }, old);
       notify(idListeners, ids);
@@ -469,6 +472,10 @@ var LABELS = {
   announcement: (status, task) => `${task}: ${status}`,
   progress: (progress) => `${percent(progress)}%`
 };
+function mergeLabels(custom) {
+  const known = Object.entries(custom).filter(([name, text]) => typeof text === typeof LABELS[name]);
+  return { ...LABELS, ...Object.fromEntries(known) };
+}
 var LINES = /* @__PURE__ */ jsxs("div", { "aria-hidden": "true", className: "flex flex-col gap-2", children: [
   /* @__PURE__ */ jsx(Skeleton, { shimmer: true, className: "h-4 w-full" }),
   /* @__PURE__ */ jsx(Skeleton, { shimmer: true, className: "h-4 w-2/3" })
@@ -509,7 +516,7 @@ function TaskSurface({
   className,
   ...props
 }) {
-  const labels = { ...LABELS, ...customLabels };
+  const labels = customLabels ? mergeLabels(customLabels) : LABELS;
   const { busy, error, empty: isEmpty } = describeTask(task);
   const waiting = busy && task.content === "none";
   const progress = busy && Number.isFinite(task.progress) ? Math.min(1, Math.max(0, task.progress)) : null;

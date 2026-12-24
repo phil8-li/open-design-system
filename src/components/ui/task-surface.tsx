@@ -73,6 +73,12 @@ const LABELS: TaskLabels = {
   progress: progress => `${percent(progress)}%`,
 }
 
+/** A text of the wrong kind keeps its default: `Partial` allows undefined, and JSON holds no function. */
+function mergeLabels(custom: Partial<TaskLabels>): TaskLabels {
+  const known = Object.entries(custom).filter(([name, text]) => typeof text === typeof LABELS[name as keyof TaskLabels])
+  return { ...LABELS, ...Object.fromEntries(known) }
+}
+
 const LINES = (
   <div aria-hidden="true" className="flex flex-col gap-2">
     <Skeleton shimmer className="h-4 w-full" />
@@ -151,7 +157,7 @@ export function TaskSurface({
   className,
   ...props
 }: TaskSurfaceProps) {
-  const labels = { ...LABELS, ...customLabels }
+  const labels = customLabels ? mergeLabels(customLabels) : LABELS
   const { busy, error, empty: isEmpty } = describeTask(task)
   const waiting = busy && task.content === "none"
   // The reducer keeps 0 to 1, but a caller can also write a state by hand.

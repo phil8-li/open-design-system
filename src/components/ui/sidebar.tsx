@@ -805,6 +805,7 @@ function SidebarTrigger({
       variant="ghost"
       size="icon-sm"
       iconTone="chrome"
+      data-auto-tone={props.iconTone ? "off" : "on"}
       className={className ? cn(SIDEBAR_TRIGGER_CLASS, className) : SIDEBAR_TRIGGER_CLASS}
       onClick={(event) => {
         onClick?.(event);

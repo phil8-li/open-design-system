@@ -90,6 +90,12 @@ test("an event straight from a server cannot start, reset or settle a run throug
     assert.equal(run.emit({ type }), true, "the run is still current")
     assert.equal(store.get("a"), before)
   }
+  for (const event of [null, undefined, 0, "chunk", [], {}]) {
+    assert.equal(run.emit(event), true)
+    assert.equal(store.get("a"), before)
+  }
+  assert.equal(run.fail("x", null), true, "null as the options ends the run like missing options")
+  assert.equal(run.emit(null), false, "the run is over")
 })
 
 test("ids() keeps its array until the set changes", () => {
@@ -440,6 +446,26 @@ test("restore into a nearly full store never drops a task that it reports as ski
   assert.throws(() => store.restore(manualWith("f").snapshot()), hasCode("ODS_TASK_LIMIT"))
   assert.equal(store.ids(), ids)
 })
+test("restore refuses a snapshot larger than the store, because each of its tasks must be in the store afterwards", () => {
+  const { store } = manual({ maxTasks: 2 })
+  store.start("a").done()
+  store.start("b").done()
+  // `a` is skipped, but it stays: with c and d there are three tasks for two places.
+  assert.throws(() => store.restore(manualWith("a", "c", "d").snapshot()), hasCode("ODS_TASK_LIMIT"))
+  assert.deepEqual(store.restore(manualWith("a", "c").snapshot()), { restored: ["c"], skipped: ["a"] })
+  assert.deepEqual([...store.ids()], ["a", "c"])
+})
+
+test("a task at the highest attempt can start, and its snapshot can be restored", () => {
+  const record = { id: "a", phase: "done", attempt: Number.MAX_SAFE_INTEGER, content: "complete", confirmed: "complete", optimistic: false, recoverable: false, cursor: null, errorCode: null }
+  const { store } = manual()
+  store.restore({ version: 1, tasks: [record] })
+  const run = store.start("a")
+  assert.deepEqual([run.attempt, store.get("a").attempt], [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER])
+  run.done()
+  assert.deepEqual(manual().store.restore(JSON.parse(JSON.stringify(store.snapshot()))), { restored: ["a"], skipped: [] })
+})
+
 const manualWith = (...ids) => { const { store } = manual(); ids.forEach(id => store.start(id).done()); return store }
 
 test("a broken, truncated, newer or huge snapshot changes nothing", () => {

@@ -304,16 +304,17 @@ export function createTaskStore({
       }
       const run: TaskRun = {
         id,
-        attempt: task.state.attempt + 1,
+        attempt: Math.min(task.state.attempt + 1, Number.MAX_SAFE_INTEGER),
         signal: controller.signal,
         // Events often come straight from a server, so the other types are refused here.
+        // So is an empty one.
         emit: event =>
-          event.type === "chunk" || event.type === "progress"
+          event?.type === "chunk" || event?.type === "progress"
             ? send(event)
             : task.run === controller,
         done: content => send({ type: "done", content }),
         interrupt: code => send({ type: "interrupt", code }),
-        fail: (code, { message, recoverable } = {}) => send({ type: "fail", code, message, recoverable }),
+        fail: (code, options) => send({ type: "fail", code, message: options?.message, recoverable: options?.recoverable }),
       }
       apply(task, { type: "start", mode: options?.mode, optimistic: options?.optimistic }, old)
       notify(idListeners, ids)

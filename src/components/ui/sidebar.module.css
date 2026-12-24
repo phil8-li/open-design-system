@@ -82,3 +82,12 @@
 .menuItem:has(> [data-sidebar="menu-action"]) > [data-sidebar="menu-button"] {
   padding-right: calc(var(--spacing) * 8);
 }
+
+/* In the content area the trigger sits on the page and not on the sidebar, so it takes the ink of the text
+   around it. Its focus ring takes the ink of the icon, whatever tone the host gave. */
+[data-slot="sidebar-inset"] [data-auto-tone="on"] {
+  --icon-button-ink: currentColor;
+}
+[data-slot="sidebar-inset"] [data-auto-tone] {
+  --sidebar-tool-outline: currentColor;
+}

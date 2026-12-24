@@ -1,10 +1,10 @@
 "use client";
 import {
   TabStrip
-} from "./chunk-7ME2LPLS.js";
+} from "./chunk-23KZFT65.js";
 import {
   BrowserTabStrip
-} from "./chunk-EPE6AYOF.js";
+} from "./chunk-5GPRWGQK.js";
 
 // src/components/ui/tab-strip.tsx
 import { jsx } from "react/jsx-runtime";

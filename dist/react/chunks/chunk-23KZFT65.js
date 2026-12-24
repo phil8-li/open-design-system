@@ -166,6 +166,7 @@ function TabIndicator({
     }
   );
 }
+var translate = (label, tab) => typeof label === "function" ? label(tab) : void 0;
 function TabStrip({
   items,
   activeIndex,
@@ -335,7 +336,7 @@ function TabStrip({
               "aria-keyshortcuts": closable ? "Delete" : void 0,
               "data-tab-identity": identity,
               "aria-selected": active,
-              title: active && tab.onRename ? labels?.rename?.(tab.label) ?? `Rename ${tab.label}` : capped ? tab.label : void 0,
+              title: active && tab.onRename ? translate(labels?.rename, tab.label) ?? `Rename ${tab.label}` : capped ? tab.label : void 0,
               onDoubleClick: beginRename,
               onFocus: trackFocus,
               onKeyDown: (event) => {
@@ -429,7 +430,7 @@ function TabStrip({
                               "aria-hidden": "true"
                             }
                           ),
-                          /* @__PURE__ */ jsx("span", { className: "sr-only", children: tab.closeLabel ?? labels?.close?.(tab.label) ?? `Close ${tab.label}` })
+                          /* @__PURE__ */ jsx("span", { className: "sr-only", children: tab.closeLabel ?? translate(labels?.close, tab.label) ?? `Close ${tab.label}` })
                         ]
                       }
                     )
