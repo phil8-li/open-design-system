@@ -204,6 +204,8 @@ F.openSubmenu = function OpenSubmenu() {
     <DS.DropdownMenuSub open><DS.DropdownMenuSubTrigger>Move</DS.DropdownMenuSubTrigger>{P.portal ? <DS.DropdownMenuPortal>{sub}</DS.DropdownMenuPortal> : sub}</DS.DropdownMenuSub></DS.DropdownMenuContent></DS.DropdownMenu>
 }
 F.sidebarSample = function SidebarSample() {
+  // An element of the host holds the trigger, and no sidebar is near it.
+  if (P.place === "own") return <DS.SidebarProvider persistState={false}><section style={{ padding: 16 }}><DS.SidebarTrigger iconTone={P.tone} /></section></DS.SidebarProvider>
   return <DS.SidebarProvider persistState={false}><DS.Sidebar><DS.SidebarContent>Pages</DS.SidebarContent></DS.Sidebar>
     <DS.SidebarInset style={P.ground && { background: P.ground, color: P.ink }}><DS.SidebarTrigger {...(P.tone && { iconTone: P.tone })} /></DS.SidebarInset></DS.SidebarProvider>
 }
@@ -960,7 +962,7 @@ test("text on every Button variant and on the destructive menu item reaches 4.5:
 
 test("the button that opens the sidebar has 3:1 on the page, and its focus shows", browserTest, async t => {
   // The page of docs/LAYOUT.md in light and dark, and a page area with its own colors.
-  for (const params of [{ theme: "light" }, { theme: "dark" }, { theme: "light", ground: "rgb(20, 20, 60)", ink: "rgb(250, 250, 250)" }, { theme: "light", tone: "primary" }]) {
+  for (const params of [{ theme: "light" }, { theme: "dark" }, { theme: "light", ground: "rgb(20, 20, 60)", ink: "rgb(250, 250, 250)" }, { theme: "light", tone: "primary" }, { theme: "light", tone: "primary", place: "own" }, { theme: "dark", tone: "primary", place: "own" }]) {
     const page = await open(t, "sidebarSample", params, { width: 390 })
     const box = await page.evaluate(() => { document.head.append(Object.assign(document.createElement("style"), { textContent: "*{transition:none!important}" })); const { x, y, width, height } = document.querySelector("[data-slot=sidebar-trigger]").getBoundingClientRect(); return { x, y, width, height } })
     // The strongest contrast between a pixel and the corner of the picture, and the number of pixels with 3:1.
