@@ -21,6 +21,9 @@ jobs:
       - run: npm run typecheck
       - run: swiftc -typecheck -swift-version 6 tokens/DesignTokens.swift
         if: runner.os == 'macOS'
+      # Ubuntu has its browser where the tests look. A run on CI without a browser fails, and skips nothing.
+      - run: echo "CHROME_BIN=/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" >> "$GITHUB_ENV"
+        if: runner.os == 'macOS'
       - run: npm test
       - run: npm pack --dry-run
   consumer:

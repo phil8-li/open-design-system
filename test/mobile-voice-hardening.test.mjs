@@ -1,15 +1,13 @@
 import assert from "node:assert/strict"
-import { execFile } from "node:child_process"
-import { existsSync, readFileSync } from "node:fs"
+import { readFileSync } from "node:fs"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
-import { pathToFileURL } from "node:url"
-import { promisify } from "node:util"
 import { build } from "esbuild"
 import { createElement as h } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
+import { finalText, skip } from "../test-support/chromium.mjs"
 import {
   MobileSegmentedControl,
   MobileTextField,
@@ -466,10 +464,7 @@ async function browserHardeningChecks(h, createRoot, flushSync, mobile) {
   app.unmount()
 }
 
-test("Chrome: voice hardening regressions (draft preservation, sync locks, long-audio retry, IME, live regions)", async t => {
-  const chrome = [process.env.CHROME_BIN, "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"]
-    .find(path => path && existsSync(path))
-  if (!chrome) return t.skip("Set CHROME_BIN to run browser hardening checks")
+test("Chrome: voice hardening regressions (draft preservation, sync locks, long-audio retry, IME, live regions)", { skip }, async t => {
   const dir = await mkdtemp(join(tmpdir(), "ods-voice-hardening-"))
   t.after(() => rm(dir, { recursive: true, force: true }))
   const page = join(dir, "index.html")
@@ -491,11 +486,7 @@ test("Chrome: voice hardening regressions (draft preservation, sync locks, long-
   })
   const css = await bundle('@import "./css/liquid-glass.css"; @import "./css/mobile-first.css";', "css")
   await writeFile(page, `<style>${css}</style><main></main><script>${outputFiles[0].text}</script>`)
-  const { stdout } = await promisify(execFile)(chrome, [
-    "--headless", "--disable-background-networking", "--no-first-run", `--user-data-dir=${dir}/profile`,
-    "--dump-dom", "--virtual-time-budget=8000", pathToFileURL(page).href,
-  ], { timeout: 30000 })
-  assert.equal(stdout.match(/<body>([\s\S]*?)<\/body>/)?.[1].slice(0, 1200), "PASS")
+  assert.equal((await finalText(page, { timeout: 30000 })).slice(0, 1200), "PASS")
 })
 
 async function browserStressAndMatrixChecks(h, createRoot, flushSync, mobile) {
@@ -777,10 +768,7 @@ async function browserStressAndMatrixChecks(h, createRoot, flushSync, mobile) {
   check(activeTimeouts.size === 0, `leaked timeouts: ${activeTimeouts.size}`)
 }
 
-test("Chrome: 320-430pt/landscape/200%/light+dark matrix and 100x5 voice+sheet stress with zero leaks", async t => {
-  const chrome = [process.env.CHROME_BIN, "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"]
-    .find(path => path && existsSync(path))
-  if (!chrome) return t.skip("Set CHROME_BIN to run browser stress checks")
+test("Chrome: 320-430pt/landscape/200%/light+dark matrix and 100x5 voice+sheet stress with zero leaks", { skip }, async t => {
   const dir = await mkdtemp(join(tmpdir(), "ods-voice-stress-"))
   t.after(() => rm(dir, { recursive: true, force: true }))
   const page = join(dir, "index.html")
@@ -802,9 +790,5 @@ test("Chrome: 320-430pt/landscape/200%/light+dark matrix and 100x5 voice+sheet s
   })
   const css = await bundle('@import "./css/palette.css"; @import "./css/tokens.css"; @import "./css/liquid-glass.css"; @import "./css/mobile-first.css";', "css")
   await writeFile(page, `<style>${css}</style><button id="open">Open</button><main></main><script>${outputFiles[0].text}</script>`)
-  const { stdout } = await promisify(execFile)(chrome, [
-    "--headless", "--disable-background-networking", "--no-first-run", `--user-data-dir=${dir}/profile`,
-    "--dump-dom", "--virtual-time-budget=15000", pathToFileURL(page).href,
-  ], { timeout: 60000 })
-  assert.equal(stdout.match(/<body>([\s\S]*?)<\/body>/)?.[1].slice(0, 1200), "PASS")
+  assert.equal((await finalText(page, { timeout: 60000 })).slice(0, 1200), "PASS")
 })

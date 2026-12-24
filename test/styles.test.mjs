@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
-import { access, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import test, { after } from "node:test"
@@ -18,26 +18,10 @@ import {
 } from "../scripts/build-styles.mjs"
 import { KEEP_CLASSES } from "../scripts/build-css.mjs"
 import { realRoot } from "../scripts/entry.mjs"
+import { chrome as chromeBin } from "../test-support/chromium.mjs"
 
 const ROOT = realRoot(resolve(fileURLToPath(new URL("..", import.meta.url))))
-const CHROME_CANDIDATES = [
-  process.env.CHROME_BIN,
-  "/usr/bin/google-chrome",
-  "/usr/bin/chromium",
-  "/usr/bin/chromium-browser",
-].filter(Boolean)
-
 const gz = buf => gzipSync(buf, { level: 9 }).length
-
-async function resolveChrome() {
-  for (const candidate of CHROME_CANDIDATES) {
-    try {
-      await access(candidate)
-      return candidate
-    } catch {}
-  }
-  return null
-}
 
 class SimpleCdp {
   constructor(ws) {
@@ -627,7 +611,6 @@ after(async () => {
 })
 
 test("tier stylesheets match full pair computed styles across all registry variants, themes, viewports, media, forced pseudo-states on every control, and paired load orders", async t => {
-  const chromeBin = await resolveChrome()
   if (!chromeBin) {
     t.skip("No Chromium binary available (set CHROME_BIN to run browser style parity)")
     return
@@ -813,7 +796,6 @@ test("each documented setup defines every token that the mobile sheets read", as
 })
 
 test("a sheet and an inset list are dark on a dark page that does not set color-scheme", async t => {
-  const chromeBin = await resolveChrome()
   if (!chromeBin) return t.skip("No Chromium binary available (set CHROME_BIN to run the mobile color check)")
   const [reads, mobileCss] = [await mobileTokens(), await readAll(MOBILE_SHEETS)]
   const setups = {}

@@ -3,7 +3,6 @@
 // through the public exports. Skips cleanly when no Chromium binary is set.
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
-import { existsSync } from "node:fs"
 import { mkdtemp, readFile, rm } from "node:fs/promises"
 import { createServer } from "node:http"
 import { tmpdir } from "node:os"
@@ -13,13 +12,13 @@ import { fileURLToPath } from "node:url"
 import { build } from "esbuild"
 import { createElement as h } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
+import { chrome, findChrome, skip } from "../test-support/chromium.mjs"
+import { collectTreeNodes, generateValidNode, makeRng } from "../test-support/registry-trees.mjs"
+import { validateTree } from "../registry/validate.js"
 import * as ui from "@phil8-li/open-design-system/react"
 import { MobileList, MobileListItem } from "@phil8-li/open-design-system/react/mobile"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
-const chrome = [process.env.CHROME_BIN, "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"]
-  .find(path => path && existsSync(path))
-const skip = chrome ? false : "Set CHROME_BIN to run the component checks in Chromium"
 
 const FIXTURES = `
 import * as React from "react"
@@ -29,6 +28,7 @@ import { flushSync } from "react-dom"
 import * as DS from "@phil8-li/open-design-system/react"
 import * as M from "@phil8-li/open-design-system/react/mobile"
 import { BrowserTabStrip } from "@phil8-li/open-design-system/react/browser-tab-strip"
+import { draw } from "registry-sample"
 
 const P = JSON.parse(new URLSearchParams(location.search).get("p") ?? "{}")
 const log = (window.log = [])
@@ -200,6 +200,27 @@ F.submenu = function Submenu() {
     <DS.DropdownMenuSub><DS.DropdownMenuSubTrigger>{LONG}</DS.DropdownMenuSubTrigger><DS.DropdownMenuSubContent>
       <DS.DropdownMenuItem>{LONG}</DS.DropdownMenuItem></DS.DropdownMenuSubContent></DS.DropdownMenuSub></DS.DropdownMenuContent></DS.DropdownMenu>
 }
+F.openSubmenu = function OpenSubmenu() {
+  const sub = <DS.DropdownMenuSubContent><DS.DropdownMenuItem>Quarterly planning</DS.DropdownMenuItem><DS.DropdownMenuItem>Architecture notes</DS.DropdownMenuItem></DS.DropdownMenuSubContent>
+  return <DS.DropdownMenu dir={P.dir} defaultOpen><DS.DropdownMenuTrigger>Menu</DS.DropdownMenuTrigger><DS.DropdownMenuContent style={{ width: 206 }}>
+    <DS.DropdownMenuSub open><DS.DropdownMenuSubTrigger>Move</DS.DropdownMenuSubTrigger>{P.portal ? <DS.DropdownMenuPortal>{sub}</DS.DropdownMenuPortal> : sub}</DS.DropdownMenuSub></DS.DropdownMenuContent></DS.DropdownMenu>
+}
+F.sidebarSample = function SidebarSample() {
+  return <DS.SidebarProvider persistState={false}><DS.Sidebar><DS.SidebarContent>Pages</DS.SidebarContent></DS.Sidebar>
+    <DS.SidebarInset style={P.ground && { background: P.ground, color: P.ink }}><DS.SidebarTrigger {...(P.tone && { iconTone: P.tone })} /></DS.SidebarInset></DS.SidebarProvider>
+}
+class Edge extends React.Component {
+  state = { error: null }
+  static getDerivedStateFromError(error) { return { error } }
+  render() { return this.state.error ? null : this.props.children }
+  componentDidCatch(error) { window.failure = error.message }
+}
+F.trees = function Trees() {
+  const [tree, set] = React.useState(null)
+  window.draw = async next => { window.failure = null; flushSync(() => set(next)); await new Promise(done => setTimeout(done)); return window.failure }
+  const actions = React.useMemo(() => new Map([["go", (...details) => log.push(details.length)]]), [])
+  return <Edge key={JSON.stringify(tree)}>{tree && draw(tree, actions)}</Edge>
+}
 F.forced = function Forced() {
   const strip = (indicator, id) => <div id={id}><DS.TabStrip ariaLabel={id} layoutIdScope={id} indicator={indicator} activeIndex={P.active ?? 0} onSelect={() => {}} items={[{ id: "a", label: "Same" }, { id: "b", label: "Same " }]} /></div>
   return <div style={{ padding: 16, display: "grid", gap: 12 }}>{strip("underline", "underline")}{strip("pill", "pill")}{strip("browser", "browser")}
@@ -236,7 +257,11 @@ before(async () => {
   if (skip) return
   // Development React reports hydration and key mistakes; the heap check needs the production build.
   const bundle = mode => build({ stdin: { contents: FIXTURES, resolveDir: root, loader: "tsx" }, bundle: true, write: false, format: "iife", platform: "browser",
-    jsx: "automatic", define: { "process.env.NODE_ENV": JSON.stringify(mode) }, logLevel: "silent" })
+    jsx: "automatic", define: { "process.env.NODE_ENV": JSON.stringify(mode) }, logLevel: "silent", plugins: [{ name: "registry-sample", setup(at) {
+      // The renderer is the one in docs/REGISTRY.md, so the sample is what the tests run.
+      at.onResolve({ filter: /^registry-sample$/ }, () => ({ path: "sample", namespace: "docs" }))
+      at.onLoad({ filter: /.*/, namespace: "docs" }, async () => ({ loader: "tsx", resolveDir: root, contents: (await readFile(join(root, "docs/REGISTRY.md"), "utf8")).match(/```tsx\n([\s\S]*?)```/)[1] }))
+    } }] })
   const [development, production, style] = await Promise.all([
     bundle("development"),
     bundle("production"),
@@ -515,6 +540,16 @@ test("a submenu keeps a readable width when a little space is left beside its me
   assert.ok(wide.left >= await page.evaluate(() => document.querySelector("[role=menu]").getBoundingClientRect().right))
 })
 
+test("a submenu that opens together with its menu waits for the place of its row", { skip }, async t => {
+  for (const dir of ["ltr", "rtl"]) for (const portal of [false, true]) {
+    const page = await open(t, "openSubmenu", { dir, portal }, { width: 320, height: 640 })
+    await page.until(() => document.querySelectorAll("[role=menu]").length === 2)
+    await painted(page); await painted(page)
+    const { left, right } = await page.evaluate(() => { const r = document.querySelectorAll("[role=menu]")[1].getBoundingClientRect(); return { left: r.left, right: r.right } })
+    assert.ok(left >= -1 && right <= 321 && right - left >= 144, `${dir}, portal ${portal}: ${left} to ${right}`)
+  }
+})
+
 test("the layout-scope module exports what its contract names", async () => {
   const contract = JSON.parse(await readFile(join(root, "registry/contracts/LayoutScope.json"), "utf8"))
   const { metafile } = await build({ entryPoints: [join(root, contract.module)], bundle: true, write: false, metafile: true, format: "esm", packages: "external", outdir: "out", logLevel: "silent" })
@@ -710,6 +745,9 @@ test("labels translate both strips, the sheet and the sidebar", { skip }, async 
   const named = await page.evaluate(() => { const d = document.querySelector("[role=dialog]"); return ["aria-labelledby", "aria-describedby"].map(a => document.getElementById(d.getAttribute(a)).textContent) })
   assert.deepEqual(named, ["Seitenleiste", "Zeigt die Leiste."])
   assert.match(renderToStaticMarkup(h(ui.TabStrip, { items: [{ label: "A", onClose() {} }], activeIndex: 0, onSelect() {}, layoutIdScope: "x", labels: { close: undefined } })), /Close A/)
+  // Text where a function belongs, as JSON gives it, keeps the default too.
+  const wrong = { close: "Zu", rename: "Neu" }
+  for (const indicator of ["underline", "browser"]) assert.match(renderToStaticMarkup(h(ui.TooltipProvider, null, h(ui.TabStrip, { items: [{ label: "A", onClose() {}, onRename() {} }], activeIndex: 0, onSelect() {}, layoutIdScope: "x", indicator, labels: wrong }))), /Close A/)
 })
 
 // 4. List -----------------------------------------------------------------------------------------
@@ -915,6 +953,34 @@ test("text on every Button variant and on the destructive menu item reaches 4.5:
   }
 })
 
+test("the button that opens the sidebar has 3:1 on the page, and its focus shows", { skip }, async t => {
+  // The page of docs/LAYOUT.md in light and dark, and a page area with its own colors.
+  for (const params of [{ theme: "light" }, { theme: "dark" }, { theme: "light", ground: "rgb(20, 20, 60)", ink: "rgb(250, 250, 250)" }, { theme: "light", tone: "primary" }]) {
+    const page = await open(t, "sidebarSample", params, { width: 390 })
+    const box = await page.evaluate(() => { document.head.append(Object.assign(document.createElement("style"), { textContent: "*{transition:none!important}" })); const { x, y, width, height } = document.querySelector("[data-slot=sidebar-trigger]").getBoundingClientRect(); return { x, y, width, height } })
+    // The strongest contrast between a pixel and the corner of the picture, and the number of pixels with 3:1.
+    const seen = async () => page.evaluate(async data => {
+      const image = new Image(); image.src = "data:image/png;base64," + data; await image.decode()
+      const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height }), context = canvas.getContext("2d")
+      context.drawImage(image, 0, 0)
+      const { data: pixels } = context.getImageData(0, 0, image.width, image.height), channel = v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+      const light = i => 0.2126 * channel(pixels[i]) + 0.7152 * channel(pixels[i + 1]) + 0.0722 * channel(pixels[i + 2]), ground = light(4 * (Math.floor(image.height / 4) * image.width + Math.floor(image.width / 4)))
+      let count = 0
+      for (let i = 0; i < pixels.length; i += 4) { const [a, b] = [light(i), ground].sort((x, y) => y - x); if ((a + 0.05) / (b + 0.05) >= 3) count++ }
+      return count
+    }, await page.shot(box))
+    const rest = await seen()
+    assert.ok(rest >= 40, `${JSON.stringify(params)}: ${rest} pixels of the icon reach 3:1`)
+    await page.key("Tab")
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.slot), "sidebar-trigger")
+    const focus = await seen()
+    assert.ok(focus >= rest + 60, `${JSON.stringify(params)}: the focus adds ${focus - rest} pixels with 3:1`)
+  }
+  // A host that names the tone keeps it.
+  const page = await open(t, "sidebarSample", { tone: "chrome" }, { width: 390 })
+  assert.equal(await page.evaluate(() => { const probe = document.body.appendChild(document.createElement("i")); probe.style.color = "var(--sidebar-foreground)"; return getComputedStyle(document.querySelector("[data-slot=sidebar-trigger]")).color === getComputedStyle(probe).color }), true)
+})
+
 // 8. Long sessions --------------------------------------------------------------------------------
 
 test("10,000 view changes keep no rectangle and no heap", { skip }, async t => {
@@ -970,4 +1036,54 @@ test("a consumer of the earlier release keeps its markup contract", () => {
   assert.match(renderToStaticMarkup(h(ui.Button, { variant: "destructive" }, "Delete")), /data-slot="button" data-variant="destructive"/)
   assert.match(renderToStaticMarkup(h(ui.SidebarProvider, null, h(ui.SidebarTrigger), h(ui.SidebarRail))), /<span class="sr-only">Toggle sidebar<\/span>.*aria-label="Toggle sidebar"/)
   for (const name of ["LayoutScope", "PortalContainerProvider", "usePortalContainer"]) assert.equal(typeof ui[name], "function", name)
+})
+
+test("a CI service without a browser fails, and a computer without one skips", () => {
+  const none = () => false
+  assert.equal(findChrome({}, none), undefined)
+  assert.throws(() => findChrome({ CI: "true" }, none), /Set CHROME_BIN/)
+  assert.throws(() => findChrome({ CHROME_BIN: "/no/browser" }, none), /no such file/)
+  assert.equal(findChrome({ CHROME_BIN: "/my/browser" }, () => true), "/my/browser")
+  assert.equal(findChrome({ CI: "true" }, file => file === "/usr/bin/chromium"), "/usr/bin/chromium")
+})
+
+// 10. Generated trees -----------------------------------------------------------------------------
+
+test("a tree without an issue draws: overlays that are open, 1,200 random trees, and actions inside props", { skip }, async t => {
+  const registry = JSON.parse(await readFile(join(root, "registry/components.json"), "utf8"))
+  const byName = new Map(registry.components.map(component => [component.name, component]))
+  const page = await open(t, "trees", { mode: "production" })
+  const rng = makeRng(0x7ee5)
+  const failed = []
+  const drawn = new Set()
+  for (let i = 0; i < 1200; i++) {
+    const tree = generateValidNode(rng, registry, byName)
+    assert.deepEqual(validateTree(tree, registry), [])
+    for (const node of collectTreeNodes(tree)) drawn.add(node.component)
+    const failure = await page.evaluate(tree => window.draw(tree), tree)
+    if (failure) failed.push(`${failure.slice(0, 200)}: ${JSON.stringify(tree)}`)
+  }
+  assert.deepEqual(failed.slice(0, 5), [])
+  assert.ok(drawn.size >= 65, `${drawn.size} components were drawn`)
+
+  // The parts of an overlay appear only while it is open, and random trees seldom hold that.
+  const text = (component, props) => ({ component, ...(props && { props }), children: ["Text"] })
+  const overlays = [
+    { component: "DropdownMenu", props: { open: true, modal: false }, children: [text("DropdownMenuTrigger"), { component: "DropdownMenuContent", children: [
+      text("DropdownMenuItem"), text("DropdownMenuCheckboxItem", { checked: "indeterminate" }), { component: "DropdownMenuRadioGroup", props: { value: "a" }, children: [text("DropdownMenuRadioItem", { value: "a" })] },
+      { component: "DropdownMenuSub", props: { open: true }, children: [text("DropdownMenuSubTrigger"), { component: "DropdownMenuSubContent", children: [text("DropdownMenuItem")] }] },
+    ] }] },
+    { component: "TooltipProvider", children: [{ component: "Tooltip", props: { open: true }, children: [{ component: "TooltipTrigger", props: { asChild: true }, children: [text("Button")] }, text("TooltipContent")] }] },
+    { component: "Sheet", props: { open: true, modal: false }, children: [{ component: "SheetContent", children: [text("SheetTitle"), text("SheetDescription"), { component: "SheetClose", props: { asChild: true }, children: [text("Button")] }] }] },
+  ]
+  for (const tree of overlays) {
+    assert.deepEqual(validateTree(tree, registry), [])
+    assert.equal(await page.evaluate(tree => window.draw(tree), tree), null)
+    assert.ok(await page.evaluate(() => document.querySelector("[role=menu],[role=tooltip],[role=dialog]") !== null), tree.component)
+  }
+
+  const tree = { component: "TabStrip", props: { ariaLabel: "Views", layoutIdScope: "v", activeIndex: 0, onSelect: { $action: "go" }, items: [{ id: "a", label: "Plan", onClose: { $action: "go" } }] } }
+  assert.equal(await page.evaluate(tree => window.draw(tree), tree), null)
+  await page.evaluate(() => { window.log.length = 0; document.querySelector("[role=tab]").click(); document.querySelector("[data-icon-button]").click() })
+  assert.equal((await page.log()).length, 2)
 })

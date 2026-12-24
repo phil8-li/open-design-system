@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { createReadStream } from "node:fs"
-import { access, cp, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
@@ -9,17 +9,11 @@ import { extname, join, resolve, sep } from "node:path"
 import test from "node:test"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import esbuild from "esbuild"
+import { chrome as chromeBin } from "../test-support/chromium.mjs"
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)))
 const PREVIEW_HTML_PATH = join(ROOT, "preview/index.html")
 const requireFromRoot = createRequire(join(ROOT, "package.json"))
-
-const CHROME_CANDIDATES = [
-  process.env.CHROME_BIN,
-  "/usr/bin/google-chrome",
-  "/usr/bin/chromium",
-  "/usr/bin/chromium-browser",
-].filter(Boolean)
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -34,16 +28,6 @@ function extractModuleScript(html) {
   const match = html.match(/<script\s+type="module">([\s\S]*?)<\/script>/)
   assert.ok(match, "preview/index.html must contain an inline <script type=\"module\">")
   return match[1]
-}
-
-async function resolveChrome() {
-  for (const candidate of CHROME_CANDIDATES) {
-    try {
-      await access(candidate)
-      return candidate
-    } catch {}
-  }
-  return null
 }
 
 async function buildInMemoryKitMinCss() {
@@ -457,7 +441,6 @@ test("preview/index.html satisfies static delivery, rendering, and file:// resil
 })
 
 test("preview/index.html runtime behavior in headless Chromium (kit.min.css, fallback, and file://)", async (t) => {
-  const chromeBin = await resolveChrome()
   if (!chromeBin) {
     t.skip("No headless Chromium binary found")
     return

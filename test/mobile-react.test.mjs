@@ -1,16 +1,13 @@
 import assert from "node:assert/strict"
-import { execFile } from "node:child_process"
-import { existsSync } from "node:fs"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
-import { pathToFileURL } from "node:url"
-import { promisify } from "node:util"
 import { gzipSync } from "node:zlib"
 import { build } from "esbuild"
 import { createElement as h } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
+import { finalText, skip } from "../test-support/chromium.mjs"
 import {
   DuoSplitView, FloatingTabBar, MobileNavHeader, MobileSegmentedControl, MobileSheet,
   getDevicePosture, useDevicePosture, useIsMobile,
@@ -511,10 +508,7 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   check(signal.aborted && !count(), "abort on unmount")
 }
 
-test("Chrome: keyboard, IME, focus, drag and recorder lifecycles", async t => {
-  const chrome = [process.env.CHROME_BIN, "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"]
-    .find(path => path && existsSync(path))
-  if (!chrome) return t.skip("Set CHROME_BIN to run browser interaction checks")
+test("Chrome: keyboard, IME, focus, drag and recorder lifecycles", { skip }, async t => {
   const dir = await mkdtemp(join(tmpdir(), "ods-mobile-"))
   t.after(() => rm(dir, { recursive: true, force: true }))
   const page = join(dir, "index.html")
@@ -531,9 +525,5 @@ test("Chrome: keyboard, IME, focus, drag and recorder lifecycles", async t => {
   })
   const css = await bundle('@import "./css/liquid-glass.css"; @import "./css/mobile-first.css";', "css")
   await writeFile(page, `<style>${css}</style><button id="open">Open</button><button id="next">Next</button><main></main><script>${outputFiles[0].text}</script>`)
-  const { stdout } = await promisify(execFile)(chrome, [
-    "--headless", "--disable-background-networking", "--no-first-run", `--user-data-dir=${dir}/profile`,
-    "--dump-dom", "--virtual-time-budget=5000", pathToFileURL(page).href,
-  ], { timeout: 30000 })
-  assert.equal(stdout.match(/<body>([\s\S]*?)<\/body>/)?.[1].slice(0, 500), "PASS")
+  assert.equal((await finalText(page, { timeout: 30000 })).slice(0, 500), "PASS")
 })

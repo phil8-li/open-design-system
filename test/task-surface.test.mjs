@@ -2,7 +2,7 @@
 // The axe check runs when `axe-core` is installed, or when ODS_AXE names its file.
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
-import { access, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
@@ -13,6 +13,7 @@ import { build } from "esbuild"
 import { createElement as h } from "react"
 import { renderToString } from "react-dom/server"
 import ts from "typescript"
+import { chrome, skip } from "../test-support/chromium.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const PKG = "@phil8-li/open-design-system"
@@ -124,6 +125,17 @@ test("every text can be replaced, and progress never shows 100% too early", () =
   }
 })
 
+test("a text that is undefined or of the wrong kind keeps its default", () => {
+  const task = [{ type: "start" }, { type: "progress", progress: 0.5 }].reduce(reduceTask, idleTask("a"))
+  const draw = labels => renderToString(h(TaskSurface, { task, label: "Report", onCancel() {}, labels }))
+  const plain = draw(undefined)
+  for (const name of ["announcement", "action", "progress", "loading", "stop"]) for (const value of [undefined, null, 7, {}]) assert.equal(draw({ [name]: value }), plain, `${name}: ${value}`)
+  // JSON can hold text only, so text in the place of a function is the likely mistake.
+  for (const name of ["announcement", "action", "progress"]) assert.equal(draw({ [name]: "hello" }), plain, name)
+  assert.equal(draw(null), plain)
+  assert.match(draw({ loading: "Wird geladen", action: undefined }), /Report: Wird geladen/)
+})
+
 test("a state written by hand never gives a progress bar outside 0 to 100", () => {
   const loading = reduceTask(idleTask("a"), { type: "start" })
   const bar = progress => {
@@ -153,13 +165,6 @@ test("the contract allows the props that the guide names for styling", () => {
 // ---------------------------------------------------------------------------
 // Chromium
 // ---------------------------------------------------------------------------
-async function findChrome() {
-  for (const file of [process.env.CHROME_BIN, "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].filter(Boolean)) {
-    try { await access(file); return file } catch {}
-  }
-}
-const chrome = await findChrome()
-const skip = chrome ? false : "no Chromium found, set CHROME_BIN"
 
 async function findAxe() {
   const file = process.env.ODS_AXE ?? (() => { try { return createRequire(import.meta.url).resolve("axe-core/axe.min.js") } catch {} })()

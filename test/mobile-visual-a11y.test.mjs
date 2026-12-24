@@ -3,22 +3,16 @@
 // and skips cleanly when no Chromium binary is installed.
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
-import { access, mkdtemp, rm } from "node:fs/promises"
+import { mkdtemp, rm } from "node:fs/promises"
 import { createServer } from "node:http"
 import { tmpdir } from "node:os"
 import { basename, join, resolve } from "node:path"
 import test, { after } from "node:test"
 import { fileURLToPath } from "node:url"
 import esbuild from "esbuild"
+import { chrome as chromeBin } from "../test-support/chromium.mjs"
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)))
-const CHROME_CANDIDATES = [
-  process.env.CHROME_BIN,
-  "/usr/bin/google-chrome",
-  "/usr/bin/chromium",
-  "/usr/bin/chromium-browser",
-].filter(Boolean)
-
 const VIEWPORTS = [
   { name: "320x568", width: 320, height: 568 },
   { name: "375x667", width: 375, height: 667 },
@@ -48,16 +42,6 @@ const MODES = [
     media: [{ name: "prefers-reduced-transparency", value: "reduce" }],
   },
 ]
-
-async function resolveChrome() {
-  for (const candidate of CHROME_CANDIDATES) {
-    try {
-      await access(candidate)
-      return candidate
-    } catch {}
-  }
-  return null
-}
 
 class SimpleCdp {
   constructor(ws) {
@@ -634,7 +618,6 @@ after(async () => {
 })
 
 async function getHarness(t) {
-  const chromeBin = await resolveChrome()
   if (!chromeBin) {
     t.skip("No headless Chromium binary found")
     return null
