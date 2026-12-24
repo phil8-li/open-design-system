@@ -1,6 +1,6 @@
 # Compatibility
 
-What was run for v0.2.0, and what was not. "Tested" means that a command ran and passed on an Apple M5 Pro with macOS 27.2. The CI service has jobs for Ubuntu and macOS, but this version had not run there when this page was written.
+What was run for v0.2.0, and what was not. "Tested" means that a command ran and passed on an Apple M5 Pro with macOS 27.2. The CI service has jobs for Ubuntu and macOS, and its first Ubuntu run failed: a test measured a sheet while it moved in, and the run then hung. Both are repaired, and the repaired version had not run there when this page was written.
 
 ## Runtimes and libraries
 
@@ -22,7 +22,8 @@ What was run for v0.2.0, and what was not. "Tested" means that a command ran and
 | Where | What ran | Result |
 | --- | --- | --- |
 | Headless Chromium 153 | All browser tests, and the samples of these documents on an installed package | Pass |
-| Full Chromium 153 on macOS | The seven browser suites, 95 tests | Three mobile tests fail, and they fail on 0.1.0 too: without a display clock this browser prints no page text there. They pass in the headless one. The rest passes |
+| Full Chrome 160 on macOS, headless | The seven browser suites | Pass |
+| The same with DejaVu Sans, wide scrollbars and slow drawing, to come close to Ubuntu | The seven browser suites | Pass. It is not a run on Linux |
 | WebKit in a macOS `WKWebView` | `TaskSurface`: focus, place, announcements, 320 px, 200% text, right to left | 16 of 16 checks |
 | Safari, Firefox, Edge as apps | nothing | Not tested |
 | iPhone, Android, a foldable | nothing | Not tested |
@@ -35,7 +36,7 @@ What was run for v0.2.0, and what was not. "Tested" means that a command ran and
 | Check | How | Result |
 | --- | --- | --- |
 | axe 4.10.3, serious and critical rules | 18 components, light and dark, headless Chromium | 0 |
-| No sideways overflow | 18 components, 9 widths from 320 to 1,920 px, both reading directions, 100% and 200% root text | 0 of 648 cases |
+| No sideways overflow | 18 components, 9 widths from 320 to 1,920 px, both reading directions, 100% and 200% root text | 0 of 648 cases, with the font of the system and again with a wide font |
 | Keyboard, focus return, target size, forced colors, reduced motion | Tests in headless Chromium | Pass |
 | Input methods | Composition events from the browser protocol | Pass. No real input method was used |
 | VoiceOver, NVDA, TalkBack | nothing | Not tested |

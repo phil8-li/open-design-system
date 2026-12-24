@@ -22,7 +22,7 @@ Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-sourc
 - **207** static HTML catalog routes (4 overview, 9 foundations, 187 components, 7 studies)
 - **12** exported React 19 primitive families (**75** runtime exports, including **3** providers) each with its own entry
 - **112** base palette rungs, **81** semantic color roles (**74** dark overrides, **68** change value), and **242** alias CSS variables (**14** dark overrides)
-- **241** tests across **25** files (`node --test`)
+- **245** tests across **25** files (`node --test`)
 - Package made with `npm pack`: **315** files, **527 KiB** packed, **2268 KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB
 
 ## Three-tier token architecture

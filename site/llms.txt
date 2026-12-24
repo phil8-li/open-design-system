@@ -22,7 +22,7 @@ Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-sourc
 - **Long work, panels and tools:** `react/task` and `task-store` for many jobs with phases, `LayoutScope` for overlays inside a panel, `registry` with `registry/validate` for generated screens, and `tokens` for JavaScript.
 - **Framework-free assets:** 13 CSS files under `css/`, 2 vanilla JS helpers under `js/`, `tokens/tokens.json`, `tokens/tokens.ts`, `tokens/DesignTokens.swift`, DTCG files under `tokens/dtcg/`, and 2 Figma JSON exports (no `.fig` binary).
 - **Linked sibling libraries:** [Open Icon Library](https://github.com/phil8-li/open-icon-library) (175 pinned icons, MIT + Lucide ISC) and [Open Illustration](https://github.com/phil8-li/open-illustration) (20 ink + 4 filled SVGs, MIT).
-- **Tests:** 241 tests across 25 files (`npm test`).
+- **Tests:** 245 tests across 25 files (`npm test`).
 
 ## Repository documentation
 

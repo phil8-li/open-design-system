@@ -62,7 +62,7 @@ import { Sidebar, SidebarContent, SidebarInset, SidebarProvider, SidebarTrigger 
 </SidebarProvider>
 ```
 
-In `SidebarInset` the trigger takes the text color of the page. If your own element holds it, and not `SidebarInset`, pass `iconTone="primary"`: the default is the light ink of the sidebar, which nobody can see on a light page.
+In `SidebarInset` the trigger takes the text color of the page. If your own element holds it, and not `SidebarInset`, pass `iconTone="primary"`: the default is the light ink of the sidebar, which nobody can see on a light page. The focus ring has the tone that you pass.
 
 | Prop | Default | Effect |
 | --- | --- | --- |
