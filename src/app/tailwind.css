@@ -20,6 +20,8 @@
 @source not "../../CHANGELOG.md";
 @source not "../../docs";
 @source not "../../test";
+@source not "../../test-support";
+@source not "../../benchmarks";
 @source not "../../examples";
 @source not "../../registry";
 @source not "../../tokens/dtcg";
@@ -30,6 +32,7 @@
 @source not "../../scripts/build-registry.mjs";
 @source not "../../scripts/check-consumer.mjs";
 @source not "../../scripts/set-install-pin.mjs";
+@source not "../../scripts/bench-react.mjs";
 
 @custom-variant dark (&:is(.dark *));
 

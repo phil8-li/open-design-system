@@ -31,6 +31,7 @@ const SCRIPT_PATH = fileURLToPath(import.meta.url)
 const ALWAYS_SKIP_DIRS = new Set([".git", "node_modules"])
 const ROOT_SKIP_DIRS = new Set([".git", "node_modules", ".catalog-build", ".catalog-cache", "registry"])
 const NEGATED_SCRIPTS = [
+  "bench-react.mjs",
   "build-registry.mjs",
   "build-styles.mjs",
   "check-consumer.mjs",
