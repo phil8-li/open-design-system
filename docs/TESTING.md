@@ -8,7 +8,9 @@ Browser tests need Chrome or Chromium. Name it, or they are skipped:
 export CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 ```
 
-When `CI` is set, a missing browser is a failure and not a skipped test. The test workflow names the browser on macOS and finds it on Ubuntu. The suites pass with a full Chromium and with the headless build that comes with Playwright (`chrome-headless-shell`).
+When `CI` is set, a missing browser is a failure and not a skipped test. The test workflow names the browser on macOS and finds it on Ubuntu. The suites pass with the full Chrome and with the headless build that comes with Playwright (`chrome-headless-shell`).
+
+All browser suites start the browser with `launch` in `test-support/chromium.mjs`. Each command has a time limit, each browser test ends after 5 minutes at the latest, and the browser stops when its run stops, also when somebody kills it. Give a new test `browserTest` as its options and `closeAll` for its cleanup.
 
 ## Commands
 
@@ -48,7 +50,7 @@ The result file has every sample, both commits, the versions and the load of the
 | `tokens`, `swift-tokens` | All formats equal the source, bad input writes nothing, contrast of text roles, Swift output |
 | `styles` | The three small stylesheets, compared box by box in a browser |
 | `registry` | Contracts, generated file, `validateTree` with 2,000 random trees and trees that must be refused |
-| `components` | Overlays, tabs, rename, list refresh, narrow and wide panels, forced colors, long sessions, and 1,200 generated trees that must draw |
+| `components` | Overlays, tabs, rename, list refresh, narrow and wide panels, also with a wide font as on Linux, forced colors, long sessions, the browser runner, and 1,200 generated trees that must draw |
 | `task-state`, `task-store`, `task-surface` | Task rules with 10,000 random event sequences, limits, snapshots, and the examples of [Tasks](TASKS.md) |
 | `react-runtime`, `portable-react`, `hover-motion` | Class names, server render, the small entries, warm hover |
 | `mobile-react`, `mobile-visual-a11y`, `mobile-voice-hardening`, `mobile-catalog` | Mobile controls, touch size, contrast, input methods, voice flows |

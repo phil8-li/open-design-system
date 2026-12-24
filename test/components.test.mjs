@@ -2,8 +2,10 @@
 // container width, overflow, forced colors, contrast and long sessions. Every check drives dist/
 // through the public exports. Skips cleanly when no Chromium binary is set.
 import assert from "node:assert/strict"
-import { readFile } from "node:fs/promises"
+import { spawn } from "node:child_process"
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
+import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test, { after, before } from "node:test"
 import { fileURLToPath } from "node:url"
@@ -379,10 +381,16 @@ for (const place of ["mobile-sheet", "scope", "scope-sheet"]) test(`a menu in ${
 test("100 menu cycles leave no node, listener, mark or inert element", browserTest, async t => {
   const page = await open(t, "overlay", { place: "mobile-sheet" })
   const count = () => page.evaluate(() => ({ nodes: document.querySelectorAll("*").length, inert: document.querySelectorAll("[inert]").length, hidden: document.querySelectorAll("[data-aria-hidden]").length }))
+  // The browser counts the listeners of a removed node until it collects the node, so this waits until the number stands still.
   const listeners = async () => {
-    await page.cdp("HeapProfiler.collectGarbage")
-    const { metrics } = await page.cdp("Performance.getMetrics")
-    return metrics.find(m => m.name === "JSEventListeners").value
+    for (let last, i = 0; i < 40; i++) {
+      await page.cdp("HeapProfiler.collectGarbage")
+      const { metrics } = await page.cdp("Performance.getMetrics"), { value } = metrics.find(m => m.name === "JSEventListeners")
+      if (value === last) return value
+      last = value
+      await wait(100)
+    }
+    assert.fail("the number of listeners never stands still")
   }
   await page.cdp("Performance.enable")
   const cycle = async () => {
@@ -391,9 +399,11 @@ test("100 menu cycles leave no node, listener, mark or inert element", browserTe
     await page.key("Escape"); await page.until(() => !document.querySelector("[role=menu]") && document.activeElement?.id === "trigger")
   }
   for (let i = 0; i < 3; i++) await cycle()
-  const start = { ...await count(), listeners: await listeners() }
+  const start = await count(), first = await listeners()
   for (let i = 0; i < 100; i++) await cycle()
-  assert.deepEqual({ ...await count(), listeners: await listeners() }, start)
+  assert.deepEqual(await count(), start)
+  const end = await listeners()
+  assert.ok(end <= first, `${first} listeners before 100 cycles, ${end} after them`)
   assert.equal(start.inert, 0)
 })
 
@@ -838,7 +848,8 @@ test("persistState={false} writes no cookie", browserTest, async t => {
 // 6. Space and forced colors ----------------------------------------------------------------------
 
 // Linux has neither the system font of a Mac nor its scrollbars without width: text is wider there, and an area that scrolls has 15 px less.
-const WIDE = `@font-face{font-family:wide;src:url(/wide.woff2);font-weight:100 900;size-adjust:116%}
+// At 120% this font is wider than DejaVu Sans, a common one on Linux, in regular and in bold.
+const WIDE = `@font-face{font-family:wide;src:url(/wide.woff2);font-weight:100 900;size-adjust:120%}@font-face{font-family:plain;src:url(/wide.woff2);font-weight:100 900}
   :root{--font-sans:wide!important}::-webkit-scrollbar{width:15px;height:15px}`
 
 /** Shows one component, waits until it stands still, and returns what does not fit. */
@@ -864,10 +875,17 @@ for (const [extra, css] of [["", ""], [", with a wide font and scrollbars that t
     const page = await open(t, "part", { text, dir }, { width: 320 })
     const names = await page.evaluate(() => window.show("Button"))
     if (css) {
-      const width = () => page.evaluate(() => document.querySelector("button").offsetWidth)
-      const before = await width()
       await page.evaluate(async css => { document.head.append(Object.assign(document.createElement("style"), { textContent: css })); await document.fonts.load("16px wide") }, css)
-      assert.ok(await width() > before * 1.1, "the wide font is in use")
+      // Measured against the same face without the adjustment, so the font of the computer does not matter.
+      const ratio = await page.evaluate(async () => {
+        const button = document.querySelector("button"), text = document.createRange(), context = document.createElement("canvas").getContext("2d")
+        const { fontSize, fontWeight } = getComputedStyle(button)
+        context.font = `${fontWeight} ${fontSize} plain`
+        await document.fonts.load(context.font)
+        text.selectNodeContents(button)
+        return text.getBoundingClientRect().width / context.measureText(button.textContent).width
+      })
+      assert.ok(Math.abs(ratio - 1.2) < 0.03, `the text of a button is ${ratio} times as wide as without the adjustment`)
     }
     for (const width of [320, 360, 414, 600, 768, 1024, 1280, 1440, 1920]) {
       await page.resize(width)
@@ -1084,9 +1102,9 @@ test("a tree without an issue draws: overlays that are open, 1,200 random trees,
     const [surface, strip] = reserved(extra)
     for (const tree of [surface, strip]) assert.deepEqual(validateTree(tree, registry).map(({ code }) => code), ["ODS_PROP_TYPE"], JSON.stringify(extra))
     assert.equal(await page.evaluate(tree => window.draw(tree), surface), null)
-    assert.deepEqual(await shown(), ["streaming", undefined], JSON.stringify(extra))
+    assert.deepEqual(await shown(), ["streaming", null], JSON.stringify(extra))
     assert.equal(await page.evaluate(tree => window.draw(tree), strip), null)
-    assert.deepEqual(await shown(), [undefined, "Plan"], JSON.stringify(extra))
+    assert.deepEqual(await shown(), [null, "Plan"], JSON.stringify(extra))
   }
 
   // The parts of an overlay appear only while it is open, and random trees seldom hold that.
@@ -1109,4 +1127,52 @@ test("a tree without an issue draws: overlays that are open, 1,200 random trees,
   assert.equal(await page.evaluate(tree => window.draw(tree), tree), null)
   await page.evaluate(() => { window.log.length = 0; document.querySelector("[role=tab]").click(); document.querySelector("[data-icon-button]").click() })
   assert.equal((await page.log()).length, 2)
+})
+
+// 11. The browser runner ---------------------------------------------------------------------------
+
+test("a failed test file ends and leaves no browser: a wrong result, a frozen browser, a cleanup that throws, a killed run", browserTest, async t => {
+  const dir = await mkdtemp(join(tmpdir(), "ods-runner-"))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const alive = pid => { try { process.kill(pid, 0); return true } catch { return false } }
+  const cases = {
+    "a wrong result": `assert.equal(await page.evaluate("1 + 1"), 3)`,
+    // The browser takes the command and never answers.
+    "a frozen browser": `process.kill(browser.pid, "SIGSTOP"); await page.evaluate("1")`,
+    "a page that never ends": `await page.evaluate("new Promise(() => {})")`,
+    "a cleanup that throws": `stops.push(() => { throw new Error("cleanup") }); assert.fail("result")`,
+    "a killed run": `process.kill(process.pid, "SIGKILL")`,
+  }
+  for (const [name, code] of Object.entries(cases)) {
+    const file = join(dir, `${Object.keys(cases).indexOf(name)}.mjs`)
+    await writeFile(file, `
+      import assert from "node:assert/strict"
+      import { createServer } from "node:http"
+      import test, { after } from "node:test"
+      import { closeAll, launch } from ${JSON.stringify(new URL("../test-support/chromium.mjs", import.meta.url).href)}
+      const stops = []
+      after(() => closeAll(stops))
+      test("fails", async () => {
+        const server = createServer(() => {}).listen(0, "127.0.0.1")
+        stops.push(() => new Promise(done => server.close(done)))
+        const browser = await launch({ answer: 3000 })
+        stops.push(browser.close)
+        const page = await browser.page("about:blank")
+        console.log("browser " + browser.pid)
+        ${code}
+      })`)
+    // Without the mark of the outer run, so that the inner one works alone and reports with its exit code.
+    const { NODE_TEST_CONTEXT, ...env } = process.env
+    const run = spawn(process.execPath, [file], { env, stdio: ["ignore", "pipe", "ignore"] })
+    let printed = ""
+    run.stdout.on("data", chunk => { printed += chunk })
+    const limit = setTimeout(() => run.kill("SIGKILL"), 60_000)
+    const [exit, signal] = await new Promise(done => run.once("close", (...end) => done(end)))
+    clearTimeout(limit)
+    const pid = Number(printed.match(/browser (\d+)/)?.[1])
+    assert.ok(pid > 0, `${name}: ${printed}`)
+    assert.deepEqual([exit, signal], name === "a killed run" ? [null, "SIGKILL"] : [1, null], `${name}: ${printed}`)
+    if (name === "a frozen browser") assert.match(printed, /did not answer Runtime\.evaluate in 3000 ms/)
+    for (let i = 0; alive(pid); i++) { assert.ok(i < 200, `${name}: browser ${pid} is still there`); await wait(50) }
+  }
 })
