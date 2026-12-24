@@ -11,6 +11,10 @@ const FORBIDDEN_EXTRACTED_PROP_RE = /^(?:dangerouslySetInnerHTML|style)$/
 const ALLOWED_RESPONDS = new Set(["none", "container", "window"])
 const ALLOWED_NAME_MODES = new Set(["required", "optional", "from-children", "none"])
 const PROP_TYPE_ORDER = ["boolean", "number", "string", "enum", "node", "action", "object"]
+/** The elements that a tree may choose with `as`. None of them runs code, loads a file or refuses children. */
+export const TREE_ELEMENTS = ["article", "aside", "button", "div", "footer", "h2", "h3", "h4", "header", "li", "ol", "p", "section", "span", "ul"]
+/** How deep the fields of an object prop are described: the prop, a list item, and one object inside it. */
+const MAX_FIELD_DEPTH = 3
 
 async function atomicWriteFile(filePath, content) {
   await mkdir(dirname(filePath), { recursive: true })
@@ -186,9 +190,10 @@ function extractCvaDefaults(sourceFile, decl) {
   return defaults
 }
 
-const isDomNodeType = type => Boolean(type.getProperty("nodeType") && type.getProperty("ownerDocument"))
+/** A DOM element, or a React ref to one. */
+const isDomNodeType = type => Boolean((type.getProperty("nodeType") && type.getProperty("ownerDocument")) || type.getProperty("current"))
 
-/** What an "object" prop must be: a list, a DOM element (which JSON cannot hold), or any object (null). */
+/** What an "object" prop must be: a list, a DOM element or a ref (which JSON cannot hold), or any object (null). */
 function objectShape(checker, types) {
   const shapes = new Set(types.map(type => {
     if (isDomNodeType(type)) return "element"
@@ -199,12 +204,43 @@ function objectShape(checker, types) {
   return shapes.size === 1 ? [...shapes][0] : null
 }
 
-function describeObject(checker, types) {
+function describeObject(checker, types, depth) {
   const shape = objectShape(checker, types)
-  return shape ? { type: "object", shape } : { type: "object" }
+  const fields = types.length === 1 && shape !== "element"
+    ? describeFields(checker, shape === "array" ? checker.getTypeArguments(types[0])[0] : types[0], depth + 1)
+    : []
+  return { type: "object", ...(shape ? { shape } : {}), ...(fields.length > 0 ? { fields } : {}) }
 }
 
-function classifyPropType(checker, type) {
+/** False for the DOM attributes of React and for the options of other packages. */
+const isOwnDeclaration = node => !/\/node_modules\/(?!@radix-ui\/|radix-ui\/)/.test(node.getSourceFile().fileName)
+
+/** The fields of an object prop or of one list item, so that validateTree can look inside. */
+function describeFields(checker, type, depth) {
+  if (!type || depth > MAX_FIELD_DEPTH) return []
+  const object = checker.getNonNullableType(type)
+  if (!(object.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection))) return []
+  return object.getProperties()
+    // A field of Record<"top" | "bottom", number> has no declaration.
+    .filter(p => p.name === "children" || (p.declarations ?? []).every(isOwnDeclaration))
+    .filter(p => !FORBIDDEN_EXTRACTED_PROP_RE.test(p.name) && p.name !== "asChild")
+    .map(p => {
+      const fieldType = checker.getTypeOfSymbol(p)
+      const classified = classifyPropType(checker, fieldType, depth)
+      // A tree has actions, which return nothing. A function that must return something, such as a label, has no form in it.
+      const isFunction = classified.type === "action" && !/^on[A-Z]/.test(p.name)
+      const allows = flag => fieldType.isUnion() && fieldType.types.some(t => t.flags & flag)
+      return {
+        name: p.name,
+        ...(isFunction ? { type: "object", shape: "function" } : classified),
+        ...(allows(ts.TypeFlags.Null) ? { nullable: true } : {}),
+        required: !(p.flags & ts.SymbolFlags.Optional) && !allows(ts.TypeFlags.Undefined),
+      }
+    })
+    .sort((a, b) => a.name.localeCompare(b.name))
+}
+
+function classifyPropType(checker, type, depth = 0) {
   // Strip null & undefined from unions
   const nonNull = checker.getNonNullableType(type)
 
@@ -213,10 +249,11 @@ function classifyPropType(checker, type) {
     const constraint = checker.getBaseConstraintOfType(nonNull)
     if (constraint) {
       const cText = checker.typeToString(constraint)
+      // TypeScript lets a developer pass any element or component. A tree gets a list, because `script` and `style` are elements too.
       if (/\bElementType\b|\bIntrinsicElements\b/.test(cText)) {
-        return { type: "string" }
+        return { type: "enum", values: TREE_ELEMENTS }
       }
-      return classifyPropType(checker, constraint)
+      return classifyPropType(checker, constraint, depth)
     }
     return { type: "string" }
   }
@@ -228,7 +265,7 @@ function classifyPropType(checker, type) {
     const members = nonNull.types.filter(t => !(t.flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Null | ts.TypeFlags.Never)))
     const text = checker.typeToString(nonNull)
     if (/\bRefObject\b|\bRefCallback\b|\bScrollRef\b|\bLegacyRef\b|\bMutableRefObject\b|\bRef<|\bDO_NOT_USE_OR_YOU_WILL_BE_FIRED_CALLBACK_REF/.test(text)) {
-      return { type: "object" }
+      return { type: "object", shape: "element" }
     }
     if (members.length > 0 && members.every(t => t.getCallSignatures().length > 0)) {
       return { type: "action" }
@@ -255,6 +292,7 @@ function classifyPropType(checker, type) {
 
     // Mixed union (e.g. `boolean | "indeterminate"`, `string | TooltipContentProps`, `number | PaddingObject`)
     const accepted = new Set()
+    const objects = []
     const enumValues = new Set()
     let hasWideString = false
     let hasWideNumber = false
@@ -281,6 +319,7 @@ function classifyPropType(checker, type) {
           accepted.add("node")
         } else {
           accepted.add("object")
+          objects.push(m)
         }
       }
     }
@@ -292,7 +331,7 @@ function classifyPropType(checker, type) {
 
     const ordered = PROP_TYPE_ORDER.filter(t => accepted.has(t))
     if (ordered.length === 0) return { type: "object" }
-    if (ordered.length === 1 && ordered[0] === "object") return describeObject(checker, members)
+    if (ordered.length === 1 && ordered[0] === "object") return describeObject(checker, members, depth)
     if (ordered.length === 1) {
       return {
         type: ordered[0],
@@ -300,6 +339,7 @@ function classifyPropType(checker, type) {
       }
     }
     return {
+      ...(accepted.has("object") ? describeObject(checker, objects, depth) : {}),
       type: ordered[0],
       types: ordered,
       ...(accepted.has("enum") ? { values: keptEnumValues } : {}),
@@ -313,7 +353,7 @@ function classifyPropType(checker, type) {
   if (nonNull.flags & ts.TypeFlags.StringLike) return { type: "string" }
   const text = checker.typeToString(nonNull)
   if (/\bReactNode\b|\bReactElement\b|\bJSX\.Element\b/.test(text)) return { type: "node" }
-  return describeObject(checker, [nonNull])
+  return describeObject(checker, [nonNull], depth)
 }
 
 function collectValidAriaAttributes(checker, program, root) {
@@ -364,7 +404,7 @@ function collectExampleJsxTags(exampleCode) {
   return tags
 }
 
-function extractComponentProps(checker, program, root, moduleRel, exportName) {
+function extractComponentProps(checker, program, root, moduleRel, exportName, { omit = [], takesChildren = true } = {}) {
   const sf = program.getSourceFile(join(root, moduleRel))
   if (!sf) {
     throw makeRegistryError(moduleRel, `Source module "${moduleRel}" not found`, "Check the contract's module path")
@@ -403,6 +443,8 @@ function extractComponentProps(checker, program, root, moduleRel, exportName) {
           || file.includes("/node_modules/radix-ui/")
       })
       if (!fromSrcOrRadix) continue
+      // `asChild` gives the markup to the child. A component without children has none to give it to.
+      if (omit.includes(p.name) || (p.name === "asChild" && !takesChildren)) continue
       const pType = checker.getTypeOfSymbolAtLocation(p, decl)
       const classified = classifyPropType(checker, pType)
       const optional = Boolean(p.flags & ts.SymbolFlags.Optional)
@@ -411,6 +453,9 @@ function extractComponentProps(checker, program, root, moduleRel, exportName) {
         : (jsxDefaults[p.name] !== undefined
           ? jsxDefaults[p.name]
           : (cvaDefaults[p.name] !== undefined ? cvaDefaults[p.name] : undefined))
+      if (p.name === "as" && (classified.type !== "enum" || !classified.values.every(v => TREE_ELEMENTS.includes(v)))) {
+        throw makeRegistryError(moduleRel, `prop "as" of ${exportName} can be an element that is not in TREE_ELEMENTS`, "Type it as React.ElementType, or as a union of names from that list")
+      }
       const description = ts.displayPartsToString(p.getDocumentationComment(checker)).trim()
       const entry = {
         name: p.name,
@@ -418,6 +463,7 @@ function extractComponentProps(checker, program, root, moduleRel, exportName) {
         ...(classified.types ? { types: classified.types } : {}),
         ...(classified.values ? { values: classified.values } : {}),
         ...(classified.shape ? { shape: classified.shape } : {}),
+        ...(classified.fields ? { fields: classified.fields } : {}),
         ...(defaultVal !== undefined ? { default: defaultVal } : {}),
         required: !optional && defaultVal === undefined,
         description,
@@ -604,7 +650,9 @@ function buildSchema() {
                     items: { enum: ["enum", "boolean", "number", "string", "node", "action", "object"] },
                   },
                   values: { type: "array", items: { type: ["string", "number"] } },
-                  shape: { enum: ["array", "element"] },
+                  shape: { enum: ["array", "element", "function"] },
+                  // The same entries for the fields of an object, or of each list item, without a description.
+                  fields: { type: "array", items: { type: "object", required: ["name", "type", "required"], additionalProperties: true } },
                   default: {},
                   required: { type: "boolean" },
                   description: { type: "string" },
@@ -766,7 +814,9 @@ export async function buildRegistry({ root = ROOT, check = false } = {}) {
   // Extract props & validate references for every contract and its parts.
   const registryComponents = []
   for (const { name, fileRel, contract } of contracts) {
-    const { props, fullPropNames } = extractComponentProps(checker, program, root, contract.module, name)
+    const { props, fullPropNames } = extractComponentProps(checker, program, root, contract.module, name, {
+      takesChildren: contract.composition.children.length > 0,
+    })
     const stateSet = new Set(contract.states)
     const actionNames = new Set(contract.actions.map(a => a.name))
 
@@ -943,8 +993,13 @@ export async function buildRegistry({ root = ROOT, check = false } = {}) {
     // Also emit each part as a validated registry component entry linked via partOf.
     for (const partName of [...contract.parts].sort()) {
       const partModule = findExportModule(program, checker, root, contract.module, partName)
-      const partExtracted = extractComponentProps(checker, program, root, partModule, partName)
       const spec = partSpecs[partName] ?? {}
+      const partExtracted = extractComponentProps(checker, program, root, partModule, partName, {
+        omit: spec.omitProps, takesChildren: spec.composition?.children?.length !== 0,
+      })
+      for (const p of spec.omitProps ?? []) {
+        if (!partExtracted.fullPropNames.has(p)) throw makeRegistryError(fileRel, `partSpecs.${partName}.omitProps names unknown prop "${p}"`, `Use an existing prop of ${partName}`)
+      }
       const partA11y = spec.accessibility ?? {}
       const partComp = spec.composition ?? {}
       if (partA11y.name !== undefined && !ALLOWED_NAME_MODES.has(partA11y.name)) {

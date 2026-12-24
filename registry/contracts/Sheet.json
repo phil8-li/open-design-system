@@ -25,6 +25,7 @@
     },
     "SheetContent": {
       "purpose": "Dialog panel surface rendered inside a Sheet.",
+      "omitProps": ["asChild"],
       "accessibility": { "role": "dialog", "name": "optional" },
       "composition": { "ancestors": ["Sheet"], "children": ["any"] }
     },

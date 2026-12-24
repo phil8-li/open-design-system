@@ -147,6 +147,7 @@ import { LayoutScope as SubLayoutScope } from "@phil8-li/open-design-system/reac
 import { TaskSurface, useTask } from "@phil8-li/open-design-system/react/task"
 import { createTaskStore, describeTask, idleTask, reduceTask, type TaskSnapshot, type TaskStore } from "@phil8-li/open-design-system/task-store"
 import { accessibility, color, layout } from "@phil8-li/open-design-system/tokens"
+import registry from "@phil8-li/open-design-system/registry" with { type: "json" }
 import { validateTree, type Registry, type RegistryIssue } from "@phil8-li/open-design-system/registry/validate"
 
 export const store: TaskStore = createTaskStore({ maxTasks: 10 })
@@ -154,6 +155,7 @@ export const saved: TaskSnapshot = store.snapshot()
 export const role: "--sem-text-icon-primary" = color["text-icon-primary"].cssVar
 export const numbers: readonly number[] = [accessibility.minTarget, layout.sizeClass.medium]
 export const check = (tree: unknown, registry: Registry): RegistryIssue[] => validateTree(tree, registry, { maxDepth: 8 })
+export const issues: RegistryIssue[] = validateTree({ component: "Button" }, registry)
 export const failed: boolean = describeTask(reduceTask(idleTask("a"), { type: "start", mode: "load" })).busy
 
 function Report() {

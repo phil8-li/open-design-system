@@ -10,6 +10,7 @@ import { promisify } from "node:util"
 import { buildRegistry } from "../scripts/build-registry.mjs"
 import { realRoot } from "../scripts/entry.mjs"
 import { validateTree } from "../registry/validate.js"
+import { collectTreeNodes, generateValidNode, makePropsFor, makeRng, pick } from "../test-support/registry-trees.mjs"
 
 const execFileAsync = promisify(execFile)
 const ROOT = realRoot(resolve(fileURLToPath(new URL("..", import.meta.url))))
@@ -143,10 +144,15 @@ test("buildRegistry fails on every invalid contract condition", async t => {
     ["unexported import subpath", c => { c.import = "@phil8-li/open-design-system/react/no-such-entry" }, /is not exported in package\.json/],
     ["invalid aria-* nativeProp", c => c.nativeProps.push("aria-no-such"), /not a valid ARIA attribute/],
     ["example with a prop that a tree cannot set", c => { c.example = '<Button style={{ color: "red" }}>Save</Button>' }, /example sets "style" on Button/],
+    ["prop as that is any text", () => {}, /"as" of Button can be an element that is not in TREE_ELEMENTS/, async dir => {
+      const file = join(dir, "src/components/ui/button.tsx")
+      await writeFile(file, (await readFile(file, "utf8")).replace("    asChild?: boolean\n", "    asChild?: boolean\n    as?: string\n"))
+    }],
     ["example renders another component", c => { c.example = "<Separator />" }, /example does not render "Button"/],
   ]
-  for (const [label, mutate, pattern] of refCases) {
+  for (const [label, mutate, pattern, prepare] of refCases) {
     const dir = await createRegistryWorkspace(t)
+    await prepare?.(dir)
     const p = join(dir, "registry/contracts/Button.json")
     const c = JSON.parse(await readFile(p, "utf8"))
     mutate(c)
@@ -226,6 +232,7 @@ test("validateTree blocks unsafe props (including inside objects), enforces ance
     { component: "Tooltip", children: [{ component: "TooltipTrigger", children: ["Hint"] }] },
     { component: "Input", props: { "aria-label": "Name" }, children: ["text"] },
     { component: "Cell", props: { cellSize: "52", as: {} }, children: [{ component: "CellText", children: ["Row"] }] },
+    { component: "SidebarProvider", children: [{ component: "SidebarMenuButton", props: { tooltip: { asChild: true, children: "Hint" } }, children: ["Nav"] }] },
   ]) {
     const issues = validateTree(badTree, registry)
     assert.ok(issues.length > 0, `Expected invalid tree to be refused: ${JSON.stringify(badTree)}`)
@@ -257,6 +264,45 @@ test("validateTree blocks unsafe props (including inside objects), enforces ance
   assert.deepEqual(typeIssues({ component: "DropdownMenu", children: [{ component: "DropdownMenuPortal", props: { container: {} }, children: [{ component: "DropdownMenuContent", props: { collisionBoundary: [{}] } }] }] }),
     ["$.children[0].props.container ODS_PROP_TYPE", "$.children[0].children[0].props.collisionBoundary ODS_PROP_TYPE"])
 
+  // An element that runs code, loads a file or refuses children never passes, whatever the tree or an old registry says.
+  for (const component of ["Cell", "CellLeading", "CellText", "CellTrailing"]) for (const as of ["script", "style", "img", "iframe", "object", "link", "a b", "SCRIPT", "", 1, null, { $action: "x" }]) {
+    const node = { component, props: { ...(component === "Cell" ? { cellSize: "44" } : {}), as }, children: ["window.pwned = 1"] }
+    const issues = validateTree(component === "Cell" ? node : { component: "Cell", props: { cellSize: "44" }, children: [node] }, registry)
+    assert.ok(issues.some(({ path }) => path.endsWith(".props.as")), `${component} as ${JSON.stringify(as)}`)
+  }
+  const free = structuredClone(registry)
+  for (const { props } of free.components) for (const prop of props) if (prop.name === "as") { prop.type = "string"; delete prop.values }
+  assert.deepEqual(validateTree({ component: "Cell", props: { cellSize: "44", as: "script" }, children: ["x"] }, free).map(({ code }) => code), ["ODS_PROP_VALUE"])
+  // A cell that is a button follows the nesting rule of Button.
+  const inCell = as => typeIssues({ component: "Cell", props: { cellSize: "44", as }, children: [{ component: "Button", children: ["Open"] }] })
+  assert.deepEqual([inCell("li"), inCell("button")], [[], ["$.children[0] ODS_NESTING"]])
+
+  // asChild needs one component: React throws for text, and for two children.
+  const button = { component: "Button", children: ["Save"] }
+  for (const children of [["Save"], [], [button, button], [button, "Save"]]) {
+    assert.ok(typeIssues({ component: "Button", props: { asChild: true, "aria-label": "Save" }, children }).includes("$ ODS_NESTING"), JSON.stringify(children))
+    assert.ok(typeIssues({ component: "DropdownMenu", children: [{ component: "DropdownMenuTrigger", props: { asChild: true, "aria-label": "Menu" }, children }] }).includes("$.children[0] ODS_NESTING"))
+  }
+  assert.deepEqual(typeIssues({ component: "DropdownMenu", children: [{ component: "DropdownMenuTrigger", props: { asChild: true }, children: [button] }] }), [])
+  // These add their own markup beside the child, so asChild can never work there.
+  for (const name of ["DropdownMenuCheckboxItem", "DropdownMenuRadioItem", "DropdownMenuSubTrigger", "SheetContent", "SidebarTrigger"]) assert.ok(!registry.components.find(c => c.name === name).props.some(p => p.name === "asChild"), name)
+
+  // Fields inside an object prop: a function has no form in JSON, and a wrong or missing field would make React throw.
+  const surface = props => typeIssues({ component: "TaskSurface", props: { label: "Report", task, ...props } })
+  assert.deepEqual(surface({ labels: { loading: "Wird geladen" } }), [])
+  for (const name of ["announcement", "progress", "action"]) for (const value of ["hello", null, { $action: "x" }]) assert.deepEqual(surface({ labels: { [name]: value } }), [`$.props.labels.${name} ODS_PROP_TYPE`])
+  assert.deepEqual(typeIssues({ component: "TabStrip", props: { ...strip, items: [{ label: "A" }], labels: { rename: "Rename", close: "Close", pin: "Fix" } } }), ["$.props.labels.close ODS_PROP_TYPE", "$.props.labels.rename ODS_PROP_TYPE"])
+  assert.deepEqual(surface({ task: { ...task, phase: "paused", progress: null, error: { code: 1 } } }), ["$.props.task.error.code ODS_PROP_TYPE", "$.props.task.phase ODS_PROP_VALUE"])
+  assert.deepEqual(typeIssues({ component: "TabStrip", props: { ...strip, items: ["Plan", { id: "a" }, { label: {} }, { label: "B", icon: "x", onClose: "close()" }, null] } }), [
+    "$.props.items[3].onClose ODS_PROP_TYPE", "$.props.items[0] ODS_PROP_TYPE", "$.props.items[1].label ODS_PROP_VALUE", "$.props.items[2].label ODS_PROP_TYPE", "$.props.items[3].icon ODS_PROP_TYPE", "$.props.items[3].onClose ODS_PROP_TYPE", "$.props.items[4] ODS_PROP_TYPE"])
+  // A component inside an object prop gets every check of a node.
+  const bar = icon => typeIssues({ component: "FloatingTabBar", props: { label: "Main", value: "a", onValueChange: { $action: "go" }, items: [{ value: "a", label: "A", icon }] } })
+  assert.deepEqual(bar({ component: "Skeleton" }), [])
+  assert.deepEqual(bar({ component: "Cell", props: { cellSize: "44", as: "script" }, children: ["x"] }), ["$.props.items[0].icon.props.as ODS_PROP_VALUE"])
+  assert.deepEqual(bar({ component: "Nothing" }), ["$.props.items[0].icon ODS_UNKNOWN_COMPONENT"])
+  assert.deepEqual(bar({ type: "svg" }), ["$.props.items[0].icon ODS_UNKNOWN_COMPONENT"])
+  assert.deepEqual(typeIssues({ component: "DuoSplitView", props: { masterRef: {}, master: "M" }, children: ["D"] }), ["$.props.masterRef ODS_PROP_TYPE"])
+
   // SidebarInput without an accessible name fails with ODS_MISSING_NAME
   const namelessSidebarInput = validateTree({ component: "SidebarProvider", children: [{ component: "SidebarInput", props: {} }] }, registry)
   assert.ok(namelessSidebarInput.some(i => i.code === "ODS_MISSING_NAME"))
@@ -271,123 +317,6 @@ test("validateTree blocks unsafe props (including inside objects), enforces ance
     assert.ok(Array.isArray(res) && res.length > 0)
   }
 })
-
-// Deterministic PRNG (xorshift32)
-function makeRng(seed) {
-  let state = seed >>> 0
-  return () => {
-    state ^= state << 13
-    state ^= state >>> 17
-    state ^= state << 5
-    return (state >>> 0) / 0x100000000
-  }
-}
-
-function pick(rng, arr) {
-  return arr[Math.floor(rng() * arr.length)]
-}
-
-function makePropValue(rng, p) {
-  const types = Array.isArray(p.types) && p.types.length > 0 ? p.types : [p.type]
-  const chosen = pick(rng, types)
-  switch (chosen) {
-    case "enum":
-      return pick(rng, p.values)
-    case "boolean":
-      return rng() < 0.5
-    case "number":
-      return Math.floor(rng() * 10)
-    case "string":
-      return p.name === "as" ? pick(rng, ["div", "section", "li", "article"]) : `val-${Math.floor(rng() * 1000)}`
-    case "action":
-      return { $action: `act_${Math.floor(rng() * 100)}` }
-    case "node":
-      return "Label"
-    case "object":
-      return p.shape === "array" ? [{ id: "a", value: "a", label: "Alpha" }] : {}
-    default:
-      return "x"
-  }
-}
-
-function makePropsFor(rng, comp) {
-  const props = {}
-  for (const p of comp.props) {
-    if (p.name === "children") continue
-    const include = p.required || (p.shape !== "element" && rng() < 0.4)
-    if (!include) continue
-    props[p.name] = makePropValue(rng, p)
-  }
-  if (comp.accessibility.name === "required") {
-    const reqKey = comp.accessibility.required[0] ?? "aria-label"
-    if (props[reqKey] === undefined) props[reqKey] = `Accessible ${comp.name}`
-  }
-  if (comp.name === "Button" && typeof props.size === "string" && props.size.startsWith("icon")) {
-    props["aria-label"] = "Icon action"
-  }
-  return props
-}
-
-function generateValidNode(rng, registry, byName, { depth = 0, maxDepth = 3, ancestors = new Set(), parentName = null } = {}) {
-  // Include top-level components and valid subcomponents whose parent/ancestor constraints are satisfied.
-  const candidates = registry.components.filter(c => {
-    const parents = c.composition.parents ?? []
-    const reqAnc = c.composition.ancestors ?? []
-    const notIn = c.composition.notInside ?? []
-    if (parents.length > 0 && (!parentName || !parents.includes(parentName))) return false
-    if (reqAnc.length > 0 && !reqAnc.some(a => ancestors.has(a))) return false
-    if (notIn.some(n => ancestors.has(n))) return false
-    if (c.props.some(p => p.required && p.shape === "element")) return false // no tree can hold it
-    return true
-  })
-  const comp = pick(rng, candidates)
-  const props = makePropsFor(rng, comp)
-  const node = { component: comp.name, props }
-  const nextAncestors = new Set([...ancestors, comp.name])
-  const childSpecs = comp.composition.children ?? []
-
-  if (childSpecs.length === 0) {
-    return node
-  }
-
-  const wantsChildren = comp.props.some(p => p.name === "children" && p.required)
-    || comp.accessibility.name === "from-children"
-    || (depth < maxDepth && rng() < 0.55)
-
-  if (wantsChildren) {
-    if (comp.accessibility.name === "from-children" && (childSpecs.includes("any") || childSpecs.includes("text"))) {
-      node.children = ["Action text"]
-    } else if (depth < maxDepth && childSpecs.includes("any")) {
-      const childCount = 1 + Math.floor(rng() * 2)
-      node.children = []
-      for (let i = 0; i < childCount; i++) {
-        node.children.push(generateValidNode(rng, registry, byName, {
-          depth: depth + 1,
-          maxDepth,
-          ancestors: nextAncestors,
-          parentName: comp.name,
-        }))
-      }
-    } else if (childSpecs.includes("any") || childSpecs.includes("text")) {
-      node.children = ["Text"]
-    }
-  }
-  return node
-}
-
-function collectTreeNodes(root) {
-  const nodes = []
-  const stack = [root]
-  while (stack.length) {
-    const n = stack.pop()
-    if (!n || typeof n !== "object" || typeof n.component !== "string") continue
-    nodes.push(n)
-    if (Array.isArray(n.children)) {
-      for (const c of n.children) if (c && typeof c === "object") stack.push(c)
-    }
-  }
-  return nodes
-}
 
 test("2,000 fixed-seed random trees: 1,000 valid (including parts) return [] and 1,000 random single-fault trees report the exact code", async () => {
   const registry = JSON.parse(await readFile(join(ROOT, "registry/components.json"), "utf8"))

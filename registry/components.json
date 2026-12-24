@@ -279,7 +279,24 @@
       "props": [
         {
           "name": "as",
-          "type": "string",
+          "type": "enum",
+          "values": [
+            "article",
+            "aside",
+            "button",
+            "div",
+            "footer",
+            "h2",
+            "h3",
+            "h4",
+            "header",
+            "li",
+            "ol",
+            "p",
+            "section",
+            "span",
+            "ul"
+          ],
           "required": false,
           "description": ""
         },
@@ -425,7 +442,24 @@
       "props": [
         {
           "name": "as",
-          "type": "string",
+          "type": "enum",
+          "values": [
+            "article",
+            "aside",
+            "button",
+            "div",
+            "footer",
+            "h2",
+            "h3",
+            "h4",
+            "header",
+            "li",
+            "ol",
+            "p",
+            "section",
+            "span",
+            "ul"
+          ],
           "required": false,
           "description": ""
         }
@@ -490,7 +524,24 @@
       "props": [
         {
           "name": "as",
-          "type": "string",
+          "type": "enum",
+          "values": [
+            "article",
+            "aside",
+            "button",
+            "div",
+            "footer",
+            "h2",
+            "h3",
+            "h4",
+            "header",
+            "li",
+            "ol",
+            "p",
+            "section",
+            "span",
+            "ul"
+          ],
           "required": false,
           "description": ""
         }
@@ -555,7 +606,24 @@
       "props": [
         {
           "name": "as",
-          "type": "string",
+          "type": "enum",
+          "values": [
+            "article",
+            "aside",
+            "button",
+            "div",
+            "footer",
+            "h2",
+            "h3",
+            "h4",
+            "header",
+            "li",
+            "ol",
+            "p",
+            "section",
+            "span",
+            "ul"
+          ],
           "required": false,
           "description": ""
         }
@@ -1047,12 +1115,6 @@
       "parts": [],
       "props": [
         {
-          "name": "asChild",
-          "type": "boolean",
-          "required": false,
-          "description": ""
-        },
-        {
           "name": "checked",
           "type": "boolean",
           "types": [
@@ -1217,6 +1279,28 @@
           "types": [
             "number",
             "object"
+          ],
+          "fields": [
+            {
+              "name": "bottom",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "left",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "right",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "top",
+              "type": "number",
+              "required": false
+            }
           ],
           "required": false,
           "description": ""
@@ -1835,12 +1919,6 @@
       "parts": [],
       "props": [
         {
-          "name": "asChild",
-          "type": "boolean",
-          "required": false,
-          "description": ""
-        },
-        {
           "name": "disabled",
           "type": "boolean",
           "required": false,
@@ -1943,12 +2021,6 @@
       "purpose": "Visual divider between groups of menu items.",
       "parts": [],
       "props": [
-        {
-          "name": "asChild",
-          "type": "boolean",
-          "required": false,
-          "description": ""
-        },
         {
           "name": "onClick",
           "type": "action",
@@ -2223,6 +2295,28 @@
             "number",
             "object"
           ],
+          "fields": [
+            {
+              "name": "bottom",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "left",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "right",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "top",
+              "type": "number",
+              "required": false
+            }
+          ],
           "required": false,
           "description": ""
         },
@@ -2367,12 +2461,6 @@
       "purpose": "Menu item that opens a nested DropdownMenuSub.",
       "parts": [],
       "props": [
-        {
-          "name": "asChild",
-          "type": "boolean",
-          "required": false,
-          "description": ""
-        },
         {
           "name": "disabled",
           "type": "boolean",
@@ -2563,6 +2651,7 @@
         {
           "name": "detailRef",
           "type": "object",
+          "shape": "element",
           "required": false,
           "description": ""
         },
@@ -2575,6 +2664,7 @@
         {
           "name": "masterRef",
           "type": "object",
+          "shape": "element",
           "required": false,
           "description": ""
         }
@@ -2654,6 +2744,24 @@
         {
           "name": "companion",
           "type": "object",
+          "fields": [
+            {
+              "name": "icon",
+              "type": "node",
+              "nullable": true,
+              "required": false
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "onClick",
+              "type": "action",
+              "required": true
+            }
+          ],
           "required": false,
           "description": ""
         },
@@ -2673,6 +2781,29 @@
           "name": "items",
           "type": "object",
           "shape": "array",
+          "fields": [
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "icon",
+              "type": "node",
+              "nullable": true,
+              "required": false
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "value",
+              "type": "string",
+              "required": true
+            }
+          ],
           "required": true,
           "description": ""
         },
@@ -2701,6 +2832,7 @@
         {
           "name": "scrollRef",
           "type": "object",
+          "shape": "element",
           "required": false,
           "description": ""
         },
@@ -3314,6 +3446,28 @@
         {
           "name": "safeAreaInsets",
           "type": "object",
+          "fields": [
+            {
+              "name": "bottom",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "left",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "right",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "top",
+              "type": "number",
+              "required": false
+            }
+          ],
           "required": false,
           "description": ""
         },
@@ -3699,6 +3853,24 @@
         {
           "name": "back",
           "type": "object",
+          "fields": [
+            {
+              "name": "icon",
+              "type": "node",
+              "nullable": true,
+              "required": false
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "onClick",
+              "type": "action",
+              "required": true
+            }
+          ],
           "required": false,
           "description": ""
         },
@@ -3711,6 +3883,7 @@
         {
           "name": "scrollRef",
           "type": "object",
+          "shape": "element",
           "required": false,
           "description": ""
         },
@@ -3723,6 +3896,24 @@
         {
           "name": "trailing",
           "type": "object",
+          "fields": [
+            {
+              "name": "icon",
+              "type": "node",
+              "nullable": true,
+              "required": false
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "onClick",
+              "type": "action",
+              "required": true
+            }
+          ],
           "required": false,
           "description": ""
         }
@@ -3810,6 +4001,29 @@
           "name": "items",
           "type": "object",
           "shape": "array",
+          "fields": [
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "icon",
+              "type": "node",
+              "nullable": true,
+              "required": false
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "value",
+              "type": "string",
+              "required": true
+            }
+          ],
           "required": true,
           "description": ""
         },
@@ -3973,6 +4187,7 @@
         {
           "name": "initialFocusRef",
           "type": "object",
+          "shape": "element",
           "required": false,
           "description": ""
         },
@@ -4002,6 +4217,7 @@
         {
           "name": "returnFocusRef",
           "type": "object",
+          "shape": "element",
           "required": false,
           "description": ""
         },
@@ -4210,6 +4426,7 @@
         {
           "name": "inputRef",
           "type": "object",
+          "shape": "element",
           "required": false,
           "description": ""
         },
@@ -4450,6 +4667,149 @@
         {
           "name": "progress",
           "type": "object",
+          "fields": [
+            {
+              "name": "audioLevel",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "confirmedRange",
+              "type": "object",
+              "fields": [
+                {
+                  "name": "endSample",
+                  "type": "number",
+                  "required": true
+                },
+                {
+                  "name": "startSample",
+                  "type": "number",
+                  "required": true
+                }
+              ],
+              "required": false
+            },
+            {
+              "name": "elapsedMs",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "finalText",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "gaps",
+              "type": "object",
+              "shape": "array",
+              "fields": [
+                {
+                  "name": "endSample",
+                  "type": "number",
+                  "required": true
+                },
+                {
+                  "name": "reason",
+                  "type": "string",
+                  "required": false
+                },
+                {
+                  "name": "retryHint",
+                  "type": "string",
+                  "required": false
+                },
+                {
+                  "name": "startSample",
+                  "type": "number",
+                  "required": true
+                }
+              ],
+              "required": false
+            },
+            {
+              "name": "inputRange",
+              "type": "object",
+              "fields": [
+                {
+                  "name": "endSample",
+                  "type": "number",
+                  "required": true
+                },
+                {
+                  "name": "startSample",
+                  "type": "number",
+                  "required": true
+                }
+              ],
+              "required": false
+            },
+            {
+              "name": "partialText",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "pendingTail",
+              "type": "object",
+              "fields": [
+                {
+                  "name": "endSample",
+                  "type": "number",
+                  "required": true
+                },
+                {
+                  "name": "startSample",
+                  "type": "number",
+                  "required": true
+                }
+              ],
+              "required": false
+            },
+            {
+              "name": "ratio",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "recordingId",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "retryFromSample",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "segmentIndex",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "state",
+              "type": "enum",
+              "values": [
+                "cancelled",
+                "completed",
+                "failed",
+                "recording",
+                "recoverable"
+              ],
+              "required": false
+            },
+            {
+              "name": "totalSegments",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "warning",
+              "type": "string",
+              "required": false
+            }
+          ],
           "required": false,
           "description": ""
         },
@@ -4619,6 +4979,149 @@
         {
           "name": "progress",
           "type": "object",
+          "fields": [
+            {
+              "name": "audioLevel",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "confirmedRange",
+              "type": "object",
+              "fields": [
+                {
+                  "name": "endSample",
+                  "type": "number",
+                  "required": true
+                },
+                {
+                  "name": "startSample",
+                  "type": "number",
+                  "required": true
+                }
+              ],
+              "required": false
+            },
+            {
+              "name": "elapsedMs",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "finalText",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "gaps",
+              "type": "object",
+              "shape": "array",
+              "fields": [
+                {
+                  "name": "endSample",
+                  "type": "number",
+                  "required": true
+                },
+                {
+                  "name": "reason",
+                  "type": "string",
+                  "required": false
+                },
+                {
+                  "name": "retryHint",
+                  "type": "string",
+                  "required": false
+                },
+                {
+                  "name": "startSample",
+                  "type": "number",
+                  "required": true
+                }
+              ],
+              "required": false
+            },
+            {
+              "name": "inputRange",
+              "type": "object",
+              "fields": [
+                {
+                  "name": "endSample",
+                  "type": "number",
+                  "required": true
+                },
+                {
+                  "name": "startSample",
+                  "type": "number",
+                  "required": true
+                }
+              ],
+              "required": false
+            },
+            {
+              "name": "partialText",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "pendingTail",
+              "type": "object",
+              "fields": [
+                {
+                  "name": "endSample",
+                  "type": "number",
+                  "required": true
+                },
+                {
+                  "name": "startSample",
+                  "type": "number",
+                  "required": true
+                }
+              ],
+              "required": false
+            },
+            {
+              "name": "ratio",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "recordingId",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "retryFromSample",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "segmentIndex",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "state",
+              "type": "enum",
+              "values": [
+                "cancelled",
+                "completed",
+                "failed",
+                "recording",
+                "recoverable"
+              ],
+              "required": false
+            },
+            {
+              "name": "totalSegments",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "warning",
+              "type": "string",
+              "required": false
+            }
+          ],
           "required": false,
           "description": "Optional live long-audio progress metadata (structurally compatible with LongAudioProgress)."
         }
@@ -4893,12 +5396,6 @@
       "purpose": "Horizontal or vertical visual divider with hairline and thick weights and optional horizontal inset.",
       "parts": [],
       "props": [
-        {
-          "name": "asChild",
-          "type": "boolean",
-          "required": false,
-          "description": ""
-        },
         {
           "name": "decorative",
           "type": "boolean",
@@ -5196,12 +5693,6 @@
       "purpose": "Dialog panel surface rendered inside a Sheet.",
       "parts": [],
       "props": [
-        {
-          "name": "asChild",
-          "type": "boolean",
-          "required": false,
-          "description": ""
-        },
         {
           "name": "closeLabel",
           "type": "string",
@@ -6930,6 +7421,141 @@
             "string",
             "object"
           ],
+          "fields": [
+            {
+              "name": "align",
+              "type": "enum",
+              "values": [
+                "center",
+                "end",
+                "start"
+              ],
+              "required": false
+            },
+            {
+              "name": "alignOffset",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "aria-label",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "arrowPadding",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "avoidCollisions",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "children",
+              "type": "node",
+              "nullable": true,
+              "required": false
+            },
+            {
+              "name": "collisionBoundary",
+              "type": "object",
+              "shape": "element",
+              "nullable": true,
+              "required": false
+            },
+            {
+              "name": "collisionPadding",
+              "type": "number",
+              "fields": [
+                {
+                  "name": "bottom",
+                  "type": "number",
+                  "required": false
+                },
+                {
+                  "name": "left",
+                  "type": "number",
+                  "required": false
+                },
+                {
+                  "name": "right",
+                  "type": "number",
+                  "required": false
+                },
+                {
+                  "name": "top",
+                  "type": "number",
+                  "required": false
+                }
+              ],
+              "types": [
+                "number",
+                "object"
+              ],
+              "required": false
+            },
+            {
+              "name": "forceMount",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "hideArrow",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "hideWhenDetached",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "onEscapeKeyDown",
+              "type": "action",
+              "required": false
+            },
+            {
+              "name": "onPointerDownOutside",
+              "type": "action",
+              "required": false
+            },
+            {
+              "name": "side",
+              "type": "enum",
+              "values": [
+                "bottom",
+                "left",
+                "right",
+                "top"
+              ],
+              "required": false
+            },
+            {
+              "name": "sideOffset",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "sticky",
+              "type": "enum",
+              "values": [
+                "always",
+                "partial"
+              ],
+              "required": false
+            },
+            {
+              "name": "updatePositionStrategy",
+              "type": "enum",
+              "values": [
+                "always",
+                "optimized"
+              ],
+              "required": false
+            }
+          ],
           "required": false,
           "description": ""
         },
@@ -7421,6 +8047,18 @@
         {
           "name": "collapseSpring",
           "type": "object",
+          "fields": [
+            {
+              "name": "bounce",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "visualDuration",
+              "type": "number",
+              "required": false
+            }
+          ],
           "required": false,
           "description": ""
         },
@@ -7714,12 +8352,6 @@
       "parts": [],
       "props": [
         {
-          "name": "asChild",
-          "type": "boolean",
-          "required": false,
-          "description": ""
-        },
-        {
           "name": "decorative",
           "type": "boolean",
           "required": false,
@@ -7824,12 +8456,6 @@
       "purpose": "Toolbar icon button that toggles the enclosing SidebarProvider.",
       "parts": [],
       "props": [
-        {
-          "name": "asChild",
-          "type": "boolean",
-          "required": false,
-          "description": ""
-        },
         {
           "name": "iconTone",
           "type": "enum",
@@ -8113,6 +8739,28 @@
         {
           "name": "colors",
           "type": "object",
+          "fields": [
+            {
+              "name": "activeText",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "inactiveText",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "pill",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "underline",
+              "type": "string",
+              "required": true
+            }
+          ],
           "required": false,
           "description": ""
         },
@@ -8138,6 +8786,54 @@
           "name": "items",
           "type": "object",
           "shape": "array",
+          "fields": [
+            {
+              "name": "closeLabel",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "icon",
+              "type": "object",
+              "shape": "function",
+              "required": false
+            },
+            {
+              "name": "id",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "maxLabelCh",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "onClose",
+              "type": "action",
+              "required": false
+            },
+            {
+              "name": "onRename",
+              "type": "action",
+              "required": false
+            },
+            {
+              "name": "onReopen",
+              "type": "action",
+              "required": false
+            },
+            {
+              "name": "panelId",
+              "type": "string",
+              "required": false
+            }
+          ],
           "required": true,
           "description": ""
         },
@@ -8150,6 +8846,100 @@
         {
           "name": "labels",
           "type": "object",
+          "fields": [
+            {
+              "name": "close",
+              "type": "object",
+              "shape": "function",
+              "required": false
+            },
+            {
+              "name": "closeHint",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "closeOthers",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "closeRight",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "closeTab",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "empty",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "goTo",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "moveLeft",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "moveRight",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "pin",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "pinned",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "rename",
+              "type": "object",
+              "shape": "function",
+              "required": false
+            },
+            {
+              "name": "renameTab",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "reopen",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "selected",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "tabActions",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "titleField",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "unpin",
+              "type": "string",
+              "required": false
+            }
+          ],
           "required": false,
           "description": ""
         },
@@ -8306,6 +9096,96 @@
         {
           "name": "labels",
           "type": "object",
+          "fields": [
+            {
+              "name": "action",
+              "type": "object",
+              "shape": "function",
+              "required": false
+            },
+            {
+              "name": "announcement",
+              "type": "object",
+              "shape": "function",
+              "required": false
+            },
+            {
+              "name": "cancelled",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "done",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "empty",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "failed",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "interrupted",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "loading",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "partial",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "pending",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "progress",
+              "type": "object",
+              "shape": "function",
+              "required": false
+            },
+            {
+              "name": "resume",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "retry",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "stop",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "streaming",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "unconfirmed",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "updating",
+              "type": "string",
+              "required": false
+            }
+          ],
           "required": false,
           "description": "Replaces any of the texts, for translation or for better words."
         },
@@ -8343,6 +9223,98 @@
         {
           "name": "task",
           "type": "object",
+          "fields": [
+            {
+              "name": "attempt",
+              "type": "number",
+              "required": true
+            },
+            {
+              "name": "confirmed",
+              "type": "enum",
+              "values": [
+                "complete",
+                "none",
+                "partial"
+              ],
+              "required": true
+            },
+            {
+              "name": "content",
+              "type": "enum",
+              "values": [
+                "complete",
+                "none",
+                "partial"
+              ],
+              "required": true
+            },
+            {
+              "name": "cursor",
+              "type": "string",
+              "nullable": true,
+              "required": true
+            },
+            {
+              "name": "error",
+              "type": "object",
+              "fields": [
+                {
+                  "name": "code",
+                  "type": "string",
+                  "required": true
+                },
+                {
+                  "name": "message",
+                  "type": "string",
+                  "required": false
+                }
+              ],
+              "nullable": true,
+              "required": true
+            },
+            {
+              "name": "id",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "optimistic",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "name": "phase",
+              "type": "enum",
+              "values": [
+                "cancelled",
+                "done",
+                "failed",
+                "idle",
+                "interrupted",
+                "loading",
+                "pending",
+                "streaming"
+              ],
+              "required": true
+            },
+            {
+              "name": "progress",
+              "type": "number",
+              "nullable": true,
+              "required": true
+            },
+            {
+              "name": "recoverable",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "name": "seq",
+              "type": "number",
+              "required": true
+            }
+          ],
           "required": true,
           "description": "The state to show, from `useTask` or `reduceTask`."
         }
@@ -9020,6 +9992,28 @@
           "types": [
             "number",
             "object"
+          ],
+          "fields": [
+            {
+              "name": "bottom",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "left",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "right",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "top",
+              "type": "number",
+              "required": false
+            }
           ],
           "required": false,
           "description": ""

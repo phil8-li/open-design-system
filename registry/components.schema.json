@@ -125,8 +125,21 @@
                 "shape": {
                   "enum": [
                     "array",
-                    "element"
+                    "element",
+                    "function"
                   ]
+                },
+                "fields": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "type",
+                      "required"
+                    ],
+                    "additionalProperties": true
+                  }
                 },
                 "default": {},
                 "required": {

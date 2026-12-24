@@ -8,7 +8,8 @@ Test `error.code`, not the text of the message. A message starts with the reason
 
 | Part | Limit | At the limit |
 | --- | --- | --- |
-| Task store | 500 tasks, or `maxTasks`. Ids of 1 to 256 characters | Drops the task that came to rest first, if nobody watches it and it is not recoverable. Else it throws |
+| Task store | 500 tasks, or `maxTasks`. Ids of 1 to 256 characters. `attempt` stops at `Number.MAX_SAFE_INTEGER` | Drops the task that came to rest first, if nobody watches it and it is not recoverable. Else it throws |
+| Task snapshot | At most `maxTasks` tasks, also counting tasks that `restore` skips, because each one must be in the store afterwards | Throws, and changes nothing |
 | Task notices | One per task and frame for chunks and progress | The newest state wins. `get()` is always current |
 | `validateTree` | Depth 64, 10,000 nodes with text counted, 1,000 issues, object props 32 levels deep | Stops with `ODS_LIMIT`. The tree counts as invalid |
 | `tokens.json` | 1 MB, 16 levels | The build stops and writes nothing |
@@ -40,15 +41,15 @@ It returns a list of `{ path, code, message, fix }` and does not throw for a bad
 | --- | --- | --- |
 | `ODS_UNKNOWN_COMPONENT` | The node is malformed, or the name is not in the registry | Use a name from `registry/components.json` |
 | `ODS_UNKNOWN_PROP` | The prop is not allowed. `style`, `dangerouslySetInnerHTML` and unsafe keys never are | Remove it |
-| `ODS_PROP_TYPE` | Wrong type. An action is not `{ "$action": "name" }` | Pass the type that `fix` names |
-| `ODS_PROP_VALUE` | Not one of the allowed values, or a required prop is missing or empty | Use a listed value |
+| `ODS_PROP_TYPE` | Wrong type, also of a field inside an object or list prop. An action is not `{ "$action": "name" }`. A prop needs a function, a ref or a DOM element, which JSON cannot hold | Pass the type that `fix` names, or set the prop in code |
+| `ODS_PROP_VALUE` | Not one of the allowed values, or a required prop or field is missing. `as` takes a short list of elements, and never `script`, `style` or `img` | Use a listed value |
 | `ODS_MISSING_NAME` | No accessible name | Add `aria-label`, `label` or visible text |
-| `ODS_NESTING` | Wrong parent, child or ancestor | Move the node |
+| `ODS_NESTING` | Wrong parent, child or ancestor. A node with `asChild` does not have exactly one component as its child | Move the node, or remove `asChild` |
 | `ODS_LIMIT` | Too deep, too many nodes, or a cycle | Send a smaller tree. The check stopped here, so there can be more issues |
 
 The one error that it throws is `ODS_REGISTRY_VERSION`: the registry is newer than the validator. Install both from one version.
 
-It checks that `items` is a list, but not what is in each item. A wrong item can still make a component fail, so put an error boundary around a generated screen.
+A test draws 1,200 random trees that pass the check, and none of them fails. The check does not know your data: two tabs can have the same `id`, and an unknown field in an item is ignored. Keep an error boundary around a generated screen.
 
 ## Other errors in an app
 

@@ -5,11 +5,18 @@ export type RegistryProp = {
   readonly type: RegistryPropType
   readonly types?: readonly RegistryPropType[]
   readonly values?: readonly (string | number)[]
-  /** For type "object": a list, or a DOM element, which a JSON tree cannot hold. */
-  readonly shape?: "array" | "element"
+  /** For type "object": a list, or a DOM element or function, which a JSON tree cannot hold. */
+  readonly shape?: "array" | "element" | "function"
+  /** For type "object": the fields of the object, or of each item of a list. */
+  readonly fields?: readonly RegistryField[]
   readonly default?: unknown
   readonly required: boolean
   readonly description: string
+}
+
+export type RegistryField = Omit<RegistryProp, "default" | "description"> & {
+  /** The field can also be null. */
+  readonly nullable?: boolean
 }
 
 export type RegistryAction = {

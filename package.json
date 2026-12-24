@@ -171,7 +171,10 @@
       "types": "./dist/types/catalog/index.d.ts",
       "default": "./dist/catalog.js"
     },
-    "./registry": "./registry/components.json",
+    "./registry": {
+      "types": "./registry/components.d.ts",
+      "default": "./registry/components.json"
+    },
     "./registry/validate": {
       "types": "./registry/validate.d.ts",
       "default": "./registry/validate.js"

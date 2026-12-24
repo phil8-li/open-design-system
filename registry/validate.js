@@ -113,7 +113,8 @@ function buildLookup(registry) {
   return byName
 }
 
-function inspectObjectPropSafety(rootVal, rootPath, maxSteps, pushIssue) {
+/** Checks an object prop at every depth. A component node inside it goes to `nestedNodes`, so it gets the same checks as any other node. */
+function inspectObjectPropSafety(rootVal, rootPath, maxSteps, nestedNodes, pushIssue) {
   const stack = [{ val: rootVal, path: rootPath, depth: 0 }]
   const active = new Set()
   let steps = 0
@@ -154,6 +155,14 @@ function inspectObjectPropSafety(rootVal, rootPath, maxSteps, pushIssue) {
         "Flatten nested object prop values",
       ))
       return "limit"
+    }
+
+    if (isPlainObject(val)) {
+      const nameRes = safeGet(val, "component")
+      if (nameRes.ok && typeof nameRes.value === "string") {
+        nestedNodes.push({ node: val, path })
+        continue
+      }
     }
 
     active.add(val)
@@ -210,6 +219,10 @@ function inspectObjectPropSafety(rootVal, rootPath, maxSteps, pushIssue) {
         continue
       }
       const nested = vRes.value
+      if (k === "asChild" && nested === true) {
+        pushIssue(issue(kPath, "ODS_NESTING", "asChild is not allowed inside an object prop", `Remove "asChild" from ${path}`))
+        continue
+      }
       if (EVENT_HANDLER_PROP_RE.test(k)) {
         if (!isValidAction(nested)) {
           pushIssue(issue(
@@ -229,6 +242,31 @@ function inspectObjectPropSafety(rootVal, rootPath, maxSteps, pushIssue) {
   return "ok"
 }
 
+/** Checks the declared fields of an object prop, or of each item of a list prop. Other fields only pass the safety check. */
+function validateFields(spec, val, path, compName, pushIssue) {
+  if (!Array.isArray(spec.fields)) return
+  const isList = spec.shape === "array"
+  const items = isList ? val : [val]
+  for (let i = 0; i < items.length; i++) {
+    const item = safeGet(items, i).value
+    const itemPath = isList ? `${path}[${i}]` : path
+    if (!isPlainObject(item)) {
+      pushIssue(issue(itemPath, "ODS_PROP_TYPE", `${itemPath} on "${compName}" must be an object`, "Pass a plain JSON object"))
+      continue
+    }
+    for (const field of spec.fields) {
+      const { value } = safeGet(item, field.name)
+      const fieldPath = `${itemPath}.${field.name}`
+      if (value === undefined) {
+        if (field.required) pushIssue(issue(fieldPath, "ODS_PROP_VALUE", `Missing required field "${field.name}" in a prop of "${compName}"`, `Add "${field.name}"`))
+      } else if (value !== null || !field.nullable) {
+        validatePropValue(field, field.name, value, fieldPath, compName, 0, null, pushIssue)
+      }
+    }
+  }
+}
+
+/** `nestedNodeProps` is null for a field of an object prop: the check of the whole prop already collected its nodes. */
 function validatePropValue(spec, key, val, propPath, compName, maxObjSteps, nestedNodeProps, pushIssue) {
   const acceptedTypes = Array.isArray(spec.types) && spec.types.length > 0 ? spec.types : [spec.type]
   const allows = t => acceptedTypes.includes(t)
@@ -237,7 +275,7 @@ function validatePropValue(spec, key, val, propPath, compName, maxObjSteps, nest
   if (typeof val === "boolean" && allows("boolean")) return "ok"
   if (typeof val === "number" && Number.isFinite(val) && allows("number")) return "ok"
   if (typeof val === "string" && allows("string")) {
-    if (spec.required && !val.trim()) {
+    if (spec.required && nestedNodeProps && !val.trim()) {
       pushIssue(issue(propPath, "ODS_PROP_VALUE", `Required string prop "${key}" on "${compName}" must not be empty`, `Provide a non-empty "${key}" string`))
     }
     return "ok"
@@ -255,23 +293,32 @@ function validatePropValue(spec, key, val, propPath, compName, maxObjSteps, nest
   if (allows("action") && isValidAction(val)) return "ok"
   if (allows("node")) {
     if (isPlainObject(val)) {
-      nestedNodeProps.push({ node: val, path: propPath })
+      if (nestedNodeProps) nestedNodeProps.push({ node: val, path: propPath })
+      else if (typeof safeGet(val, "component").value !== "string") {
+        pushIssue(issue(propPath, "ODS_UNKNOWN_COMPONENT", `"${key}" in a prop of "${compName}" must be text or a component node`, "Pass text or { component: \"Name\" }"))
+      }
       return "ok"
     }
     if (typeof val === "string" || typeof val === "number" || typeof val === "boolean" || val === null) {
       return "ok"
     }
   }
+  if (allows("object") && (spec.shape === "element" || spec.shape === "function")) {
+    const needed = spec.shape === "element" ? "a DOM element or a ref" : "a function"
+    pushIssue(issue(propPath, "ODS_PROP_TYPE", `Prop "${key}" on "${compName}" needs ${needed}, which a tree cannot hold`, `Remove "${key}" and set it in code`))
+    return "ok"
+  }
   if (allows("object") && val !== null && typeof val === "object") {
-    if (spec.shape === "element") {
-      pushIssue(issue(propPath, "ODS_PROP_TYPE", `Prop "${key}" on "${compName}" needs a DOM element, which a tree cannot hold`, `Remove "${key}" and set it in code`))
-      return "ok"
-    }
     if (spec.shape === "array" && !safeIsArray(val)) {
       pushIssue(issue(propPath, "ODS_PROP_TYPE", `Prop "${key}" on "${compName}" must be an array`, "Pass a JSON array"))
       return "ok"
     }
-    return inspectObjectPropSafety(val, propPath, maxObjSteps, pushIssue)
+    if (nestedNodeProps) {
+      const status = inspectObjectPropSafety(val, propPath, maxObjSteps, nestedNodeProps, pushIssue)
+      if (status === "limit") return status
+    }
+    validateFields(spec, val, propPath, compName, pushIssue)
+    return "ok"
   }
 
   // Value did not match any accepted type; produce a specific diagnostic.
@@ -563,7 +610,7 @@ export function validateTree(tree, registry, limits = {}) {
 
       if (Array.isArray(composition.notInside) && composition.notInside.length > 0) {
         for (const anc of ancestors) {
-          if (!composition.notInside.includes(anc.name)) continue
+          if (!composition.notInside.includes(anc.name) && !(anc.isButton && composition.notInside.includes("Button"))) continue
           // A Radix *Trigger with asChild merges its trigger props onto its child instead of
           // rendering a nested <button>, so e.g. <TooltipTrigger asChild><Button>...</Button></TooltipTrigger> is valid.
           if (anc.asChild && anc.name.endsWith("Trigger")) continue
@@ -641,6 +688,11 @@ export function validateTree(tree, registry, limits = {}) {
 
           const spec = propMap.get(key)
           if (spec) {
+            // The same boundary for an element name: only a list of values may allow one, never free text such as "script".
+            if (key === "as" && !Array.isArray(spec.values)) {
+              pushIssue(issue(propPath, "ODS_PROP_VALUE", `Prop "as" on "${comp.name}" has no list of allowed elements in the registry`, `Remove "as" from "${comp.name}"`))
+              continue
+            }
             if (EVENT_HANDLER_PROP_RE.test(key)) {
               const accepted = Array.isArray(spec.types) ? spec.types : [spec.type]
               if (!accepted.includes("action")) {
@@ -709,6 +761,20 @@ export function validateTree(tree, registry, limits = {}) {
         }
       }
 
+      // asChild gives the markup to the child, so React needs exactly one element there.
+      const asChild = readProps.get("asChild") === true
+      if (asChild) {
+        const only = childrenLen > 0 ? (childrenLen === 1 ? safeGet(childrenArr, 0).value : undefined) : readProps.get("children")
+        if (!isPlainObject(only)) {
+          pushIssue(issue(
+            path,
+            "ODS_NESTING",
+            `"${comp.name}" with asChild needs exactly one child, and the child must be a component`,
+            `Pass one component as the child of "${comp.name}", or remove asChild`,
+          ))
+        }
+      }
+
       // Required props check (skip "children" when node.children is provided)
       for (const [key, spec] of propMap) {
         if (!spec.required) continue
@@ -766,7 +832,7 @@ export function validateTree(tree, registry, limits = {}) {
 
       if ((childrenArr && childrenLen > 0) || nestedNodeProps.length > 0) {
         activeObjects.add(node)
-        ancestors.push({ name: comp.name, asChild: readProps.get("asChild") === true })
+        ancestors.push({ name: comp.name, asChild, isButton: readProps.get("as") === "button" })
         stack.push({
           type: "iter",
           node,

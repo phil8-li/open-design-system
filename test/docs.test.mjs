@@ -80,7 +80,8 @@ test("the TypeScript samples pass a strict check, and the JavaScript samples pri
   assert.deepEqual(problems.map(problem => `${problem.file && relative(ROOT, problem.file.fileName)}: ${ts.flattenDiagnosticMessageText(problem.messageText, "\n")}`), [])
 
   let ran = 0
-  for (const file of docs) for (const code of blocks(file, "js")) {
+  const printing = file => [...blocks(file, "js"), ...blocks(file, "ts").filter(code => code.includes("console.log(")).map(code => ts.transpile(code, { ...options, module: ts.ModuleKind.ESNext }))]
+  for (const file of docs) for (const code of printing(file)) {
     const printed = execFileSync(process.execPath, ["--input-type=module", "-e", code], { cwd: ROOT, encoding: "utf8" }).trim()
     const expected = [...code.matchAll(/^(?:.*console\.log\(.*\)\s*)?\/\/ (.+)$/gm)].map(match => match[1])
     assert.equal(printed, expected.join("\n"), file)
