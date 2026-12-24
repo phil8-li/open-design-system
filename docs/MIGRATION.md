@@ -30,6 +30,7 @@ Keep the old pair if your own markup uses a class of [this list](STYLES.md#host-
 | `MobileList` keeps its rows while `loading` or `error` is set | A refresh removed what people read | Pass no children while it loads |
 | Long menu text wraps | It was cut in narrow windows | `className="whitespace-nowrap"` on the item |
 | `Sidebar` becomes an overlay when its provider is under 600 px wide | A panel can be narrow in a wide window | `compactBelow={0}` |
+| `SidebarTrigger` inside `SidebarInset` has the text color of the page. It was always white, so nobody could see it on a light page | Contrast 1 to 1 | `iconTone="chrome"` |
 | Menus, tooltips and sheets inside `MobileSheet` open inside it | They opened behind it | None |
 | `Input` adornments follow the reading direction | Wrong side in right-to-left text | None |
 

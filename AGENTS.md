@@ -21,7 +21,8 @@ Tokens, React 19 components and CSS for dense work apps, with a registry that to
 | `registry/components.json`, `registry/components.schema.json` | From `build:registry` | never |
 | `tokens/` other files, `figma/token-rgba.json` | From `build:tokens` | never |
 | `dist/` | From `build:react`, `build:css`, `build:styles` | never |
-| `scripts/`, `test/` | Builds, checks and tests | yes |
+| `scripts/`, `test/`, `test-support/` | Builds, checks, tests, and what the tests share | yes |
+| `benchmarks/` | Result files behind [docs/PERFORMANCE.md](docs/PERFORMANCE.md), from `npm run bench:react` | never |
 | `scripts/entity.json` | Facts and counts for the site | yes |
 | `site/index.html`, `site/landing/` | Landing page. Its rules are in `DESIGN.md` | yes, except the JSON-LD |
 | `site/` other files | From `scripts/aeo-gen.mjs` | never |

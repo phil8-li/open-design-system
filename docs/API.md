@@ -40,6 +40,8 @@ Every public name, by entry. Put `@phil8-li/open-design-system/` before an entry
 | `Textarea` | `variant`: `default`, `code`, `table`, `title`. `size`: `default`, `sm`, `sm-reading` |
 | `Tooltip` | `open`, `defaultOpen`, `onOpenChange`. Put it in a `TooltipProvider`. `TooltipContent`: `hideArrow`, `side`, `align`, `sideOffset` |
 
+`iconTone` is the ink of an icon-only Button: `primary` for the page, `chrome` for the sidebar and its dark surfaces, `inverse` for a filled button, `media` for a picture. Without it the `variant` decides.
+
 An icon-only Button needs an `aria-label`. An `Input` or `Textarea` needs a label or an `aria-label`.
 
 ### DropdownMenu
@@ -62,7 +64,7 @@ They follow Radix. Added: `variant="destructive"` on an item, `inset` on items a
 | --- | --- |
 | `SidebarProvider` | `open`, `defaultOpen` (`true`), `onOpenChange`, `compactBelow` (`600`), `persistState` (`true`), `panelAvailable` (`true`), `navigationKey`, `collapseSpring` |
 | `Sidebar` | `side`, `variant` (`sidebar`, `floating`, `inset`, `panel`), `collapsible` (`offcanvas`, `icon`, `none`), `edgeOverlay`, `mobileTitle`, `mobileDescription` |
-| `SidebarTrigger`, `SidebarRail` | `label` (`"Toggle sidebar"`) |
+| `SidebarTrigger`, `SidebarRail` | `label` (`"Toggle sidebar"`). `SidebarTrigger` also takes the props of `Button`. In a `SidebarInset` its icon and focus ring take the text color around it. Anywhere else they have the light ink of the sidebar, so pass `iconTone="primary"` when it is on the page |
 | `SidebarResizeHandle` | `min`, `max`, `onCommit(width)` |
 | `SidebarMenuButton` | `isActive`, `tooltip`, `size`, `variant`, `asChild` |
 
@@ -99,6 +101,30 @@ They follow Radix. Added: `variant="destructive"` on an item, `inset` on items a
 
 These names are not in `react`. The guide with three complete examples is [Tasks](TASKS.md).
 
+## Which component shows which state
+
+Only `TaskSurface` shows all of these states, and it can hold any content. The others show what the table names, and your app shows the rest.
+
+| Component | Disabled | Selected | Error | Empty | Loading or pending | Stopped, partial or optimistic |
+| --- | --- | --- | --- | --- | --- | --- |
+| `TaskSurface` | yes | yes | yes | yes | yes | yes |
+| `Button` | yes | `aria-pressed`, only for `variant="sidebar"` | `aria-invalid` | no | no, see below | no |
+| `Input`, `Textarea` | yes, and read-only | no | `aria-invalid` | no | no | no |
+| `Cell` | no | yes | no | no | no | no |
+| `TabStrip`, `BrowserTabStrip` | no | yes | no | only `BrowserTabStrip` | no | no |
+| `DropdownMenu` items | yes | checkbox and radio items | no | no | no | no |
+| `Collapsible` | yes | no | no | no | no | no |
+| `SidebarMenuButton` | yes | `isActive` | no | no | `SidebarMenuSkeleton` | no |
+| `Sheet`, `Tooltip`, `Separator` | no | no | no | no | no | no |
+| `Skeleton` | no | no | no | no | is a loading shape | no |
+| `MobileSegmentedControl`, `FloatingTabBar` | one choice | yes | yes, with a message | no | `status` text | no |
+| `MobileList` | one row | one row | yes, with Retry | yes | yes, the rows stay | no |
+| `MobileTextField` | yes, and read-only | no | yes | no | `status` text | no |
+| `MobileSheet` | no | no | yes | no | `status` text | no |
+| `MobileVoiceRecorder` | yes | no | yes, with Retry | no | yes | keeps partial text |
+
+A `Button` has no pending state. Give it `disabled` and a new text, such as "Saving", or let `TaskSurface` show the work and its Stop button.
+
 ## Tokens
 
 `tokens`: `color`, `spacing`, `radius`, `concentricRadius(outer, inset)`, `glyphPlateRadius(size)`, `fontFamily`, `typeScale`, `iconSize`, `ICON_STROKE`, `ICON_STROKE_QUIET`, `motionSpring`, `motionEase`, `motionDuration`, `motionTween`, `modalRevealVariants`, `component`, `interaction`, `accessibility`, `layout`.
@@ -109,8 +135,8 @@ Lengths are CSS px as numbers, durations are seconds, and colors are CSS strings
 
 | Entry | What |
 | --- | --- |
-| `registry` | JSON, version 1 |
-| `registry/validate` | `validateTree(tree, registry, { maxDepth, maxNodes })`, and the types `Registry`, `RegistryComponent`, `RegistryProp`, `RegistryPropType`, `RegistryAction`, `RegistryAccessibility`, `RegistryComposition`, `RegistryLayout`, `RegistryTransition`, `RegistryNode`, `RegistryIssue`, `RegistryIssueCode` |
+| `registry` | JSON, version 1. TypeScript sees it as `Registry` |
+| `registry/validate` | `validateTree(tree, registry, { maxDepth, maxNodes })`, and the types `Registry`, `RegistryComponent`, `RegistryProp`, `RegistryField`, `RegistryPropType`, `RegistryAction`, `RegistryAccessibility`, `RegistryComposition`, `RegistryLayout`, `RegistryTransition`, `RegistryNode`, `RegistryIssue`, `RegistryIssueCode` |
 
 See [Registry](REGISTRY.md).
 

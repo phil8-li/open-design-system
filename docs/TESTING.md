@@ -8,7 +8,7 @@ Browser tests need Chrome or Chromium. Name it, or they are skipped:
 export CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 ```
 
-The headless build that comes with Playwright (`chrome-headless-shell`) is the one that ran for 0.2.0. A few mobile tests fail with the full browser on a Mac without a display clock.
+When `CI` is set, a missing browser is a failure and not a skipped test. The test workflow names the browser on macOS and finds it on Ubuntu. The suites pass with a full Chromium and with the headless build that comes with Playwright (`chrome-headless-shell`).
 
 ## Commands
 
@@ -23,9 +23,23 @@ The time is one run on an Apple M5 Pro with Node.js 24 while other work kept the
 | `npm run test:compatibility` | 28 s | The packed package: every export loads, an app of 0.1.0 and one with all new entries compile |
 | `npm run test:stress` | 9 s | 500 tasks with 1,000 events each, and 100 rounds of each voice flow |
 | `npm run test:soak` | 60 s of real time | Tasks that start, stream, stop and leave keep the heap flat. `ODS_SOAK_SECONDS=600 npm run test:soak` runs longer |
+| `npm run bench:react` | see [below](#benchmarks) | Times, main-thread work, late frames and memory of the desktop components |
 | `npm run bench:mobile` | not timed | Mobile bundle sizes, time to open a sheet and dropped frames. Add `-- --baseline <checkout>` to compare, `-- --out <folder>` for files |
 
 `test:stress` and `test:soak` need a POSIX shell. In a normal run two tests are skipped: they are these two.
+
+## Benchmarks
+
+`npm run bench:react` measures lists with 100 and 1,000 items, 100 tasks, three interactions and memory. Compare with an older revision in the same rounds:
+
+```sh
+git worktree add .baseline 6f2f6f1
+npm run bench:react -- --baseline .baseline --rounds 100 --only lists --out lists.json
+npm run bench:react -- --baseline .baseline --rounds 30 --only tasks,interactions,memory --out other.json
+git worktree remove .baseline
+```
+
+The result file has every sample, both commits, the versions and the load of the machine. The files behind [Performance](PERFORMANCE.md) are in `benchmarks/`. Nothing in this command passes or fails: read the numbers.
 
 ## Which file guards what
 
@@ -33,8 +47,8 @@ The time is one run on an Apple M5 Pro with Node.js 24 while other work kept the
 | --- | --- |
 | `tokens`, `swift-tokens` | All formats equal the source, bad input writes nothing, contrast of text roles, Swift output |
 | `styles` | The three small stylesheets, compared box by box in a browser |
-| `registry` | Contracts, generated file, `validateTree` with 2,000 random trees |
-| `components` | Overlays, tabs, rename, list refresh, narrow and wide panels, forced colors, long sessions |
+| `registry` | Contracts, generated file, `validateTree` with 2,000 random trees and trees that must be refused |
+| `components` | Overlays, tabs, rename, list refresh, narrow and wide panels, forced colors, long sessions, and 1,200 generated trees that must draw |
 | `task-state`, `task-store`, `task-surface` | Task rules with 10,000 random event sequences, limits, snapshots, and the examples of [Tasks](TASKS.md) |
 | `react-runtime`, `portable-react`, `hover-motion` | Class names, server render, the small entries, warm hover |
 | `mobile-react`, `mobile-visual-a11y`, `mobile-voice-hardening`, `mobile-catalog` | Mobile controls, touch size, contrast, input methods, voice flows |
