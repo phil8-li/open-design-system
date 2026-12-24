@@ -51,6 +51,18 @@ export async function settled() {
 }
 
 /**
+ * Runs in a page. Waits until `condition` is true, for 20 seconds at most. Use it, and not a fixed time, before a check that something
+ * has happened. A fixed time is right only where nothing must happen. `seen` gives the value for the message.
+ */
+export async function until(condition, label, seen = () => "") {
+  const reached = () => { try { return Boolean(condition()) } catch { return false } }
+  for (const limit = performance.now() + 20_000; !reached();) {
+    if (performance.now() > limit) throw new Error(`${label}: not reached in 20 seconds. Last seen: ${seen()}`)
+    await new Promise(done => setTimeout(done, 5))
+  }
+}
+
+/**
  * Starts a browser with an empty profile. `send` gives it a command, and `on` and `once` hear its events.
  * `page()` opens a tab and returns a function that sends it a command.
  *

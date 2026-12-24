@@ -438,8 +438,7 @@ test("the page stays inert when a menu stays open after an item ran", browserTes
   // The item opened a sheet from a menu that stays open. The sheet must answer.
   const page = await open(t, "held", { how: "sheet" })
   await page.click("#trigger"); await page.until(() => document.querySelector("#behind[inert]"))
-  await page.click("[role=menuitemcheckbox]"); await page.until(() => document.querySelector("dialog").open); await wait(50)
-  assert.equal(await page.evaluate(() => Boolean(document.activeElement.closest("dialog"))), true)
+  await page.click("[role=menuitemcheckbox]"); await page.until(() => document.querySelector("dialog").open && document.activeElement.closest("dialog"))
   assert.equal(await page.evaluate(() => document.querySelectorAll("dialog[inert], dialog [inert]").length), 0)
   // The sheet gives the focus back to the menu, which is modal again.
   await page.evaluate(() => window.closeSheet()); await page.until(() => document.activeElement?.closest("[role=menu]"))
@@ -452,7 +451,7 @@ test("a menu that opens again during its exit animation makes the page inert aga
   await page.evaluate(() => { window.menu = document.querySelector("[role=menu]"); window.menu.style.setProperty("animation-duration", "2s", "important") })
   await page.evaluate(() => window.setOpen(false))
   await page.until(() => !document.querySelector("#behind[inert]"))
-  await page.evaluate(() => window.setOpen(true)); await wait(50)
+  await page.evaluate(() => window.setOpen(true)); await page.until(() => document.querySelector("#behind[inert]"))
   assert.equal(await page.evaluate(() => document.querySelector("[role=menu]") === window.menu && window.menu.dataset.state), "open")
   assert.equal(await page.evaluate(() => Boolean(document.querySelector("#behind[inert]"))), true)
 })
@@ -462,9 +461,7 @@ test("a menu item can open a sheet, and the sheet takes the focus", browserTest,
   await page.click("#trigger"); await page.until(() => document.activeElement?.closest("[role=menu]"))
   await page.until(() => document.activeElement.textContent === "Details" || document.activeElement.role === "menu")
   await page.click("[role=menuitem]")
-  await page.until(() => !document.querySelector("[role=menu]") && document.querySelector("dialog").open)
-  await wait(50)
-  assert.equal(await page.evaluate(() => Boolean(document.activeElement.closest("dialog"))), true)
+  await page.until(() => !document.querySelector("[role=menu]") && document.querySelector("dialog").open && document.activeElement.closest("dialog"))
   assert.equal(await page.evaluate(() => document.querySelectorAll("[inert]").length), 0)
 })
 
@@ -617,8 +614,7 @@ for (const strip of ["core", "browser"]) {
     await removed.evaluate(() => window.remove("Two"))
     assert.equal(await removed.focused(), "One")
     const closed = await start()
-    await closed.key("Delete"); await wait(50)
-    assert.equal(await closed.evaluate(() => document.activeElement.role), "tab")
+    await closed.key("Delete"); await closed.until(() => document.activeElement.role === "tab")
     if (strip === "core") return
     // The menu of the strip itself belongs to no tab.
     const menu = await start()
@@ -957,7 +953,7 @@ test("text on every Button variant and on the destructive menu item reaches 4.5:
     }, selector, index)
     const over = async (selector, index) => {
       const [x, y] = await page.evaluate((s, i) => { const r = document.querySelectorAll(s)[i].getBoundingClientRect(); return [r.x + 4, r.y + r.height / 2] }, selector, index)
-      await page.mouse("mouseMoved", x, y); await wait(20)
+      await page.mouse("mouseMoved", x, y); await page.evaluate(() => window.settled())
     }
     const targets = [...Array.from({ length: 12 }, (_, i) => ["#buttons [data-slot=button]", i]), ["[role=menuitem]", 1]]
     await page.mouse("mouseMoved", 1200, 850)

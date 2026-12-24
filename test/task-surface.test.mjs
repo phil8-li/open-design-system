@@ -204,6 +204,7 @@ const PRELUDE = `
   import { createRoot } from "react-dom/client"
   import { TaskSurface, createTaskStore, idleTask, reduceTask, useTask } from "${PKG}/react/task"
   const h = React.createElement
+  window.settled = ${settled}
   const mount = node => flushSync(() => createRoot(document.getElementById("root")).render(h(React.StrictMode, null, node)))
 `
 let serial = 0
@@ -239,6 +240,8 @@ async function open(source, { html = "", width = 800, height = 900, media = [], 
     },
     wait: ms => new Promise(resolve => setTimeout(resolve, ms)),
     frame: () => page.evaluate(settled),
+    // A press right after a change does nothing for 400 ms. This starts to count when the change is on the screen.
+    unlock: async () => { await page.frame(); await page.wait(420) },
     async point(selector) {
       return page.evaluate(sel => { const r = document.querySelector(sel).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] }, selector)
     },
@@ -414,10 +417,12 @@ test("1,000 chunks change the live regions exactly once", browserTest, async () 
       window.run.emit({ type: "chunk", seq, progress: seq / 1_000 })
       if (seq % 20 === 0) await new Promise(requestAnimationFrame)
     }
+    await window.settled()
     await new Promise(resolve => setTimeout(resolve, 50))
     const streaming = seen.splice(0)
     const bar = document.querySelector("[role=progressbar]")
     window.run.done()
+    await window.settled()
     await new Promise(resolve => setTimeout(resolve, 50))
     return { streaming, done: seen, bar: [bar.getAttribute("aria-valuenow"), bar.textContent], same: [...regions].every(region => region.isConnected) }
   })
@@ -442,7 +447,7 @@ test("keyboard path: Stop, Continue, interruption, Continue, done. Same nodes, s
     ["pending", "stop", () => page.key("Enter")],
   ]
   for (const [phase, action, act] of steps) {
-    await page.wait(420)
+    await page.unlock()
     await act()
     await page.frame()
     const now = await look(page)
@@ -469,11 +474,11 @@ test("a double click on Stop stops once, also when the person clicks slowly", br
     await page.click(point, 3)
     assert.deepEqual(await page.evaluate(() => window.pressed), ["cancel"], `${pause} ms between the clicks`)
     assert.equal((await look(page)).phase, "cancelled")
-    await page.wait(420)
+    await page.unlock()
     await page.click(point, 1)
     assert.deepEqual(await page.evaluate(() => window.pressed), ["cancel", "resume"], "a new click works")
     // Stop has no such rule: a person who clicks again and again wants it to stop.
-    await page.wait(420)
+    await page.unlock()
     await page.click(point, 2)
     assert.equal((await look(page)).phase, "cancelled")
     await page.close()
@@ -544,6 +549,7 @@ test("hydration of a finished task gives no warning", browserTest, async () => {
     window.before = root.firstChild
     hydrateRoot(root, <App />)
   `)
+  await page.frame()
   await page.wait(50)
   assert.equal(await page.evaluate(() => window.before === document.getElementById("root").firstChild), true)
   assert.deepEqual(page.errors, [])
@@ -580,9 +586,9 @@ test("guide example 1: a refresh keeps its rows while it runs, fails and stops",
   await page.frame()
   assert.deepEqual(await surface(page, "Invoices"), { phase: "failed", text: "MarchApril", button: "Try again", alert: "Invoices: The invoices did not load. Check your connection" })
 
-  await page.wait(420)
+  await page.unlock()
   await press(page, "Try again: Invoices")
-  await page.wait(420)
+  await page.unlock()
   await press(page, "Stop: Invoices")
   await page.frame()
   assert.deepEqual(await surface(page, "Invoices"), { phase: "cancelled", text: "MarchApril", button: "Try again", alert: "" })
@@ -614,18 +620,18 @@ test("guide example 2: a streaming answer stops, continues from its cursor and s
   assert.equal((await surface(page, "Answer")).phase, "pending")
   await parts(2)
   assert.deepEqual(await surface(page, "Answer"), { phase: "streaming", text: "One two ", button: "Stop", alert: "" })
-  await page.wait(420)
+  await page.unlock()
   await press(page, "Stop: Answer")
   await page.frame()
   assert.deepEqual(await surface(page, "Answer"), { phase: "cancelled", text: "One two ", button: "Continue", alert: "" })
-  await page.wait(420)
+  await page.unlock()
   await press(page, "Continue: Answer")
   await page.frame()
   await parts(1)
   await page.evaluate(() => { window.lose(new Error("offline")) })
   await page.frame()
   assert.deepEqual(await surface(page, "Answer"), { phase: "interrupted", text: "One two three ", button: "Continue", alert: "" })
-  await page.wait(420)
+  await page.unlock()
   await press(page, "Continue: Answer")
   await page.frame()
   await parts(2)
@@ -653,14 +659,14 @@ test("guide example 3: ten tasks, three of them stopped, one failed", browserTes
   await page.evaluate(() => { Object.values(window.jobs).forEach((job, i) => job.onProgress(i / 10)) })
   await page.frame()
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("[role=progressbar]")].map(bar => bar.textContent)), ["0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%"])
-  await page.wait(420)
+  await page.unlock()
   for (const n of [2, 5, 9]) await press(page, `Stop: Report ${n}`)
   assert.deepEqual(await page.evaluate(() => Object.values(window.jobs).map(job => job.signal.aborted)), [2, 5, 9].reduce((all, n) => all.with(n - 1, true), Array(10).fill(false)))
   await page.evaluate(() => { window.jobs["Report 1"].reject(new Error("no")); Object.values(window.jobs).slice(1).forEach(job => job.resolve()) })
   await page.frame()
   const phases = await page.evaluate(() => [...document.querySelectorAll("[data-slot=task-surface]")].map(node => node.dataset.phase))
   assert.deepEqual(phases, ["failed", "cancelled", "done", "done", "cancelled", "done", "done", "done", "cancelled", "done"])
-  await page.wait(420)
+  await page.unlock()
   await press(page, "Try again: Report 1")
   await page.frame()
   assert.equal((await surface(page, "Report 1")).phase, "loading")

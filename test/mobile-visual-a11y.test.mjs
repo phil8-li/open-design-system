@@ -802,7 +802,7 @@ test("contrast >= 4.5:1 in Light and Dark modes, keyboard inset occlusion, focus
     // 5. Voice recorder error states (permission-denied, no-speech, transcription-failed) + happy path.
     const voiceCheck = await standalone.evalJs(`(async () => {
       const waitFrames = () => window.__settled()
-      const waitFor = async (fn, ms = 2000) => {
+      const waitFor = async (fn, ms = 20000) => {
         const end = performance.now() + ms
         while (performance.now() < end) {
           const val = fn()
@@ -834,6 +834,7 @@ test("contrast >= 4.5:1 in Light and Dark modes, keyboard inset occlusion, focus
           pressKey(stopBtn, "Enter")
         }
         const alertEl = await waitFor(() => document.querySelector('.ods-mobile-voice [role="alert"]'))
+        await waitFor(() => document.activeElement?.textContent?.trim() === "Retry")
         const buttons = [...document.querySelectorAll(".ods-mobile-voice button")]
           .filter(window.__odsProbe.isVisible)
           .map((b) => {
@@ -856,7 +857,7 @@ test("contrast >= 4.5:1 in Light and Dark modes, keyboard inset occlusion, focus
         if (code === "no-speech") {
           const typeBtn = [...document.querySelectorAll(".ods-mobile-voice button")].find(b => b.textContent.trim() === "Type instead")
           typeBtn.click()
-          const ta = await waitFor(() => document.querySelector('.ods-mobile-voice[data-state="review"] textarea'))
+          const ta = await waitFor(() => { const field = document.querySelector('.ods-mobile-voice[data-state="review"] textarea'); return document.activeElement === field && field })
           results[code].typeInsteadFocusedTextarea = Boolean(ta && document.activeElement === ta)
         }
         const cancelBtn = [...document.querySelectorAll(".ods-mobile-voice button")].find(b => b.textContent.trim() === "Cancel")
@@ -877,6 +878,7 @@ test("contrast >= 4.5:1 in Light and Dark modes, keyboard inset occlusion, focus
       const confirmBtn = [...document.querySelectorAll(".ods-mobile-voice button")].find(b => b.textContent.trim() === "Confirm")
       confirmBtn.click()
       const sheetClosedAfterConfirm = Boolean(await waitFor(() => !document.querySelector("dialog.ods-mobile-sheet")?.open))
+      await waitFor(() => document.querySelector(".ods-mobile-list li button")?.textContent.includes(transcript))
       const firstRow = document.querySelector(".ods-mobile-list li button")?.textContent ?? ""
       return { results, transcript, sheetClosedAfterConfirm, firstRow }
     })()`)

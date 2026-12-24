@@ -17,7 +17,7 @@ import {
 } from "../scripts/build-styles.mjs"
 import { KEEP_CLASSES } from "../scripts/build-css.mjs"
 import { realRoot } from "../scripts/entry.mjs"
-import { browserTest, launch } from "../test-support/chromium.mjs"
+import { browserTest, launch, settled } from "../test-support/chromium.mjs"
 
 const ROOT = realRoot(resolve(fileURLToPath(new URL("..", import.meta.url))))
 const gz = buf => gzipSync(buf, { level: 9 }).length
@@ -463,7 +463,7 @@ async function openSpecimenPage(cdp, js, sheets) {
     throw new Error(`Specimen mount failed: ${evalRes.exceptionDetails.text}`)
   }
   await cdp.send("Runtime.evaluate", {
-    expression: "new Promise(r => setTimeout(r, 80)).then(() => { const h = document.body.innerHTML; document.body.innerHTML = h; })",
+    expression: `(${settled})().then(() => { const h = document.body.innerHTML; document.body.innerHTML = h; })`,
     awaitPromise: true,
   }, sessionId)
 

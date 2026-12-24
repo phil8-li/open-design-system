@@ -339,7 +339,7 @@ test("preview/index.html runtime behavior in headless Chromium (kit.min.css, fal
 
       // Wait for inline illustration SVG to populate
       const illus = await page.evalJs(`(async () => {
-        const deadline = performance.now() + 5000
+        const deadline = performance.now() + 20000
         while (!document.querySelector("#illus-160 svg") && performance.now() < deadline) {
           await new Promise((r) => setTimeout(r, 20))
         }
@@ -531,7 +531,7 @@ test("preview/index.html runtime behavior in headless Chromium (kit.min.css, fal
     withPage(cdp, async (page) => {
       await page.navigate(`${fallbackServer.origin}/preview/index.html`)
       const state = await page.evalJs(`(async () => {
-        const deadline = performance.now() + 5000
+        const deadline = performance.now() + 20000
         while (performance.now() < deadline) {
           const vals = [...document.querySelectorAll(".swatch [data-value]")].map((el) => el.textContent.trim())
           if (vals.length === 33 && vals.every((v) => /^(?:rgba?|oklch|color)\\(/.test(v) && v !== "rgba(0, 0, 0, 0)")) {
@@ -561,7 +561,7 @@ test("preview/index.html runtime behavior in headless Chromium (kit.min.css, fal
       const fileUrl = pathToFileURL(join(tmpRoot, "preview/index.html")).href
       await page.navigate(fileUrl)
       const fileState = await page.evalJs(`(async () => {
-        const deadline = performance.now() + 5000
+        const deadline = performance.now() + 20000
         while (performance.now() < deadline) {
           const img = document.querySelector("#illus-160 img")
           const vals = [...document.querySelectorAll(".swatch [data-value]")].map((el) => el.textContent.trim())

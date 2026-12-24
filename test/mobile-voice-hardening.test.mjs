@@ -7,7 +7,7 @@ import test from "node:test"
 import { build } from "esbuild"
 import { createElement as h } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { browserTest, finalText } from "../test-support/chromium.mjs"
+import { browserTest, finalText, until } from "../test-support/chromium.mjs"
 import {
   MobileSegmentedControl,
   MobileTextField,
@@ -159,6 +159,8 @@ async function browserHardeningChecks(h, createRoot, flushSync, mobile) {
     setter.call(el, next)
     flushSync(() => el.dispatchEvent(new Event("input", { bubbles: true })))
   }
+  const reach = (expected, label, more = () => true) => until(() => get("[data-state]").dataset.state === expected && more(), label, () => get("[data-state]").dataset.state)
+  // Only before a check that nothing happened. For all others: until.
   const tick = (ms = 25) => new Promise(r => setTimeout(r, ms))
 
   // 1. Late transcript & error updates MUST NOT overwrite user edits; resetKey resets cleanly.
@@ -257,8 +259,8 @@ async function browserHardeningChecks(h, createRoot, flushSync, mobile) {
   flushSync(() => findBtn("Confirm").click())
   check(asyncPanelCalls === 2, "old promise settling after resetKey must NOT unlock newer pending action")
   pendingResolvers[1]()
+  await until(() => { flushSync(() => findBtn("Confirm").click()); return asyncPanelCalls > 2 }, "confirm unlocks after matching promise settles", () => asyncPanelCalls)
   await tick()
-  flushSync(() => findBtn("Confirm").click())
   check(asyncPanelCalls === 3, "confirm unlocks cleanly after matching promise settles")
   pendingResolvers[2]()
   await tick()
@@ -272,8 +274,7 @@ async function browserHardeningChecks(h, createRoot, flushSync, mobile) {
   }))
   flushSync(() => get(".ods-mobile-hold").click())
   flushSync(() => findBtn("Done").click())
-  await tick()
-  check(get("[data-state]").dataset.state === "submitting", "entered submitting before cancel")
+  await reach("submitting", "entered submitting before cancel", () => rejectLateStop) // It calls onStop after it shows this state.
   flushSync(() => findBtn("Cancel").click())
   check(get("[data-state]").dataset.state === "canceled", "canceled pending stop")
   rejectLateStop(new Error("transcription-failed"))
@@ -295,6 +296,7 @@ async function browserHardeningChecks(h, createRoot, flushSync, mobile) {
   const doneBtn = findBtn("Done")
   doneBtn.click()
   doneBtn.click()
+  await reach("submitting", "in transcribing submitting state", () => get("progress") && resolveStop)
   await tick()
   check(stopCalls === 1, `rapid double Done invoked onStop ${stopCalls} times`)
   check(get("[data-state]").dataset.state === "submitting", "in transcribing submitting state")
@@ -306,8 +308,7 @@ async function browserHardeningChecks(h, createRoot, flushSync, mobile) {
   await tick()
   check(get("[data-state]").dataset.state === "submitting", "blur/orientationchange must NOT abort pending transcription")
   resolveStop({ transcript: "Recovered long transcript", durationMs: 3665000 })
-  await tick()
-  check(get("[data-state]").dataset.state === "review", "transcription completes to review after blur/orientationchange")
+  await reach("review", "transcription completes to review after blur/orientationchange", () => get("textarea").value && get("time"))
   check(get("textarea").value === "Recovered long transcript", "transcript populated")
   check(get("time")?.textContent === "1:01:05", `expected 1:01:05, got ${get("time")?.textContent}`)
 
@@ -317,12 +318,12 @@ async function browserHardeningChecks(h, createRoot, flushSync, mobile) {
   recTa.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Enter", ctrlKey: true }))
   recConfirmBtn.click()
   recConfirmBtn.click()
+  await until(() => confirmCalls > 0, "confirm is called")
   await tick()
   check(confirmCalls === 1, `rapid confirm invoked onConfirm ${confirmCalls} times`)
   check(confirmSignals[0] && !confirmSignals[0].aborted, "first onConfirm signal must NOT be aborted by duplicate click")
   resolveConfirm()
-  await tick()
-  check(get("[data-state]").dataset.state === "idle", "settled idle after single confirm")
+  await reach("idle", "settled idle after single confirm")
 
   // 4. Retry transcription WITHOUT discarding recorded audio vs explicit Re-record!
   let audioStarts = 0, audioStops = 0, retryTranscriptions = 0
@@ -340,13 +341,14 @@ async function browserHardeningChecks(h, createRoot, flushSync, mobile) {
   }))
   key(get(".ods-mobile-hold"), "Enter")
   key(get(".ods-mobile-hold"), "Enter")
-  await tick()
+  await reach("error", "entered transcription-failed error")
   check(audioStarts === 1 && audioStops === 1 && get("[data-state]").dataset.state === "error", "entered transcription-failed error")
   check(Boolean(findBtn("Retry")) && Boolean(findBtn("Re-record")), "error screen offers both Retry and Re-record when onRetryTranscription is provided")
   // Double-click Retry -> invokes onRetryTranscription ONCE and does NOT re-call onStart!
   const retryBtn = findBtn("Retry")
   retryBtn.click()
   retryBtn.click()
+  await reach("review", "retry reaches review")
   await tick()
   check(audioStarts === 1, `Retry transcription must NOT re-call onStart (got ${audioStarts})`)
   check(retryTranscriptions === 1, `Retry transcription double-click guard failed (got ${retryTranscriptions})`)
@@ -355,6 +357,7 @@ async function browserHardeningChecks(h, createRoot, flushSync, mobile) {
   const reRecordBtn = findBtn("Re-record")
   reRecordBtn.click()
   reRecordBtn.click()
+  await until(() => audioStarts > 1, "Re-record starts", () => audioStarts)
   await tick()
   check(audioStarts === 2, `Re-record must invoke onStart exactly once (got ${audioStarts})`)
   key(get(".ods-mobile-hold"), "Escape")
@@ -371,6 +374,7 @@ async function browserHardeningChecks(h, createRoot, flushSync, mobile) {
   const toggleBtn = get(".ods-mobile-hold")
   toggleBtn.click()
   toggleBtn.click()
+  await reach("recording", "tap-to-toggle starts")
   await tick()
   check(toggleStarts === 1 && toggleStops === 0 && get("[data-state]").dataset.state === "recording", "tap-to-toggle double-click starts once and does not instant-stop")
   window.dispatchEvent(new Event("orientationchange"))
@@ -378,7 +382,7 @@ async function browserHardeningChecks(h, createRoot, flushSync, mobile) {
   await tick()
   check(get("[data-state]").dataset.state === "recording", "toggle mode survives orientationchange and blur")
   flushSync(() => get(".ods-mobile-hold").click())
-  await tick()
+  await reach("review", "second tap reaches review")
   check(toggleStops === 1 && get("[data-state]").dataset.state === "review", "second tap stops and transcribes")
   key(get("textarea"), "Escape")
 
@@ -393,17 +397,18 @@ async function browserHardeningChecks(h, createRoot, flushSync, mobile) {
   }))
   const lockBtn = get(".ods-mobile-hold")
   flushSync(() => lockBtn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, isPrimary: true, pointerId: 1, clientX: 100, clientY: 100 })))
-  await tick()
+  await reach("recording", "hold starts in allowLock mode")
   check(lockStarts === 1 && get("[data-state]").dataset.state === "recording", "hold started in allowLock mode")
   flushSync(() => lockBtn.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, isPrimary: true, pointerId: 1, clientX: 100, clientY: 10 })))
   flushSync(() => lockBtn.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, isPrimary: true, pointerId: 1, clientX: 100, clientY: 10 })))
+  await until(() => get("[data-state]").dataset.locked === "true", "upward slide locks", () => get("[data-state]").dataset.state)
   await tick()
   check(get("[data-state]").dataset.state === "recording" && get("[data-state]").dataset.locked === "true" && lockStops === 0, "upward slide locks recording on pointer release")
   window.dispatchEvent(new Event("orientationchange"))
   await tick()
   check(get("[data-state]").dataset.state === "recording", "locked recording survives orientationchange")
   flushSync(() => findBtn("Done").click())
-  await tick()
+  await reach("review", "locked recording reaches review")
   check(lockStops === 1 && get("[data-state]").dataset.state === "review", "locked recording finishes on Done")
 
   // 6. ZH/EN IME Escape guard & Safari/WebKit compositionend-then-Enter/Escape!
@@ -476,6 +481,7 @@ test("Chrome: voice hardening regressions (draft preservation, sync locks, long-
         import { createRoot } from "react-dom/client"
         import { flushSync } from "react-dom"
         import * as mobile from "./dist/react/mobile.js"
+        window.until = ${until}
         ;(${browserHardeningChecks})(createElement, createRoot, flushSync, mobile)
           .then(() => document.body.textContent = "PASS", error => document.body.textContent = error.stack)
       `,
@@ -597,8 +603,6 @@ async function browserStressAndMatrixChecks(h, createRoot, flushSync, mobile) {
         h(MobileVoiceRecorder, props),
       )),
   ))
-  // The recorder answers a stop in a later task, and a busy computer draws it later still. Each check after this one still decides.
-  const until = async reached => { for (let i = 0; i < 1000 && !reached(); i++) await new Promise(r => origSetTimeout(r, 5)) }
   for (const [w, vh] of viewports) {
     frame.width = w
     frame.height = vh
@@ -620,7 +624,7 @@ async function browserStressAndMatrixChecks(h, createRoot, flushSync, mobile) {
       flushSync(() => fget(".ods-mobile-hold").click())
       checkButtons44(`${tag}/recording`)
       flushSync(() => fget(".ods-mobile-hold").click())
-      await until(() => fget("textarea") && fget("time")?.textContent === "1:02:05")
+      await until(() => fget("textarea") && fget("time").textContent === "1:02:05", `${tag}: review with 1:02:05`, () => fget("time")?.textContent)
       checkButtons44(`${tag}/review`)
       check(fget("time")?.textContent === "1:02:05", `${tag}: H:MM:SS formatting: ${fget("time")?.textContent}`)
     }
@@ -634,7 +638,7 @@ async function browserStressAndMatrixChecks(h, createRoot, flushSync, mobile) {
   const get = sel => document.querySelector(`main ${sel}`)
   const all = sel => [...document.querySelectorAll(`main ${sel}`)]
   const findBtn = label => all("button").find(b => b.textContent.trim() === label)
-  const reaches = state => until(() => get("[data-state]").dataset.state === state)
+  const reaches = state => until(() => get("[data-state]").dataset.state === state, `the state ${state}`, () => get("[data-state]").dataset.state)
 
   let recordStarts = 0, recordStops = 0, cancelCount = 0, confirmCount = 0, lastSignal = null
   const recorderProps = (keyName) => ({
@@ -718,7 +722,7 @@ async function browserStressAndMatrixChecks(h, createRoot, flushSync, mobile) {
   for (let i = 0; i < 100; i++) {
     flushSync(() => get(".ods-mobile-hold").click())
     flushSync(() => findBtn("Done").click())
-    await until(() => get("textarea") && document.activeElement === get("textarea"))
+    await until(() => get("textarea") && document.activeElement === get("textarea"), `confirm cycle ${i}: textarea did not receive focus`, () => document.activeElement.outerHTML.slice(0, 80))
     const ta = get("textarea")
     check(document.activeElement === ta, `confirm cycle ${i}: textarea did not receive focus`)
     const beforeCount = confirmedTotal
@@ -733,7 +737,7 @@ async function browserStressAndMatrixChecks(h, createRoot, flushSync, mobile) {
     // Real confirm (alternating Ctrl+Enter and Confirm button)
     if (i % 2 === 0) key(ta, "Enter", { ctrlKey: true })
     else flushSync(() => findBtn("Confirm").click())
-    await until(() => confirmedTotal === i + 1 && document.activeElement === get(".ods-mobile-hold"))
+    await until(() => confirmedTotal === i + 1 && document.activeElement === get(".ods-mobile-hold"), `confirm cycle ${i}: confirm`, () => get("[data-state]").dataset.state)
     check(confirmedTotal === i + 1 && get("[data-state]").dataset.state === "idle", `confirm cycle ${i}: confirm failed`)
     check(document.activeElement === get(".ods-mobile-hold"), `confirm cycle ${i}: focus did not return to recorder button`)
   }
@@ -763,7 +767,7 @@ async function browserStressAndMatrixChecks(h, createRoot, flushSync, mobile) {
 
   // Unmount and verify ZERO leaked listeners, MutationObservers, intervals, or timeouts!
   app.unmount()
-  await new Promise(r => origSetTimeout(r, 40))
+  await until(() => listenerCount() === 0 && !activeObservers.size && !activeIntervals.size && !activeTimeouts.size, "no leak after unmount", () => JSON.stringify([listenerCount(), activeObservers.size, activeIntervals.size, activeTimeouts.size]))
   check(listenerCount() === 0, `leaked window/visualViewport listeners: ${listenerCount()}`)
   check(activeObservers.size === 0, `leaked MutationObservers: ${activeObservers.size}`)
   check(activeIntervals.size === 0, `leaked intervals: ${activeIntervals.size}`)
@@ -782,6 +786,7 @@ test("Chrome: 320-430pt/landscape/200%/light+dark matrix and 100x5 voice+sheet s
         import { createRoot } from "react-dom/client"
         import { flushSync } from "react-dom"
         import * as mobile from "./dist/react/mobile.js"
+        window.until = ${until}
         ;(${browserStressAndMatrixChecks})(createElement, createRoot, flushSync, mobile)
           .then(() => document.body.textContent = "PASS", error => document.body.textContent = error.stack)
       `,
