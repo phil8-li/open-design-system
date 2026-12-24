@@ -465,6 +465,7 @@ function auditGeneratedTextArtifacts() {
     `${SITE_ORIGIN}compare/index.md`,
     `${SITE_ORIGIN}setup.md`,
     `${SITE_ORIGIN}llms.txt`,
+    `${SITE_ORIGIN}llms-full.txt`,
     ...entity.sitemapSubpages.map((sp) => `${SITE_ORIGIN}${sp.path}`),
   ];
   const missingLocs = expectedLocs.filter((u) => !locs.includes(u));
@@ -476,7 +477,7 @@ function auditGeneratedTextArtifacts() {
   });
   check("sitemap.xml covers all canonical URLs with valid ISO <lastmod> and existing files", missingLocs.length === 0 && badDates.length === 0 && missingFiles.length === 0 && locs.length === lastmods.length, missingFiles.length ? `missing files: ${missingFiles.slice(0, 3).join(", ")}` : `${locs.length} URL(s)`);
 
-  for (const rel of ["llms.txt", "index.md", "compare/index.md", "setup.md"]) {
+  for (const rel of ["llms.txt", "llms-full.txt", "index.md", "compare/index.md", "setup.md"]) {
     const abs = path.join(DOC_ROOT, rel);
     const text = existsFile(abs) ? fs.readFileSync(abs, "utf8") : "";
     const ok = text.length > 1000 && text.includes(entity.name) && text.includes(entity.owner.name);
@@ -495,10 +496,11 @@ function auditGeneratedTextArtifacts() {
   );
 
   const llmsTxt = fs.readFileSync(path.join(DOC_ROOT, "llms.txt"), "utf8");
-  check("llms.txt links setup.md, index.md, compare/index.md, ds/, and preview/",
+  check("llms.txt links setup.md, index.md, compare/index.md, llms-full.txt, ds/, and preview/",
     llmsTxt.includes(`${SITE_ORIGIN}setup.md`) &&
     llmsTxt.includes(`${SITE_ORIGIN}index.md`) &&
     llmsTxt.includes(`${SITE_ORIGIN}compare/index.md`) &&
+    llmsTxt.includes(`${SITE_ORIGIN}llms-full.txt`) &&
     llmsTxt.includes(`${SITE_ORIGIN}ds/`) &&
     llmsTxt.includes(`${SITE_ORIGIN}preview/`),
   );
@@ -552,11 +554,14 @@ function auditHygieneAndFreshness() {
   if (STAGED) {
     const required = [
       "index.html",
+      "favicon.ico",
+      "landing/track.js",
       "compare/index.html",
       "compare/index.md",
       "index.md",
       "setup.md",
       "llms.txt",
+      "llms-full.txt",
       "robots.txt",
       "sitemap.xml",
       ".nojekyll",
@@ -567,7 +572,7 @@ function auditHygieneAndFreshness() {
     const missing = required.filter((r) => !existsFile(path.join(STAGED, r)));
     check("staged bundle contains all required AEO & site outputs", missing.length === 0, missing.length ? `missing: ${missing.join(", ")}` : `${required.length} checked`);
 
-    const forbiddenStaged = ["aeo-gen.mjs", "aeo-audit.mjs", "entity.json", "scripts/aeo-gen.mjs", "scripts/aeo-audit.mjs", "scripts/entity.json"];
+    const forbiddenStaged = ["aeo-gen.mjs", "aeo-audit.mjs", "entity.json", "track-smoke.mjs", "scripts/aeo-gen.mjs", "scripts/aeo-audit.mjs", "scripts/entity.json", "scripts/track-smoke.mjs", "docs/growth-learnings.md"];
     const leaked = forbiddenStaged.filter((r) => fs.existsSync(path.join(STAGED, r)));
     check("staged bundle excludes generator scripts and entity.json", leaked.length === 0, leaked.join(", "));
   }
@@ -593,6 +598,9 @@ async function auditHttp(baseUrl) {
     ["/robots.txt", "text/plain"],
     ["/sitemap.xml", "application/xml"],
     ["/llms.txt", "text/plain"],
+    ["/llms-full.txt", "text/plain"],
+    ["/favicon.ico", "image/x-icon"],
+    ["/landing/track.js", "text/javascript"],
     ["/index.md", "text/markdown"],
     ["/compare/index.md", "text/markdown"],
     ["/setup.md", "text/markdown"],

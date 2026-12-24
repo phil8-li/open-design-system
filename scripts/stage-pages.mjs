@@ -61,11 +61,13 @@ mkdirSync(outDir, { recursive: true });
 // 1. Landing page and AEO/SEO files (allowlisted from site/)
 const siteEntries = [
   "index.html",
+  "favicon.ico",
   "landing",
   "compare",
   "index.md",
   "setup.md",
   "llms.txt",
+  "llms-full.txt",
   "robots.txt",
   "sitemap.xml",
 ];
