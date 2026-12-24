@@ -1,6 +1,6 @@
 # Open Design System
 
-Design tokens, accessible React 19 components and plain CSS for light and dark work apps. MIT license, v0.2.0, by Haoyang (Phil) Li (`phil8-li`).
+Design tokens, React 19 components and plain CSS for light and dark work apps. MIT license, v0.2.0, by Haoyang (Phil) Li (`phil8-li`).
 
 [Landing page](https://phil8-li.github.io/open-design-system/) · [Live catalog](https://phil8-li.github.io/open-design-system/ds/) · [Specimen sheet](https://phil8-li.github.io/open-design-system/preview/) · [Compare with other tools](https://phil8-li.github.io/open-design-system/compare/) · [Setup for coding agents](https://phil8-li.github.io/open-design-system/setup.md)
 

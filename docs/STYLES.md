@@ -22,7 +22,7 @@ Load `@phil8-li/open-design-system/css/liquid-glass.css` and `@phil8-li/open-des
 | `@phil8-li/open-design-system/compiled-tailwind.css` with `react.css` | You use the complete pair |
 | `@phil8-li/open-design-system/tailwind.css` with `react.css` | You have your own Tailwind build |
 
-`react/button.css` and `react/primitives.css` are not enough: they lack colors that the mobile sheets read. Without them a phone sheet takes the colors of the browser, and it is white on a dark page.
+`react/button.css` and `react/primitives.css` are not enough: they lack colors that the mobile sheets read. A phone sheet then takes the colors of the browser, and it is white on a dark page.
 
 ## With your own Tailwind build
 
