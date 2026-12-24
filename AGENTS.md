@@ -38,7 +38,7 @@ npm ci
 npm run build                          # after an edit in tokens/, src/, css/ or registry/contracts/
 npm run test:smoke                     # after a small edit
 node --test test/components.test.mjs   # one file; set CHROME_BIN for a browser
-npm test                               # before a commit, about 10 minutes on a busy laptop
+npm test                               # before a commit, 2 to 10 minutes on a laptop
 npm run test:compatibility             # after a change of exports or types
 node scripts/aeo-gen.mjs               # after an edit of scripts/entity.json or site/index.html
 ```

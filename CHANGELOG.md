@@ -35,6 +35,7 @@ New entries, and defects repaired. Nothing was removed.
 ### Fixed
 
 - Translated labels of `TabStrip` that are `undefined`, or text where a function belongs, keep the English default. They stopped the page.
+- For maintainers: `npm run build` after an edit writes the same type files as a clean build. The order inside a union could change, and CI refused it.
 - A submenu that opens in the same moment as its menu left a narrow window.
 - A menu, tooltip or sheet inside `MobileSheet` opened behind it.
 - An input method that confirms text with Enter ended the rename of a tab. A blank title was saved.

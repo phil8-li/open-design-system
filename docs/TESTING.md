@@ -12,18 +12,18 @@ When `CI` is set, a missing browser is a failure and not a skipped test. The tes
 
 ## Commands
 
-The time is one run on an Apple M5 Pro with Node.js 24 while other work kept the machine busy. An idle machine is faster.
+The time is one run on an Apple M5 Pro with Node.js 24 while other work ran. On a very busy day the same commands took up to five times as long.
 
 | Command | Time | What it proves |
 | --- | --- | --- |
-| `npm run test:smoke` | 105 s | Types, generated token files, package contents, public types |
-| `npm run test:regression`, the same as `npm test` | 577 s | All test files |
-| `npm run test:integration` | 542 s | The seven suites that drive a browser |
-| `npm run test:performance` | 112 s | Size limits of bundles, stylesheets and catalog, and that a small stylesheet draws the same as the complete pair. It measures no time |
-| `npm run test:compatibility` | 28 s | The packed package: every export loads, an app of 0.1.0 and one with all new entries compile |
-| `npm run test:stress` | 9 s | 500 tasks with 1,000 events each, and 100 rounds of each voice flow |
+| `npm run test:smoke` | 41 s | Types, generated token files, package contents, public types |
+| `npm run test:regression`, the same as `npm test` | 117 s | All test files |
+| `npm run test:integration` | 161 s | The seven suites that drive a browser |
+| `npm run test:performance` | 80 s | Size limits of bundles, stylesheets and catalog, and that a small stylesheet draws the same as the complete pair. It measures no time |
+| `npm run test:compatibility` | 12 s | The packed package: every export loads, an app of 0.1.0 and one with all new entries compile |
+| `npm run test:stress` | 10 s | 500 tasks with 1,000 events each, and 100 rounds of each voice flow |
 | `npm run test:soak` | 60 s of real time | Tasks that start, stream, stop and leave keep the heap flat. `ODS_SOAK_SECONDS=600 npm run test:soak` runs longer |
-| `npm run bench:react` | see [below](#benchmarks) | Times, main-thread work, late frames and memory of the desktop components |
+| `npm run bench:react` | 8 minutes for both commands [below](#benchmarks) | Times, main-thread work, late frames and memory of the desktop components |
 | `npm run bench:mobile` | not timed | Mobile bundle sizes, time to open a sheet and dropped frames. Add `-- --baseline <checkout>` to compare, `-- --out <folder>` for files |
 
 `test:stress` and `test:soak` need a POSIX shell. In a normal run two tests are skipped: they are these two.
