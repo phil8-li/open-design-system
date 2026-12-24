@@ -3,7 +3,7 @@
 // through the public exports. Skips cleanly when no Chromium binary is set.
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -1063,13 +1063,18 @@ test("a consumer of the earlier release keeps its markup contract", () => {
   for (const name of ["LayoutScope", "PortalContainerProvider", "usePortalContainer"]) assert.equal(typeof ui[name], "function", name)
 })
 
-test("a CI service without a browser fails, and a computer without one skips", () => {
+test("a CI service without a browser fails, and a computer without one skips", async t => {
   const none = () => false
   assert.equal(findChrome({}, none), undefined)
   assert.throws(() => findChrome({ CI: "true" }, none), /Set CHROME_BIN/)
   assert.throws(() => findChrome({ CHROME_BIN: "/no/browser" }, none), /no such file/)
   assert.equal(findChrome({ CHROME_BIN: "/my/browser" }, () => true), "/my/browser")
   assert.equal(findChrome({ CI: "true" }, file => file === "/usr/bin/chromium"), "/usr/bin/chromium")
+  // The browsers of Playwright are found without a name, the newest one first.
+  const HOME = await mkdtemp(join(tmpdir(), "ods-home-"))
+  t.after(() => rm(HOME, { recursive: true, force: true }))
+  for (const version of [1233, 1234]) await mkdir(join(HOME, `.cache/ms-playwright/chromium_headless_shell-${version}/linux`), { recursive: true })
+  assert.equal(findChrome({ HOME, CI: "true" }, file => file.startsWith(HOME)), join(HOME, ".cache/ms-playwright/chromium_headless_shell-1234/linux/chrome-headless-shell"))
 })
 
 // 10. Generated trees -----------------------------------------------------------------------------

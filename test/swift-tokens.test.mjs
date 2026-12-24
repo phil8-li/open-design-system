@@ -1,15 +1,13 @@
 import assert from "node:assert/strict"
-import { execFile } from "node:child_process"
-import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { readFileSync } from "node:fs"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
-import { promisify } from "node:util"
 import { DYNAMIC_TYPE_STYLES, generate, loadBasePalette, parseColorToRGBA } from "../scripts/build-swift.mjs"
 import { generateFigmaRgba } from "../scripts/build-figma-rgba.mjs"
+import { browserTest, launch, preText } from "../test-support/chromium.mjs"
 
-const execFileAsync = promisify(execFile)
 const ROOT = new URL("../", import.meta.url)
 const readRepo = rel => readFileSync(new URL(rel, ROOT), "utf8")
 
@@ -106,38 +104,6 @@ function extractEnumBlock(source, name) {
     }
   }
   assert.fail(`Unclosed enum \`${name}\``)
-}
-
-async function findChrome() {
-  const candidates = [
-    ...(process.env.CHROME_BIN ? [process.env.CHROME_BIN] : []),
-    "google-chrome",
-    "chromium",
-    "chromium-browser",
-  ]
-  const home = process.env.HOME ?? ""
-  for (const cacheBase of [
-    join(home, "Library/Caches/ms-playwright"),
-    join(home, ".cache/ms-playwright"),
-  ]) {
-    if (!existsSync(cacheBase)) continue
-    for (const entry of readdirSync(cacheBase).filter(n => n.startsWith("chromium_headless_shell-")).sort().reverse()) {
-      const shellDir = join(cacheBase, entry)
-      for (const sub of readdirSync(shellDir)) {
-        const bin = join(shellDir, sub, "chrome-headless-shell")
-        if (existsSync(bin)) candidates.push(bin)
-      }
-    }
-  }
-  for (const bin of candidates) {
-    try {
-      await execFileAsync(bin, ["--version"], { timeout: 5000 })
-      return bin
-    } catch {
-      // Try next candidate.
-    }
-  }
-  return null
 }
 
 test("the shipped Swift token tree is byte-identical to generate() and preserves legacy declarations", () => {
@@ -372,13 +338,7 @@ test("parsed sRGB matches every color role in figma/token-rgba.json with zero st
   assert.equal(figmaRgba.tokenCount, Object.keys(figmaRgba.tokens).length)
 })
 
-test("all 162 color expressions and css/interactions.css contrast fixes match Chromium getComputedStyle", async t => {
-  const chrome = await findChrome()
-  if (!chrome) {
-    t.skip("Chromium/Chrome binary not installed in this environment")
-    return
-  }
-
+test("all 162 color expressions and css/interactions.css contrast fixes match Chromium getComputedStyle", browserTest, async t => {
   const dir = await mkdtemp(join(tmpdir(), "ods-swift-chrome-"))
   t.after(() => rm(dir, { recursive: true, force: true }))
 
@@ -434,14 +394,9 @@ test("all 162 color expressions and css/interactions.css contrast fixes match Ch
 
   const file = join(dir, "check.html")
   await writeFile(file, html, "utf8")
-  const { stdout } = await execFileAsync(chrome, ["--headless", "--disable-gpu", "--dump-dom", `file://${file}`], {
-    timeout: 20000,
-    maxBuffer: 10 * 1024 * 1024,
-  })
-  const match = stdout.match(/<pre id="out">([\s\S]*?)<\/pre>/)
-  assert.ok(match, "Missing Chromium probe output")
-  const decoded = match[1].replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-  const report = JSON.parse(decoded)
+  const browser = await launch()
+  t.after(browser.close)
+  const report = JSON.parse(await preText(browser, file))
 
   assert.equal(report.entries.length, 162)
   for (const item of report.entries) {

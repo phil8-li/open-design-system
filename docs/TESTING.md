@@ -2,7 +2,7 @@
 
 Run from the repository root with Node.js 24 or later, after `npm ci`. What a passing test proves on which system: [Compatibility](COMPATIBILITY.md).
 
-Browser tests need Chrome or Chromium. Name it, or they are skipped:
+Browser tests need Chrome or Chromium. They find the one of Playwright, and on Linux an installed one. Name any other, or they are skipped:
 
 ```sh
 export CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
@@ -10,7 +10,7 @@ export CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 When `CI` is set, a missing browser is a failure and not a skipped test. The test workflow names the browser on macOS and finds it on Ubuntu. The suites pass with the full Chrome and with the headless build that comes with Playwright (`chrome-headless-shell`).
 
-All browser suites start the browser with `launch` in `test-support/chromium.mjs`. Each command has a time limit, each browser test ends after 5 minutes at the latest, and the browser stops when its run stops, also when somebody kills it. Give a new test `browserTest` as its options and `closeAll` for its cleanup.
+All tests start the browser with `launch` in `test-support/chromium.mjs`. Each command has a time limit, each browser test ends after 5 minutes at the latest, and the browser stops when its run stops, also when somebody kills it. Give a new test `browserTest` as its options and `closeAll` for its cleanup.
 
 ## Commands
 

@@ -1,55 +1,22 @@
 import assert from "node:assert/strict"
-import { execFile, execFileSync } from "node:child_process"
+import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
 import { fileURLToPath, pathToFileURL } from "node:url"
-import { promisify } from "node:util"
 import { inflateRawSync } from "node:zlib"
 import { compile as compileTailwind } from "@tailwindcss/node"
 import { build as esbuild, transformSync } from "esbuild"
 import ts from "typescript"
 import { buildTokens, compileTokens, TokenError } from "../scripts/build-tokens.mjs"
 import { parseColorToRGBA } from "../scripts/build-swift.mjs"
+import { browserTest, chrome, launch, preText } from "../test-support/chromium.mjs"
 
-const execFileAsync = promisify(execFile)
 const ROOT = fileURLToPath(new URL("../", import.meta.url))
 const readRepo = rel => readFileSync(join(ROOT, rel), "utf8")
 const sha256 = text => createHash("sha256").update(text).digest("hex")
-
-async function findChrome() {
-  const candidates = [
-    ...(process.env.CHROME_BIN ? [process.env.CHROME_BIN] : []),
-    "google-chrome",
-    "chromium",
-    "chromium-browser",
-  ]
-  const home = process.env.HOME ?? ""
-  for (const cacheBase of [
-    join(home, "Library/Caches/ms-playwright"),
-    join(home, ".cache/ms-playwright"),
-  ]) {
-    if (!existsSync(cacheBase)) continue
-    for (const entry of readdirSync(cacheBase).filter(n => n.startsWith("chromium_headless_shell-")).sort().reverse()) {
-      const shellDir = join(cacheBase, entry)
-      for (const sub of readdirSync(shellDir)) {
-        const bin = join(shellDir, sub, "chrome-headless-shell")
-        if (existsSync(bin)) candidates.push(bin)
-      }
-    }
-  }
-  for (const bin of candidates) {
-    try {
-      await execFileAsync(bin, ["--version"], { timeout: 5000 })
-      return bin
-    } catch {
-      // Try next candidate.
-    }
-  }
-  return null
-}
 
 // Parse CSS custom properties from :root / html / :host / .dark / @theme / @property,
 // respecting cascade layers (unlayered declarations override @layer declarations).
@@ -634,15 +601,10 @@ test("differential (pure Node): every custom property from the baseline exists a
   }
 })
 
-test("differential (Chromium): getComputedStyle matches baseline across portable and compiled routes", async t => {
+test("differential (Chromium): getComputedStyle matches baseline across portable and compiled routes", browserTest, async t => {
   const distPath = join(ROOT, "dist/tailwind.css")
   if (!existsSync(distPath)) {
     t.skip("dist/tailwind.css is not built; run node scripts/build-css.mjs first")
-    return
-  }
-  const chromeBin = await findChrome()
-  if (!chromeBin) {
-    t.skip("Chromium binary not found; set CHROME_BIN or install chrome/playwright to run browser verification")
     return
   }
   const baseline = JSON.parse(inflateRawSync(Buffer.from(BASELINE_CSS_B64, "base64")).toString("utf8"))
@@ -653,6 +615,8 @@ test("differential (Chromium): getComputedStyle matches baseline across portable
   })).outputFiles[0].text
   const dir = mkdtempSync(join(tmpdir(), "ods-diff-chrome-"))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const browser = await launch()
+  t.after(browser.close)
   for (const [route, rel] of [["portable", "css/index.css"], ["compiled", "dist/tailwind.css"]]) {
     const css = await bundleCss(rel)
     for (const mode of ["light", "dark"]) {
@@ -664,12 +628,7 @@ test("differential (Chromium): getComputedStyle matches baseline across portable
       </script></body></html>`
       const htmlPath = join(dir, `${route}-${mode}.html`)
       writeFileSync(htmlPath, html, "utf8")
-      const stdout = execFileSync(chromeBin, ["--headless", "--disable-gpu", "--window-size=1280,720", "--dump-dom", `file://${htmlPath}`], {
-        encoding: "utf8", timeout: 20000, maxBuffer: 10 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"],
-      })
-      const m = stdout.match(/<pre id="out">([\s\S]*?)<\/pre>/)
-      assert.ok(m, `Missing Chromium output for ${route}/${mode}`)
-      const got = JSON.parse(m[1].replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"'))
+      const got = JSON.parse(await preText(browser, htmlPath))
       for (const [k, bv] of Object.entries(baseline[route][mode])) {
         const av = got[k]
         assert.notEqual(av, undefined, `Missing ${route}/${mode} ${k}`)
@@ -1200,8 +1159,7 @@ test("regression: compiled sheet layers new component/space/icon/duration tokens
   assert.ok(motionProse.includes("An ease-out that KEEPS TRAVELLING"), "outGentle easing comment must be preserved")
 
   const distPath = join(ROOT, "dist/tailwind.css")
-  const chromeBin = existsSync(distPath) ? await findChrome() : null
-  if (!chromeBin) {
+  if (!chrome || !existsSync(distPath)) {
     t.skip("Chromium or dist/tailwind.css not available for cascade verification")
     return
   }
@@ -1213,21 +1171,20 @@ test("regression: compiled sheet layers new component/space/icon/duration tokens
   const names = ["--page-gutter", "--header-height", "--content-max", "--space-md", "--duration-hover"]
   const dir = mkdtempSync(join(tmpdir(), "ods-cascade-"))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
-  const measure = sheets => {
+  const browser = await launch()
+  t.after(browser.close)
+  const measure = async sheets => {
     const f = join(dir, `p-${Math.random().toString(36).slice(2)}.html`)
     writeFileSync(f, `<!doctype html>${sheets.map(s => `<style>${s}</style>`).join("")}<pre id=o></pre><script>const c=getComputedStyle(document.documentElement);o.textContent=JSON.stringify(${JSON.stringify(names)}.map(n=>c.getPropertyValue(n).trim().replace(".15s","150ms")))</script>`)
-    const out = execFileSync(chromeBin, ["--headless", "--window-size=1280,800", "--dump-dom", `file://${f}`], {
-      encoding: "utf8", maxBuffer: 10 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"],
-    })
-    return JSON.parse(out.match(/<pre id="o">(.*?)<\/pre>/)[1].replaceAll("&quot;", '"'))
+    return JSON.parse(await preText(browser, f))
   }
   // Standalone compiled route matches portable --page-gutter (40px at 1280px).
-  assert.deepEqual(measure([compiled]), ["40px", "56px", "1240px", "12px", "150ms"])
+  assert.deepEqual(await measure([compiled]), ["40px", "56px", "1240px", "12px", "150ms"])
   // Portable then compiled preserves 40px --page-gutter.
-  assert.deepEqual(measure([portable, compiled]), ["40px", "56px", "1240px", "12px", "150ms"])
+  assert.deepEqual(await measure([portable, compiled]), ["40px", "56px", "1240px", "12px", "150ms"])
   // Host unlayered :root overrides in an earlier stylesheet win over @layer theme.
   assert.deepEqual(
-    measure([":root{--page-gutter:20px;--header-height:64px;--content-max:960px;--space-md:14px;--duration-hover:90ms}", compiled]),
+    await measure([":root{--page-gutter:20px;--header-height:64px;--content-max:960px;--space-md:14px;--duration-hover:90ms}", compiled]),
     ["20px", "64px", "960px", "14px", "90ms"],
   )
 })

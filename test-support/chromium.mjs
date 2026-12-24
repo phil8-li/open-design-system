@@ -1,18 +1,26 @@
 // The one place that finds a browser for the tests, and a small runner for a page that checks itself.
 import { spawn } from "node:child_process"
-import { existsSync } from "node:fs"
+import { existsSync, readdirSync } from "node:fs"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { pathToFileURL } from "node:url"
 
+/** The headless browsers that Playwright downloaded, newest first. */
+function playwrightShells(home) {
+  const list = dir => { try { return readdirSync(dir) } catch { return [] } }
+  return ["Library/Caches/ms-playwright", ".cache/ms-playwright"].map(cache => join(home, cache)).flatMap(cache => list(cache)
+    .filter(name => name.startsWith("chromium_headless_shell-")).sort().reverse()
+    .flatMap(name => list(join(cache, name)).map(system => join(cache, name, system, "chrome-headless-shell"))))
+}
+
 /** Returns the browser, or undefined. On a CI service a missing one is a failure: skipped suites would look like passed ones. */
-export function findChrome({ CHROME_BIN: named, CI } = process.env, exists = existsSync) {
+export function findChrome({ CHROME_BIN: named, CI, HOME } = process.env, exists = existsSync) {
   if (named) {
     if (!exists(named)) throw new Error(`CHROME_BIN is ${named}, and there is no such file`)
     return named
   }
-  const found = ["/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find(file => exists(file))
+  const found = ["/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser", ...(HOME ? playwrightShells(HOME) : [])].find(file => exists(file))
   if (!found && CI) throw new Error("No Chromium was found, and CI is set. Set CHROME_BIN to a Chrome or Chromium program")
   return found
 }
@@ -149,4 +157,18 @@ export async function finalText(file, { timeout }) {
   } finally {
     await browser.close()
   }
+}
+
+/** Shows a file that writes its result into a `<pre>` while it loads, in a window of 1,280 px, and returns that text. */
+export async function preText(browser, file) {
+  const { targetId, sessionId } = await browser.attach()
+  await browser.send("Page.enable", {}, sessionId)
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false }, sessionId)
+  const loaded = browser.once(sessionId, "Page.loadEventFired", 60_000)
+  await browser.send("Page.navigate", { url: pathToFileURL(file).href }, sessionId)
+  await loaded
+  const { result } = await browser.send("Runtime.evaluate", { expression: `document.querySelector("pre").textContent`, returnByValue: true }, sessionId)
+  await browser.send("Target.closeTarget", { targetId })
+  if (!result.value) throw new Error(`${file} wrote no result`)
+  return result.value
 }
