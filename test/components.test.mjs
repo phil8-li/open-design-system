@@ -953,7 +953,7 @@ test("text on every Button variant and on the destructive menu item reaches 4.5:
     }, selector, index)
     const over = async (selector, index) => {
       const [x, y] = await page.evaluate((s, i) => { const r = document.querySelectorAll(s)[i].getBoundingClientRect(); return [r.x + 4, r.y + r.height / 2] }, selector, index)
-      await page.mouse("mouseMoved", x, y); await page.evaluate(() => window.settled())
+      await page.mouse("mouseMoved", x, y); await page.until((s, i) => document.querySelectorAll(s)[i].matches(":hover"), selector, index); await page.evaluate(() => window.settled())
     }
     const targets = [...Array.from({ length: 12 }, (_, i) => ["#buttons [data-slot=button]", i]), ["[role=menuitem]", 1]]
     await page.mouse("mouseMoved", 1200, 850)

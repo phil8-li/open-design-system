@@ -808,6 +808,8 @@ test("the interaction classes follow the text scale, keep hidden elements hidden
       if (!touch) {
         const [x, y] = await evaluate(id => { const { x, y } = document.getElementById(id).getBoundingClientRect(); return [x + 20, y + 5] }, id)
         await cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x, y })
+        // A slow machine finds the element under the mouse some frames later.
+        await evaluate(async id => { for (const end = performance.now() + 10_000; !document.getElementById(id).matches(":hover") && performance.now() < end;) await new Promise(done => setTimeout(done, 20)) }, id)
       }
       return evaluate(id => ["meta", "content"].map(part => getComputedStyle(document.querySelector(`#${id} > [data-row-${part}]`))).map((style, i) => i ? style.maskImage.split("(")[0] : style.opacity), id)
     }
