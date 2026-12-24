@@ -1,6 +1,6 @@
 # Compatibility
 
-What was run for v0.2.0, and what was not. "Tested" means that a command ran and passed on an Apple M5 Pro with macOS 27.2. The CI service has jobs for Ubuntu and macOS, and its first Ubuntu run failed: a test measured a sheet while it moved in, and the run then hung. Both are repaired, and the repaired version had not run there when this page was written.
+What was run for v0.2.0, and what was not. "Tested" means that a command ran and passed on an Apple M5 Pro with macOS 27.2. The CI service has jobs for Ubuntu and macOS 15. The packed package passed there on Node.js 22, 24 and 26. The complete test runs there found checks that depended on the speed or the fonts of the machine. They are repaired, and the last repairs had not run there when this page was written.
 
 ## Runtimes and libraries
 
