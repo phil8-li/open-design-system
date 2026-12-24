@@ -32,6 +32,7 @@ New entries, and defects repaired. Nothing was removed.
 - `SidebarTrigger` inside `SidebarInset` has the text color of the page. It was white on white in light. A trigger with its own `iconTone` keeps it, and its focus ring now has the color of its icon.
 - In forced colors, focus and selection are visible, and `Separator` and `Skeleton` are drawn.
 - Icons come from Open Icon Library 0.2.0. The close icon is a little larger, and the file icon is simpler at 16 px and below.
+- In a list row without `data-row-actions`, the meta text stays visible on touch screens and under the mouse, and the title does not fade out. Nothing has to make room there.
 
 ### Fixed
 
@@ -47,6 +48,8 @@ New entries, and defects repaired. Nothing was removed.
 - Two dark reading colors were a `var()` in `tokens.json`, which only CSS could read. They are colors now.
 - A build in a folder behind a symbolic link deleted its own output.
 - `validateTree` refuses a field with the reserved name `component` or `$action` in plain data. A renderer could draw it in the place of the data.
+- The buttons, fields, menus, tooltips and toasts of `css/interactions.css` follow `--native-text-scale`. Only headings and running text did. At scale 1 nothing changes.
+- `.ui-action` and the other recipes no longer show an element with the attribute `hidden`.
 - `scripts/set-install-pin.mjs` left the old address on the landing page.
 
 ### Known gaps

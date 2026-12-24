@@ -767,3 +767,50 @@ test("docs/STYLES.md counts the tokens of each stylesheet, and its recipe define
   // Only variables: a rule for an element would change the components.
   assert.deepEqual([...new Set((await readAll(recipe.slice(0, 2))).match(/[^{}]+(?=\{)/g).map(selector => selector.trim()))], [":root", ".dark"])
 })
+
+test("the interaction classes follow the text scale, keep hidden elements hidden, and keep the text of a row without actions", browserTest, async t => {
+  const css = await readAll(MOBILE_SETUPS["css/index.css"])
+  const browser = await launch({ args: ["--disable-gpu"] })
+  t.after(browser.close)
+  const row = (id, actions) => `<div data-row id="${id}"><span data-row-content>Ridge trail</span><span data-row-meta>Not saved</span>${actions ? "<span data-row-actions><button>Delete</button></span>" : ""}</div>`
+  const html = `<style>${css} *{transition:none!important}</style>${["xs", "sm", "md", "lg", "xl", "icon"].map(size => `<button class="ui-action" id="${size}" data-size="${size}">${size === "icon" ? "" : "Save note"}</button>`).join("")}
+    <input class="ui-field" id="field" value="Text"><div class="menu-item" id="menu">Rename</div><div class="ui-toast" id="toast">Saved</div><span class="tooltip-surface" id="tooltip">Hint</span><div class="segmented"><button id="segment">Day</button></div>
+    ${row("plain", false)}${row("busy", true)}
+    <div id="hidden">${["ui-action", "ui-field", "glyph-plate", "menu-item", "tooltip-surface", "ui-toast", "segmented", "skeleton", "working-label"].map(name => `<span class="${name}" hidden>x</span>`).join("")}<div data-row hidden>x</div><div data-row><span data-row-actions hidden>x</span></div></div>
+    <div class="ui-toast" id="found" hidden="until-found">x</div>`
+  for (const touch of [false, true]) {
+    const { sessionId } = await browser.attach()
+    const cdp = (method, params) => browser.send(method, params, sessionId)
+    await cdp("Emulation.setDeviceMetricsOverride", { width: touch ? 390 : 1280, height: 900, deviceScaleFactor: 1, mobile: false })
+    if (touch) await cdp("Emulation.setTouchEmulationEnabled", { enabled: true })
+    const evaluate = async (fn, ...args) => {
+      const { result, exceptionDetails } = await cdp("Runtime.evaluate", { expression: `(${fn})(...${JSON.stringify(args)})`, returnByValue: true, awaitPromise: true })
+      assert.equal(exceptionDetails, undefined, exceptionDetails?.exception?.description)
+      return result.value
+    }
+    await evaluate(html => { document.documentElement.innerHTML = `<head></head><body>${html}</body>` }, html)
+    const measure = scale => evaluate(scale => {
+      document.documentElement.style.setProperty("--native-text-scale", scale)
+      return Object.fromEntries(["xs", "sm", "md", "lg", "xl", "icon", "field", "menu", "toast", "tooltip", "segment"].map(id => {
+        const style = getComputedStyle(document.getElementById(id))
+        return [id, [document.getElementById(id).offsetHeight, parseFloat(style.fontSize)]]
+      }))
+    }, scale)
+    const field = touch ? 16 : 14
+    const one = await measure(1), two = await measure(2)
+    assert.deepEqual(one, { xs: [24, 12], sm: [32, 14], md: [36, 14], lg: [40, 14], xl: [44, 14], icon: [36, 14], field: [36, field], menu: [38, 14], toast: [one.toast[0], 14], tooltip: [28, 12], segment: [30, 14] })
+    // Each control has the space above and below its text that it had before. An icon stays as it is.
+    assert.deepEqual(two, { xs: [40, 24], sm: [54, 28], md: [58, 28], lg: [62, 28], xl: [66, 28], icon: [36, 28], field: [62, field * 2], menu: [60, 28], toast: [one.toast[0] + 20, 28], tooltip: [44, 24], segment: [52, 28] })
+
+    assert.deepEqual(await evaluate(() => [...document.querySelectorAll("#hidden [hidden]")].map(node => getComputedStyle(node).display)), Array(11).fill("none"))
+    assert.equal(await evaluate(() => getComputedStyle(document.getElementById("found")).display), "flex")
+    const text = async id => {
+      if (!touch) {
+        const [x, y] = await evaluate(id => { const { x, y } = document.getElementById(id).getBoundingClientRect(); return [x + 20, y + 5] }, id)
+        await cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x, y })
+      }
+      return evaluate(id => ["meta", "content"].map(part => getComputedStyle(document.querySelector(`#${id} > [data-row-${part}]`))).map((style, i) => i ? style.maskImage.split("(")[0] : style.opacity), id)
+    }
+    assert.deepEqual([await text("plain"), await text("busy")], [["1", "none"], ["0", "linear-gradient"]], touch ? "touch" : "mouse")
+  }
+})

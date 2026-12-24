@@ -33,6 +33,7 @@ Keep the old pair if your own markup uses a class of [this list](STYLES.md#host-
 | `SidebarTrigger` inside `SidebarInset` has the text color of the page. It was always white, so nobody could see it on a light page | Contrast 1 to 1 | `iconTone="chrome"` |
 | Menus, tooltips and sheets inside `MobileSheet` open inside it | They opened behind it | None |
 | `Input` adornments follow the reading direction | Wrong side in right-to-left text | None |
+| `css/interactions.css`: controls grow when `--native-text-scale` is over 1, an element with `hidden` stays hidden, and a row without actions keeps its meta text | The text of the control stayed small. The attribute had no effect | Your own `height`, `display` or `opacity` for that class still wins, except `display` on a `hidden` element |
 
 In code, `motionEase.exit` is now `[0.23, 1, 0.32, 1]` in the React build too, as `tokens.json` said. No public React export returns it.
 
