@@ -132,7 +132,7 @@ node --input-type=module -e 'import t from "@phil8-li/open-design-system/tokens/
 
 Then run the host project's own typecheck or build command to confirm imports and CSS resolve.
 
-In a cloned `open-design-system` repository (runs 233 tests across 25 files):
+In a cloned `open-design-system` repository (runs 240 tests across 25 files):
 
 ```sh
 npm run typecheck && npm test
@@ -186,7 +186,7 @@ npm run typecheck && npm test
 | `./package.json` | `./package.json` | Package manifest |
 | `./compiled-tailwind.css` | `./dist/tailwind.css` | Complete compiled sheet with host classes; load with react.css |
 | `./catalog` | `./dist/catalog.js` | Catalog headings, layout constants, and search helper |
-| `./registry` | `./registry/components.json` | Component contracts as JSON, version 1 |
+| `./registry` | `./registry/components.json` | Component contracts as JSON, version 1, and their types |
 | `./registry/validate` | `./registry/validate.js` | validateTree and its types |
 
 Every public name: [docs/API.md](https://github.com/phil8-li/open-design-system/blob/main/docs/API.md). Limits and error codes, with what to do: [docs/LIMITS.md](https://github.com/phil8-li/open-design-system/blob/main/docs/LIMITS.md).

@@ -84,10 +84,10 @@
     "linkedInkIllustrations": 20,
     "linkedFilledIllustrations": 4,
     "testFiles": 25,
-    "testCases": 233,
-    "packedFiles": 314,
-    "packedKib": 521,
-    "unpackedKib": 2229
+    "testCases": 240,
+    "packedFiles": 315,
+    "packedKib": 527,
+    "unpackedKib": 2267
   },
   "siblingLibraries": [
     {
@@ -298,7 +298,7 @@
     { "specifier": "./package.json", "target": "./package.json", "purpose": "Package manifest" },
     { "specifier": "./compiled-tailwind.css", "target": "./dist/tailwind.css", "purpose": "Complete compiled sheet with host classes; load with react.css" },
     { "specifier": "./catalog", "target": "./dist/catalog.js", "purpose": "Catalog headings, layout constants, and search helper" },
-    { "specifier": "./registry", "target": "./registry/components.json", "purpose": "Component contracts as JSON, version 1" },
+    { "specifier": "./registry", "target": "./registry/components.json", "purpose": "Component contracts as JSON, version 1, and their types" },
     { "specifier": "./registry/validate", "target": "./registry/validate.js", "purpose": "validateTree and its types" }
   ],
   "catalogSurfaces": [
