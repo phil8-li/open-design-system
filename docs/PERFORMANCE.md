@@ -2,7 +2,7 @@
 
 All numbers are **development-machine numbers**: Apple M5 Pro, 15 cores, 48 GB, macOS 27.2.1, Node 24.24.0, headless Chromium 153.0.8010.12, esbuild 0.28.1. None comes from a phone or from real users.
 
-- Before: commit `6f2f6f1`, version 0.1.0. After: version 0.2.0. Sizes and times are from `1d03acf`.
+- Before: commit `6f2f6f1`, version 0.1.0. After: version 0.2.0. Times are from `1d03acf`. Sizes are from a later build with Open Icon Library 0.2.0, which adds 628 B to all desktop components.
 - Other work ran on the machine during the timing, with a load average of 15 to 88 on 15 cores. Compare the two sides, and do not read a time as the speed of an idle machine.
 - A size is exact, so one run is enough (n = 1). It depends on the zlib of the Node.js version, so both sides use 24.24.0. With 26.8.2 one Button is 29,317 and 13,105 B.
 
@@ -14,12 +14,12 @@ JavaScript is bundled and minified with React left out. CSS is bundled and minif
 | --- | --- | --- | --- |
 | One Button, with `react/button.css` | 29,373 B | 13,138 B (8,111 JS, 5,027 CSS) | 13,192 B, met |
 | Button, Input, Textarea, Separator, Skeleton, with `react/primitives.css` | 30,978 B | 16,209 B (9,734 JS, 6,475 CSS) | 16,900 B, met |
-| All desktop components, with `react/desktop.css` | 131,683 B | 127,942 B (113,257 JS, 14,685 CSS) | 126,000 B, **missed** |
-| All desktop and mobile components, with `react/desktop.css` and the two mobile sheets | 144,483 B | 140,699 B (123,136 JS, 17,563 CSS) | 139,500 B, **missed** |
+| All desktop components, with `react/desktop.css` | 131,683 B | 128,576 B (113,885 JS, 14,691 CSS) | 126,000 B, **missed** |
+| All desktop and mobile components, with `react/desktop.css` and the two mobile sheets | 144,483 B | 141,328 B (123,758 JS, 17,570 CSS) | 139,500 B, **missed** |
 
-**The saving needs the new stylesheet.** Before, every page loaded the complete pair. A page with one Button that keeps the pair loads 30,709 B with 0.2.0, which is 1,336 B more than before: 50 B of JavaScript and 1,286 B of CSS.
+**The saving needs the new stylesheet.** Before, every page loaded the complete pair. A page with one Button that keeps the pair loads 30,715 B with 0.2.0, which is 1,342 B more than before: 50 B of JavaScript and 1,292 B of CSS.
 
-The JavaScript of all desktop components grew by 2,886 B: keyboard tabs, overlays in panels, the inert page behind a menu, input-method guards and labels.
+The JavaScript of all desktop components grew by 3,514 B: keyboard tabs, overlays in panels, the inert page behind a menu, input-method guards, labels and the new icons.
 
 | Optional part | JavaScript | Goal |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ The JavaScript of all desktop components grew by 2,886 B: keyboard tabs, overlay
 | `react/task` | 13,001 B, of which Button is about 8,100 B | 12,000 B, **missed** |
 | `react/layout-scope` | 5,782 B | none |
 | `tokens`, all / only `spacing` | 3,329 B / 113 B | none |
-| `registry/validate` with `registry`, which it needs | 21,483 B, of which the function is 5,045 B | none |
+| `registry/validate` with `registry`, which it needs | 21,542 B, of which the function is 5,139 B | none |
 
 Check a tree on your server, and the page loads neither the function nor the registry.
 

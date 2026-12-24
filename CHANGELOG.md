@@ -8,7 +8,7 @@ New entries, and defects repaired. Nothing was removed.
 
 ### Added
 
-- **Small stylesheets.** `react/button.css`, `react/primitives.css` and `react/desktop.css` replace the old pair for most apps. With `react/button.css`, one Button needs 13,138 B after gzip, and needed 29,373 B. A page that keeps the old pair loads 1,336 B more than before.
+- **Small stylesheets.** `react/button.css`, `react/primitives.css` and `react/desktop.css` replace the old pair for most apps. With `react/button.css`, one Button needs 13,138 B after gzip, and needed 29,373 B. A page that keeps the old pair loads 1,342 B more than before.
 - **Tasks.** `react/task` with `TaskSurface` and `useTask`, and `task-store` without React: many tasks with phases, stop signals, cursors, limits, save and restore.
 - **Panels.** `LayoutScope`, `PortalContainerProvider` and `usePortalContainer`, in `react` and `react/layout-scope`.
 - **Registry.** `registry` and `registry/validate`: 26 contracts for 83 components and parts, and `validateTree` for generated screens. [Registry](docs/REGISTRY.md) has a renderer to copy.
@@ -31,6 +31,7 @@ New entries, and defects repaired. Nothing was removed.
 - The utility `ease-in-out` in the compiled stylesheet has the curve of the tokens.
 - `SidebarTrigger` inside `SidebarInset` has the text color of the page. It was white on white in light. A trigger with its own `iconTone` keeps it, and its focus ring now has the color of its icon.
 - In forced colors, focus and selection are visible, and `Separator` and `Skeleton` are drawn.
+- Icons come from Open Icon Library 0.2.0. The close icon is a little larger, and the file icon is simpler at 16 px and below.
 
 ### Fixed
 
@@ -45,6 +46,7 @@ New entries, and defects repaired. Nothing was removed.
 - `Input` reserved the wrong side for an icon in right-to-left text.
 - Two dark reading colors were a `var()` in `tokens.json`, which only CSS could read. They are colors now.
 - A build in a folder behind a symbolic link deleted its own output.
+- `validateTree` refuses a field with the reserved name `component` or `$action` in plain data. A renderer could draw it in the place of the data.
 - `scripts/set-install-pin.mjs` left the old address on the landing page.
 
 ### Known gaps

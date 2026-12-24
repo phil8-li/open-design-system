@@ -89,7 +89,7 @@ Other ways to use it: [host Tailwind v4 build](docs/STYLES.md#with-your-own-tail
 
 ## Limits
 
-- One Button is 13,138 B of JavaScript and CSS after gzip, without React, when the page loads `react/button.css`. All desktop components are 127,942 B with `react/desktop.css`. See [Performance](docs/PERFORMANCE.md).
+- One Button is 13,138 B of JavaScript and CSS after gzip, without React, when the page loads `react/button.css`. All desktop components are 128,576 B with `react/desktop.css`. See [Performance](docs/PERFORMANCE.md).
 - `BrowserTabStrip` with 1,000 tabs takes about 0.3 s to mount on a fast laptop. No list is virtualized.
 - Tested in headless Chromium, and one component in WebKit on macOS. Not tested with a screen reader, in Safari or Firefox, or on a phone. Automated accessibility checks are not a WCAG conformance claim. See [Compatibility](docs/COMPATIBILITY.md).
 - All limits and error codes, with what to do: [Limits](docs/LIMITS.md).
