@@ -1,6 +1,6 @@
 # Compatibility
 
-What was run for v0.2.0, and what was not. "Tested" means that a command ran and passed on an Apple M5 Pro with macOS 27.2. The CI service has jobs for Ubuntu and macOS 15. The packed package passed there on Node.js 22, 24 and 26. The complete test runs there found checks that depended on the speed or the fonts of the machine. They are repaired, and the last repairs had not run there when this page was written.
+What was run for v0.2.0, and what was not. "Tested" means that a command ran and passed on an Apple M5 Pro with macOS 27.2. The CI service has jobs for Ubuntu and macOS 15. The packed package passed there on Node.js 22, 24 and 26. The complete test run passed there on macOS 15. On Ubuntu one test failed, and the packed package passed. That test needs a mouse, and the browser there most likely reports none: a browser on macOS with that setting fails in the same way. The tests now give each page a mouse, and with that setting all of them pass on macOS. The repair had not run on Ubuntu when this page was written.
 
 ## Runtimes and libraries
 
@@ -23,6 +23,7 @@ What was run for v0.2.0, and what was not. "Tested" means that a command ran and
 | --- | --- | --- |
 | Headless Chromium 153 | All browser tests, and the samples of these documents on an installed package | Pass |
 | Full Chrome 160 on macOS, headless | The seven browser suites and the two token suites | Pass |
+| Full Chrome 160 on macOS, headless, that reports no mouse | All tests | Pass. It is not a run on Linux |
 | The same with DejaVu Sans, wide scrollbars and slow drawing, to come close to Ubuntu | The seven browser suites | Pass. It is not a run on Linux |
 | WebKit in a macOS `WKWebView` | `TaskSurface`: focus, place, announcements, 320 px, 200% text, right to left | 16 of 16 checks |
 | Safari, Firefox, Edge as apps | nothing | Not tested |

@@ -12,6 +12,8 @@ When `CI` is set, a missing browser is a failure and not a skipped test. The tes
 
 All tests start the browser with `launch` in `test-support/chromium.mjs`. Each command has a time limit, each browser test ends after 5 minutes at the latest, and the browser stops when its run stops, also when somebody kills it. A browser that never opens its first tab is started again, three times at most, and says so. One that stops to answer later fails its test. Give a new test `browserTest` as its options and `closeAll` for its cleanup.
 
+Every page has a mouse, also on a computer that reports none. Without one, no rule inside `@media (hover: hover) and (pointer: fine)` applies. For a touch screen, call `Emulation.setTouchEmulationEnabled` on the tab. Start a page of your own with `<!doctype html>`: without it, `matches(":hover")` is false for everything but a link.
+
 Read a place, a size, a color or a picture only when nothing moves. `settled` from the same file waits for that, and in `components.test.mjs` every step does it by itself. Before a check that something has happened, wait for it with `until`. A fixed time is only for a check that nothing happens. To see on a fast computer what fails on a slow one, run the pages at a sixth of their speed:
 
 ```sh
@@ -56,7 +58,7 @@ The result file has every sample, both commits, the versions and the load of the
 | `tokens`, `swift-tokens` | All formats equal the source, bad input writes nothing, contrast of text roles, Swift output |
 | `styles` | The three small stylesheets, compared box by box in a browser |
 | `registry` | Contracts, generated file, `validateTree` with 2,000 random trees and trees that must be refused |
-| `components` | Overlays, tabs, rename, list refresh, narrow and wide panels, also with a wide font as on Linux, forced colors, long sessions, the browser runner, and 1,200 generated trees that must draw |
+| `components` | Overlays, tabs, rename, list refresh, narrow and wide panels, also with a wide font as on Linux, forced colors, long sessions, the browser runner and its mouse, and 1,200 generated trees that must draw |
 | `task-state`, `task-store`, `task-surface` | Task rules with 10,000 random event sequences, limits, snapshots, and the examples of [Tasks](TASKS.md) |
 | `react-runtime`, `portable-react`, `hover-motion` | Class names, server render, the small entries, warm hover |
 | `mobile-react`, `mobile-visual-a11y`, `mobile-voice-hardening`, `mobile-catalog` | Mobile controls, touch size, contrast, input methods, voice flows |
