@@ -103,7 +103,7 @@ Yes. The stylesheets under css/ (13 files, starting with css/index.css) and two 
 
 ### How do I install Open Design System and is it on npmjs.org?
 
-It is not published on npmjs.org. Install it from an immutable GitHub commit tarball using npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/e237164ec7b8c5953aaf2fb047713c5d58e29606 and commit your package lockfile so local environments and CI match.
+It is not published on npmjs.org. Install it from an immutable GitHub commit tarball using npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0f4884ffd5b347573ae1c07748378b5bc932 and commit your package lockfile so local environments and CI match.
 
 ### What runtime versions and dependencies does it require?
 

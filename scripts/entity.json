@@ -22,10 +22,10 @@
   "licenseName": "MIT",
   "codeRepository": "https://github.com/phil8-li/open-design-system",
   "issuesUrl": "https://github.com/phil8-li/open-design-system/issues",
-  "pinnedCommit": "e237164ec7b8c5953aaf2fb047713c5d58e29606",
-  "pinnedCommitShort": "e237164",
-  "downloadUrl": "https://codeload.github.com/phil8-li/open-design-system/tar.gz/e237164ec7b8c5953aaf2fb047713c5d58e29606",
-  "installCommand": "npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/e237164ec7b8c5953aaf2fb047713c5d58e29606",
+  "pinnedCommit": "b04d0f4884ffd5b347573ae1c07748378b5bc932",
+  "pinnedCommitShort": "b04d0f4",
+  "downloadUrl": "https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0f4884ffd5b347573ae1c07748378b5bc932",
+  "installCommand": "npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0f4884ffd5b347573ae1c07748378b5bc932",
   "owner": {
     "type": "Person",
     "name": "Haoyang (Phil) Li",
@@ -519,7 +519,7 @@
     },
     {
       "q": "How do I install Open Design System and is it on npmjs.org?",
-      "a": "It is not published on npmjs.org. Install it from an immutable GitHub commit tarball using npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/e237164ec7b8c5953aaf2fb047713c5d58e29606 and commit your package lockfile so local environments and CI match."
+      "a": "It is not published on npmjs.org. Install it from an immutable GitHub commit tarball using npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0f4884ffd5b347573ae1c07748378b5bc932 and commit your package lockfile so local environments and CI match."
     },
     {
       "q": "What runtime versions and dependencies does it require?",

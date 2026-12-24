@@ -15,7 +15,7 @@ Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-sourc
 ## Core verified facts
 
 - **Package & license:** `@phil8-li/open-design-system` v0.2.0, MIT license, maintained by Haoyang (Phil) Li (`phil8-li`). Not published on npmjs.org.
-- **Install command:** `npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/e237164ec7b8c5953aaf2fb047713c5d58e29606`
+- **Install command:** `npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0f4884ffd5b347573ae1c07748378b5bc932`
 - **Requirements:** Node.js 24+, React 19 peer dependency for primitives, Tailwind CSS 4 optional (4.1+ for `react/separator.tailwind.css`).
 - **Tokens:** 112 base palette rungs, 81 semantic color roles (74 dark overrides, 68 change value), 242 alias CSS variables (14 dark overrides), 11 spacing steps (4px grid), 13 radius rungs + pill, 12 type rungs, 7 springs, 6 easing curves, 3 tween durations (150/250/320 ms).
 - **React primitives:** 12 exported families (75 runtime exports incl. 3 providers), each with a small entry of its own. One stylesheet per page: `react/button.css`, `react/primitives.css` or `react/desktop.css`. Remaining 175 cataloged components are documented Command Space specs.
