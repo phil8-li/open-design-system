@@ -1419,7 +1419,7 @@ ${faqHtml}
       if (mq.addEventListener) mq.addEventListener("change", function () { if (cur === "app") apply("app", false); });
     })();
   </script>
-  <script type="module" src="../landing/track.js"></script>
+  <script type="module">const t=()=>import("../landing/track.js").then(m=>m.initTracking?.()).catch(()=>{});document.readyState==="complete"?t():addEventListener("load",t,{once:true});</script>
 </body>
 </html>
 `;
