@@ -207,6 +207,16 @@ test("public package budgets: barrel tree-shaking, compiled CSS and utils chunk"
   assert.ok(gz(taskSurface) <= 13_300, `task ${gz(taskSurface)} B gz`)
   assert.ok(gz(everything) <= 116_600, `every desktop export ${gz(everything)} B gz`)
 
+  // Measured 1,871 B, plus about 3%. Only an app that imports it pays for it: no component carries a byte of it.
+  const listWindow = await probe(Object.keys(await import(join(dir, "dist/list-window.js"))).join(", "), "./dist/list-window.js")
+  assert.ok(gz(listWindow) <= 1_925, `list-window ${gz(listWindow)} B gz`)
+  assert.doesNotMatch(listWindow.toString(), /\bfrom\s*"|\bimport\b/, "list-window has no imports")
+  const alone = await Promise.all([
+    probe("Button", "./dist/react/button.js"),
+    probe("MobileSegmentedControl, FloatingTabBar", "./dist/react/mobile-controls.js"),
+  ])
+  for (const bundle of [everything, button, ...alone]) assert.doesNotMatch(bundle.toString(), /ODS_LIST_ID|ListWindowError/)
+
   const pkg = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8"))
   assert.deepEqual(pkg.sideEffects, ["*.css"])
 })

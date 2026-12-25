@@ -146,6 +146,7 @@ import { Button, LayoutScope, PortalContainerProvider, Sheet, SheetContent, Shee
 import { LayoutScope as SubLayoutScope } from "@phil8-li/open-design-system/react/layout-scope"
 import { TaskSurface, useTask } from "@phil8-li/open-design-system/react/task"
 import { createTaskStore, describeTask, idleTask, reduceTask, type TaskSnapshot, type TaskStore } from "@phil8-li/open-design-system/task-store"
+import { ListWindowError, createListWindow, emptySelection, reduceSelection, resolveActive, type ListAnchor, type ListRow, type ListSelection, type ListSelectionEvent, type ListWindow } from "@phil8-li/open-design-system/list-window"
 import { accessibility, color, layout } from "@phil8-li/open-design-system/tokens"
 import registry from "@phil8-li/open-design-system/registry" with { type: "json" }
 import { validateTree, type Registry, type RegistryIssue } from "@phil8-li/open-design-system/registry/validate"
@@ -157,6 +158,13 @@ export const numbers: readonly number[] = [accessibility.minTarget, layout.sizeC
 export const check = (tree: unknown, registry: Registry): RegistryIssue[] => validateTree(tree, registry, { maxDepth: 8 })
 export const issues: RegistryIssue[] = validateTree({ component: "Button" }, registry)
 export const failed: boolean = describeTask(reduceTask(idleTask("a"), { type: "start", mode: "load" })).busy
+export const list: ListWindow = createListWindow({ estimate: 48, overscan: 2 })
+export const place: ListAnchor | null = list.anchor(0)
+export const rows: readonly ListRow[] = list.rows(0, 600, ["a"])
+const toggle: ListSelectionEvent = { type: "toggle", id: "a" }
+export const chosen: ListSelection = reduceSelection(emptySelection, toggle, ["a", "b"])
+export const keyboard: string | null = resolveActive(chosen.active, ["a", "b"], ["b"])
+export const refused = (error: unknown): "ODS_LIST_ID" | null => (error instanceof ListWindowError ? error.code : null)
 
 function Report() {
   const task = useTask(store, "report")

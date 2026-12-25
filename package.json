@@ -160,6 +160,10 @@
       "types": "./dist/types/components/ui/task-store.d.ts",
       "default": "./dist/task-store.js"
     },
+    "./list-window": {
+      "types": "./dist/types/lib/list-window.d.ts",
+      "default": "./dist/list-window.js"
+    },
     "./react/button.css": "./dist/react/button.css",
     "./react/primitives.css": "./dist/react/primitives.css",
     "./react/desktop.css": "./dist/react/desktop.css",

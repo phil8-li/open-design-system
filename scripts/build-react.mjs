@@ -13,6 +13,7 @@ const execFileAsync = promisify(execFile)
 const PRIMITIVES = ["button", "cell", "input", "separator", "skeleton", "textarea"]
 export const PLAIN_ENTRIES = {
   "dist/catalog.js": "src/catalog/index.tsx",
+  "dist/list-window.js": "src/lib/list-window.ts",
   "dist/task-store.js": "src/components/ui/task-store.ts",
 }
 const INTERACTIVE_ENTRIES = {
