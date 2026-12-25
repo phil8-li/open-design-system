@@ -1,8 +1,8 @@
 # Open Design System
 
-Design tokens, React 19 components and plain CSS for light and dark work apps. MIT license, v0.2.0, by Haoyang (Phil) Li (`phil8-li`).
+Design tokens, React 19 components and plain CSS for light and dark work apps. MIT license, v0.2.0, by [Phil Li](https://www.haoyangli.com) (Haoyang Li, `phil8-li`).
 
-[Landing page](https://phil8-li.github.io/open-design-system/) · [Live catalog](https://phil8-li.github.io/open-design-system/ds/) · [Specimen sheet](https://phil8-li.github.io/open-design-system/preview/) · [Compare with other tools](https://phil8-li.github.io/open-design-system/compare/) · [Setup for coding agents](https://phil8-li.github.io/open-design-system/setup.md)
+[Landing page](https://phil8-li.github.io/open-design-system/) · [Live catalog](https://phil8-li.github.io/open-design-system/ds/) · [Specimen sheet](https://phil8-li.github.io/open-design-system/preview/) · [Compare with other tools](https://phil8-li.github.io/open-design-system/compare/) · [Setup for coding agents](https://phil8-li.github.io/open-design-system/setup.md) · [llms.txt](https://phil8-li.github.io/open-design-system/llms.txt)
 
 ## What it does
 
@@ -15,7 +15,7 @@ Design tokens, React 19 components and plain CSS for light and dark work apps. M
 
 It is for people and coding agents who build dense, keyboard-first web apps.
 
-**What it does not do.** It has no table, date picker, form library or chart. It sends no requests, saves no content and decides no permissions: your app does. It is not on npmjs.org. Icons come from [Open Icon Library](https://github.com/phil8-li/open-icon-library), drawings from [Open Illustration](https://github.com/phil8-li/open-illustration).
+**What it does not do.** It has no table, date picker, form library or chart. It sends no requests, saves no content and decides no permissions: your app does. It is not on npmjs.org. Icons come from [Open Icon Library](https://phil8-li.github.io/open-icon-library/), drawings from [Open Illustration](https://phil8-li.github.io/open-illustration/).
 
 ## Install
 

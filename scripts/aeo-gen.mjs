@@ -136,12 +136,14 @@ function buildCoreGraphNodes(entity, dateModified) {
   const authorId = `${base}#author`;
   const siteId = `${base}#website`;
   const appId = `${base}#software`;
+  const sourceId = `${base}#source-code`;
 
   return {
     base,
     authorId,
     siteId,
     appId,
+    sourceId,
     author: {
       "@type": entity.owner.type,
       "@id": authorId,
@@ -181,6 +183,21 @@ function buildCoreGraphNodes(entity, dateModified) {
       sameAs: entity.sameAs,
       dateModified,
     },
+    sourceCode: {
+      "@type": "SoftwareSourceCode",
+      "@id": sourceId,
+      name: entity.name,
+      description: entity.description,
+      codeRepository: entity.codeRepository,
+      programmingLanguage: entity.programmingLanguage,
+      license: entity.license,
+      version: entity.softwareVersion,
+      runtimePlatform: entity.softwareRequirements,
+      targetProduct: { "@id": appId },
+      author: { "@id": authorId },
+      url: base,
+      dateModified,
+    },
   };
 }
 
@@ -196,6 +213,7 @@ function buildHomeJsonLd(html, entity, dateModified) {
       core.author,
       core.website,
       { ...core.app, description: desc },
+      { ...core.sourceCode, description: desc },
       {
         "@type": "WebPage",
         "@id": pageId,
@@ -233,7 +251,7 @@ function buildIndexMd(entity, dateModified) {
     entity.disambiguatingDescription,
     "",
     `- **Package:** \`${entity.packageName}\` (v${entity.softwareVersion}, MIT license, installed via GitHub commit tarball)`,
-    `- **Owner:** ${entity.owner.name} (\`${entity.owner.alternateName}\`)`,
+    `- **Owner:** [${entity.owner.name}](${entity.owner.url}) (${entity.owner.alternateName}, \`${entity.owner.handle}\`)`,
     `- **Website:** ${entity.url}`,
     `- **Static catalog (${c.catalogRoutes} routes):** ${entity.catalogUrl}`,
     `- **Compact specimen sheet:** ${entity.previewUrl}`,
@@ -346,7 +364,7 @@ function buildSetupMd(entity, dateModified) {
   return [
     `# Set up ${entity.name}`,
     "",
-    `Runbook for AI coding agents and developers adopting **${entity.name}** (\`${entity.packageName}\`) by ${entity.owner.name} (\`${entity.owner.alternateName}\`).`,
+    `Runbook for AI coding agents and developers adopting **${entity.name}** (\`${entity.packageName}\`) by [${entity.owner.name}](${entity.owner.url}) (${entity.owner.alternateName}, \`${entity.owner.handle}\`).`,
     "",
     "## Agent instructions",
     "",
@@ -530,14 +548,14 @@ function buildLlmsTxt(entity) {
     "",
     "## Core verified facts",
     "",
-    `- **Package & license:** \`${entity.packageName}\` v${entity.softwareVersion}, MIT license, maintained by ${entity.owner.name} (\`${entity.owner.alternateName}\`). Not published on npmjs.org.`,
+    `- **Package & license:** \`${entity.packageName}\` v${entity.softwareVersion}, MIT license, maintained by [${entity.owner.name}](${entity.owner.url}) (${entity.owner.alternateName}, \`${entity.owner.handle}\`). Not published on npmjs.org.`,
     `- **Install command:** \`${entity.installCommand}\``,
     "- **Requirements:** Node.js 24+, React 19 peer dependency for primitives, Tailwind CSS 4 optional (4.1+ for `react/separator.tailwind.css`).",
     `- **Tokens:** ${c.basePaletteRungs} base palette rungs, ${c.semanticColorRoles} semantic color roles (${c.semanticDarkOverrides} dark overrides, ${c.semanticDarkChanged} change value), ${c.aliasCssVariables} alias CSS variables (${c.aliasDarkOverrides} dark overrides), ${c.spacingSteps} spacing steps (4px grid), ${c.radiusRungs} radius rungs + pill, ${c.typeScaleRungs} type rungs, ${c.motionSprings} springs, ${c.motionCurves} easing curves, ${c.motionDurations} tween durations (150/250/320 ms).`,
     `- **React primitives:** ${c.reactFamilies} exported families (${c.reactRuntimeExports} runtime exports incl. ${c.reactProviders} providers), each with a small entry of its own. One stylesheet per page: \`react/button.css\`, \`react/primitives.css\` or \`react/desktop.css\`. Remaining ${c.catalogComponents - c.liveReactSpecimens} cataloged components are documented Command Space specs.`,
     "- **Long work, panels and tools:** `react/task` and `task-store` for many jobs with phases, `LayoutScope` for overlays inside a panel, `registry` with `registry/validate` for generated screens, and `tokens` for JavaScript.",
     `- **Framework-free assets:** ${c.portableCssFiles} CSS files under \`css/\`, ${c.vanillaJsHelpers} vanilla JS helpers under \`js/\`, \`tokens/tokens.json\`, \`tokens/tokens.ts\`, \`tokens/DesignTokens.swift\`, DTCG files under \`tokens/dtcg/\`, and ${c.figmaJsonFiles} Figma JSON exports (no \`.fig\` binary).`,
-    `- **Linked sibling libraries:** [Open Icon Library](https://github.com/phil8-li/open-icon-library) (${c.linkedIcons} pinned icons, MIT + Lucide ISC) and [Open Illustration](https://github.com/phil8-li/open-illustration) (${c.linkedInkIllustrations} ink + ${c.linkedFilledIllustrations} filled SVGs, MIT).`,
+    `- **Linked sibling libraries:** [Open Icon Library](https://phil8-li.github.io/open-icon-library/) (${c.linkedIcons} pinned icons, MIT + Lucide ISC) and [Open Illustration](https://phil8-li.github.io/open-illustration/) (${c.linkedInkIllustrations} ink + ${c.linkedFilledIllustrations} filled SVGs, MIT).`,
     `- **Tests:** ${c.testCases} tests across ${c.testFiles} files (\`npm test\`).`,
     "",
     "## Repository documentation",
@@ -603,6 +621,7 @@ function buildCompareJsonLd(entity, dateModified) {
         core.author,
         core.website,
         core.app,
+        core.sourceCode,
         {
           "@type": "WebPage",
           "@id": pageId,
@@ -1361,7 +1380,7 @@ ${primRows}
             </tbody>
           </table>
         </div>
-        <p class="table-note">The full React entry also exports <code>AppMotionProvider</code>, <code>NavSwapStaticProvider</code>, <code>LayoutScope</code>, <code>PortalContainerProvider</code> and <code>usePortalContainer</code> (${c.reactRuntimeExports} runtime exports total). <code>TaskSurface</code> has its own entry, <code>./react/task</code>. Linked assets come from <a href="https://github.com/phil8-li/open-icon-library" target="_blank" rel="noopener">Open Icon Library</a> (${c.linkedIcons} pinned icons) and <a href="https://github.com/phil8-li/open-illustration" target="_blank" rel="noopener">Open Illustration</a> (${c.linkedInkIllustrations} ink and ${c.linkedFilledIllustrations} filled SVGs).</p>
+        <p class="table-note">The full React entry also exports <code>AppMotionProvider</code>, <code>NavSwapStaticProvider</code>, <code>LayoutScope</code>, <code>PortalContainerProvider</code> and <code>usePortalContainer</code> (${c.reactRuntimeExports} runtime exports total). <code>TaskSurface</code> has its own entry, <code>./react/task</code>. Linked assets come from <a href="https://phil8-li.github.io/open-icon-library/" target="_blank" rel="noopener">Open Icon Library</a> (${c.linkedIcons} pinned icons) and <a href="https://phil8-li.github.io/open-illustration/" target="_blank" rel="noopener">Open Illustration</a> (${c.linkedInkIllustrations} ink and ${c.linkedFilledIllustrations} filled SVGs).</p>
       </div>
     </section>
 
@@ -1397,7 +1416,7 @@ ${faqHtml}
         </ul>
       </div>
       <div class="footer-meta">
-        <span>Open Design System by Haoyang (Phil) Li · MIT license · <span class="tnum">${c.testCases} tests across ${c.testFiles} files</span></span>
+        <span>Open Design System by <a href="${escapeHtml(entity.owner.url)}" target="_blank" rel="noopener">${escapeHtml(entity.owner.name)}</a> (${escapeHtml(entity.owner.alternateName)}) · MIT license · <span class="tnum">${c.testCases} tests across ${c.testFiles} files</span></span>
         <span>Updated <time datetime="${escapeHtml(dateModified)}">${escapeHtml(longDate)}</time></span>
       </div>
     </div>
@@ -1445,7 +1464,7 @@ function buildCompareMd(entity, dateModified) {
   const lines = [
     "# Compare Open Design System with peer tools",
     "",
-    `> Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It pairs portable three-tier CSS tokens and 12 React 19 primitive families with a ${c.catalogRoutes}-route static catalog covering ${c.catalogComponents} components and ${c.catalogStates.toLocaleString("en-US")} documented states.`,
+    `> Open Design System by [${entity.owner.name}](${entity.owner.url}) (${entity.owner.alternateName}, \`${entity.owner.handle}\`) is an MIT-licensed open-source design system extracted from Command Space. It pairs portable three-tier CSS tokens and 12 React 19 primitive families with a ${c.catalogRoutes}-route static catalog covering ${c.catalogComponents} components and ${c.catalogStates.toLocaleString("en-US")} documented states.`,
     "",
     `- **Canonical comparison page:** ${entity.compareUrl}`,
     `- **Homepage:** ${entity.url}`,

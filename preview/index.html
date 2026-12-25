@@ -3,8 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Open Design System</title>
+<title>Specimen sheet · Open Design System</title>
+<meta name="description" content="Single-page specimen sheet for Open Design System: live brand chrome tint picker with WCAG contrast readout, color tokens, typography, icons, motion curves, and micro-interactions.">
+<meta name="robots" content="index, follow">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://phil8-li.github.io/open-design-system/preview/">
+<link rel="icon" href="../brand/favicon.ico" sizes="any">
 <link rel="icon" href="../brand/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../brand/apple-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Open Design System">
+<meta property="og:title" content="Specimen sheet · Open Design System">
+<meta property="og:description" content="Single-page specimen sheet for Open Design System: live brand chrome tint picker with WCAG contrast readout, color tokens, typography, icons, motion curves, and micro-interactions.">
+<meta property="og:url" content="https://phil8-li.github.io/open-design-system/preview/">
+<meta property="og:image" content="https://phil8-li.github.io/open-design-system/landing/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Open Design System achromatic token and React 19 primitive bento workbench">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Specimen sheet · Open Design System">
+<meta name="twitter:description" content="Single-page specimen sheet for Open Design System: live brand chrome tint picker with WCAG contrast readout, color tokens, typography, icons, motion curves, and micro-interactions.">
+<meta name="twitter:image" content="https://phil8-li.github.io/open-design-system/landing/og.jpg">
+<meta name="twitter:image:alt" content="Open Design System achromatic token and React 19 primitive bento workbench">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://phil8-li.github.io/open-design-system/#author","name":"Phil Li","alternateName":"Haoyang Li","url":"https://www.haoyangli.com","sameAs":["https://github.com/phil8-li","https://www.linkedin.com/in/haoyang-li/"]},{"@type":"WebSite","@id":"https://phil8-li.github.io/open-design-system/#website","url":"https://phil8-li.github.io/open-design-system/","name":"Open Design System","inLanguage":"en","publisher":{"@id":"https://phil8-li.github.io/open-design-system/#author"}},{"@type":"WebPage","@id":"https://phil8-li.github.io/open-design-system/preview/#webpage","url":"https://phil8-li.github.io/open-design-system/preview/","name":"Specimen sheet · Open Design System","description":"Single-page specimen sheet for Open Design System: live brand chrome tint picker with WCAG contrast readout, color tokens, typography, icons, motion curves, and micro-interactions.","isPartOf":{"@id":"https://phil8-li.github.io/open-design-system/#website"},"author":{"@id":"https://phil8-li.github.io/open-design-system/#author"},"inLanguage":"en","dateModified":"2026-12-25"},{"@type":"BreadcrumbList","@id":"https://phil8-li.github.io/open-design-system/preview/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Open Design System","item":"https://phil8-li.github.io/open-design-system/"},{"@type":"ListItem","position":2,"name":"Specimen sheet","item":"https://phil8-li.github.io/open-design-system/preview/"}]}]}</script>
 <script>
   // First-paint appearance: before CSS, so the first frame is already right.
   try {
@@ -480,7 +503,7 @@
   let mountWarmHover = () => () => {}
   import("../js/scroll-autohide.js").then((m) => m.installScrollAutohide()).catch(() => {})
   import("../js/warm-hover.js").then((m) => (mountWarmHover = m.mountWarmHover)).catch(() => {})
-  // Kick off illustration fetch early so it overlaps with DOM setup; file:// falls back to <img> below.
+  // Kick off illustration fetch early so it overlaps with DOM setup; file:// falls back to an image element below.
   const illustrationReq = fetch("./assets/add-note-micro-v1.svg").then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
 
   const iconList = window.FOUNDATION_ICONS || []
@@ -748,7 +771,7 @@
     }
   })
 
-  // Illustration (inline once so it inherits currentColor and reuse via <use href="#ink">; fetch fails on file://, so fall back to <img>)
+  // Illustration (inline once so it inherits currentColor and reuse via <use href="#ink">; fetch fails on file://, so fall back to an image element)
   illustrationReq.then((svg) => {
     const markup = svg.replace(/width="\d+" height="\d+"/, 'aria-hidden="true"')
     const vb = svg.match(/viewBox="([^"]+)"/)?.[1] ?? "0 0 1448 1086"
@@ -758,7 +781,7 @@
     $("#illus-optical").innerHTML = ref
     invalidateRailOffsets(true)
   }).catch(() => {
-    const fallback = `<img src="./assets/add-note-micro-v1.svg" alt="" style="width:100%;height:100%">`
+    const fallback = `<img src="./assets/add-note-micro-v1.svg" alt="Open Illustration ink spot preview" width="160" height="120" style="width:100%;height:100%">`
     ;["#illus-160", "#illus-64", "#illus-optical"].forEach((s) => ($(s).innerHTML = fallback))
     invalidateRailOffsets(true)
   })

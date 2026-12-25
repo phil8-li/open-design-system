@@ -354,6 +354,28 @@ function auditHtmlPage({ relPath, expectedCanonical, expectFaqPage, expectedGrap
     const fabricated = findFabricatedKeys(parsed);
     check("no fabricated ratings/reviews/counts in JSON-LD", fabricated.length === 0, fabricated.join(", "));
 
+    const personNode = parsed["@graph"].find((n) => n["@type"] === "Person");
+    check("Person author metadata complete", Boolean(
+      personNode &&
+      personNode.name === "Phil Li" &&
+      personNode.alternateName === "Haoyang Li" &&
+      personNode.url === "https://www.haoyangli.com" &&
+      Array.isArray(personNode.sameAs) &&
+      personNode.sameAs.includes("https://github.com/phil8-li") &&
+      personNode.sameAs.includes("https://www.linkedin.com/in/haoyang-li/"),
+    ));
+
+    const sourceNode = parsed["@graph"].find((n) => n["@type"] === "SoftwareSourceCode");
+    check("SoftwareSourceCode metadata complete", Boolean(
+      sourceNode &&
+      sourceNode.codeRepository === entity.codeRepository &&
+      sourceNode.license === entity.license &&
+      sourceNode.version === entity.softwareVersion &&
+      !("softwareVersion" in sourceNode) &&
+      Array.isArray(sourceNode.programmingLanguage) &&
+      sourceNode.programmingLanguage.length >= 2,
+    ));
+
     const appNode = parsed["@graph"].find((n) => n["@type"] === "SoftwareApplication");
     check("SoftwareApplication metadata complete", Boolean(
       appNode &&
@@ -617,14 +639,66 @@ async function auditHttp(baseUrl) {
   }
 }
 
+function subpage(relPath, expectedCanonical) {
+  console.log(`\n[subpage: ${relPath}]`);
+  const absPath = path.join(STAGED || ROOT, relPath);
+  if (!existsFile(absPath)) {
+    check(`${relPath} exists`, false, `missing: ${absPath}`);
+    return;
+  }
+  const html = fs.readFileSync(absPath, "utf8");
+  const canonicals = extractLinksByRel(html, "canonical").map((l) => l.href);
+  check(`${relPath}: single exact canonical`, canonicals.length === 1 && canonicals[0] === expectedCanonical, canonicals.join(", "));
+  const ogUrl = extractMetaValues(html, "property", "og:url");
+  const ogTitle = extractMetaValues(html, "property", "og:title");
+  const ogDesc = extractMetaValues(html, "property", "og:description");
+  const ogImg = extractMetaValues(html, "property", "og:image");
+  const ogAlt = extractMetaValues(html, "property", "og:image:alt");
+  const twCard = extractMetaValues(html, "name", "twitter:card");
+  const twTitle = extractMetaValues(html, "name", "twitter:title");
+  const twDesc = extractMetaValues(html, "name", "twitter:description");
+  const twImg = extractMetaValues(html, "name", "twitter:image");
+  const twAlt = extractMetaValues(html, "name", "twitter:image:alt");
+  check(`${relPath}: complete OG + Twitter tags`, Boolean(
+    ogUrl[0] === expectedCanonical &&
+    ogTitle.length === 1 && ogDesc.length === 1 && ogImg.length === 1 && ogAlt.length === 1 &&
+    twCard[0] === "summary_large_image" && twTitle.length === 1 && twDesc.length === 1 && twImg.length === 1 && twAlt.length === 1,
+  ));
+  const blocks = extractJsonLdBlocks(html);
+  let parsed = null;
+  if (blocks.length === 1) {
+    try { parsed = JSON.parse(blocks[0]); } catch {}
+  }
+  const graph = Array.isArray(parsed?.["@graph"]) ? parsed["@graph"] : null;
+  check(`${relPath}: single valid JSON-LD @graph`, Boolean(blocks.length === 1 && parsed?.["@context"] === "https://schema.org" && graph));
+  if (graph) {
+    const byType = (t) => graph.find((n) => n["@type"] === t);
+    const person = byType("Person");
+    const website = byType("WebSite");
+    const webpage = byType("WebPage");
+    const crumb = byType("BreadcrumbList");
+    check(`${relPath}: Person, WebSite, WebPage, BreadcrumbList complete`, Boolean(
+      person &&
+      person.name === entity.owner.name &&
+      person.alternateName === entity.owner.alternateName &&
+      person.url === entity.owner.url &&
+      Array.isArray(person.sameAs) &&
+      entity.owner.sameAs.every((u) => person.sameAs.includes(u)) &&
+      website && website["@id"] === `${SITE_ORIGIN}#website` && website.url === SITE_ORIGIN &&
+      webpage && webpage.url === expectedCanonical && webpage.isPartOf?.["@id"] === `${SITE_ORIGIN}#website` &&
+      crumb && Array.isArray(crumb.itemListElement) && crumb.itemListElement.length >= 2,
+    ));
+  }
+}
+
 async function main() {
   console.log(`Open Design System AEO & SEO Audit - ${DOC_ROOT}`);
   auditHtmlPage({
     relPath: "index.html",
     expectedCanonical: SITE_ORIGIN,
     expectFaqPage: false,
-    expectedGraphTypes: ["Person", "WebSite", "SoftwareApplication", "WebPage"],
-    minTables: 0,
+    expectedGraphTypes: ["Person", "WebSite", "SoftwareApplication", "SoftwareSourceCode", "WebPage"],
+    minTables: 1,
     requireHomeFooterLinks: true,
     checkInlineCss: false,
   });
@@ -632,11 +706,15 @@ async function main() {
     relPath: "compare/index.html",
     expectedCanonical: `${SITE_ORIGIN}compare/`,
     expectFaqPage: true,
-    expectedGraphTypes: ["Person", "WebSite", "SoftwareApplication", "WebPage", "BreadcrumbList", "FAQPage"],
+    expectedGraphTypes: ["Person", "WebSite", "SoftwareApplication", "SoftwareSourceCode", "WebPage", "BreadcrumbList", "FAQPage"],
     minTables: 3,
     requireHomeFooterLinks: false,
     checkInlineCss: true,
   });
+  subpage("preview/index.html", `${SITE_ORIGIN}preview/`);
+  if (STAGED && existsFile(path.join(STAGED, "ds/index.html"))) {
+    subpage("ds/index.html", `${SITE_ORIGIN}ds/`);
+  }
   auditGeneratedTextArtifacts();
   auditHygieneAndFreshness();
   if (BASE_URL) await auditHttp(BASE_URL);

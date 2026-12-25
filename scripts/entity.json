@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedDate": "2026-12-24",
+  "updatedDate": "2026-12-25",
   "name": "Open Design System",
   "packageName": "@phil8-li/open-design-system",
   "siteName": "Open Design System",
@@ -18,6 +18,12 @@
   "operatingSystem": "macOS, Linux",
   "softwareRequirements": "Node.js 24 or later; React 19 and React DOM 19 for React primitives; Tailwind CSS 4 optional",
   "softwareVersion": "0.2.0",
+  "programmingLanguage": [
+    "TypeScript",
+    "JavaScript",
+    "CSS",
+    "Swift"
+  ],
   "license": "https://opensource.org/licenses/MIT",
   "licenseName": "MIT",
   "codeRepository": "https://github.com/phil8-li/open-design-system",
@@ -28,11 +34,13 @@
   "installCommand": "npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0f4884ffd5b347573ae1c07748378b5bc932",
   "owner": {
     "type": "Person",
-    "name": "Haoyang (Phil) Li",
-    "alternateName": "phil8-li",
-    "url": "https://github.com/phil8-li",
+    "name": "Phil Li",
+    "alternateName": "Haoyang Li",
+    "handle": "phil8-li",
+    "url": "https://www.haoyangli.com",
     "sameAs": [
-      "https://github.com/phil8-li"
+      "https://github.com/phil8-li",
+      "https://www.linkedin.com/in/haoyang-li/"
     ]
   },
   "sameAs": [

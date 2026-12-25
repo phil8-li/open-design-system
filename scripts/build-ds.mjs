@@ -2345,10 +2345,70 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
     const renderedContent = (includeChatAssets && base)
       ? content.replaceAll('href="/icons/sprite.svg#', `href="${esc(withBase("/icons/sprite.svg"))}#`)
       : content
+    const SITE_ORIGIN = "https://phil8-li.github.io/open-design-system"
+    const canonicalPath = route.endsWith("/") ? route : `${route}/`
+    const canonicalUrl = `${SITE_ORIGIN}${canonicalPath}`
+    const pageTitle = `${title} · Open Design System`
+    const plainLede = String(lede ?? "").replace(/`([^`]+)`/g, "$1").replace(/\s+/g, " ").trim()
+    const pageDesc = (plainLede && plainLede.length >= 40
+      ? plainLede
+      : `${title} in the Open Design System static catalog: three-tier CSS tokens, React 19 primitives, states, and usage notes.`
+    ).slice(0, 165)
+    const ogImg = `${SITE_ORIGIN}/landing/og.jpg`
+    const ogAlt = "Open Design System achromatic token and React 19 primitive bento workbench"
+    const crumbs = [
+      { "@type": "ListItem", position: 1, name: "Open Design System", item: `${SITE_ORIGIN}/` },
+      { "@type": "ListItem", position: 2, name: "Catalog", item: `${SITE_ORIGIN}/ds/` },
+    ]
+    if (route !== "/ds") {
+      crumbs.push({ "@type": "ListItem", position: 3, name: title, item: canonicalUrl })
+    }
+    const dsJsonLd = {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Person",
+          "@id": `${SITE_ORIGIN}/#author`,
+          name: "Phil Li",
+          alternateName: "Haoyang Li",
+          url: "https://www.haoyangli.com",
+          sameAs: ["https://github.com/phil8-li", "https://www.linkedin.com/in/haoyang-li/"],
+        },
+        {
+          "@type": "WebSite",
+          "@id": `${SITE_ORIGIN}/#website`,
+          url: `${SITE_ORIGIN}/`,
+          name: "Open Design System",
+          inLanguage: "en",
+          publisher: { "@id": `${SITE_ORIGIN}/#author` },
+        },
+        {
+          "@type": "WebPage",
+          "@id": `${canonicalUrl}#webpage`,
+          url: canonicalUrl,
+          name: pageTitle,
+          description: pageDesc,
+          isPartOf: { "@id": `${SITE_ORIGIN}/#website` },
+          author: { "@id": `${SITE_ORIGIN}/#author` },
+          inLanguage: "en",
+        },
+        {
+          "@type": "BreadcrumbList",
+          "@id": `${canonicalUrl}#breadcrumb`,
+          itemListElement: crumbs,
+        },
+      ],
+    }
     return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark"><meta name="robots" content="index, follow">
 <meta name="theme-color" content="#f2f3f8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#101115" media="(prefers-color-scheme: dark)">
-<title>${esc(title)} · Open Design System</title><link rel="icon" href="${esc(withBase("/brand/icon.svg"))}" type="image/svg+xml"><script>${RESET_APPEARANCE}</script>
+<title>${esc(pageTitle)}</title><meta name="description" content="${esc(pageDesc)}">
+<link rel="canonical" href="${esc(canonicalUrl)}">
+<link rel="icon" href="${esc(withBase("/brand/favicon.ico"))}" sizes="any"><link rel="icon" href="${esc(withBase("/brand/icon.svg"))}" type="image/svg+xml"><link rel="apple-touch-icon" href="${esc(withBase("/brand/apple-icon.png"))}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Open Design System"><meta property="og:title" content="${esc(pageTitle)}"><meta property="og:description" content="${esc(pageDesc)}"><meta property="og:url" content="${esc(canonicalUrl)}"><meta property="og:image" content="${esc(ogImg)}"><meta property="og:image:alt" content="${esc(ogAlt)}">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(pageTitle)}"><meta name="twitter:description" content="${esc(pageDesc)}"><meta name="twitter:image" content="${esc(ogImg)}"><meta name="twitter:image:alt" content="${esc(ogAlt)}">
+<script type="application/ld+json">${safeJsonForHtml(dsJsonLd)}</script><script>${RESET_APPEARANCE}</script>
 ${stylesheets}<script>(()=>{${mobileHead}})()</script><script type="module" src="${esc(withBase("/catalog/site.js"))}"></script>${chatDemoScript}</head>
 <body><a class="skip-link" href="#main">Skip to content</a>
 <div class="ds-layout" style="${layoutStyle}">

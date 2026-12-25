@@ -235,6 +235,9 @@
     "build:tokens": "node scripts/build-tokens.mjs",
     "build:styles": "node scripts/build-styles.mjs",
     "build:registry": "node scripts/build-registry.mjs",
+    "aeo:gen": "node scripts/aeo-gen.mjs",
+    "aeo:check": "node scripts/aeo-gen.mjs --check",
+    "site:check": "node scripts/check-site.mjs --only static",
     "bench:mobile": "node scripts/bench-mobile.mjs",
     "bench:react": "node scripts/bench-react.mjs"
   }

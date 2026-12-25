@@ -1,6 +1,6 @@
 # Compare Open Design System with peer tools
 
-> Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It pairs portable three-tier CSS tokens and 12 React 19 primitive families with a 207-route static catalog covering 187 components and 1,187 documented states.
+> Open Design System by [Phil Li](https://www.haoyangli.com) (Haoyang Li, `phil8-li`) is an MIT-licensed open-source design system extracted from Command Space. It pairs portable three-tier CSS tokens and 12 React 19 primitive families with a 207-route static catalog covering 187 components and 1,187 documented states.
 
 - **Canonical comparison page:** https://phil8-li.github.io/open-design-system/compare/
 - **Homepage:** https://phil8-li.github.io/open-design-system/
@@ -9,7 +9,7 @@
 - **Coding-agent setup:** https://phil8-li.github.io/open-design-system/setup.md
 - **LLM index:** https://phil8-li.github.io/open-design-system/llms.txt
 - **GitHub (MIT):** https://github.com/phil8-li/open-design-system
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 
 ## Side-by-side comparison
 
