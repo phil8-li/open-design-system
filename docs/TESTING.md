@@ -60,6 +60,7 @@ The result file has every sample, both commits, the versions and the load of the
 | `registry` | Contracts, generated file, `validateTree` with 2,000 random trees and trees that must be refused |
 | `components` | Overlays, tabs, rename, list refresh, narrow and wide panels, also with a wide font as on Linux, forced colors, long sessions, the browser runner and its mouse, and 1,200 generated trees that must draw |
 | `task-state`, `task-store`, `task-surface` | Task rules with 10,000 random event sequences, limits, snapshots, and the examples of [Tasks](TASKS.md) |
+| `list-window` | The core against an array model, both list examples with 10,000 rows in a browser, and broken copies that the same checks must refuse |
 | `react-runtime`, `portable-react`, `hover-motion` | Class names, server render, the small entries, warm hover |
 | `mobile-react`, `mobile-visual-a11y`, `mobile-voice-hardening`, `mobile-catalog` | Mobile controls, touch size, contrast, input methods, voice flows |
 | `public-package`, `public-types`, `perf-budgets` | Exports, versions, licenses, strict types, sizes |
