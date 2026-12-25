@@ -114,12 +114,14 @@ If a view uses only `MobileSegmentedControl`, `FloatingTabBar`, `MobileNavHeader
 | Keyboard navigation | `ArrowLeft`, `ArrowRight` (direction-aware for `:dir(rtl)`), `Home`, and `End` move focus and activate the next enabled option, wrapping around |
 | Status and error live regions | Optional `status` (`role="status"`) and `error` (`role="alert"`) render inside `.ods-sr-only` spans |
 
+For both controls, give each item a distinct `value`. A duplicate emits the same value from either button and selects the first match. An empty list or a missing `value` shows no selection and never requests a change. The app supplies loading and empty states. If a refresh removes the focused button, the browser can return focus to the body; the app should provide a focus target.
+
 ### `FloatingTabBar`
 
 | State / behavior | Implementation contract |
 | --- | --- |
 | Expanded | `<nav className="ods-mobile-dock" data-minimized="false">` with a `GlassBar` (`min-height: 58px`), `aria-current="page"` on the active item, optional `companion` `LiquidGlassActionButton` (56x56 px), and optional `status` / `error` live regions |
-| Minimized on scroll | Scrolling down past `40px` from the latest turning point (with `y > 0` and a matching active item) sets `data-minimized="true"` (`max-width: 154px`, `min-height: 48px`) and shows a single button (`aria-label="Expand {label}: {current.label}"`). Re-expands at `y <= 0`, scrolling up `>= 16px`, or activating the button. Does not toggle while any descendant matches `:focus-visible` |
+| Minimized on scroll | Scrolling down past `40px` from the latest turning point (with `y > 0`, a matching active item and at least one enabled item) sets `data-minimized="true"` (`max-width: 154px`, `min-height: 48px`) and shows a single button (`aria-label="Expand {label}: {current.label}"`). Re-expands at `y <= 0`, scrolling up `>= 16px`, or activating the button. Losing the match or disabling all choices resets minimization. Scrolling does not toggle while any descendant matches `:focus-visible` |
 | Keyboard-open (hidden / inset) | `data-keyboard-open={isKeyboardOpen}`. With default `hideOnKeyboard={true}`, sets `hidden` (`display: none`) while the keyboard is open. With `hideOnKeyboard={false}`, remains visible anchored at `bottom: var(--mobile-keyboard-inset, 0px)` |
 | Cover posture | On `duo-closed`, sets `data-cover="true"` (bar `min-height: 50px`, companion 48x48 px) |
 | Duo pane | On `duo-open`, sets `data-pane={pane}` (`"right"` default, or `"left"`) to stay within one display segment |

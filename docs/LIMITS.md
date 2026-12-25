@@ -35,7 +35,7 @@ After a crash you have what you saved last. A task that ran comes back as `inter
 
 ## Codes from `validateTree`
 
-It returns a list of `{ path, code, message, fix }` and does not throw for a bad tree. Do not draw a tree that has an issue. Show your own fallback, and give the list back to the tool that wrote the tree.
+It returns a list of `{ path, code, message, fix }` and does not throw for a bad tree. Do not draw a tree with any issue in the first table. Show your own fallback, and give the list back to the tool that wrote the tree.
 
 | Code | Cause | What to change |
 | --- | --- | --- |
@@ -49,7 +49,16 @@ It returns a list of `{ path, code, message, fix }` and does not throw for a bad
 
 The one error that it throws is `ODS_REGISTRY_VERSION`: the registry is newer than the validator. Install both from one version.
 
-A test draws 1,200 random trees that pass the check, and none of them fails. The check does not know your data: two tabs can have the same `id`, and an unknown field in an item is ignored. Keep an error boundary around a generated screen.
+[Selection checks](REGISTRY.md#check-selection) are off by default. With `semantic: true` or `semantic: { previous }`, the same object traversal limits apply and all issues share the 1,000-issue limit. The object budget per prop is `maxNodes` with a floor of 256 and a ceiling of 10,000. The list itself counts as one object.
+
+| Code | Cause | What to change |
+| --- | --- | --- |
+| `ODS_SELECTION_DUPLICATE` | Two choices share a key. `path` names the later field, `relatedPaths` the first | Do not draw. Give each choice a distinct value or each tab a stable id |
+| `ODS_SELECTION_UNMATCHED` | No choice matches `value`, or `activeIndex` is not an integer in range | Wait if the app is loading. Otherwise correct the selection before drawing |
+| `ODS_SELECTION_DISABLED` | No mobile choice can take focus | Safe to draw. Explain why, or enable a choice |
+| `ODS_SELECTION_REMOVED` | The same selection matched a previous item whose key is now gone | Safe to draw. Keep the selection while loading and let the app decide what to do next |
+
+A test draws 1,200 random trees that pass the default check, and none of them fails. The check does not know your data: an unknown field in an item is ignored. Keep an error boundary around a generated screen.
 
 ## Other errors in an app
 

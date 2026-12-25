@@ -17,6 +17,18 @@ test("the React entry exposes typed primitives to strict NodeNext consumers", ()
   host.readFile = (name) => name === fixture ? `
     import { createElement, type ComponentProps, type JSX } from "react"
     import { AppMotionProvider, Button, NavSwapStaticProvider, TabStrip } from "@phil8-li/open-design-system/react"
+    import { validateTree, type Registry, type RegistryIssue, type RegistryIssueCode, type RegistrySemanticIssue } from "@phil8-li/open-design-system/registry/validate"
+    declare const registry: Registry
+    const legacy: RegistryIssue[] = validateTree({}, registry)
+    const limited: RegistryIssue[] = validateTree({}, registry, { maxNodes: 10 })
+    const extended: (RegistryIssue | RegistrySemanticIssue)[] = validateTree({}, registry, { semantic: { previous: {} } })
+    // @ts-expect-error Legacy exhaustive switches do not need to handle semantic codes.
+    const duplicate: RegistryIssueCode = "ODS_SELECTION_DUPLICATE"
+    // @ts-expect-error Opting in also opts in to the additional issue types.
+    const strict: RegistryIssue[] = validateTree({}, registry, { semantic: true })
+    declare const options: { maxDepth?: number; semantic?: boolean }
+    // @ts-expect-error Make the opt-in explicit before assuming the legacy result type.
+    const ambiguous: RegistryIssue[] = validateTree({}, registry, options)
     const button = createElement(Button, { variant: "ghost" }, "New note")
     export const wrapped = createElement(AppMotionProvider, {
       children: createElement(NavSwapStaticProvider, { nonce: 0, children: button }),

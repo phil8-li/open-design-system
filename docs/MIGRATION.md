@@ -1,5 +1,28 @@
 # Migration
 
+## Opt in to selection checks
+
+No migration is required. `validateTree(tree, registry)` and calls with only `maxDepth` or `maxNodes` still return `RegistryIssue[]`. Add `semantic: true` to check a generated screen before drawing it. After a refresh, pass the previous tree instead:
+
+```js
+import registry from "@phil8-li/open-design-system/registry" with { type: "json" }
+import { validateTree } from "@phil8-li/open-design-system/registry/validate"
+
+const choices = items => ({ component: "MobileSegmentedControl", props: {
+  label: "Views", value: "a", items, onValueChange: { $action: "choose" },
+} })
+const previous = choices([{ label: "A", value: "a" }])
+const tree = choices([{ label: "B", value: "b" }])
+console.log(validateTree(tree, registry, { semantic: true })[0].code)
+// ODS_SELECTION_UNMATCHED
+console.log(validateTree(tree, registry, { semantic: { previous } })[0].code)
+// ODS_SELECTION_REMOVED
+```
+
+Handle [the four additional codes](LIMITS.md#codes-from-validatetree) in the opt-in result, or remove the option to return to the old checks. The app chooses whether to wait, show an empty state or change selection. A missing selection does not call `onValueChange` or `onSelect`.
+
+Give each tab a stable `id`, even when its label changes. Repeated ids no longer cause one close action to close both tabs. An empty string id no longer matches a missing selection. Mobile choices need unique values: if two share one, the first still appears selected. The dock stays expanded when no choice is enabled.
+
 ## From 0.1.0 to 0.2.0
 
 Nothing was removed, and an app written for 0.1.0 compiles without a change. Some things look or act differently, because they were defects.
