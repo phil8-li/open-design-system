@@ -700,3 +700,11 @@ for (const btn of document.querySelectorAll("[data-copy-cmd]")) {
     }, 1600);
   });
 }
+
+// Deferred cookieless marketing tracking (loaded after window load).
+const loadTrack = () => {
+  const mod = "./" + "track.js";
+  import(mod).then((m) => m.initTracking?.()).catch(() => {});
+};
+if (document.readyState === "complete") loadTrack();
+else window.addEventListener("load", loadTrack, { once: true });

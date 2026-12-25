@@ -1,0 +1,480 @@
+# Open Design System: Complete Documentation
+
+> Single-file AI reference combining index.md, setup.md, and compare/index.md for Open Design System (@phil8-li/open-design-system, v0.2.0, MIT license).
+
+- **Canonical site:** https://phil8-li.github.io/open-design-system/
+- **Source repository:** https://github.com/phil8-li/open-design-system
+- **Concise index:** https://phil8-li.github.io/open-design-system/llms.txt
+- **Last updated:** 2026-12-24
+
+---
+
+# Open Design System
+
+> MIT-licensed open-source design system by Haoyang (Phil) Li with 81 semantic color roles, 12 React 19 primitive families, and a 207-route catalog.
+
+Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It ships portable three-tier CSS tokens, 12 React 19 primitive families (each with its own small entry), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog covering 187 components and 1,187 documented states.
+
+- **Package:** `@phil8-li/open-design-system` (v0.2.0, MIT license, installed via GitHub commit tarball)
+- **Owner:** Haoyang (Phil) Li (`phil8-li`)
+- **Website:** https://phil8-li.github.io/open-design-system/
+- **Static catalog (207 routes):** https://phil8-li.github.io/open-design-system/ds/
+- **Compact specimen sheet:** https://phil8-li.github.io/open-design-system/preview/
+- **Compare with peer tools:** https://phil8-li.github.io/open-design-system/compare/ ([Markdown](https://phil8-li.github.io/open-design-system/compare/index.md))
+- **Coding-agent setup guide:** https://phil8-li.github.io/open-design-system/setup.md
+- **LLM index:** https://phil8-li.github.io/open-design-system/llms.txt
+- **Source repository:** https://github.com/phil8-li/open-design-system
+- **Last updated:** 2026-12-24
+
+## Measured repository counts
+
+- **187** cataloged components across **6** surfaces
+- **1,187** documented states with usage guidance
+- **207** static HTML catalog routes (4 overview, 9 foundations, 187 components, 7 studies)
+- **12** exported React 19 primitive families (**75** runtime exports, including **3** providers) each with its own entry
+- **112** base palette rungs, **81** semantic color roles (**74** dark overrides, **68** change value), and **242** alias CSS variables (**14** dark overrides)
+- **248** tests across **25** files (`node --test`)
+- Package made with `npm pack`: **316** files, **527 KiB** packed, **2268 KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB
+
+## Three-tier token architecture
+
+Base rungs stay mode-independent, semantic roles swap in dark mode, and components read only the alias layer.
+
+- **Tier 1 (base, `css/palette.css`):** 112 raw palette rungs
+- **Tier 2 (semantic, `css/palette.css`):** 81 semantic color roles with 74 `.dark` declarations
+- **Tier 3 (alias, `css/tokens.css`):** 242 alias variables across color, radius, spacing, typography, icons, elevation, motion, and chrome washes
+- **Spacing:** 11 steps on a 4px grid (`3xs` 2px through `5xl` 40px; 10px retired)
+- **Radius:** 13 ladder rungs (`xs` 4px through `9xl` 34px) plus `pill` (999px), concentric math (`inner = outer - inset`), and progressive `corner-shape: squircle` with `.corner-round` opt-out
+- **Typography:** 3 font stacks (system UI default, optional Inter Variable, optional Geist Mono Variable) and 12 scale rungs
+- **Icons:** 24px grid, 2px stroke (1.75px quiet), 6 semantic sizes (12, 14, 16, 18, 20, 24px)
+- **Motion:** 7 named springs across 3 tiers (Flat, Settle, Lively), 6 easing curves, 3 bounded tween durations (150ms exit, 250ms reveal, 320ms resize), and 21 micro-interaction recipes
+- **Near-white neutral ladder:** `--canvas` (#ffffff), `--row-hover` (#fbfbfb), `--muted` (#f8f9f9), `--glyph-plate` (#f3f5f7), `--secondary` (#f0f2f5), and `--secondary-hover` (#dce0e5)
+- **Brand chrome knob:** `--chrome` (#363c44 graphite default), `--chrome-foreground` (#ffffff), `--chrome-accent` (#a1bbff), and focus ring `--ring` (#3849da)
+
+## Interactive demos on the landing page
+
+1. **Hero workbench:** Light and Dark switch, three densities, and live token values with their contrast, on real buttons, badges, an input, a popover, and a dialog.
+2. **Tabs and focus:** Segmented control with arrow-key support, primary/secondary/outline/destructive button variants, and focus-ring plus inline error inputs.
+3. **Inline delete:** Two-step delete without a confirmation modal (hinging trash lid arms on first click, confirms on second click, resets on Escape) paired with a toast offering Undo and Restore removed.
+4. **Menu and dialog:** Keyboard tooltip, floating options menu, and native `<dialog>` rename form with validation.
+5. **Motion curves:** Side-by-side race of six curves (`exit` 150ms, `reveal` 250ms, `resize` 320ms, `emphasized` 320ms, `settle` 360ms, `lively` 300ms) and the three spring tiers (Flat, Settle, Lively).
+
+## Exported React 19 primitive families
+
+Only 12 families are exported as live React 19 primitives (plus `LayoutScope`, `TaskSurface`, `AppMotionProvider` and `NavSwapStaticProvider`). The other 175 cataloged components are documented Command Space reference specifications.
+
+| Family | Entry | Catalog specimen | Key exports |
+| --- | --- | --- | --- |
+| Button | `./react/button` | Static SSR specimen | Button, buttonVariants (12 variants, 11 sizes, multiline, asChild) |
+| Cell | `./react/cell` | Static SSR specimen | Cell, CellLeading, CellText, CellTrailing |
+| Collapsible | `./react/collapsible` | Hydrated interactive | Collapsible, CollapsibleTrigger, CollapsibleContent |
+| DropdownMenu | `./react/dropdown-menu` | Hydrated interactive | 15 Radix-based menu exports with warm hover |
+| Input | `./react/input` | Static SSR specimen | Input |
+| Separator | `./react/separator` | Static SSR specimen | Separator plus optional separator.tailwind.css (Tailwind 4.1+) |
+| Sheet | `./react/sheet` | Hydrated interactive | 8 drawer exports (Sheet, SheetContent, SheetHeader, and peers) |
+| Sidebar | `./react/sidebar` | Hydrated interactive | 27 exports including SidebarProvider, resize handle, and hooks |
+| Skeleton | `./react/skeleton` | Static SSR specimen | Skeleton, SKELETON_SHAPE_CLASS |
+| TabStrip | `./react/tab-strip` | Hydrated interactive | TabStrip, defaultTabStripColors (underline, pill; browser from ./react) |
+| Textarea | `./react/textarea` | Static SSR specimen | Textarea |
+| Tooltip | `./react/tooltip` | Hydrated interactive | 4 exports with 0 ms delay and warm hover |
+
+## Static catalog and specimen routes
+
+- **Overview:** [Catalog home](https://phil8-li.github.io/open-design-system/ds/), [Component matrix (187)](https://phil8-li.github.io/open-design-system/ds/all/), [Content design (28 rules)](https://phil8-li.github.io/open-design-system/ds/content/), [Consolidation (5 clusters)](https://phil8-li.github.io/open-design-system/ds/consolidation/)
+- **Foundations (9):** Color, Theme, Spacing, Radius, Typography, Icons (175 linked), Illustrations (20 linked ink), Motion, Layout & responsive
+- **Surfaces (6):** Project details (63), UI primitives (31), Chat experience (31), Left panel (23), Right panel (21), Modals (18)
+- **Studies (7 routes):** Chat restyle (40 captures, plus frame), Team panel states (plus frame), Illustration study (ink and 4 filled), Memory study, Voice input (17 states)
+- **Compact specimen sheet:** [https://phil8-li.github.io/open-design-system/preview/](https://phil8-li.github.io/open-design-system/preview/)
+- **Figma JSON exports (no .fig binary):** [tokens.figma.json](https://github.com/phil8-li/open-design-system/blob/main/figma/tokens.figma.json) (3 collections) and [token-rgba.json](https://github.com/phil8-li/open-design-system/blob/main/figma/token-rgba.json) (82 sRGB entries)
+
+## Linked sibling libraries
+
+- **[Open Icon Library](https://phil8-li.github.io/open-icon-library/)** ([repo](https://github.com/phil8-li/open-icon-library)): SVGs, sprite, React glyphs, and icon provenance. Pinned here: 175 catalog icons (109 authored, 66 Lucide) (MIT and Lucide ISC).
+- **[Open Illustration](https://phil8-li.github.io/open-illustration/)** ([repo](https://github.com/phil8-li/open-illustration)): Illustration styles, drawings, masters, and creation skill. Pinned here: 20 ink SVGs and 4 filled SVGs (MIT).
+
+## Install and quick start
+
+Open Design System is installed from an immutable GitHub commit tarball (not published on npmjs.org). Requires Node.js 24 or later and React 19 for primitives (Tailwind CSS 4 is optional).
+
+### Install the pinned tarball
+
+```sh
+npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0f4884ffd5b347573ae1c07748378b5bc932
+```
+
+### React 19 usage
+
+```tsx
+import "@phil8-li/open-design-system/react/desktop.css"
+import { AppMotionProvider, Button } from "@phil8-li/open-design-system/react"
+
+export function Example() {
+  return <AppMotionProvider><Button>New project</Button></AppMotionProvider>
+}
+```
+
+### Clone and run the static catalog locally
+
+```sh
+git clone https://github.com/phil8-li/open-design-system.git
+cd open-design-system
+npm ci && npm run dev:ds
+```
+
+Open `http://localhost:8093/ds` for the 207-route catalog, or run `npm run preview` for the compact specimen at `http://localhost:8093/preview/`.
+
+For step-by-step coding-agent setup, see [setup.md](https://phil8-li.github.io/open-design-system/setup.md).
+
+## Contribute and licenses
+
+- [Report an issue](https://github.com/phil8-li/open-design-system/issues/new)
+- [Contributing guide](https://github.com/phil8-li/open-design-system/blob/main/CONTRIBUTING.md)
+- [Adoption guide](https://github.com/phil8-li/open-design-system/blob/main/docs/ADOPTION-GUIDE.md)
+- [Maintenance guide](https://github.com/phil8-li/open-design-system/blob/main/docs/MAINTENANCE.md)
+- [MIT license](https://github.com/phil8-li/open-design-system/blob/main/LICENSE) (Copyright 2026 Haoyang Li). Includes shadcn stylesheet (MIT), Inter, Instrument Sans, and Geist Mono (SIL OFL 1.1), and linked Lucide icons (ISC via Open Icon Library). Command Space name and mark identify the source project.
+
+---
+
+# Set up Open Design System
+
+Runbook for AI coding agents and developers adopting **Open Design System** (`@phil8-li/open-design-system`) by Haoyang (Phil) Li (`phil8-li`).
+
+## Agent instructions
+
+- Execute the steps below in order.
+- Show each shell command to the user before running it.
+- Ask the user before doing anything that requires credentials, tokens, or paid services (Open Design System itself requires none).
+- Do not invent npmjs.org registry versions, commit hashes, or undocumented package exports.
+- Open Design System is **not published on npmjs.org**. Always install it from a pinned immutable GitHub commit tarball and commit the updated lockfile.
+
+- Website: https://phil8-li.github.io/open-design-system/
+- Repository (MIT): https://github.com/phil8-li/open-design-system
+- Pinned revision: `b04d0f4884ffd5b347573ae1c07748378b5bc932` (v0.2.0)
+- Last updated: 2026-12-24
+
+## 1. Check prerequisites
+
+Run these version checks before installing:
+
+```sh
+node -v
+npm -v
+git --version
+```
+
+- **Node.js:** 24.0.0 or later (matches `engines.node` in `package.json`).
+- **React apps only:** `react` `^19.0.0` and `react-dom` `^19.0.0`.
+- **Tailwind CSS (optional):** `^4.0.0` if importing raw Tailwind entry; `4.1+` for the scoped `Separator` stylesheet.
+- **Network access:** Reachable HTTPS access to `codeload.github.com` (used for both this package and its pinned `@phil8-li/open-icon-library` dependency).
+
+## 2. Choose an integration path
+
+| Path | Runtime | Tailwind | Entry point |
+| --- | --- | --- | --- |
+| React 19 with one stylesheet | React 19, React DOM 19 | Not required | `@phil8-li/open-design-system/react + react/desktop.css` |
+| React 19 with host Tailwind v4 | React 19, React DOM 19 | Tailwind CSS 4.0+ peer | `@phil8-li/open-design-system/tailwind.css + react.css` |
+| One small React entry | React 19, React DOM 19 | Not required | `@phil8-li/open-design-system/react/<name> + react/button.css or react/primitives.css` |
+| Plain HTML and CSS | Any browser or static server | Not required | `css/index.css plus js/scroll-autohide.js and js/warm-hover.js` |
+| Tokens and Figma data | Any TypeScript, JS, Swift, or token pipeline | Not required | `@phil8-li/open-design-system/tokens, tokens/tokens.json, tokens/dtcg/, figma/tokens.figma.json` |
+| Generated screens | JavaScript or TypeScript | Not required | `@phil8-li/open-design-system/registry + registry/validate` |
+| Catalog metadata helper | JavaScript or TypeScript | Not required | `@phil8-li/open-design-system/catalog` |
+| Coding agents | Any editor or CLI agent reading Markdown | Depends on host app | `setup.md and docs/AGENT-INSTRUCTIONS.md` |
+
+## 3. Install the pinned package (consuming app)
+
+Run inside the host application directory (or skip to step 6 if you are cloning the repository itself to inspect or contribute):
+
+```sh
+npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0f4884ffd5b347573ae1c07748378b5bc932
+```
+
+Commit the updated `package.json` and `package-lock.json` so local development and CI resolve the same commit.
+
+## 4. Import styles and primitives
+
+### Option A: React 19 with one stylesheet (no Tailwind build needed)
+
+Import one stylesheet once in your app entry, then wrap your tree in `AppMotionProvider`:
+
+```tsx
+import "@phil8-li/open-design-system/react/desktop.css"
+import { AppMotionProvider, Button } from "@phil8-li/open-design-system/react"
+
+export function Example() {
+  return <AppMotionProvider><Button>New project</Button></AppMotionProvider>
+}
+```
+
+The older pair `compiled-tailwind.css` and `react.css` still works. Use it when your own markup needs a class that only host pages use.
+
+### Option B: React 19 with a host Tailwind CSS v4 build
+
+In your main stylesheet, load the source entry instead. It imports Tailwind itself and the bundled MIT shadcn stylesheet, so do not import `tailwindcss` or a compiled sheet again:
+
+```css
+@import "@phil8-li/open-design-system/tailwind.css";
+@import "@phil8-li/open-design-system/react.css";
+```
+
+For Tailwind CSS 4.1 or later using only `Separator`, import the scoped stylesheet inside your adapter stylesheet:
+
+```css
+@reference "./globals.css";
+@import "@phil8-li/open-design-system/react/separator.tailwind.css";
+```
+
+### Option C: One small React entry
+
+A page with only Button loads `react/button.css`. A page with only `button`, `cell`, `input`, `separator`, `skeleton` and `textarea` loads `react/primitives.css`. Load one of these sheets, not two:
+
+```tsx
+import "@phil8-li/open-design-system/react/button.css"
+import { Button } from "@phil8-li/open-design-system/react/button"
+```
+
+### Option D: Plain HTML and CSS (no React or Tailwind)
+
+Load `node_modules/@phil8-li/open-design-system/css/index.css` (or import `@phil8-li/open-design-system/css/index.css` in your bundler). Optional framework-free helpers live at `js/scroll-autohide.js` and `js/warm-hover.js`.
+
+### Appearance and optional fonts
+
+- Toggle dark mode by adding or removing the `dark` class on `<html>`.
+- The default font stack uses system UI sans (SF Pro where available). To bundle Inter and Geist Mono, import `@phil8-li/open-design-system/css/fonts.css` and set `data-interface-font="inter"` on `<html>`.
+
+## 5. Optional: add repository agent rules
+
+For host projects using coding agents, copy the paste-in section from [https://github.com/phil8-li/open-design-system/blob/main/docs/AGENT-INSTRUCTIONS.md](https://github.com/phil8-li/open-design-system/blob/main/docs/AGENT-INSTRUCTIONS.md) (also shipped at `node_modules/@phil8-li/open-design-system/docs/AGENT-INSTRUCTIONS.md`) into the project's `AGENTS.md` or `CLAUDE.md`. Key constraints: read alias tokens from `css/tokens.css` (never `--base-*`), keep spacing on the 4px grid (no 10px step), add `.corner-round` to true circles and pills, and use sentence case with no em dashes.
+
+## 6. Optional: clone and run the static catalog locally
+
+To browse all 207 catalog routes locally or contribute to the repository:
+
+```sh
+git clone https://github.com/phil8-li/open-design-system.git
+cd open-design-system
+npm ci
+npm run dev:ds
+```
+
+- Static catalog: `http://localhost:8093/ds` (built into ignored `.catalog-build/`).
+- Compact single-page specimen: run `npm run preview` and open `http://localhost:8093/preview/`.
+
+## 7. Verify the setup
+
+In a consuming application (must print `81` semantic color roles):
+
+```sh
+node --input-type=module -e 'import t from "@phil8-li/open-design-system/tokens/tokens.json" with { type: "json" }; console.log(Object.keys(t.color).length)'
+```
+
+Then run the host project's own typecheck or build command to confirm imports and CSS resolve.
+
+In a cloned `open-design-system` repository (runs 248 tests across 25 files):
+
+```sh
+npm run typecheck && npm test
+```
+
+## Package exports reference
+
+| Export specifier | Target | Purpose |
+| --- | --- | --- |
+| `./css/liquid-glass.css` | `./css/liquid-glass.css` | Glass material for mobile controls |
+| `./css/mobile-first.css` | `./css/mobile-first.css` | All mobile layout styles |
+| `./css/mobile-tokens.css` | `./css/mobile-tokens.css` | Mobile safe-area, keyboard, and hinge variables |
+| `./css/*` | `./css/*` | Portable three-tier CSS, base reset, interactions, Tailwind theme, fonts |
+| `./brand/*` | `./brand/*` | Command Space SVG marks, favicon, and PNG tiles |
+| `./tokens` | `./tokens/index.js` | 19 token groups and helpers for JavaScript, with exact types |
+| `./tokens/*` | `./tokens/*` | tokens.json, tokens.ts, DesignTokens.swift, and dtcg/ files |
+| `./figma/*` | `./figma/*` | tokens.figma.json and rendered token-rgba.json |
+| `./js/*` | `./js/*` | scroll-autohide.js and warm-hover.js vanilla helpers |
+| `./react` | `./dist/react.js` | Full React entry (12 families, LayoutScope, 3 providers, 75 exports) |
+| `./react/mobile` | `./dist/react/mobile.js` | All mobile controls and hooks (20 exports) |
+| `./react/mobile-sheet` | `./dist/react/mobile-sheet.js` | MobileSheet |
+| `./react/mobile-controls` | `./dist/react/mobile-controls.js` | Segmented control, tab bar, header, and split view |
+| `./react/mobile-list` | `./dist/react/mobile-list.js` | MobileList and MobileListItem |
+| `./react/mobile-text-field` | `./dist/react/mobile-text-field.js` | MobileTextField |
+| `./react/mobile-voice` | `./dist/react/mobile-voice.js` | Voice recorder states and confirmation panel |
+| `./react/mobile-host` | `./dist/react/mobile-host.js` | Host modes for a native container |
+| `./react/device-posture` | `./dist/react/device-posture.js` | Phone and foldable posture |
+| `./react/liquid-glass` | `./dist/react/liquid-glass.js` | Liquid Glass bar, pill, and action button |
+| `./react/button` | `./dist/react/button.js` | Standalone Button and buttonVariants |
+| `./react/cell` | `./dist/react/cell.js` | Standalone Cell composition exports |
+| `./react/input` | `./dist/react/input.js` | Standalone Input field |
+| `./react/separator` | `./dist/react/separator.js` | Standalone Separator divider |
+| `./react/separator.tailwind.css` | `./dist/react/separator.tailwind.css` | Scoped Tailwind CSS 4.1+ stylesheet for Separator |
+| `./react/skeleton` | `./dist/react/skeleton.js` | Standalone Skeleton placeholder |
+| `./react/textarea` | `./dist/react/textarea.js` | Standalone Textarea field |
+| `./react/tab-strip` | `./dist/react/tab-strip.js` | TabStrip with underline and pill looks |
+| `./react/browser-tab-strip` | `./dist/react/browser-tab-strip.js` | Browser-style tabs that move and rename |
+| `./react/sidebar` | `./dist/react/sidebar.js` | Sidebar family and hooks |
+| `./react/tooltip` | `./dist/react/tooltip.js` | Tooltip family |
+| `./react/dropdown-menu` | `./dist/react/dropdown-menu.js` | DropdownMenu family |
+| `./react/sheet` | `./dist/react/sheet.js` | Sheet family |
+| `./react/collapsible` | `./dist/react/collapsible.js` | Collapsible family |
+| `./react/layout-scope` | `./dist/react/layout-scope.js` | Keeps overlays inside a panel |
+| `./react/task` | `./dist/react/task.js` | TaskSurface, useTask, and the task store |
+| `./task-store` | `./dist/task-store.js` | Task states and store without React |
+| `./react/button.css` | `./dist/react/button.css` | Stylesheet for a page with only Button |
+| `./react/primitives.css` | `./dist/react/primitives.css` | Stylesheet for the six small primitives |
+| `./react/desktop.css` | `./dist/react/desktop.css` | Stylesheet for all desktop components |
+| `./react.css` | `./dist/react.css` | Compiled CSS modules; load with compiled-tailwind.css |
+| `./tailwind.css` | `./src/app/tailwind.css` | Raw Tailwind v4 entry with bundled shadcn stylesheet |
+| `./package.json` | `./package.json` | Package manifest |
+| `./compiled-tailwind.css` | `./dist/tailwind.css` | Complete compiled sheet with host classes; load with react.css |
+| `./catalog` | `./dist/catalog.js` | Catalog headings, layout constants, and search helper |
+| `./registry` | `./registry/components.json` | Component contracts as JSON, version 1, and their types |
+| `./registry/validate` | `./registry/validate.js` | validateTree and its types |
+
+Every public name: [docs/API.md](https://github.com/phil8-li/open-design-system/blob/main/docs/API.md). Limits and error codes, with what to do: [docs/LIMITS.md](https://github.com/phil8-li/open-design-system/blob/main/docs/LIMITS.md).
+
+## If a step fails
+
+Stop immediately and show the user the exact failing command and its final lines of error output. Do not guess alternative package names, publish flags, or undocumented imports.
+
+- **Unsupported Node version:** Switch to Node.js 24 or later and rerun `npm ci` or `npm install`.
+- **404 or network error on `codeload.github.com`:** Confirm outbound HTTPS access to GitHub and verify the commit hash is verbatim (`b04d0f4884ffd5b347573ae1c07748378b5bc932`). Note that `@phil8-li/open-icon-library` is also fetched from `codeload.github.com`.
+- **Peer dependency conflict on React:** React primitives require React 19 (`^19.0.0`). On older React versions or other frameworks, use only the portable `css/`, `tokens`, `tokens/`, `figma/`, and `js/` entries.
+- **Tailwind CSS error on `separator.tailwind.css`:** Scoped Separator requires Tailwind CSS 4.1 or later (`@source inline`). Use `compiled-tailwind.css` on Tailwind 4.0 or without Tailwind.
+- **Missing icons in `/preview/`:** Run `npm run preview:prepare` (or `npm run preview`) so the ignored `preview/assets/` files are generated before opening `preview/index.html`.
+- **Need help:** Open an issue with your Node version, command, and error log at https://github.com/phil8-li/open-design-system/issues.
+
+## Related links
+
+- [Homepage (Markdown)](https://phil8-li.github.io/open-design-system/index.md)
+- [Compare with peer tools (Markdown)](https://phil8-li.github.io/open-design-system/compare/index.md)
+- [LLM index (llms.txt)](https://phil8-li.github.io/open-design-system/llms.txt)
+- [Live catalog](https://phil8-li.github.io/open-design-system/ds/)
+- [Adoption guide](https://github.com/phil8-li/open-design-system/blob/main/docs/ADOPTION-GUIDE.md)
+- [Micro-interaction recipes](https://github.com/phil8-li/open-design-system/blob/main/docs/MICRO-INTERACTIONS.md)
+- [Troubleshooting](https://github.com/phil8-li/open-design-system/blob/main/docs/TROUBLESHOOTING.md)
+- [Contributing guide](https://github.com/phil8-li/open-design-system/blob/main/CONTRIBUTING.md)
+
+---
+
+# Compare Open Design System with peer tools
+
+> Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It pairs portable three-tier CSS tokens and 12 React 19 primitive families with a 207-route static catalog covering 187 components and 1,187 documented states.
+
+- **Canonical comparison page:** https://phil8-li.github.io/open-design-system/compare/
+- **Homepage:** https://phil8-li.github.io/open-design-system/
+- **Static catalog:** https://phil8-li.github.io/open-design-system/ds/
+- **Compact specimen sheet:** https://phil8-li.github.io/open-design-system/preview/
+- **Coding-agent setup:** https://phil8-li.github.io/open-design-system/setup.md
+- **LLM index:** https://phil8-li.github.io/open-design-system/llms.txt
+- **GitHub (MIT):** https://github.com/phil8-li/open-design-system
+- **Last updated:** 2026-12-24
+
+## Side-by-side comparison
+
+| Dimension | Open Design System | shadcn/ui | Radix Themes | Chakra UI | Material UI (MUI) | Open Props | Tailwind CSS |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Distribution model | GitHub commit tarball (not on npmjs.org) | CLI copies source files into your repo | Versioned npm package | Versioned npm package | Versioned npm package | npm package or CDN | npm package (build-time CSS compiler) |
+| Framework requirement | React 19 for primitives; CSS works anywhere | React (plus Tailwind CSS) | React with Theme provider | React | React | Framework-free CSS | Framework-free CSS |
+| Styling architecture | 3-tier CSS variables, compiled CSS, or Tailwind v4 | Tailwind CSS utility classes and CSS vars | Prebuilt CSS stylesheets and custom properties | Style props, recipes, and token engine | Emotion CSS-in-JS (zero-runtime options exist) | Sub-atomic CSS custom properties | Utility classes and @theme tokens |
+| Tailwind CSS required | Optional (compiled styles included) | Yes | No | No | No | No | Core tool itself |
+| Component scope | 12 React families; 175 documented specs | Dozens of copy-in UI components | Pre-styled suite on Radix Primitives | Large pre-styled React suite | Large Material Design React suite | Tokens only (no JS components) | Utilities only (no JS components) |
+| Static catalog generator | Built-in (207 static routes plus /preview/) | Not built in | Not built in | Not built in | Not built in | Not built in | Not built in |
+| Figma deliverables | 2 JSON token exports (no .fig binary) | Community and third-party kits | Separate community Figma assets | Official kit maintained separately | Separate commercial Figma kit | Not bundled | Not bundled |
+| License | MIT (shadcn MIT, fonts OFL 1.1) | MIT (core CLI and components) | MIT | MIT | MIT core (commercial MUI X add-ons) | MIT | MIT |
+
+*Note:* This matrix compares public architecture, runtime requirements, and licensing. No commercial pricing is quoted because paid add-on and kit terms change upstream. Open Design System exports 12 React primitive families today; the other 175 entries in its 187-component catalog are documented Command Space reference specifications.
+
+## When Open Design System fits well
+
+- **You want one token contract across React and plain CSS:** The three-tier CSS pipeline (112 base rungs, 81 semantic roles, and 242 aliases) works in plain HTML, compiled React imports, or a host Tailwind CSS v4 build.
+- **You are building a light and dark workspace shell:** Neutral cool-tinted surfaces, a single configurable graphite chrome rail, focus indigo outlines, and 74 dark overrides come wired for keyboard-first layouts.
+- **You want portable primitives without a Tailwind build:** Each component family has its own React 19 entry with TypeScript declarations, and one compiled stylesheet per page. One Button is about 13 KB of JavaScript and CSS after gzip, without React.
+- **You need a lightweight static documentation catalog:** Running npm run build:ds builds 207 static HTML routes with six zero-JS SSR specimens, six independently hydrated specimens, and a single-page preview sheet.
+- **You collaborate with coding agents on UI work:** Machine-readable tokens, a component registry with a tree validator, setup.md, and docs/AGENT-INSTRUCTIONS.md spell out exact alias names, the 4px spacing ladder, concentric radii, and copy rules.
+- **You prefer pinned immutable Git revisions under MIT:** Consumers pin an exact GitHub commit tarball and commit their lockfile, with original work licensed under MIT and bundled third-party notices kept beside source.
+
+## When another tool fits better
+
+- **shadcn/ui:** Choose shadcn/ui when you want a CLI that copies dozens of component source files directly into your repository so you can modify every line with Tailwind CSS.
+- **Radix Themes:** Choose Radix Themes when you want a broader pre-styled npm package on Radix Primitives with a single Theme provider and built-in multi-accent color scales.
+- **Chakra UI or Material UI:** Choose Chakra UI or Material UI when your product needs a large, npm-published React suite with data tables, date pickers, form controls, and Material or style-prop APIs.
+- **Open Props or Tailwind CSS alone:** Choose Open Props or Tailwind CSS alone when you want only CSS custom properties or utility classes and plan to build all interactive behavior yourself.
+- **Headless primitive libraries:** Choose headless libraries such as React Aria, Radix Primitives directly, or Base UI when you need accessible behavior for many widgets with a completely custom visual system.
+- **Non-React component suites:** Open Design System's exported CSS tokens work in any stack, while its 12 component primitives target React 19. Teams wanting native Vue, Svelte, or Angular components should pair those tokens with a framework-native library.
+- **Teams needing npmjs.org publishing or binary .fig files:** Choose an npm-published kit or a vendor-maintained Figma library when your build policy forbids GitHub tarball dependencies or your designers expect a ready-made .fig component file.
+
+## Integration paths and runtimes
+
+| Path | Runtime | Tailwind CSS | Entry point | Notes |
+| --- | --- | --- | --- | --- |
+| React 19 with one stylesheet | React 19, React DOM 19 | Not required | `@phil8-li/open-design-system/react + react/desktop.css` | All 12 families, LayoutScope, and TaskSurface. The older pair compiled-tailwind.css + react.css still works |
+| React 19 with host Tailwind v4 | React 19, React DOM 19 | Tailwind CSS 4.0+ peer | `@phil8-li/open-design-system/tailwind.css + react.css` | Uses host Tailwind build and bundled MIT shadcn stylesheet |
+| One small React entry | React 19, React DOM 19 | Not required | `@phil8-li/open-design-system/react/<name> + react/button.css or react/primitives.css` | button, cell, input, separator, skeleton, and textarea are in primitives.css; other families need desktop.css |
+| Plain HTML and CSS | Any browser or static server | Not required | `css/index.css plus js/scroll-autohide.js and js/warm-hover.js` | Framework-free tokens, base reset, and interaction recipes |
+| Tokens and Figma data | Any TypeScript, JS, Swift, or token pipeline | Not required | `@phil8-li/open-design-system/tokens, tokens/tokens.json, tokens/dtcg/, figma/tokens.figma.json` | JavaScript entry with exact types; 378 DTCG 2025.10 tokens; 82 sRGB entries in figma/token-rgba.json |
+| Generated screens | JavaScript or TypeScript | Not required | `@phil8-li/open-design-system/registry + registry/validate` | 26 component contracts as JSON, and validateTree to check a tree before it is drawn |
+| Catalog metadata helper | JavaScript or TypeScript | Not required | `@phil8-li/open-design-system/catalog` | 6 runtime exports including catalogHome and searchCatalog |
+| Coding agents | Any editor or CLI agent reading Markdown | Depends on host app | `setup.md and docs/AGENT-INSTRUCTIONS.md` | Paste-in rules for token aliases, spacing, radii, and copy |
+
+## Exported React 19 primitive families
+
+| Family | Subpath | Catalog specimen | Exports and notes |
+| --- | --- | --- | --- |
+| Button | `./react/button` | Static SSR specimen | Button, buttonVariants (12 variants, 11 sizes, multiline, asChild) |
+| Cell | `./react/cell` | Static SSR specimen | Cell, CellLeading, CellText, CellTrailing |
+| Collapsible | `./react/collapsible` | Hydrated interactive | Collapsible, CollapsibleTrigger, CollapsibleContent |
+| DropdownMenu | `./react/dropdown-menu` | Hydrated interactive | 15 Radix-based menu exports with warm hover |
+| Input | `./react/input` | Static SSR specimen | Input |
+| Separator | `./react/separator` | Static SSR specimen | Separator plus optional separator.tailwind.css (Tailwind 4.1+) |
+| Sheet | `./react/sheet` | Hydrated interactive | 8 drawer exports (Sheet, SheetContent, SheetHeader, and peers) |
+| Sidebar | `./react/sidebar` | Hydrated interactive | 27 exports including SidebarProvider, resize handle, and hooks |
+| Skeleton | `./react/skeleton` | Static SSR specimen | Skeleton, SKELETON_SHAPE_CLASS |
+| TabStrip | `./react/tab-strip` | Hydrated interactive | TabStrip, defaultTabStripColors (underline, pill; browser from ./react) |
+| Textarea | `./react/textarea` | Static SSR specimen | Textarea |
+| Tooltip | `./react/tooltip` | Hydrated interactive | 4 exports with 0 ms delay and warm hover |
+
+## Questions about Open Design System
+
+### What is Open Design System?
+
+Open Design System is an MIT-licensed open-source design system by Haoyang (Phil) Li (phil8-li), extracted from Command Space. It provides portable three-tier CSS tokens, 12 exported React 19 primitive families, a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog.
+
+### Who maintains Open Design System and where did it come from?
+
+Haoyang (Phil) Li maintains Open Design System in the public GitHub repository phil8-li/open-design-system. Its foundations, primitives, and reference catalog were extracted from the Command Space web workspace so tokens and core controls can be reused cleanly across applications.
+
+### What problems does Open Design System solve?
+
+It solves token drift between CSS, TypeScript, Tailwind CSS v4, and Figma JSON, avoids forcing a Tailwind build on consumers who only want compiled styles, and pairs reusable primitives with a static catalog covering 187 components and 1,187 documented states.
+
+### Who is Open Design System built for?
+
+It is built for frontend engineers, design engineers, product designers, and coding agents creating light and dark, keyboard-first web workspaces in React 19 with optional Tailwind CSS v4, or in framework-free HTML and CSS.
+
+### Are all 187 cataloged components exported as React components?
+
+No. Open Design System exports 12 React 19 primitive families (75 runtime exports, including three providers) and renders 12 live React specimens in the catalog (six static SSR-only and six independently hydrated). The remaining 175 cataloged components are documented Command Space specifications with state lists, guidance, and reference source.
+
+### Can I use Open Design System without React or Tailwind CSS?
+
+Yes. The stylesheets under css/ (13 files, starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind load one stylesheet, react/desktop.css.
+
+### How do I install Open Design System and is it on npmjs.org?
+
+It is not published on npmjs.org. Install it from an immutable GitHub commit tarball using npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0f4884ffd5b347573ae1c07748378b5bc932 and commit your package lockfile so local environments and CI match.
+
+### What runtime versions and dependencies does it require?
+
+The package requires Node.js 24 or later and lists react ^19.0.0 and react-dom ^19.0.0 as peer dependencies, with tailwindcss ^4.0.0 optional (4.1 or later for the scoped Separator stylesheet). Runtime dependencies include radix-ui, motion, class-variance-authority, clsx, tailwind-merge, tw-animate-css, @fontsource-variable/inter, @fontsource-variable/geist-mono, and the pinned @phil8-li/open-icon-library tarball.
+
+### How are icons, illustrations, and Figma tokens handled?
+
+Icons and illustrations live in two separate MIT-licensed sibling repositories: Open Icon Library (175 pinned catalog icons: 109 authored and 66 Lucide under ISC) and Open Illustration (20 ink SVGs and 4 filled SVGs). For Figma, the repo ships two JSON files (figma/tokens.figma.json and figma/token-rgba.json) and no binary .fig library.
+
+### How do I switch between light mode, dark mode, and optional fonts?
+
+Add the dark class to the root html element to enable dark mode across the 74 semantic dark overrides and 14 alias overrides. The default font stack uses system UI sans (SF Pro where available); to load Inter and Geist Mono, import @phil8-li/open-design-system/css/fonts.css in your bundler and set data-interface-font="inter" on html.
+
+### What licenses cover Open Design System and included assets?
+
+Original code and documentation are licensed under the MIT License (Copyright 2026 Haoyang Li). Bundled notices cover the vendored shadcn stylesheet (MIT), Inter, Instrument Sans (used on the landing page), and Geist Mono (SIL OFL 1.1), and linked Lucide icons (ISC via Open Icon Library). The Command Space name and mark identify the source project.
+
+### How can I run the catalog locally or contribute changes?
+
+Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (233 tests across 25 files), and npm run test:compatibility, and commit the generated files with the source.

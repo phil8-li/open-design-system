@@ -9,6 +9,7 @@ Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-sourc
 - [Coding-agent setup guide (setup.md)](https://phil8-li.github.io/open-design-system/setup.md): Prerequisites, pinned GitHub tarball install, React 19 and plain CSS integration, exports table, verification command, and failure fallbacks.
 - [Homepage (index.md)](https://phil8-li.github.io/open-design-system/index.md): Full Markdown mirror of the landing page, token counts, interactive demo descriptions, primitive table, and catalog directory.
 - [Compare with peer tools (compare/index.md)](https://phil8-li.github.io/open-design-system/compare/index.md): Side-by-side matrix against shadcn/ui, Radix Themes, Chakra UI, Material UI, Open Props, and Tailwind CSS, plus fit guidance and 12 FAQs.
+- [Full single-file docs (llms-full.txt)](https://phil8-li.github.io/open-design-system/llms-full.txt): Combined Markdown bundle of index.md, setup.md, and compare/index.md in one request.
 - [Static catalog (/ds/)](https://phil8-li.github.io/open-design-system/ds/): 207 static HTML routes covering 187 components, 9 foundations, 28 content rules, and 7 studies.
 - [Compact specimen sheet (/preview/)](https://phil8-li.github.io/open-design-system/preview/): Single-page specimen with live chrome tint picker, WCAG contrast readout, and interaction recipes.
 

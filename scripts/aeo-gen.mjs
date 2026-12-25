@@ -7,6 +7,7 @@
  *   - site/index.md
  *   - site/setup.md
  *   - site/llms.txt
+ *   - site/llms-full.txt
  *   - site/compare/index.html
  *   - site/compare/index.md
  *   - site/robots.txt
@@ -523,6 +524,7 @@ function buildLlmsTxt(entity) {
     `- [Coding-agent setup guide (setup.md)](${entity.url}setup.md): Prerequisites, pinned GitHub tarball install, React 19 and plain CSS integration, exports table, verification command, and failure fallbacks.`,
     `- [Homepage (index.md)](${entity.url}index.md): Full Markdown mirror of the landing page, token counts, interactive demo descriptions, primitive table, and catalog directory.`,
     `- [Compare with peer tools (compare/index.md)](${entity.url}compare/index.md): Side-by-side matrix against shadcn/ui, Radix Themes, Chakra UI, Material UI, Open Props, and Tailwind CSS, plus fit guidance and ${entity.faq.length} FAQs.`,
+    `- [Full single-file docs (llms-full.txt)](${entity.url}llms-full.txt): Combined Markdown bundle of index.md, setup.md, and compare/index.md in one request.`,
     `- [Static catalog (/ds/)](${entity.catalogUrl}): ${c.catalogRoutes} static HTML routes covering ${c.catalogComponents} components, ${c.foundationRoutes} foundations, ${c.contentRules} content rules, and ${c.studyRoutes} studies.`,
     `- [Compact specimen sheet (/preview/)](${entity.previewUrl}): Single-page specimen with live chrome tint picker, WCAG contrast readout, and interaction recipes.`,
     "",
@@ -555,6 +557,32 @@ function buildLlmsTxt(entity) {
     `- [Machine-readable tokens (tokens.json)](${entity.codeRepository}/blob/main/tokens/tokens.json)`,
     `- [Figma tokens (tokens.figma.json)](${entity.codeRepository}/blob/main/figma/tokens.figma.json)`,
     `- [LICENSE](${entity.codeRepository}/blob/main/LICENSE)`,
+    "",
+  ].join("\n");
+}
+
+function buildLlmsFullTxt(entity, dateModified, indexMd, setupMd, compareMd) {
+  return [
+    `# ${entity.name}: Complete Documentation`,
+    "",
+    `> Single-file AI reference combining index.md, setup.md, and compare/index.md for ${entity.name} (${entity.packageName}, v${entity.softwareVersion}, MIT license).`,
+    "",
+    `- **Canonical site:** ${entity.url}`,
+    `- **Source repository:** ${entity.codeRepository}`,
+    `- **Concise index:** ${entity.url}llms.txt`,
+    `- **Last updated:** ${dateModified}`,
+    "",
+    "---",
+    "",
+    indexMd.trimEnd(),
+    "",
+    "---",
+    "",
+    setupMd.trimEnd(),
+    "",
+    "---",
+    "",
+    compareMd.trimEnd(),
     "",
   ].join("\n");
 }
@@ -673,6 +701,7 @@ function buildCompareHtml(entity, dateModified, markPath) {
   <link rel="canonical" href="${escapeHtml(entity.compareUrl)}">
   <link rel="alternate" type="text/markdown" href="index.md" title="Compare Open Design System (Markdown)">
   <link rel="alternate" type="text/plain" href="../llms.txt" title="Open Design System for AI agents (llms.txt)">
+  <link rel="icon" href="../favicon.ico" sizes="any">
   <link rel="icon" href="../landing/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../brand/apple-icon.png">
   <meta property="og:type" content="website">
@@ -1404,6 +1433,7 @@ ${faqHtml}
       if (mq.addEventListener) mq.addEventListener("change", function () { if (cur === "app") apply("app", false); });
     })();
   </script>
+  <script type="module">const t=()=>import("../landing/track.js").then(m=>m.initTracking?.()).catch(()=>{});document.readyState==="complete"?t():addEventListener("load",t,{once:true});</script>
 </body>
 </html>
 `;
@@ -1503,6 +1533,7 @@ function buildSitemapXml(entity, fallbackDate) {
     { loc: `${entity.url}compare/index.md`, src: ENTITY_PATH },
     { loc: `${entity.url}setup.md`, src: ENTITY_PATH },
     { loc: `${entity.url}llms.txt`, src: ENTITY_PATH },
+    { loc: `${entity.url}llms-full.txt`, src: ENTITY_PATH },
     ...entity.sitemapSubpages.map((sp) => ({
       loc: `${entity.url}${sp.path}`,
       src: path.join(ROOT, sp.src),
@@ -1528,13 +1559,17 @@ function run() {
   const markPath = extractBrandMarkPath();
 
   const nextIndex = injectHomeJsonLd(rawIndex, entity, dateModified);
+  const indexMd = buildIndexMd(entity, dateModified);
+  const setupMd = buildSetupMd(entity, dateModified);
+  const compareMd = buildCompareMd(entity, dateModified);
   const outputs = [
     [INDEX_PATH, nextIndex],
-    [path.join(SITE, "index.md"), buildIndexMd(entity, dateModified)],
-    [path.join(SITE, "setup.md"), buildSetupMd(entity, dateModified)],
+    [path.join(SITE, "index.md"), indexMd],
+    [path.join(SITE, "setup.md"), setupMd],
     [path.join(SITE, "llms.txt"), buildLlmsTxt(entity)],
+    [path.join(SITE, "llms-full.txt"), buildLlmsFullTxt(entity, dateModified, indexMd, setupMd, compareMd)],
     [path.join(SITE, "compare", "index.html"), buildCompareHtml(entity, dateModified, markPath)],
-    [path.join(SITE, "compare", "index.md"), buildCompareMd(entity, dateModified)],
+    [path.join(SITE, "compare", "index.md"), compareMd],
     [path.join(SITE, "robots.txt"), buildRobotsTxt(entity)],
     [path.join(SITE, "sitemap.xml"), buildSitemapXml(entity, dateModified)],
   ];
