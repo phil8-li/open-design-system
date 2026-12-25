@@ -67,7 +67,7 @@
     "reactProviders": 3,
     "portableSubpaths": 6,
     "catalogRuntimeExports": 6,
-    "packageExports": 46,
+    "packageExports": 47,
     "portableCssFiles": 13,
     "vanillaJsHelpers": 2,
     "figmaJsonFiles": 2,
@@ -91,11 +91,11 @@
     "linkedIconsLucide": 66,
     "linkedInkIllustrations": 20,
     "linkedFilledIllustrations": 4,
-    "testFiles": 25,
-    "testCases": 248,
-    "packedFiles": 316,
-    "packedKib": 527,
-    "unpackedKib": 2268
+    "testFiles": 26,
+    "testCases": 285,
+    "packedFiles": 319,
+    "packedKib": 548,
+    "unpackedKib": 2327
   },
   "siblingLibraries": [
     {
@@ -298,6 +298,7 @@
     { "specifier": "./react/layout-scope", "target": "./dist/react/layout-scope.js", "purpose": "Keeps overlays inside a panel" },
     { "specifier": "./react/task", "target": "./dist/react/task.js", "purpose": "TaskSurface, useTask, and the task store" },
     { "specifier": "./task-store", "target": "./dist/task-store.js", "purpose": "Task states and store without React" },
+    { "specifier": "./list-window", "target": "./dist/list-window.js", "purpose": "Rows, anchor and selection of a long list, without React" },
     { "specifier": "./react/button.css", "target": "./dist/react/button.css", "purpose": "Stylesheet for a page with only Button" },
     { "specifier": "./react/primitives.css", "target": "./dist/react/primitives.css", "purpose": "Stylesheet for the six small primitives" },
     { "specifier": "./react/desktop.css", "target": "./dist/react/desktop.css", "purpose": "Stylesheet for all desktop components" },
@@ -547,7 +548,7 @@
     },
     {
       "q": "How can I run the catalog locally or contribute changes?",
-      "a": "Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (233 tests across 25 files), and npm run test:compatibility, and commit the generated files with the source."
+      "a": "Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (285 tests across 26 files), and npm run test:compatibility, and commit the generated files with the source."
     }
   ]
 }

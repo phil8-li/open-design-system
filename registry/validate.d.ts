@@ -101,8 +101,32 @@ export type RegistryIssue = {
   fix: string
 }
 
+export type RegistrySemanticIssueCode =
+  | "ODS_SELECTION_DUPLICATE"
+  | "ODS_SELECTION_UNMATCHED"
+  | "ODS_SELECTION_DISABLED"
+  | "ODS_SELECTION_REMOVED"
+
+export type RegistrySemanticIssue = {
+  path: string
+  code: RegistrySemanticIssueCode
+  message: string
+  fix: string
+  relatedPaths?: string[]
+}
+
+export type RegistrySemanticOptions = {
+  /** The tree drawn before this one. Nodes are matched by path and component name. */
+  previous?: unknown
+}
+
 export function validateTree(
   tree: unknown,
   registry: Registry,
-  limits?: { maxDepth?: number; maxNodes?: number },
+  limits: { maxDepth?: number; maxNodes?: number; semantic: boolean | RegistrySemanticOptions },
+): (RegistryIssue | RegistrySemanticIssue)[]
+export function validateTree(
+  tree: unknown,
+  registry: Registry,
+  limits?: { maxDepth?: number; maxNodes?: number; semantic?: false },
 ): RegistryIssue[]

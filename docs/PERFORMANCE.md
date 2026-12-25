@@ -25,6 +25,7 @@ The JavaScript of all desktop components grew by 3,514 B: keyboard tabs, overlay
 | --- | --- | --- |
 | `task-store` | 3,206 B | 2,500 B, **missed** |
 | `react/task` | 13,001 B, of which Button is about 8,100 B | 12,000 B, **missed** |
+| `list-window` | 1,900 B | none |
 | `react/layout-scope` | 5,782 B | none |
 | `tokens`, all / only `spacing` | 3,329 B / 113 B | none |
 | `registry/validate` with `registry`, which it needs | 21,542 B, of which the function is 5,139 B | none |

@@ -129,6 +129,20 @@ const choices = {
   items: [{ value: "a", label: "One" }, { value: "b", label: "Two", disabled: true }],
 }
 
+test("mobile choices: SSR preserves the controlled selection, including disabled, absent and empty", () => {
+  const a = { label: "A", value: "a" }
+  for (const Control of [FloatingTabBar, MobileSegmentedControl]) {
+    for (const [items, selected, enabled] of [
+      [[a], 1, 1], [[{ value: "a" }], 1, 1], [[a, { ...a, label: "B" }], 1, 2],
+      [[{ label: "B", value: "b" }], 0, 1], [[{ ...a, disabled: true }], 1, 0], [[], 0, 0],
+    ]) {
+      const html = renderToStaticMarkup(h(Control, { ...choices, items, onValueChange: assert.fail }))
+      assert.equal((html.match(/aria-(current="page"|pressed="true")/g) ?? []).length, selected)
+      assert.equal((html.match(/<button(?![^>]*disabled)/g) ?? []).length, enabled)
+    }
+  }
+})
+
 test("native container owns chrome independently of the semantic title and viewport", () => {
   function Snapshot() {
     return h("p", null, `${useMobileHost().mode}:${useMobileViewport().keyboardInset}`)

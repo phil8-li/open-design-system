@@ -222,6 +222,7 @@ function TabStrip({
   const tabId = React.useId();
   const lastRect = React.useRef(null);
   const seat = items[activeIndex] ? activeIndex : 0;
+  const seenIds = /* @__PURE__ */ new Set();
   const focusTab = (index) => {
     const tabs = Array.from(listRef.current?.querySelectorAll('[role="tab"]') ?? []);
     const tab = tabs.find((node) => node.id === `${tabId}-${index}`);
@@ -272,7 +273,8 @@ function TabStrip({
           const closable = Boolean(tab.onClose);
           const capped = typeof tab.maxLabelCh === "number";
           const identity = tab.id ?? tab.label;
-          const key = tab.id === void 0 ? index : `id:${tab.id}`;
+          const key = tab.id === void 0 || seenIds.has(tab.id) ? index : `id:${tab.id}`;
+          if (tab.id !== void 0) seenIds.add(tab.id);
           const trackFocus = () => {
             focusedTab.current = identity;
           };

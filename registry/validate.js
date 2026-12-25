@@ -248,11 +248,17 @@ function inspectObjectPropSafety(rootVal, rootPath, maxSteps, nestedNodes, pushI
 }
 
 /** Checks the declared fields of an object prop, or of each item of a list prop. Other fields only pass the safety check. */
-function validateFields(spec, val, path, compName, pushIssue) {
+function validateFields(spec, val, path, compName, pushIssue, maxSteps) {
   if (!Array.isArray(spec.fields)) return
   const isList = spec.shape === "array"
   const items = isList ? val : [val]
-  for (let i = 0; i < items.length; i++) {
+  // Bound even a proxy whose length changes after the safety check.
+  const length = safeGet(items, "length").value
+  if (!Number.isSafeInteger(length) || length < 0 || (isList && length > (maxSteps || DEFAULT_MAX_NODES))) {
+    pushIssue(issue(path, "ODS_PROP_TYPE", "Could not read a stable list length", "Pass a plain JSON array"))
+    return
+  }
+  for (let i = 0; i < length; i++) {
     const item = safeGet(items, i).value
     const itemPath = isList ? `${path}[${i}]` : path
     // A node or an action here would become an element or a function, and lose the fields.
@@ -323,7 +329,7 @@ function validatePropValue(spec, key, val, propPath, compName, maxObjSteps, nest
       const status = inspectObjectPropSafety(val, propPath, maxObjSteps, nestedNodeProps, pushIssue)
       if (status === "limit") return status
     }
-    validateFields(spec, val, propPath, compName, pushIssue)
+    validateFields(spec, val, propPath, compName, pushIssue, maxObjSteps)
     return "ok"
   }
 
@@ -366,12 +372,108 @@ function validatePropValue(spec, key, val, propPath, compName, maxObjSteps, nest
   return "ok"
 }
 
+// A previous tree is evidence, not a second tree to validate. Only own JSON data
+// can establish a removal. In particular, never run an accessor to obtain proof.
+function ownData(object, key, fallback) {
+  if (!isPlainObject(object) && !safeIsArray(object)) return undefined
+  try {
+    const descriptor = Object.getOwnPropertyDescriptor(object, key)
+    return descriptor ? descriptor.value : fallback
+  } catch {
+    return undefined
+  }
+}
+
+function wasRemoved(previous, path, component, selection, selected, browser, keys, limit) {
+  if (!previous) return false
+  for (const [, name, index] of path.matchAll(/\.([^.\[]+)|\[(\d+)\]/g)) {
+    if (index === undefined ? !isPlainObject(previous) : !safeIsArray(previous)) return false
+    previous = ownData(previous, name ?? index)
+  }
+  if (!isPlainObject(previous) || ownData(previous, "component") !== component) return false
+  const props = ownData(previous, "props")
+  if (!isPlainObject(props) || ownData(props, selection) !== selected) return false
+  const items = ownData(props, "items")
+  const length = ownData(items, "length")
+  if (!safeIsArray(items) || !Number.isSafeInteger(length) || length > limit) return false
+  if (selection === "activeIndex") {
+    if (!Number.isInteger(selected) || selected < 0 || selected >= length) return false
+    const item = ownData(items, selected)
+    const label = ownData(item, "label")
+    if (!isPlainObject(item) || typeof label !== "string") return false
+    const id = ownData(item, "id", browser && ownData(props, "indicator") === "browser" ? label : undefined)
+    return typeof id === "string" && !keys.has(id)
+  }
+  for (let i = 0; i < length; i++) {
+    const item = ownData(items, i)
+    if (isPlainObject(item) && typeof ownData(item, "label") === "string" && ownData(item, "value") === selected) return true
+  }
+  return false
+}
+
+function checkSelection(component, props, path, previous, limit, pushIssue) {
+  const tabs = component === "TabStrip"
+  const browser = tabs && props.get("indicator") === "browser"
+  const items = props.get("items")
+  if (!safeIsArray(items)) return
+  const length = safeGet(items, "length").value
+  // The structural walk owns the limits and their diagnostics. Do not trust a changed proxy length.
+  if (!Number.isSafeInteger(length) || length < 0 || length > limit) return
+  const keys = new Map()
+  let valid = true
+  let disabled = !tabs && length > 0
+  for (let i = 0; i < length; i++) {
+    const item = safeGet(items, i).value
+    if (!isPlainObject(item) || typeof safeGet(item, "component").value === "string") { valid = false; continue }
+    const label = safeGet(item, "label").value
+    const key = safeGet(item, tabs ? "id" : "value")
+    const field = !tabs ? "value" : key.value === undefined && browser ? "label" : "id"
+    const value = field === "label" ? label : key.value
+    if (!key.ok) { valid = false; continue }
+    if (typeof label !== "string") valid = false
+    if (tabs && !browser && value === undefined) continue // Positional tabs need no id.
+    if (typeof value !== "string") { valid = false; continue }
+    if (disabled && safeGet(item, "disabled").value !== true) disabled = false
+    const here = `${path}.props.items[${i}].${field}`
+    const first = keys.get(value)
+    if (first === undefined) keys.set(value, here)
+    else {
+      const problem = issue(here, "ODS_SELECTION_DUPLICATE",
+        `${here} repeats the key at ${first}. The two choices cannot be identified separately.`,
+        tabs ? "Give each tab a distinct stable id" : "Give each choice a distinct value and update the selected value to match")
+      problem.relatedPaths = [first]
+      if (!pushIssue(problem)) return
+    }
+  }
+  if (!valid) return // Field diagnostics already explain malformed items.
+  const selection = tabs ? "activeIndex" : "value"
+  const selected = props.get(selection)
+  const readable = tabs ? Number.isFinite(selected) : isNonEmptyString(selected)
+  const matched = tabs ? Number.isInteger(selected) && selected >= 0 && selected < length : keys.has(selected)
+  if (readable && !matched) {
+    const removed = wasRemoved(previous, path, component, selection, selected, browser, keys, limit)
+    if (removed || length) {
+      pushIssue(issue(`${path}.props.${selection}`, removed ? "ODS_SELECTION_REMOVED" : "ODS_SELECTION_UNMATCHED",
+        removed ? `The item previously selected by ${selection} is no longer in items.` : `No item matches ${selection} on ${component}.`,
+        `Keep ${selection} while data loads. Let the host choose a valid ${selection}; do not call ${tabs ? "onSelect" : "onValueChange"} for the user.`))
+    }
+  }
+  if (disabled) pushIssue(issue(`${path}.props.items`, "ODS_SELECTION_DISABLED",
+    `Every choice on ${component} is disabled, so none can receive focus.`,
+    "Enable a choice or explain why the choices are unavailable"))
+}
+
 export function validateTree(tree, registry, limits = {}) {
   const byName = buildLookup(registry)
-  const maxDepth = typeof limits?.maxDepth === "number" && limits.maxDepth >= 0 ? limits.maxDepth : DEFAULT_MAX_DEPTH
-  const maxNodes = typeof limits?.maxNodes === "number" && limits.maxNodes >= 0 ? limits.maxNodes : DEFAULT_MAX_NODES
+  const depthLimit = safeGet(limits, "maxDepth").value
+  const nodeLimit = safeGet(limits, "maxNodes").value
+  const maxDepth = typeof depthLimit === "number" && depthLimit >= 0 ? depthLimit : DEFAULT_MAX_DEPTH
+  const maxNodes = typeof nodeLimit === "number" && nodeLimit >= 0 ? nodeLimit : DEFAULT_MAX_NODES
   const maxObjSteps = Math.max(256, Math.min(maxNodes, 10_000))
 
+  const option = safeGet(limits, "semantic").value
+  const semantic = option === true || isPlainObject(option)
+  const previous = semantic && ownData(option, "previous")
   const issues = []
   let capped = false
   const pushIssue = iss => {
@@ -380,6 +482,7 @@ export function validateTree(tree, registry, limits = {}) {
     } else if (!capped) {
       capped = true
     }
+    return !capped
   }
 
   try {
@@ -655,6 +758,7 @@ export function validateTree(tree, registry, limits = {}) {
       const readProps = new Map()
       const nestedNodeProps = []
 
+      const checkChoices = semantic && (compName === "TabStrip" || compName === "FloatingTabBar" || compName === "MobileSegmentedControl")
       const propKeysRes = safeOwnKeys(propsObj)
       if (!propKeysRes.ok) {
         pushIssue(issue(
@@ -731,6 +835,8 @@ export function validateTree(tree, registry, limits = {}) {
           ))
         }
       }
+
+      if (checkChoices && !capped) checkSelection(compName, readProps, path, previous, maxObjSteps, pushIssue)
 
       // Inspect children field safely
       const childrenRes = safeGet(node, "children")

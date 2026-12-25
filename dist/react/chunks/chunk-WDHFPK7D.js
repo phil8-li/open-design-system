@@ -301,21 +301,34 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
   const suppressClick = React.useRef(false);
   const recovery = React.useRef(null);
   const list = React.useRef(null);
-  const trackCorners = useTabCorners(list, items[activeIndex]?.id ?? items[activeIndex]?.label ?? "");
   const menuReturnFocus = React.useRef(null);
-  const lastFocusedSelection = React.useRef(null);
+  const lastFocusedSelection = React.useRef(void 0);
   const focusPending = React.useRef(null);
   const focusedTab = React.useRef(null);
   const ime = useImeGuard();
   const tabId = React.useId();
   const identity = (item) => item.id ?? item.label;
-  const activeId = items[activeIndex] ? identity(items[activeIndex]) : "";
   const liveIds = items.map(identity);
+  const reserved = new Set(liveIds);
+  if (reserved.size < liveIds.length) {
+    const seen = /* @__PURE__ */ new Set();
+    for (const [index, id] of liveIds.entries()) {
+      if (seen.has(id)) {
+        let fallback = `${id}:${index}`;
+        while (reserved.has(fallback)) fallback += ":";
+        liveIds[index] = fallback;
+        reserved.add(fallback);
+      }
+      seen.add(id);
+    }
+  }
+  const activeId = liveIds[activeIndex] ?? null;
+  const trackCorners = useTabCorners(list, activeId);
   if (pinned.some((id) => !liveIds.includes(id))) setPinned(pinned.filter((id) => liveIds.includes(id)));
   const nextOrder = [...order.filter((id) => liveIds.includes(id)), ...liveIds.filter((id) => !order.includes(id))];
-  if (nextOrder.join("\0") !== order.join("\0")) setOrder(nextOrder);
-  const ranked = items.map((item, index) => ({ ...item, id: identity(item), originalIndex: index })).sort((a, b) => Number(pinned.includes(b.id)) - Number(pinned.includes(a.id)) || nextOrder.indexOf(a.id) - nextOrder.indexOf(b.id));
-  const seatId = activeId || ranked[0]?.id;
+  if (nextOrder.length !== order.length || nextOrder.some((id, i) => id !== order[i])) setOrder(nextOrder);
+  const ranked = items.map((item, index) => ({ ...item, id: liveIds[index], originalIndex: index })).sort((a, b) => Number(pinned.includes(b.id)) - Number(pinned.includes(a.id)) || nextOrder.indexOf(a.id) - nextOrder.indexOf(b.id));
+  const seatId = activeId ?? ranked[0]?.id;
   const context = ranked.find((item) => item.id === contextId);
   const restore = history.findLast((item) => !items.some((open) => identity(open) === identity(item)));
   const select = (id, focus = false) => {
@@ -334,7 +347,7 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
   };
   React.useLayoutEffect(() => {
     if (focusedTab.current !== null && document.activeElement === document.body) {
-      focusPending.current ??= liveIds.includes(focusedTab.current) ? focusedTab.current : seatId || "__empty__";
+      focusPending.current ??= liveIds.includes(focusedTab.current) ? focusedTab.current : seatId ?? true;
       focusedTab.current = null;
     }
     const active = Array.from(list.current?.querySelectorAll("[data-browser-tab]") ?? []).find((node) => node.dataset.browserTab === activeId);
@@ -345,12 +358,14 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
       else if (active.offsetLeft + active.offsetWidth > strip.scrollLeft + strip.clientWidth)
         strip.scrollLeft = active.offsetLeft + active.offsetWidth - strip.clientWidth;
     }
-    if (focusPending.current === "__empty__" && !seatId) {
+    if (focusPending.current !== null && seatId === void 0) {
       recovery.current?.focus({ preventScroll: true });
       focusPending.current = null;
     }
-    if (!renaming && (focusPending.current || focusActiveTab && lastFocusedSelection.current !== activeId)) {
-      if (!focusTab(focusPending.current ?? activeId) && seatId) focusTab(seatId);
+    const pending = focusPending.current === true ? seatId : focusPending.current;
+    const target = pending ?? (focusActiveTab && lastFocusedSelection.current !== activeId ? seatId ?? null : null);
+    if (!renaming && target !== null) {
+      if (!focusTab(target) && seatId !== void 0) focusTab(seatId);
       focusPending.current = null;
       lastFocusedSelection.current = activeId;
     }
@@ -358,13 +373,13 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
   const close = (ids) => {
     const targets = ranked.filter((item) => ids.includes(item.id) && item.onClose);
     if (!targets.length) return;
-    const next = tabAfterClose(ranked, activeId, targets.map((item) => item.id));
+    const next = activeId === null ? void 0 : tabAfterClose(ranked, activeId, targets.map((item) => item.id));
     setHistory((current) => [...current.filter((item) => !ids.includes(identity(item))), ...targets.filter((item) => item.onReopen)].slice(-20));
     targets.forEach((item) => item.onClose?.());
-    if (next && next !== activeId) select(next, true);
-    else if (next) focusPending.current = next;
+    if (next !== void 0 && next !== activeId) select(next, true);
+    else if (next !== void 0) focusPending.current = next;
     else {
-      focusPending.current = "__empty__";
+      focusPending.current = true;
       menuReturnFocus.current = null;
     }
     setRenaming(null);
@@ -511,7 +526,7 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
                           }
                         }
                       }
-                    ) : /* @__PURE__ */ jsxs(Tooltip, { open: draggingId ? false : void 0, children: [
+                    ) : /* @__PURE__ */ jsxs(Tooltip, { open: draggingId !== null ? false : void 0, children: [
                       /* @__PURE__ */ jsx(TooltipTrigger, { asChild: true, children: /* @__PURE__ */ jsxs(
                         "button",
                         {
@@ -580,7 +595,7 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
                         isPinned ? ` \xB7 ${text.pinned}` : ""
                       ] }) })
                     ] }),
-                    item.onClose && !isPinned ? /* @__PURE__ */ jsxs(Tooltip, { open: draggingId ? false : void 0, children: [
+                    item.onClose && !isPinned ? /* @__PURE__ */ jsxs(Tooltip, { open: draggingId !== null ? false : void 0, children: [
                       /* @__PURE__ */ jsx(TooltipTrigger, { asChild: true, children: /* @__PURE__ */ jsx("button", { type: "button", "data-icon-button": "primary", "aria-label": item.closeLabel ?? text.close(item.label), tabIndex: item.id === seatId ? 0 : -1, onFocus: () => {
                         focusedTab.current = item.id;
                       }, className: browser_tab_strip_default.close, onClick: () => close([item.id]), children: /* @__PURE__ */ jsx(XIcon, { className: "size-3", "aria-hidden": "true" }) }) }),
@@ -597,7 +612,7 @@ function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, className, f
           /* @__PURE__ */ jsx(DropdownMenuTrigger, { asChild: true, children: /* @__PURE__ */ jsx("span", { "aria-hidden": true, tabIndex: -1, className: "pointer-events-none fixed", style: { left: menuPoint.x, top: menuPoint.y, width: 0, height: 0 } }) }),
           /* @__PURE__ */ jsxs(DropdownMenuContent, { "aria-label": text.tabActions, align: "start", sideOffset: 0, onCloseAutoFocus: (event) => {
             event.preventDefault();
-            if (!renaming && !focusTab(menuReturnFocus.current || seatId)) recovery.current?.focus({ preventScroll: true });
+            if (!renaming && !focusTab(menuReturnFocus.current ?? seatId)) recovery.current?.focus({ preventScroll: true });
             menuReturnFocus.current = null;
           }, children: [
             context ? /* @__PURE__ */ jsxs(Fragment, { children: [

@@ -73,7 +73,7 @@ export function tabCornerRadius(distance: number, radius: number) {
 /** Measure the displayed (projected + dragged) box, including the settling tail.
  * A single sample drives both sides of the join; an independent CSS transition
  * would lag behind a spring or a pointer reversal. No React render per frame. */
-function useTabCorners(list: React.RefObject<HTMLDivElement | null>, activeId: string) {
+function useTabCorners(list: React.RefObject<HTMLDivElement | null>, activeId: string | null) {
   const frame = React.useRef(0)
   const until = React.useRef(0)
   const sample = React.useCallback(() => {
@@ -199,26 +199,42 @@ export function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, class
   const suppressClick = React.useRef(false)
   const recovery = React.useRef<HTMLDivElement>(null)
   const list = React.useRef<HTMLDivElement>(null)
-  const trackCorners = useTabCorners(list, items[activeIndex]?.id ?? items[activeIndex]?.label ?? "")
   const menuReturnFocus = React.useRef<string | null>(null)
-  const lastFocusedSelection = React.useRef<string | null>(null)
-  const focusPending = React.useRef<string | null>(null)
+  const lastFocusedSelection = React.useRef<string | null | undefined>(undefined)
+  // A request for the strip itself must be distinct from every id, including "".
+  const focusPending = React.useRef<string | true | null>(null)
   const focusedTab = React.useRef<string | null>(null)
   const ime = useImeGuard()
   const tabId = React.useId()
   const identity = (item: TabStripItem) => item.id ?? item.label
-  const activeId = items[activeIndex] ? identity(items[activeIndex]) : ""
+  // Reserve every caller id before assigning a fallback. Even on malformed input,
+  // selecting, closing or renaming one tab must never target its namesake.
   const liveIds = items.map(identity)
+  const reserved = new Set(liveIds)
+  if (reserved.size < liveIds.length) {
+    const seen = new Set<string>()
+    for (const [index, id] of liveIds.entries()) {
+      if (seen.has(id)) {
+        let fallback = `${id}:${index}`
+        while (reserved.has(fallback)) fallback += ":"
+        liveIds[index] = fallback
+        reserved.add(fallback)
+      }
+      seen.add(id)
+    }
+  }
+  const activeId = liveIds[activeIndex] ?? null
+  const trackCorners = useTabCorners(list, activeId)
   // Keep surviving seats; every new or reopened identity appends on the right,
   // even when its caller lists fixed views before documents.
   if (pinned.some(id => !liveIds.includes(id))) setPinned(pinned.filter(id => liveIds.includes(id)))
   const nextOrder = [...order.filter(id => liveIds.includes(id)), ...liveIds.filter(id => !order.includes(id))]
-  if (nextOrder.join("\0") !== order.join("\0")) setOrder(nextOrder)
-  const ranked = items.map((item, index) => ({ ...item, id: identity(item), originalIndex: index }))
+  if (nextOrder.length !== order.length || nextOrder.some((id, i) => id !== order[i])) setOrder(nextOrder)
+  const ranked = items.map((item, index) => ({ ...item, id: liveIds[index], originalIndex: index }))
     .sort((a, b) => Number(pinned.includes(b.id)) - Number(pinned.includes(a.id)) ||
       nextOrder.indexOf(a.id) - nextOrder.indexOf(b.id))
   // One tab is in the tab order: the active one, or the first when none is.
-  const seatId = activeId || ranked[0]?.id
+  const seatId = activeId ?? ranked[0]?.id
   const context = ranked.find(item => item.id === contextId)
   const restore = history.findLast(item => !items.some(open => identity(open) === identity(item)))
   const select = (id: string, focus = false) => {
@@ -237,7 +253,7 @@ export function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, class
     // React sends no blur when it removes the focused element, so the name of a
     // tab that the caller took away is still here.
     if (focusedTab.current !== null && document.activeElement === document.body) {
-      focusPending.current ??= liveIds.includes(focusedTab.current) ? focusedTab.current : seatId || "__empty__"
+      focusPending.current ??= liveIds.includes(focusedTab.current) ? focusedTab.current : seatId ?? true
       focusedTab.current = null
     }
     const active = Array.from(list.current?.querySelectorAll<HTMLElement>('[data-browser-tab]') ?? [])
@@ -249,10 +265,12 @@ export function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, class
       else if (active.offsetLeft + active.offsetWidth > strip.scrollLeft + strip.clientWidth)
         strip.scrollLeft = active.offsetLeft + active.offsetWidth - strip.clientWidth
     }
-    if (focusPending.current === "__empty__" && !seatId) { recovery.current?.focus({ preventScroll: true }); focusPending.current = null }
-    if (!renaming && (focusPending.current || (focusActiveTab && lastFocusedSelection.current !== activeId))) {
+    if (focusPending.current !== null && seatId === undefined) { recovery.current?.focus({ preventScroll: true }); focusPending.current = null }
+    const pending = focusPending.current === true ? seatId : focusPending.current
+    const target = pending ?? (focusActiveTab && lastFocusedSelection.current !== activeId ? seatId ?? null : null)
+    if (!renaming && target !== null) {
       // A tab without an id is known by its label, which a rename changes.
-      if (!focusTab(focusPending.current ?? activeId) && seatId) focusTab(seatId)
+      if (!focusTab(target) && seatId !== undefined) focusTab(seatId)
       focusPending.current = null
       lastFocusedSelection.current = activeId
     }
@@ -260,12 +278,12 @@ export function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, class
   const close = (ids: string[]) => {
     const targets = ranked.filter(item => ids.includes(item.id) && item.onClose)
     if (!targets.length) return
-    const next = tabAfterClose(ranked, activeId, targets.map(item => item.id))
+    const next = activeId === null ? undefined : tabAfterClose(ranked, activeId, targets.map(item => item.id))
     setHistory(current => [...current.filter(item => !ids.includes(identity(item))), ...targets.filter(item => item.onReopen)].slice(-20))
     targets.forEach(item => item.onClose?.())
-    if (next && next !== activeId) select(next, true)
-    else if (next) focusPending.current = next
-    else { focusPending.current = "__empty__"; menuReturnFocus.current = null }
+    if (next !== undefined && next !== activeId) select(next, true)
+    else if (next !== undefined) focusPending.current = next
+    else { focusPending.current = true; menuReturnFocus.current = null }
     setRenaming(null)
   }
   const reopen = () => {
@@ -343,7 +361,7 @@ export function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, class
           {renaming?.id === item.id ? <input className={styles.rename} aria-label={text.titleField} autoFocus value={renaming.draft}
             onFocus={event => { focusedTab.current = item.id; event.currentTarget.select() }} onCompositionStart={ime.onCompositionStart} onCompositionEnd={ime.onCompositionEnd} onChange={event => setRenaming({ ...renaming, draft: event.target.value })}
             onBlur={() => finishRename(true, false)} onKeyDown={event => { if (ime.isComposingKeyDown(event, ["Enter", "Escape"])) return; if (event.key === "Escape" || event.key === "Enter") { event.preventDefault(); event.stopPropagation(); finishRename(event.key === "Enter", true) } }} /> :
-            <Tooltip open={draggingId ? false : undefined}><TooltipTrigger asChild><button type="button" id={`${tabId}-${item.originalIndex}`} role="tab" aria-selected={active} aria-controls={item.panelId} tabIndex={item.id === seatId ? 0 : -1}
+            <Tooltip open={draggingId !== null ? false : undefined}><TooltipTrigger asChild><button type="button" id={`${tabId}-${item.originalIndex}`} role="tab" aria-selected={active} aria-controls={item.panelId} tabIndex={item.id === seatId ? 0 : -1}
               data-tab-identity={item.id} aria-label={item.label} className={styles.tab}
               aria-keyshortcuts="ArrowLeft ArrowRight Home End Delete Shift+F10"
               onFocus={() => { focusedTab.current = item.id }}
@@ -366,7 +384,7 @@ export function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, class
                   control moves them together instead of leaving the tabs behind. */}
               {Icon ? <Icon className={cn(HEADER_ICON_CLASS, "shrink-0")} aria-hidden="true" /> : null}<span className={styles.label}>{item.label}</span>
             </button></TooltipTrigger><TooltipContent side="bottom" align="start"><span>{item.label}{isPinned ? ` · ${text.pinned}` : ""}</span></TooltipContent></Tooltip>}
-          {item.onClose && !isPinned ? <Tooltip open={draggingId ? false : undefined}><TooltipTrigger asChild><button type="button" data-icon-button="primary" aria-label={item.closeLabel ?? text.close(item.label)} tabIndex={item.id === seatId ? 0 : -1} onFocus={() => { focusedTab.current = item.id }} className={styles.close} onClick={() => close([item.id])}><XIcon className="size-3" aria-hidden="true" /></button></TooltipTrigger><TooltipContent>{text.closeHint}</TooltipContent></Tooltip> : null}
+          {item.onClose && !isPinned ? <Tooltip open={draggingId !== null ? false : undefined}><TooltipTrigger asChild><button type="button" data-icon-button="primary" aria-label={item.closeLabel ?? text.close(item.label)} tabIndex={item.id === seatId ? 0 : -1} onFocus={() => { focusedTab.current = item.id }} className={styles.close} onClick={() => close([item.id])}><XIcon className="size-3" aria-hidden="true" /></button></TooltipTrigger><TooltipContent>{text.closeHint}</TooltipContent></Tooltip> : null}
         </DraggableTab>
       })}
     </ReorderDivGroup>
@@ -376,7 +394,7 @@ export function BrowserTabStrip({ items, activeIndex, onSelect, ariaLabel, class
       <DropdownMenuTrigger asChild><span aria-hidden tabIndex={-1} className="pointer-events-none fixed" style={{ left: menuPoint.x, top: menuPoint.y, width: 0, height: 0 }} /></DropdownMenuTrigger>
       <DropdownMenuContent aria-label={text.tabActions} align="start" sideOffset={0} onCloseAutoFocus={event => {
         event.preventDefault()
-        if (!renaming && !focusTab(menuReturnFocus.current || seatId)) recovery.current?.focus({ preventScroll: true })
+        if (!renaming && !focusTab(menuReturnFocus.current ?? seatId)) recovery.current?.focus({ preventScroll: true })
         menuReturnFocus.current = null
       }}>
         {context ? <>

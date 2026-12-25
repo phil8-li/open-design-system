@@ -13,7 +13,8 @@ Test `error.code`, not the text of the message. A message starts with the reason
 | Task notices | One per task and frame for chunks and progress | The newest state wins. `get()` is always current |
 | `validateTree` | Depth 64, 10,000 nodes with text counted, 1,000 issues, object props 32 levels deep | Stops with `ODS_LIMIT`. The tree counts as invalid |
 | `tokens.json` | 1 MB, 16 levels | The build stops and writes nothing |
-| Lists, menus and tabs | No limit, and nothing is virtualized. The cost grows in line with the number of items | See the times in [Performance](PERFORMANCE.md). Show fewer items or bring your own virtual list |
+| Lists, menus and tabs | No limit, and no component is virtualized. The cost grows in line with the number of items | See the times in [Performance](PERFORMANCE.md). Show fewer items, or draw the rows with [`list-window`](API.md#long-lists) |
+| `list-window` | Remembers the height and the neighbor of 50,000 rows that left the list. Heights are rounded to 1/64 px | Forgets the oldest ones. They come back with the estimate |
 | Stylesheets | One per page. A small one lacks the classes that only host pages use | See [Styles](STYLES.md#host-only-classes-not-included-in-the-tiers) |
 | Task state | In memory, in one tab | Save `snapshot()`. Two tabs do not share a store |
 | Sidebar cookie | 7 days, path `/`, one name for the site | Use `persistState={false}` and `open` for your own storage |
@@ -33,9 +34,19 @@ Test `error.code`, not the text of the message. A message starts with the reason
 
 After a crash you have what you saved last. A task that ran comes back as `interrupted`, and `resume` continues from its cursor. The store never retries by itself.
 
+## Code from the list window
+
+`setIds` throws a `ListWindowError`, and the list stays as it was.
+
+| Code | Cause | What your app does |
+| --- | --- | --- |
+| `ODS_LIST_ID` | An id is empty, is not a string, or is there twice. The message names both places | Pass the id of the record. A label or a place in the list is not an id |
+
+`createListWindow` throws a `RangeError` when `estimate` is not above 0 or `overscan` is not a whole number of 0 or more.
+
 ## Codes from `validateTree`
 
-It returns a list of `{ path, code, message, fix }` and does not throw for a bad tree. Do not draw a tree that has an issue. Show your own fallback, and give the list back to the tool that wrote the tree.
+It returns a list of `{ path, code, message, fix }` and does not throw for a bad tree. Do not draw a tree with any issue in the first table. Show your own fallback, and give the list back to the tool that wrote the tree.
 
 | Code | Cause | What to change |
 | --- | --- | --- |
@@ -49,7 +60,16 @@ It returns a list of `{ path, code, message, fix }` and does not throw for a bad
 
 The one error that it throws is `ODS_REGISTRY_VERSION`: the registry is newer than the validator. Install both from one version.
 
-A test draws 1,200 random trees that pass the check, and none of them fails. The check does not know your data: two tabs can have the same `id`, and an unknown field in an item is ignored. Keep an error boundary around a generated screen.
+[Selection checks](REGISTRY.md#check-selection) are off by default. With `semantic: true` or `semantic: { previous }`, the same object traversal limits apply and all issues share the 1,000-issue limit. The object budget per prop is `maxNodes` with a floor of 256 and a ceiling of 10,000. The list itself counts as one object.
+
+| Code | Cause | What to change |
+| --- | --- | --- |
+| `ODS_SELECTION_DUPLICATE` | Two choices share a key. `path` names the later field, `relatedPaths` the first | Do not draw. Give each choice a distinct value or each tab a stable id |
+| `ODS_SELECTION_UNMATCHED` | No choice matches `value`, or `activeIndex` is not an integer in range | Wait if the app is loading. Otherwise correct the selection before drawing |
+| `ODS_SELECTION_DISABLED` | No mobile choice can take focus | Safe to draw. Explain why, or enable a choice |
+| `ODS_SELECTION_REMOVED` | The same selection matched a previous item whose key is now gone | Safe to draw. Keep the selection while loading and let the app decide what to do next |
+
+A test draws 1,200 random trees that pass the default check, and none of them fails. The check does not know your data: an unknown field in an item is ignored. Keep an error boundary around a generated screen.
 
 ## Other errors in an app
 

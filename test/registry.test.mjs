@@ -326,17 +326,119 @@ test("validateTree blocks unsafe props (including inside objects), enforces ance
   }
 })
 
+test("selection diagnostics are opt-in, ordered by item and distinguish removal from an unmatched key", async () => {
+  const registry = JSON.parse(await readFile(join(ROOT, "registry/components.json"), "utf8"))
+  const pick = { $action: "pick" }
+  const a = { label: "A", value: "a" }, b = { label: "B", value: "b" }
+  const check = (tree, previous) => validateTree(tree, registry, { semantic: previous ? { previous } : true })
+  const codes = issues => issues.map(issue => issue.code)
+  const duplicate = "ODS_SELECTION_DUPLICATE", unmatched = "ODS_SELECTION_UNMATCHED", removed = "ODS_SELECTION_REMOVED"
+  for (const component of ["MobileSegmentedControl", "FloatingTabBar"]) {
+    const node = (items, value = "a") => ({ component, props: { items, label: "Group", onValueChange: pick, value } })
+    const before = node([a, b])
+    for (const [items, expected] of [
+      [[a], []], [[{ value: "a" }], ["ODS_PROP_VALUE"]], [[a, { ...b, value: "a" }], [duplicate]],
+      [[b], [unmatched]], [[{ ...a, disabled: true }], ["ODS_SELECTION_DISABLED"]], [[], []],
+      [[{ ...a, disabled: true }, b], []], [[a, { ...a, value: " a" }], []],
+    ]) {
+      const tree = node(items), legacy = validateTree(tree, registry)
+      assert.deepEqual(codes(legacy), expected.filter(code => code === "ODS_PROP_VALUE"))
+      assert.deepEqual(validateTree(tree, registry, { maxNodes: 8, maxDepth: 1 }), legacy)
+      for (const semantic of [false, "true", null, []]) assert.deepEqual(validateTree(tree, registry, { semantic }), legacy)
+      const result = check(tree)
+      assert.deepEqual(codes(result), expected)
+      for (const { path, message, fix } of result) assert.ok(path.startsWith("$.props.") && message && fix)
+    }
+    const wrap = tree => ({ component: "LayoutScope", children: [tree] })
+    for (const items of [[], [b]]) {
+      const [issue] = check(wrap(node(items)), wrap(before))
+      assert.equal(issue.path, "$.children[0].props.value")
+      assert.equal(issue.code, removed)
+      assert.match(issue.fix, /onValueChange/)
+    }
+    assert.deepEqual(codes(check(node([b]), node([a], "z"))), [unmatched])
+    assert.deepEqual(codes(check(node([b]), node([b]))), [unmatched])
+    assert.deepEqual(check(node([a]), before), [])
+    const nested = icon => node([{ ...a, icon }])
+    assert.equal(check(nested(node([b])), nested(before))[0].code, removed)
+    for (const previous of [Object.create(before), { get props() { throw Error() } }, node([{ get value() { throw Error() } }]),
+      { ...before, props: Object.create(before.props) }, new Proxy({}, { getOwnPropertyDescriptor() { throw Error() } })]) {
+      assert.deepEqual(codes(check(node([b]), previous)), [unmatched])
+    }
+    for (const item of [null, "A", { label: "A" }, { label: "A", get value() { throw Error() } }]) {
+      const tree = node([item])
+      assert.deepEqual(check(tree, before), validateTree(tree, registry))
+    }
+    const long = { ...a, value: "x".repeat(10_000) }
+    assert.ok(check(node([long, long], long.value))[0].message.length < 300)
+    const list = length => node(Array.from({ length }, (_, i) => ({ ...a, value: i ? String(i) : "a" })))
+    const extra = node([a, b])
+    extra.props.extra = true
+    for (const [tree, maxNodes, expected] of [[list(10_000), 10_000, ["ODS_LIMIT"]], [extra, 1, ["ODS_UNKNOWN_PROP"]], [list(200), 100, []]]) {
+      assert.deepEqual(codes(validateTree(tree, registry, { maxNodes })), expected)
+      assert.deepEqual(codes(validateTree(tree, registry, { maxNodes, semantic: true })), expected)
+    }
+    const many = check(node(Array(9_999).fill(a)))
+    assert.equal(many.length, 1000)
+    assert.ok(many.every(issue => issue.code === duplicate))
+    const revoked = Proxy.revocable([], {})
+    revoked.revoke()
+    assert.deepEqual(codes(check(node([b]), node(revoked.proxy))), [unmatched])
+    assert.ok(check(node(revoked.proxy)).some(issue => issue.code === "ODS_PROP_TYPE"))
+    assert.deepEqual(validateTree(node([a]), registry, { semantic: true, get maxNodes() { throw Error() } }), [])
+    const cyclic = node([])
+    cyclic.props.items.push(cyclic.props.items)
+    assert.deepEqual(codes(check(cyclic)), ["ODS_LIMIT"])
+  }
+  const tabs = (items, activeIndex = 0, indicator = "browser") => ({ component: "TabStrip", props: {
+    items, activeIndex, indicator, layoutIdScope: "views", onSelect: pick,
+  } })
+  const first = { id: "a", label: "A" }, second = { label: "a" }
+  for (const indicator of ["underline", "pill", "browser"]) {
+    const [issue] = check(tabs([first, { ...first, label: "B" }], 0, indicator))
+    assert.equal(issue.code, duplicate)
+    assert.equal(issue.path, "$.props.items[1].id")
+    assert.deepEqual(issue.relatedPaths, ["$.props.items[0].id"])
+    assert.deepEqual(codes(check(tabs([second, second], 0, indicator))), indicator === "browser" ? [duplicate] : [])
+    for (const index of [-1, 0.5, 1]) assert.deepEqual(codes(check(tabs([first], index, indicator))), [unmatched])
+  }
+  const mixed = check(tabs([first, second, second]))
+  assert.deepEqual(mixed.map(x => x.path), ["$.props.items[1].label", "$.props.items[2].label"])
+  for (const issue of mixed) {
+    assert.ok(issue.message.includes(issue.path) && issue.message.includes("$.props.items[0].id"))
+    assert.deepEqual(issue.relatedPaths, ["$.props.items[0].id"])
+  }
+  assert.deepEqual(codes(check(tabs([first], 1), tabs([first, { label: "B" }], 1))), [removed])
+  assert.deepEqual(codes(check(tabs([first], 1), tabs([{ label: "B" }, first], 1))), [unmatched])
+  assert.deepEqual(codes(check(tabs([first], 1), tabs([first, { label: "B", get id() { throw Error() } }], 1))), [unmatched])
+  assert.deepEqual(check(tabs([], 1)), [])
+  assert.deepEqual(codes(check(tabs([], 0), tabs([first]))), [removed])
+
+  // Reorder many repeated keys. Only later occurrences report, against the first, even for unusual strings.
+  const rng = makeRng(0x51ec710)
+  for (let trial = 0; trial < 100; trial++) {
+    const items = Array.from({ length: 20 }, () => ({ label: "A", id: ["a", "b", "", "__proto__", " a"][Math.floor(rng() * 5)] }))
+    const issues = check(tabs(items))
+    assert.deepEqual(issues.map(issue => [issue.path, ...issue.relatedPaths]), items.flatMap(({ id }, i) => {
+      const first = items.findIndex(item => item.id === id)
+      return first === i ? [] : [[`$.props.items[${i}].id`, `$.props.items[${first}].id`]]
+    }))
+  }
+})
+
 test("2,000 fixed-seed random trees: 1,000 valid (including parts) return [] and 1,000 random single-fault trees report the exact code", async () => {
   const registry = JSON.parse(await readFile(join(ROOT, "registry/components.json"), "utf8"))
   const byName = new Map(registry.components.map(c => [c.name, c]))
   const rng = makeRng(0x5eed1234)
 
   // 1,000 valid random trees (covering both top-level components and composed parts)
+  const structural = tree => validateTree(tree, registry, { semantic: true }).filter(({ code }) => !code.startsWith("ODS_SELECTION_"))
   let sawPart = false
   for (let i = 0; i < 1000; i++) {
     const tree = generateValidNode(rng, registry, byName)
     if (collectTreeNodes(tree).some(n => byName.get(n.component)?.partOf)) sawPart = true
     const issues = validateTree(tree, registry)
+    assert.deepEqual(structural(tree), issues, `Structural checks changed for valid tree #${i}`)
     assert.deepEqual(issues, [], `Valid random tree #${i} failed: ${JSON.stringify(tree)} -> ${JSON.stringify(issues)}`)
   }
   assert.ok(sawPart, "expected valid random trees to exercise family subcomponents")
@@ -441,6 +543,7 @@ test("2,000 fixed-seed random trees: 1,000 valid (including parts) return [] and
     }
 
     const issues = validateTree(tree, registry)
+    assert.deepEqual(structural(tree), issues, `Structural checks changed for fault #${i}`)
     assert.ok(
       issues.some(iss => iss.code === fault),
       `Fault #${i} (${fault}) missing in ${JSON.stringify(issues)} for tree ${JSON.stringify(tree)}`,

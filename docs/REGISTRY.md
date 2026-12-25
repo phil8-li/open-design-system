@@ -24,6 +24,14 @@ An empty list means that the tree follows the rules. Draw it only then, with the
 
 A third argument sets lower limits: `{ maxDepth: 64, maxNodes: 10000 }` are the defaults. The codes, and what your app does for each one: [Limits](LIMITS.md#codes-from-validatetree).
 
+### Check selection
+
+Pass `{ semantic: true }` to check `MobileSegmentedControl`, `FloatingTabBar` and `TabStrip` in addition to the default checks. A repeated mobile `value` or tab `id` points at two items. A browser-style tab uses its label when it has no id, so a label can also collide with another tab's id. Other tab styles allow repeated labels. Comparisons are exact. A disabled selection is allowed if another choice is enabled. These checks do not cover radio groups or `MobileList`.
+
+Pass `{ semantic: { previous } }` with the last tree to distinguish a removed selection from one that never matched. The component and selection must be the same at the same path in both trees. A sibling inserted earlier can shift that path. Use stable ids on tabs: `activeIndex` is positional, and an index that still points to a tab is not a missing selection. Without evidence of removal an empty list is legal, and a nonempty list with no match gets `ODS_SELECTION_UNMATCHED`.
+
+Do not draw a tree with a duplicate key or a default validation issue. The app knows whether it is still loading: it can wait for a missing selection or show a disabled or removed state. See [Limits](LIMITS.md#codes-from-validatetree) for each decision and [Migration](MIGRATION.md#opt-in-to-selection-checks) for an example.
+
 ### Draw the tree
 
 The package has no renderer, because your app decides what an action does. This one is complete. Each child is a separate argument of `createElement`: a component with `asChild` refuses a list.

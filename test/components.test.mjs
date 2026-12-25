@@ -91,6 +91,18 @@ F.scoped = function Scoped() {
     </DS.LayoutScope>
   </DS.LayoutScope>
 }
+F.selection = function Selection() {
+  const [state, set] = React.useState({ items: [], value: "a", activeIndex: 0 })
+  window.show = next => flushSync(() => set(next))
+  const select = value => { log.push(value); set({ ...state, value, activeIndex: value }) }
+  if (P.mobile) {
+    const Control = M[P.mobile]
+    return <div style={{ height: 2000 }}><Control label="Group" items={state.items} value={state.value} onValueChange={select} /></div>
+  }
+  const Strip = P.browser ? BrowserTabStrip : DS.TabStrip
+  return <Strip ariaLabel="Group" layoutIdScope="test" activeIndex={state.activeIndex} onSelect={select}
+    items={state.items.map((item, i) => ({ ...item, onClose: () => log.push("close " + i) }))} />
+}
 F.tabs = function Tabs() {
   const names = P.names ?? ["One", "Two", "Three", "Four"]
   const [items, setItems] = React.useState(names)
@@ -99,7 +111,7 @@ F.tabs = function Tabs() {
   const active = items.indexOf(current)
   window.remove = name => flushSync(() => setItems(list => list.filter(item => item !== name)))
   const Strip = P.strip === "browser" ? BrowserTabStrip : DS.TabStrip
-  return <><button id="outside">Outside</button><Strip ariaLabel="Views" layoutIdScope="t" activeIndex={active} indicator={P.indicator} size={P.size}
+  return <><button id="outside">Outside</button><Strip ariaLabel="Views" layoutIdScope="t" activeIndex={active} indicator={P.indicator} size={P.size} focusActiveTab={P.focusActiveTab}
     labels={P.labels && { ...P.labels, close: label => label + " schließen", rename: label => label + " umbenennen" }}
     onSelect={index => { log.push(index); setCurrent(items[index]) }}
     items={items.map(name => ({ id: P.ids === false ? undefined : name, label: name, panelId: "panel-" + name,
@@ -543,6 +555,88 @@ test("the layout-scope module exports what its contract names", async () => {
 })
 
 // 2. Tabs -----------------------------------------------------------------------------------------
+
+for (const mobile of ["MobileSegmentedControl", "FloatingTabBar"]) {
+  test(`${mobile}: controlled selection survives duplicate keys, removal and recovery`, browserTest, async t => {
+    const page = await open(t, "selection", { mobile })
+    const a = { label: "A", value: "a" }, b = { label: "B", value: "b" }, c = { label: "C", value: "c" }
+    const show = items => page.evaluate(items => window.show({ items, value: "a" }), items)
+    const state = () => page.evaluate(() => [...document.querySelectorAll("button")].map(button =>
+      [button.textContent, button.matches('[aria-pressed=true],[aria-current=page]'), !button.disabled]))
+    await show([a, { ...b, value: "a" }])
+    await page.evaluate(() => document.querySelector("button").focus())
+    await page.key("ArrowRight")
+    assert.deepEqual([await page.focused(), await page.log()], ["B", ["a"]])
+    await page.click("button", 1)
+    assert.deepEqual(await page.log(), ["a"])
+    assert.deepEqual(await state(), [["A", true, true], ["B", false, true]])
+    await show([a, { ...b, value: "a" }, c])
+    await show([c, a])
+    assert.deepEqual(await state(), [["C", false, true], ["A", true, true]])
+    await show([b])
+    assert.deepEqual(await state(), [["B", false, true]])
+    await show([])
+    assert.deepEqual(await state(), [])
+    await show([a, b])
+    assert.deepEqual(await page.log(), [])
+    assert.deepEqual(page.errors, [])
+  })
+}
+
+test("a dock with no enabled choices or no matching value stays expanded until the next scroll", browserTest, async t => {
+  const page = await open(t, "selection", { mobile: "FloatingTabBar" })
+  const a = { label: "A", value: "a", disabled: true }, b = { label: "B", value: "b" }
+  const show = items => page.evaluate(items => window.show({ items, value: "a" }), items)
+  await show([a])
+  await page.evaluate(async () => { scrollTo(0, 120); await window.settled() })
+  assert.equal(await page.evaluate(() => document.querySelector("button").disabled), true)
+  await show([a, b])
+  await page.evaluate(() => scrollTo(0, 240))
+  await page.until(() => document.querySelector('[data-minimized=true]'))
+  await show([b])
+  await page.evaluate(() => document.querySelector("button").focus({ preventScroll: true }))
+  await page.key("Enter")
+  assert.deepEqual(await page.log(), ["b"])
+  assert.equal(await page.evaluate(() => document.activeElement.ariaCurrent), "page")
+  assert.deepEqual(page.errors, [])
+})
+
+test("browser strip: focusActiveTab uses the first seat when no index matches", browserTest, async t => {
+  const page = await open(t, "tabs", { strip: "browser", active: 9, focusActiveTab: true })
+  assert.equal(await page.focused(), "One")
+  assert.deepEqual(await page.log(), [])
+  assert.deepEqual(page.errors, [])
+})
+
+for (const browser of [false, true]) {
+  test(`tab identities: repeated keys cannot select or close another tab (browser=${browser})`, browserTest, async t => {
+    const page = await open(t, "selection", { browser })
+    const a = { id: "a", label: "A" }, b = { id: "a", label: "B" }
+    const show = (items, activeIndex = 0) => page.evaluate(state => window.show(state), { items, activeIndex })
+    const seats = () => page.evaluate(() => [...document.querySelectorAll("[role=tab]")].map(tab => [tab.ariaSelected, tab.tabIndex]))
+    await show([a, b])
+    assert.deepEqual(await seats(), [["true", 0], ["false", -1]])
+    await page.evaluate(() => document.querySelectorAll("[role=tab]")[1].focus())
+    await page.key("Enter")
+    assert.deepEqual(await page.log(), [1])
+    assert.deepEqual(await seats(), [["false", -1], ["true", 0]])
+    await page.key("Delete")
+    assert.deepEqual((await page.log()).filter(x => typeof x === "string"), ["close 1"])
+    await show([a, b, { id: "a:1", label: "C" }])
+    assert.equal((await seats()).length, 3)
+    await show([a, b, { id: "c", label: "C" }])
+    await show([{ id: "c", label: "C" }, a])
+    assert.equal((await seats()).length, 2)
+    await show([{ label: "A" }, { label: "A" }])
+    assert.deepEqual(await seats(), [["true", 0], ["false", -1]])
+    await show([{ ...a, id: "" }], 1)
+    assert.deepEqual(await seats(), [["false", 0]])
+    await show([])
+    await show([a, { ...b, id: "" }], 1)
+    assert.deepEqual(await seats(), [["false", -1], ["true", 0]])
+    assert.deepEqual(page.errors, [])
+  })
+}
 
 for (const strip of ["core", "browser"]) {
   test(`${strip} strip: one tab stop, arrows in both directions, Home and End`, browserTest, async t => {
