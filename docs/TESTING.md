@@ -28,7 +28,7 @@ The time is one run on an Apple M5 Pro with Node.js 24 while other work ran. On 
 | --- | --- | --- |
 | `npm run test:smoke` | 41 s | Types, generated token files, package contents, public types |
 | `npm run test:regression`, the same as `npm test` | 117 s | All test files |
-| `npm run test:integration` | 161 s | The seven suites that drive a browser |
+| `npm run test:integration` | 161 s | The eight suites that drive a browser |
 | `npm run test:performance` | 80 s | Size limits of bundles, stylesheets and catalog, and that a small stylesheet draws the same as the complete pair. It measures no time |
 | `npm run test:compatibility` | 12 s | The packed package: every export loads, an app of 0.1.0 and one with all new entries compile |
 | `npm run test:stress` | 10 s | 500 tasks with 1,000 events each, and 100 rounds of each voice flow |
