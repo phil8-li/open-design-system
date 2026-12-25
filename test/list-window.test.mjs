@@ -115,7 +115,7 @@ function createModel(estimate, overscan) {
     restore({ id, offset }) {
       const heir = heirOf(id)
       if (heir === undefined) return 0
-      return Math.max(0, startOf(ids.indexOf(heir)) + (heir === id ? offset : Math.min(offset, sizeOf(heir))))
+      return Math.max(0, startOf(ids.indexOf(heir)) + (heir === id ? offset : Math.min(offset, 0)))
     },
   }
 }
@@ -223,7 +223,8 @@ test("bad ids are refused with the place, the reason and the repair, and change 
   list.setIds(["a", "a ", "A", "__proto__", "constructor"])
   assert.equal(list.indexOf("__proto__"), 3)
   for (const estimate of [0, -1, NaN, Infinity, undefined]) assert.throws(() => createListWindow({ estimate }), RangeError)
-  assert.throws(() => createListWindow({ estimate: 40, overscan: -1 }), RangeError)
+  // Half a row has no place in the sums, and the search for it would not end.
+  for (const overscan of [-1, 0.5, NaN, Infinity, "2", null]) assert.throws(() => createListWindow({ estimate: 40, overscan }), RangeError)
 })
 
 test("the list keeps its own copy, draws every row on request, and forgets old rows at its limit", () => {
@@ -249,6 +250,22 @@ test("the list keeps its own copy, draws every row on request, and forgets old r
   assert.equal(list.total, 20 * 50_000 + 10 * 2)
 })
 
+test("a short neighbor of a tall row that left is in view from its top", () => {
+  const list = createListWindow({ estimate: 10, overscan: 0 })
+  const seen = top => list.rows(top, 10).map(row => row.id)
+  list.setIds(["a", "b", "c"])
+  list.measure("a", 100)
+  const anchor = list.anchor(30)
+  assert.deepEqual(anchor, { id: "a", offset: 30 })
+  list.setIds(["b", "c"])
+  assert.equal(list.restore(anchor), 0)
+  assert.deepEqual(seen(list.restore(anchor)), ["b"])
+  list.setIds(["x", "b", "c"])
+  assert.deepEqual(seen(list.restore(anchor)), ["b"])
+  list.setIds(["a", "b", "c"])
+  assert.equal(list.restore(anchor), 30, "the row that returns has its old place")
+})
+
 // ── The selection against a model ────────────────────────────────────────────
 
 function modelSelection({ selected, active, origin }, event, ids) {
@@ -262,7 +279,7 @@ function modelSelection({ selected, active, origin }, event, ids) {
   if (type === "toggle") return { selected: list.includes(id) ? list.filter(other => other !== id) : [...list, id], active: id, origin: id }
   const from = ids.includes(origin) ? origin : ids.includes(active) ? active : id
   const [low, high] = [ids.indexOf(from), ids.indexOf(id)].sort((a, b) => a - b)
-  return { selected: ids.filter((_, i) => i >= low && i <= high), active: id, origin: from }
+  return { selected: [...list.filter(other => !ids.includes(other)), ...ids.filter((_, i) => i >= low && i <= high)], active: id, origin: from }
 }
 
 const shape = ({ selected, active, origin }) => ({ selected: [...selected].sort(), active, origin })
@@ -300,6 +317,14 @@ test("the selection equals a model after 2,000 random sequences, and only an eve
   const random = seeded(SEED + 1)
   for (let run = 0; run < 2000; run++) compareSelection(randomSelectionSteps(random, 20))
   assert.deepEqual(shape(emptySelection), { selected: [], active: null, origin: null })
+})
+
+test("a range replaces the choice among the rows on screen, and keeps a hidden one", () => {
+  let state = reduceSelection(emptySelection, { type: "toggle", id: "z" }, ["a", "b", "c", "z"])
+  for (const [type, id] of [["toggle", "c"], ["toggle", "a"], ["extend", "b"]]) state = reduceSelection(state, { type, id }, ["a", "b", "c"])
+  assert.deepEqual(shape(state).selected, ["a", "b", "z"])
+  state = reduceSelection(state, { type: "select", id: "c" }, ["a", "b", "c"])
+  assert.deepEqual(shape(state).selected, ["c"])
 })
 
 test("the keyboard goes to the next row while the active one is away, and returns with it", () => {
@@ -706,6 +731,33 @@ test("playback queue: every key, with the focus on the list and the active row i
   })
 })
 
+test("playback queue: a hidden choice survives Shift+Arrow, and a cleared selection does not move the keyboard", browserTest, async () => {
+  await withPage("/queue", { width: 390 }, async page => {
+    const change = async step => {
+      await QUEUE_STEPS[step](page)
+      await page.run(() => window.listTest.quiet())
+      return queueNow(page)
+    }
+    const select = async () => {
+      await page.run(id => window.listTest.find(id), TRACK)
+      await page.click(id => window.listTest.row(id).querySelector(".list-title"), TRACK)
+    }
+    await select()
+    await change("filter that hides the row")
+    await page.press("ArrowDown", { shift: true })
+    const { chosen } = await change("clear it again")
+    assert.ok(chosen.includes(TRACK) && chosen.length === 3, `chosen: ${chosen}`)
+
+    await page.press("Home")
+    await page.run(() => [...document.querySelectorAll("button")].find(node => node.textContent === "Clear selection").click())
+    await select()
+    assert.notEqual((await change("filter that hides the row")).active, TRACK)
+    await page.click(() => [...document.querySelectorAll("button")].find(node => node.textContent === "Clear selection"))
+    const back = await change("clear it again")
+    assert.deepEqual([back.active, back.chosen], [TRACK, []])
+  })
+})
+
 // ── Long catalog ─────────────────────────────────────────────────────────────
 
 const ITEM = "item-05000"
@@ -983,7 +1035,8 @@ test("controls: a selection by place, or one that a filter changes, fails the mo
     const wrongRows = steps => /"type":"(move|toggle)"/.test(failure(steps)?.message ?? "")
     const random = seeded(SEED + 1)
     let steps = []
-    while (!wrongRows(steps)) steps = randomSelectionSteps(random, 20)
+    for (let run = 0; run < 2000 && !wrongRows(steps); run++) steps = randomSelectionSteps(random, 20)
+    assert.ok(wrongRows(steps), `${name} is not found`)
     steps = await shrink(steps, wrongRows)
     await shrinkRows(steps, "show", wrongRows)
     assert.equal(steps.length, 3, `${name}: choose, change the rows, act again`)

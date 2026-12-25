@@ -36,8 +36,8 @@ function createListWindow({
   if (!isSize(estimate)) {
     throw new RangeError(`createListWindow: estimate is ${estimate}. Pass a height in px above 0.`);
   }
-  if (!(overscan >= 0)) {
-    throw new RangeError(`createListWindow: overscan is ${overscan}. Pass a number of rows, 0 or more.`);
+  if (!Number.isInteger(overscan) || overscan < 0) {
+    throw new RangeError(`createListWindow: overscan is ${overscan}. Pass a whole number of rows, 0 or more.`);
   }
   let guess = snap(estimate);
   let ids = [];
@@ -162,7 +162,7 @@ function createListWindow({
       while (heir !== void 0 && !places.has(heir)) heir = absent.get(heir)?.heir;
       if (heir === void 0) return 0;
       const place = places.get(heir);
-      return Math.max(0, startOf(place) + (heir === id ? offset : Math.min(offset, sizes[place])));
+      return Math.max(0, startOf(place) + (heir === id ? offset : Math.min(offset, 0)));
     }
   };
 }
@@ -183,7 +183,9 @@ function reduceSelection(state, event, ids) {
     if (type === "extend") {
       const from = [origin, active].find((start2) => start2 !== null && ids.includes(start2)) ?? id;
       const start = ids.indexOf(from);
-      selected = new Set(ids.slice(Math.min(start, place), Math.max(start, place) + 1));
+      const shown = new Set(ids);
+      const range = ids.slice(Math.min(start, place), Math.max(start, place) + 1);
+      selected = /* @__PURE__ */ new Set([...[...selected].filter((other) => !shown.has(other)), ...range]);
       origin = from;
     } else {
       if (type === "select") selected = /* @__PURE__ */ new Set([id]);

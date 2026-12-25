@@ -36,6 +36,8 @@ export type ListWindow = {
   /**
    * The scroll position that puts the anchor back where it was. When its row
    * has left, the row that came after it takes its place, or else the one before.
+   * That row is then in view from its top: it can be shorter than the part of the
+   * old row that was already scrolled away.
    */
   restore(anchor: ListAnchor): number
 }
@@ -88,8 +90,8 @@ export function createListWindow({
   if (!isSize(estimate)) {
     throw new RangeError(`createListWindow: estimate is ${estimate}. Pass a height in px above 0.`)
   }
-  if (!(overscan >= 0)) {
-    throw new RangeError(`createListWindow: overscan is ${overscan}. Pass a number of rows, 0 or more.`)
+  if (!Number.isInteger(overscan) || overscan < 0) {
+    throw new RangeError(`createListWindow: overscan is ${overscan}. Pass a whole number of rows, 0 or more.`)
   }
   let guess = snap(estimate)
   let ids: readonly string[] = []
@@ -222,7 +224,7 @@ export function createListWindow({
       while (heir !== undefined && !places.has(heir)) heir = absent.get(heir)?.heir
       if (heir === undefined) return 0
       const place = places.get(heir)!
-      return Math.max(0, startOf(place) + (heir === id ? offset : Math.min(offset, sizes[place])))
+      return Math.max(0, startOf(place) + (heir === id ? offset : Math.min(offset, 0)))
     },
   }
 }
@@ -246,7 +248,8 @@ export const emptySelection: ListSelection = Object.freeze({ selected: new Set<s
  * `ids` are the rows on screen, in their order.
  *
  * - `select` chooses only this row, `toggle` adds or drops it, `move` only goes there.
- * - `extend` chooses exactly the rows from the origin to this one.
+ * - `extend` replaces the choice among these rows with the ones from the origin to this one. It
+ *   keeps a chosen row that is hidden, because nobody would see it go.
  * - `clear` drops every choice. `remove` drops the rows that were deleted. Both leave `active`
  *   alone, so that a deleted row that returns can have the keyboard again.
  *
@@ -269,7 +272,9 @@ export function reduceSelection(state: ListSelection, event: ListSelectionEvent,
     if (type === "extend") {
       const from = [origin, active].find(start => start !== null && ids.includes(start)) ?? id
       const start = ids.indexOf(from)
-      selected = new Set(ids.slice(Math.min(start, place), Math.max(start, place) + 1))
+      const shown = new Set(ids)
+      const range = ids.slice(Math.min(start, place), Math.max(start, place) + 1)
+      selected = new Set([...[...selected].filter(other => !shown.has(other)), ...range])
       origin = from
     } else {
       if (type === "select") selected = new Set([id])

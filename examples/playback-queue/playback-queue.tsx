@@ -59,7 +59,11 @@ export function PlaybackQueue({ tracks, status, query, onQueryChange, selection,
   const optionId = (id: string) => `${listId}-${encodeURIComponent(id)}`
 
   // The keyboard continues from the row that has it now, also while the active one is away.
-  const send = (event: ListSelectionEvent) => onSelectionChange(reduceSelection({ ...selection, active: current }, event, ids))
+  // To clear the selection is not a move, so the active row stays the one that is away.
+  const send = (event: ListSelectionEvent) => {
+    const from = event.type === "clear" ? selection : { ...selection, active: current }
+    onSelectionChange(reduceSelection(from, event, ids))
+  }
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey || !ids.length) return
     const place = current === null ? -1 : ids.indexOf(current)

@@ -37,6 +37,8 @@ export type ListWindow = {
     /**
      * The scroll position that puts the anchor back where it was. When its row
      * has left, the row that came after it takes its place, or else the one before.
+     * That row is then in view from its top: it can be shorter than the part of the
+     * old row that was already scrolled away.
      */
     restore(anchor: ListAnchor): number;
 };
@@ -71,7 +73,8 @@ export declare const emptySelection: ListSelection;
  * `ids` are the rows on screen, in their order.
  *
  * - `select` chooses only this row, `toggle` adds or drops it, `move` only goes there.
- * - `extend` chooses exactly the rows from the origin to this one.
+ * - `extend` replaces the choice among these rows with the ones from the origin to this one. It
+ *   keeps a chosen row that is hidden, because nobody would see it go.
  * - `clear` drops every choice. `remove` drops the rows that were deleted. Both leave `active`
  *   alone, so that a deleted row that returns can have the keyboard again.
  *
