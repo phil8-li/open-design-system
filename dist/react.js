@@ -2,14 +2,14 @@
 "use client";
 import {
   TabStrip
-} from "./react/chunks/chunk-IVNAFJC3.js";
+} from "./react/chunks/chunk-XZZRWHS6.js";
 import {
   defaultTabStripColors
-} from "./react/chunks/chunk-23KZFT65.js";
+} from "./react/chunks/chunk-PAZC325Z.js";
 import {
   NavSwapStaticProvider
 } from "./react/chunks/chunk-OMRASEKP.js";
-import "./react/chunks/chunk-5GPRWGQK.js";
+import "./react/chunks/chunk-WDHFPK7D.js";
 import "./react/chunks/chunk-XD4U5VGU.js";
 import {
   Sidebar,

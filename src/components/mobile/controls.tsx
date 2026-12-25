@@ -11,12 +11,7 @@ type ScrollRef = React.RefObject<HTMLElement | null>
 // Compare against the most recent turning point, not the last scroll event.
 // With 120 Hz trackpads many consecutive deltas are well below one pixel.
 function useScrollState(scrollRef?: ScrollRef, dock?: ScrollRef) {
-  const [active, setActiveState] = React.useState(false)
-  const activeRef = React.useRef(false)
-  function setActive(next: boolean) {
-    activeRef.current = next
-    setActiveState(next)
-  }
+  const [active, setActive] = React.useState(false)
   const anchor = React.useRef(0)
   const expand = () => {
     anchor.current = scrollRef?.current?.scrollTop ?? window.scrollY
@@ -38,13 +33,13 @@ function useScrollState(scrollRef?: ScrollRef, dock?: ScrollRef) {
         setActive(y > 0 && delta > 40)
         anchor.current = y
       } else {
-        anchor.current = activeRef.current ? Math.max(anchor.current, y) : Math.min(anchor.current, y)
+        anchor.current = active ? Math.max(anchor.current, y) : Math.min(anchor.current, y)
       }
     }
     update()
     target.addEventListener("scroll", update, { passive: true })
     return () => target.removeEventListener("scroll", update)
-  }, [dock, scrollRef])
+  }, [active, dock, scrollRef])
   return { active, expand }
 }
 
@@ -64,12 +59,13 @@ function Choices({ items, value, onValueChange, error, status, navigation = fals
   navigation?: boolean
 }) {
   const index = items.findIndex(item => item.value === value)
+  const seen = new Set<string>()
   function navigate(event: React.KeyboardEvent<HTMLButtonElement>) {
     const { currentTarget, key } = event
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) return
     event.preventDefault()
-    const buttons = Array.from(currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>("button:enabled"))
-    const rtl = typeof getComputedStyle === "function" && getComputedStyle(currentTarget).direction === "rtl"
+    const buttons = [...currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>("button:enabled")]
+    const rtl = getComputedStyle(currentTarget).direction === "rtl"
     const step = (key === "ArrowRight") !== rtl ? 1 : -1
     const next = key === "Home" ? 0 : key === "End" ? buttons.length - 1
       : (buttons.indexOf(currentTarget) + step + buttons.length) % buttons.length
@@ -84,14 +80,17 @@ function Choices({ items, value, onValueChange, error, status, navigation = fals
           transform: `translate3d(calc(${100 * index}% * var(--ods-direction, 1)), 0, 0)`,
         }} />
       )}
-      {items.map(({ value, label, icon, disabled }, i) => (
-        <button key={value} type="button" disabled={disabled} onKeyDown={navigate} onClick={() => onValueChange(value)}
+      {items.map(({ value, label, icon, disabled }, i) => {
+        // Keep focus on the first occurrence across reorder. A repeated key can leave orphan buttons.
+        const key = seen.has(value) ? i : `v:${value}`
+        seen.add(value)
+        return <button key={key} type="button" disabled={disabled} onKeyDown={navigate} onClick={() => onValueChange(value)}
           aria-current={navigation && index === i ? "page" : undefined}
           aria-pressed={navigation ? undefined : index === i}>
           {icon && <span aria-hidden="true">{icon}</span>}
           <span>{label}</span>
         </button>
-      ))}
+      })}
       <span className="ods-sr-only" aria-live="polite">{status && <span role="status">{status}</span>}</span>
       <span className="ods-sr-only" aria-live="assertive">{error && <span role="alert">{error}</span>}</span>
     </div>
@@ -128,15 +127,16 @@ function WebTabBar({ label, companion, scrollRef, pane = "right", hideOnKeyboard
   const restoreExpandFocus = React.useRef(false)
   const { active, expand } = useScrollState(scrollRef, dock)
   const current = choices.items.find(item => item.value === choices.value)
-  const minimized = active && !!current
+  const minimized = active && !!current && choices.items.some(item => !item.disabled)
   const posture = useDevicePosture()
   React.useLayoutEffect(() => {
+    if (active && !minimized) expand()
     if (minimized || !restoreExpandFocus.current) return
     restoreExpandFocus.current = false
-    const target = dock.current?.querySelector<HTMLButtonElement>('button[aria-current="page"]:enabled')
+    const target = dock.current?.querySelector<HTMLButtonElement>('[aria-current]:enabled')
       ?? dock.current?.querySelector<HTMLButtonElement>("button:enabled")
     target?.focus({ preventScroll: true })
-  }, [minimized])
+  }, [active, minimized])
   function handleExpand() {
     restoreExpandFocus.current = dock.current?.contains(document.activeElement) ?? false
     expand()

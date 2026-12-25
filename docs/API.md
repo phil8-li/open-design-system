@@ -136,7 +136,7 @@ Lengths are CSS px as numbers, durations are seconds, and colors are CSS strings
 | Entry | What |
 | --- | --- |
 | `registry` | JSON, version 1. TypeScript sees it as `Registry` |
-| `registry/validate` | `validateTree(tree, registry, { maxDepth, maxNodes })`, and the types `Registry`, `RegistryComponent`, `RegistryProp`, `RegistryField`, `RegistryPropType`, `RegistryAction`, `RegistryAccessibility`, `RegistryComposition`, `RegistryLayout`, `RegistryTransition`, `RegistryNode`, `RegistryIssue`, `RegistryIssueCode` |
+| `registry/validate` | `validateTree(tree, registry, { maxDepth, maxNodes, semantic })`. All options are optional. `semantic: true` or `semantic: { previous }` adds [selection checks](REGISTRY.md#check-selection). Types: `RegistrySemanticOptions`, `RegistrySemanticIssue`, `RegistrySemanticIssueCode`, `Registry`, `RegistryComponent`, `RegistryProp`, `RegistryField`, `RegistryPropType`, `RegistryAction`, `RegistryAccessibility`, `RegistryComposition`, `RegistryLayout`, `RegistryTransition`, `RegistryNode`, `RegistryIssue`, `RegistryIssueCode` |
 
 See [Registry](REGISTRY.md).
 

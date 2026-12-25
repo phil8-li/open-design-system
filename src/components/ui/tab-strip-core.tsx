@@ -351,6 +351,7 @@ export function TabStrip({
   const tabId = React.useId()
   const lastRect = React.useRef<IndicatorRect | null>(null)
   const seat = items[activeIndex] ? activeIndex : 0
+  const seenIds = new Set<string>()
   const focusTab = (index: number) => {
     const tabs = Array.from(listRef.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])
     const tab = tabs.find((node) => node.id === `${tabId}-${index}`)
@@ -418,7 +419,8 @@ export function TabStrip({
         const capped = typeof tab.maxLabelCh === "number"
         const identity = tab.id ?? tab.label
         // A tab with an id keeps its element, and so its focus, when others go.
-        const key = tab.id === undefined ? index : `id:${tab.id}`
+        const key = tab.id === undefined || seenIds.has(tab.id) ? index : `id:${tab.id}`
+        if (tab.id !== undefined) seenIds.add(tab.id)
         const trackFocus = () => { focusedTab.current = identity }
         const restoreTabFocus = () => queueMicrotask(() => focusTab(index))
         const beginRename = () => {

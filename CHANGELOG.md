@@ -2,6 +2,11 @@
 
 Dates are year-month-day. How to upgrade, and how to go back: [Migration](docs/MIGRATION.md).
 
+## Unreleased
+
+- `validateTree` can [check selection](docs/REGISTRY.md#check-selection) without changing the default checks.
+- Mobile choices and tabs no longer leave extra buttons after repeated keys are corrected. Browser tabs distinguish empty ids from no selection and target just one tab on close. A floating bar with no match or no enabled choice stays expanded.
+
 ## 0.2.0, 2026-12-24
 
 New entries, and defects repaired. Nothing was removed.
