@@ -13,7 +13,8 @@ Test `error.code`, not the text of the message. A message starts with the reason
 | Task notices | One per task and frame for chunks and progress | The newest state wins. `get()` is always current |
 | `validateTree` | Depth 64, 10,000 nodes with text counted, 1,000 issues, object props 32 levels deep | Stops with `ODS_LIMIT`. The tree counts as invalid |
 | `tokens.json` | 1 MB, 16 levels | The build stops and writes nothing |
-| Lists, menus and tabs | No limit, and nothing is virtualized. The cost grows in line with the number of items | See the times in [Performance](PERFORMANCE.md). Show fewer items or bring your own virtual list |
+| Lists, menus and tabs | No limit, and no component is virtualized. The cost grows in line with the number of items | See the times in [Performance](PERFORMANCE.md). Show fewer items, or draw the rows with [`list-window`](API.md#long-lists) |
+| `list-window` | Remembers the height and the neighbor of 50,000 rows that left the list. Heights are rounded to 1/64 px | Forgets the oldest ones. They come back with the estimate |
 | Stylesheets | One per page. A small one lacks the classes that only host pages use | See [Styles](STYLES.md#host-only-classes-not-included-in-the-tiers) |
 | Task state | In memory, in one tab | Save `snapshot()`. Two tabs do not share a store |
 | Sidebar cookie | 7 days, path `/`, one name for the site | Use `persistState={false}` and `open` for your own storage |
@@ -32,6 +33,16 @@ Test `error.code`, not the text of the message. A message starts with the reason
 `createTaskStore({ maxTasks: 0 })` throws a `RangeError`.
 
 After a crash you have what you saved last. A task that ran comes back as `interrupted`, and `resume` continues from its cursor. The store never retries by itself.
+
+## Code from the list window
+
+`setIds` throws a `ListWindowError`, and the list stays as it was.
+
+| Code | Cause | What your app does |
+| --- | --- | --- |
+| `ODS_LIST_ID` | An id is empty, is not a string, or is there twice. The message names both places | Pass the id of the record. A label or a place in the list is not an id |
+
+`createListWindow` throws a `RangeError` when `estimate` is not above 0 or `overscan` is not a whole number of 0 or more.
 
 ## Codes from `validateTree`
 

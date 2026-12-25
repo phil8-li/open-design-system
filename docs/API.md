@@ -101,6 +101,27 @@ They follow Radix. Added: `variant="destructive"` on an item, `inset` on items a
 
 These names are not in `react`. The guide with three complete examples is [Tasks](TASKS.md).
 
+## Long lists
+
+| Entry | Values | Types |
+| --- | --- | --- |
+| `list-window` (no React) | `createListWindow`, `reduceSelection`, `resolveActive`, `emptySelection`, `ListWindowError` | `ListWindow`, `ListRow`, `ListAnchor`, `ListSelection`, `ListSelectionEvent` |
+
+`createListWindow({ estimate, overscan })` says which rows to draw and where. Your app measures, scrolls and focuses. It knows each row by id, never by its place.
+
+| Member | Use |
+| --- | --- |
+| `setIds(ids)` | The rows in their order. Throws `ODS_LIST_ID` for an empty or repeated id, and changes nothing then |
+| `measure(id, size)` | The drawn height. Heights are kept in steps of 1/64 px |
+| `invalidate(ratio)` | The font changed. Pass the new size divided by the old one. Without a ratio the old heights stay until you measure again |
+| `rows(scrollTop, height, keep)` | The rows to draw. `keep` names rows that stay drawn outside of the view. `rows(0, Infinity)` returns every row |
+| `total`, `indexOf(id)` | The height of the whole list, and the place of a row |
+| `anchor(scrollTop, prefer)`, `restore(anchor)` | Take the anchor before a change, and scroll to the restored position after it |
+
+`reduceSelection(state, event, ids)` returns the next selection. A filter is not an event and never changes it. `resolveActive(active, before, ids)` names the neighbor that has the keyboard while the active row is away.
+
+Two complete examples are in the repository, not in the package: `examples/long-catalog` and `examples/playback-queue`. Both use the hook in `examples/shared`.
+
 ## Which component shows which state
 
 Only `TaskSurface` shows all of these states, and it can hold any content. The others show what the table names, and your app shows the rest.

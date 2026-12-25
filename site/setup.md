@@ -132,7 +132,7 @@ node --input-type=module -e 'import t from "@phil8-li/open-design-system/tokens/
 
 Then run the host project's own typecheck or build command to confirm imports and CSS resolve.
 
-In a cloned `open-design-system` repository (runs 248 tests across 25 files):
+In a cloned `open-design-system` repository (runs 285 tests across 26 files):
 
 ```sh
 npm run typecheck && npm test
@@ -178,6 +178,7 @@ npm run typecheck && npm test
 | `./react/layout-scope` | `./dist/react/layout-scope.js` | Keeps overlays inside a panel |
 | `./react/task` | `./dist/react/task.js` | TaskSurface, useTask, and the task store |
 | `./task-store` | `./dist/task-store.js` | Task states and store without React |
+| `./list-window` | `./dist/list-window.js` | Rows, anchor and selection of a long list, without React |
 | `./react/button.css` | `./dist/react/button.css` | Stylesheet for a page with only Button |
 | `./react/primitives.css` | `./dist/react/primitives.css` | Stylesheet for the six small primitives |
 | `./react/desktop.css` | `./dist/react/desktop.css` | Stylesheet for all desktop components |
