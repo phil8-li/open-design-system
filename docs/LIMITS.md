@@ -19,6 +19,10 @@ Test `error.code`, not the text of the message. A message starts with the reason
 | Task state | In memory, in one tab | Save `snapshot()`. Two tabs do not share a store |
 | Sidebar cookie | 7 days, path `/`, one name for the site | Use `persistState={false}` and `open` for your own storage |
 
+## Native iOS
+
+`MobileUI` requires iOS 18 or later. It runs offline and does not provide storage, networking or authorization. The host supplies search results, localized content and valid icon pairs. A window has one active sheet and one current toast; another sheet request is refused and a new toast replaces the old one. A destructive command without confirmation is rejected. See the [iOS guide](../ios/README.md).
+
 ## Codes from the task store
 
 `createTaskStore`, `start` and `restore` throw. A `TaskError` has the code.

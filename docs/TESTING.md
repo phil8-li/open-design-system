@@ -82,6 +82,8 @@ node scripts/aeo-audit.mjs --staged .pages-build
 
 ## Swift
 
+For `MobileUI`, run `swift package describe` and `swift test` from the repository root on Linux. Use an iOS Simulator for the SwiftUI hosting tests and MobileUIStudio UI tests. See [native verification](../ios/README.md#verification). The standalone token check is separate.
+
 On a Mac with Swift 6:
 
 ```sh

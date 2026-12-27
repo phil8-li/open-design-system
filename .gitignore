@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 preview/assets/
 .DS_Store
 .catalog-build/
@@ -6,3 +6,7 @@ preview/assets/
 .pages-build/
 .baseline/
 .site/
+.build/
+.swiftpm/
+DerivedData/
+*.xcodeproj

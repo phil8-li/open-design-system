@@ -2,6 +2,10 @@
 
 What was run for v0.2.0, and what was not. "Tested" means that a command ran and passed on an Apple M5 Pro with macOS 27.2. The CI service has jobs for Ubuntu and macOS 15. The packed package passed there on Node.js 22, 24 and 26. The complete test run passed there on Ubuntu, with the last test repair. On macOS 15 it passed before that repair, and had not run again when this page was written.
 
+## Native iOS package (unreleased)
+
+`MobileUI` targets iOS 18 and Swift 6. The state machines and token values can be tested on Linux; a Linux build excludes all UIKit views. See the [iOS checks](../ios/README.md#verification) for simulator and device coverage, separate from the released web package below.
+
 ## Runtimes and libraries
 
 | | Supported | Tested | Not tested |

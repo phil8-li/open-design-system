@@ -5,6 +5,8 @@
 @import "./shadcn-tailwind.css";
 
 @source "../components";
+@source not "../../ios";
+@source not "../../Package.swift";
 @source not "../../reference";
 @source not "../../site";
 @source not "../../scripts/aeo-gen.mjs";

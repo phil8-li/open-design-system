@@ -222,6 +222,12 @@ They need no framework. Import them with the file name.
 
 ## Swift
 
+In Swift Package Manager, choose `MobileUI` for `AdaptiveNavigationShell`, `MobileNavigationContainer`, `mobileBottomCommandBar`, `mobileContextActions` and `mobileToast`. It re-exports `DesignTokens`. The [iOS guide](../ios/README.md) shows state ownership, callbacks and the standalone example. For token values alone choose the `DesignTokens` product. Do not also compile the generated file in the same target.
+
+`npm run build:swift` generates `tokens/DesignTokens.swift` from `tokens/tokens.json` and `css/palette.css`. Swift Package Manager uses that file directly.
+
+Without Swift Package Manager:
+
 Add `tokens/DesignTokens.swift` to a target. It needs only the standard library. CoreGraphics, UIKit, AppKit and SwiftUI values appear when the platform has them.
 
 - `DesignTokens.color.<role>`: `light` and `dark` as CSS text, `lightRGBA` and `darkRGBA` as sRGB numbers, and `semantic`, an `AdaptiveColor` with both.

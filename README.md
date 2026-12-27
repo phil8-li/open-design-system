@@ -87,6 +87,10 @@ Add the class `dark` to `<html>` for the dark appearance.
 
 Other ways to use it: [host Tailwind v4 build](docs/STYLES.md#with-your-own-tailwind-build), [plain HTML and CSS](docs/ADOPTION-GUIDE.md), [mobile controls](docs/mobile.md), [Swift](docs/API.md#swift), [generated screens](docs/REGISTRY.md).
 
+## Native iOS
+
+With Swift 6 and iOS 18 or later, add the repository root as a Swift package. Choose `MobileUI` for native navigation, commands and feedback or `DesignTokens` for values alone. [Setup and sample app](ios/README.md).
+
 ## Limits
 
 - One Button is 13,138 B of JavaScript and CSS after gzip, without React, when the page loads `react/button.css`. All desktop components are 128,576 B with `react/desktop.css`. See [Performance](docs/PERFORMANCE.md).
