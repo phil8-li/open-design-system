@@ -84,7 +84,7 @@ Two open fonts, both from the site itself: Instrument Sans for everything, Fragm
 - The paper has four sections in a fixed order: demo, how to use it, what it does and where it stops, open source. The last one is a single strip with the version (v0.2.0) and three counts.
 - Text and frames align to `--wrap` (`1184px`) inside `--gutter`.
 - The panel is sized in container units with a limit for width and for height, so it never pushes the main action off a short screen. `--u` is one 640th of the panel width, and every part of the panel uses it.
-- On a phone the panel loses the status labels and the color names. It keeps the four colors, one row of buttons, the field and the tips of the fan.
+- On a phone the panel loses the status labels and the color names. On a short phone the fan also gets shorter, so the text above and the main action below stay clear. It keeps the four colors, one row of buttons, the field and the tips of the fan.
 
 ## Elevation & Depth
 
