@@ -107,4 +107,4 @@ With Swift 6 and iOS 18 or later, add the repository root as a Swift package. Ch
 
 ## License
 
-[MIT](LICENSE) for original work (Copyright 2026 Haoyang Li). The [shadcn](licenses/shadcn.txt) stylesheet is MIT. [Inter](licenses/inter.txt) and [Geist Mono](licenses/geist-mono.txt) are SIL OFL 1.1, and so is Instrument Sans on the landing page. Icons follow the MIT and Lucide ISC notices of Open Icon Library. The Command Space name and mark identify the project that this system comes from.
+[MIT](LICENSE) for original work (Copyright 2026 Haoyang Li). The [shadcn](licenses/shadcn.txt) stylesheet is MIT. [Inter](licenses/inter.txt) and [Geist Mono](licenses/geist-mono.txt) are SIL OFL 1.1, and so are Instrument Sans and Fragment Mono on the landing page. Icons follow the MIT and Lucide ISC notices of Open Icon Library. The Command Space name and mark identify the project that this system comes from.

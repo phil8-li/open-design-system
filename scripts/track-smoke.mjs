@@ -204,7 +204,7 @@ async function run() {
 
       // Passive click & Tab/Escape keydown inside demo region must NOT trigger demo:interaction
       await page.evaluate(() => {
-        const wb = document.getElementById("hero-workbench")
+        const wb = document.getElementById("hero-stage")
         wb.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))
         const btn = wb.querySelector("button")
         btn.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }))
@@ -213,8 +213,8 @@ async function run() {
       assert.equal(await page.evaluate(() => window.__events.filter((e) => e.path === "demo:interaction").length), 0, "passive click/Tab/Escape must not trigger demo:interaction")
 
       // Real demo interaction (twice -> fires once)
-      await page.locator("#hero-workbench button").first().click()
-      await page.locator("#hero-workbench button").nth(1).click()
+      await page.locator("#hero-stage [data-face=dark] button").first().click()
+      await page.locator("#hero-stage [data-face=dark] button").nth(1).click()
 
       // Real page links and buttons (including rapid double-click on clone button to verify aria-label="Copied" immunity)
       await page.locator(`a[href="https://github.com/${REPO_SLUG}"]`).first().click()
@@ -223,7 +223,17 @@ async function run() {
       await page.locator('a[href="./compare/"]').first().click()
       await page.locator('a[href="./setup.md"]').first().click()
       await page.locator("#hero-install-btn").click()
-      const cloneBtn = await page.locator('[data-copy-cmd][aria-label*="clone" i]').first().elementHandle()
+      // The page has no clone command, so a stand-in keeps the event covered
+      await page.evaluate(() => {
+        const row = document.createElement("div")
+        const button = document.createElement("button")
+        row.append("git clone", button)
+        button.id = "clone-stand-in"
+        button.textContent = "Copy"
+        button.dataset.copyCmd = ""
+        document.querySelector("#start").append(row)
+      })
+      const cloneBtn = await page.locator("#clone-stand-in").elementHandle()
       await cloneBtn.click()
       await cloneBtn.click()
       await page.locator("[data-copy-var]").first().click()

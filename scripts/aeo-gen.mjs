@@ -91,15 +91,6 @@ function parseTitle(html) {
   return m ? flat(decodeEntities(m[1])) : "";
 }
 
-function extractBrandMarkPath() {
-  const svgPath = path.join(ROOT, "site", "landing", "favicon.svg");
-  const fallbackPath = path.join(ROOT, "brand", "shared-space.svg");
-  const src = fs.existsSync(svgPath) ? fs.readFileSync(svgPath, "utf8") : fs.readFileSync(fallbackPath, "utf8");
-  const m = src.match(/<path\b[^>]*\bd="([^"]+)"/i);
-  if (!m) throw new Error("Could not extract brand mark path from favicon.svg");
-  return m[1];
-}
-
 function getLastModDate(targetPath, fallbackDate) {
   try {
     const rel = path.relative(ROOT, targetPath);
@@ -286,13 +277,11 @@ function buildIndexMd(entity, dateModified) {
     "- **Near-white neutral ladder:** `--canvas` (#ffffff), `--row-hover` (#fbfbfb), `--muted` (#f8f9f9), `--glyph-plate` (#f3f5f7), `--secondary` (#f0f2f5), and `--secondary-hover` (#dce0e5)",
     "- **Brand chrome knob:** `--chrome` (#363c44 graphite default), `--chrome-foreground` (#ffffff), `--chrome-accent` (#a1bbff), and focus ring `--ring` (#3849da)",
     "",
-    "## Interactive demos on the landing page",
+    "## Try it on the landing page",
     "",
-    "1. **Hero workbench:** Light and Dark switch, three densities, and live token values with their contrast, on real buttons, badges, an input, a popover, and a dialog.",
-    "2. **Tabs and focus:** Segmented control with arrow-key support, primary/secondary/outline/destructive button variants, and focus-ring plus inline error inputs.",
-    "3. **Inline delete:** Two-step delete without a confirmation modal (hinging trash lid arms on first click, confirms on second click, resets on Escape) paired with a toast offering Undo and Restore removed.",
-    "4. **Menu and dialog:** Keyboard tooltip, floating options menu, and native `<dialog>` rename form with validation.",
-    "5. **Motion curves:** Side-by-side race of six curves (`exit` 150ms, `reveal` 250ms, `resize` 320ms, `emphasized` 320ms, `settle` 360ms, `lively` 300ms) and the three spring tiers (Flat, Settle, Lively).",
+    "1. **Light and dark on one panel:** Drag the divider or press Switch to dark. The same buttons, labels and field run in both themes, on the shipped CSS. Four accent choices change two token roles, and the field looks up any token by name.",
+    "2. **Follow one color from token to button:** Choose Button, Input, Status label or Dialog to see the live control in both themes with its raw, semantic and alias token, and copy the import.",
+    "3. **Copy theme CSS:** The last button on the page copies the two rules for the accent that you chose.",
     "",
     "## Exported React 19 primitive families",
     "",
@@ -659,39 +648,28 @@ function buildCompareJsonLd(entity, dateModified) {
   };
 }
 
-function buildCompareHtml(entity, dateModified, markPath) {
+function buildCompareHtml(entity, dateModified) {
   const { title, desc, data } = buildCompareJsonLd(entity, dateModified);
   const safeJson = JSON.stringify(data, null, 2).replace(/<\/script/gi, "<\\/script");
   const longDate = formatLongDate(dateModified);
   const c = entity.counts;
 
   const compCols = entity.comparison.columns;
-  const compHead = compCols
-    .map((col) => col.highlight
-      ? `              <th scope="col" class="col-ods"><span class="ods-tag"><span class="ods-dot corner-round" aria-hidden="true"></span>${escapeHtml(col.label)}</span></th>`
-      : `              <th scope="col">${escapeHtml(col.label)}</th>`)
-    .join("\n");
+  const compHead = compCols.map((col) => `            <th scope="col">${escapeHtml(col.label)}</th>`).join("\n");
 
   const compRows = entity.comparison.rows
     .map((row) => {
-      const cells = compCols
-        .map((col) => col.highlight
-          ? `              <td class="col-ods">${escapeHtml(row[col.key])}</td>`
-          : `              <td>${escapeHtml(row[col.key])}</td>`)
-        .join("\n");
-      return `            <tr>\n              <th scope="row">${escapeHtml(row.label)}</th>\n${cells}\n            </tr>`;
+      const cells = compCols.map((col) => `            <td>${escapeHtml(row[col.key])}</td>`).join("\n");
+      return `          <tr>\n            <th scope="row">${escapeHtml(row.label)}</th>\n${cells}\n          </tr>`;
     })
     .join("\n");
 
   const fitsHtml = entity.whenItFits
-    .map((item, idx) => {
-      const span = idx === entity.whenItFits.length - 1 && entity.whenItFits.length % 2 === 1 ? " span-2" : "";
-      return `          <article class="fit-cell${span}">\n            <h3>${escapeHtml(item.title)}</h3>\n            <p>${escapeHtml(item.body)}</p>\n          </article>`;
-    })
+    .map((item) => `    <article class="fit-item">\n      <h3>${escapeHtml(item.title)}</h3>\n      <p>${escapeHtml(item.body)}</p>\n    </article>`)
     .join("\n");
 
   const altHtml = entity.whenAnotherFits
-    .map((item) => `          <div class="alt-row">\n            <h3 class="alt-name">${escapeHtml(item.name)}</h3>\n            <p class="alt-body">${escapeHtml(item.body)}</p>\n          </div>`)
+    .map((item) => `    <article class="fit-item">\n      <h3>${escapeHtml(item.name)}</h3>\n      <p>${escapeHtml(item.body)}</p>\n    </article>`)
     .join("\n");
 
   const pathRows = entity.integrationPaths
@@ -714,9 +692,8 @@ function buildCompareHtml(entity, dateModified, markPath) {
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(desc)}">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0f1012" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffffff">
   <link rel="canonical" href="${escapeHtml(entity.compareUrl)}">
   <link rel="alternate" type="text/markdown" href="index.md" title="Compare Open Design System (Markdown)">
   <link rel="alternate" type="text/plain" href="../llms.txt" title="Open Design System for AI agents (llms.txt)">
@@ -737,722 +714,131 @@ function buildCompareHtml(entity, dateModified, markPath) {
   <meta name="twitter:description" content="${escapeHtml(desc)}">
   <meta name="twitter:image" content="${escapeHtml(entity.ogImage)}">
   <meta name="twitter:image:alt" content="${escapeHtml(entity.ogImageAlt)}">
-  <link rel="preload" href="../landing/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="../landing/fonts/InterVariable-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../landing/fonts/InstrumentSans-wdth-wght-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../landing/styles.css">
   <script type="application/ld+json">
 ${safeJson}
   </script>
-  <script>
-    (function () {
-      var r = document.documentElement;
-      try {
-        var mode = localStorage.getItem("open-ds-appearance") || "app";
-        var dark = mode === "dark" || (mode === "app" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-        r.classList.toggle("dark", dark);
-        r.dataset.theme = dark ? "dark" : "light";
-        r.dataset.appearance = mode;
-      } catch (e) {}
-    })();
-  </script>
-  <style>
-    @font-face {
-      font-family: "Instrument Sans";
-      src: url("../landing/fonts/InstrumentSans-latin.woff2") format("woff2");
-      font-weight: 400 700;
-      font-style: normal;
-      font-display: swap;
-    }
-    @font-face {
-      font-family: "Inter";
-      src: url("../landing/fonts/InterVariable-latin.woff2") format("woff2");
-      font-weight: 100 900;
-      font-style: normal;
-      font-display: swap;
-    }
-    :root {
-      color-scheme: light dark;
-      --bg: #ffffff;
-      --surface: #f8f9f9;
-      --surface-2: #f0f2f5;
-      --surface-3: #f3f5f7;
-      --surface-hover: #fbfbfb;
-      --text: #0c1014;
-      --text-2: #545b64;
-      --text-3: #616973;
-      --accent: #3849da;
-      --accent-text: #2f3ec7;
-      --btn-primary-bg: #0c1014;
-      --btn-primary-fg: #ffffff;
-      --btn-primary-hover: #25292e;
-      --line: rgb(12 16 20 / 0.08);
-      --line-strong: rgb(12 16 20 / 0.16);
-      --border: #e9edf0;
-      --nav-frost: rgb(255 255 255 / 0.84);
-      --col-highlight: #f3f5f7;
-      --col-line: rgb(56 73 218 / 0.22);
-      --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-      --display: "Instrument Sans", var(--font);
-      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-      --wrap: 1120px;
-      --wrap-wide: 1240px;
-      --gutter: clamp(16px, 4vw, 40px);
-      --radius-control: 10px;
-      --radius-shot: 14px;
-      --radius-frame: 20px;
-      --radius-sm: 6px;
-      --radius-pill: 999px;
-      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-      --ease-hover: cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    :root.dark {
-      --bg: #0f1012;
-      --surface: #17181c;
-      --surface-2: #22252b;
-      --surface-3: #24272e;
-      --surface-hover: #1c1e24;
-      --text: #fafafa;
-      --text-2: #a2a8b2;
-      --text-3: #8c939e;
-      --accent: #8ca6ff;
-      --accent-text: #93acff;
-      --btn-primary-bg: #fafafa;
-      --btn-primary-fg: #0b0b0b;
-      --btn-primary-hover: #e5e7eb;
-      --line: rgb(255 255 255 / 0.10);
-      --line-strong: rgb(255 255 255 / 0.18);
-      --border: rgb(255 255 255 / 0.10);
-      --nav-frost: rgb(15 16 18 / 0.80);
-      --col-highlight: #1c1f26;
-      --col-line: rgb(140 166 255 / 0.28);
-    }
-    @media (prefers-contrast: more) {
-      :root {
-        --text-2: #2d333b;
-        --text-3: #373e47;
-        --line: rgb(12 16 20 / 0.28);
-        --line-strong: rgb(12 16 20 / 0.48);
-      }
-      :root.dark {
-        --text-2: #d0d5dd;
-        --text-3: #c1c7d0;
-        --line: rgb(255 255 255 / 0.30);
-        --line-strong: rgb(255 255 255 / 0.50);
-      }
-    }
-    *, *::before, *::after { box-sizing: border-box; }
-    html {
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font);
-      font-size: 16px;
-      line-height: 1.625;
-      font-feature-settings: "cv11", "ss01";
-      -webkit-font-smoothing: antialiased;
-      -webkit-text-size-adjust: 100%;
-      -webkit-tap-highlight-color: transparent;
-      scroll-behavior: smooth;
-      scroll-padding-block-start: 84px;
-    }
-    html.theme-switching *,
-    html.theme-switching *::before,
-    html.theme-switching *::after { transition: none !important; }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-    @supports (corner-shape: squircle) {
-      * { corner-shape: squircle; }
-      .corner-round { corner-shape: round; }
-    }
-    body { margin: 0; background: var(--bg); color: var(--text); overflow-x: clip; }
-    .svg-sprite { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
-    .tnum { font-variant-numeric: tabular-nums; }
-    a {
-      color: var(--text);
-      text-decoration-color: var(--line-strong);
-      text-underline-offset: 3px;
-      text-decoration-thickness: 1px;
-      transition: color 150ms var(--ease-hover), text-decoration-color 150ms var(--ease-hover);
-    }
-    @media (hover: hover) and (pointer: fine) {
-      a:hover { text-decoration-color: currentColor; }
-    }
-    button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--radius-sm); }
-    main:focus { outline: none; }
-    .skip-link {
-      position: fixed;
-      top: 12px;
-      left: 12px;
-      z-index: 100;
-      padding: 10px 16px;
-      border-radius: var(--radius-control);
-      background: var(--btn-primary-bg);
-      color: var(--btn-primary-fg);
-      font-weight: 500;
-      text-decoration: none;
-      transform: translateY(-200%);
-      transition: transform 180ms var(--ease-out);
-    }
-    .skip-link:focus-visible { transform: none; }
-    .wrap {
-      width: 100%;
-      max-width: calc(var(--wrap-wide) + 2 * var(--gutter));
-      margin-inline: auto;
-      padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
-      padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
-    }
-    .wrap > * { min-width: 0; }
-    .site-nav {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: var(--nav-frost);
-      -webkit-backdrop-filter: blur(18px) saturate(1.6);
-      backdrop-filter: blur(18px) saturate(1.6);
-      border-bottom: 1px solid var(--line);
-    }
-    .nav-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px 20px;
-      min-height: 64px;
-      padding-block: 10px;
-      flex-wrap: wrap;
-    }
-    .brand-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      min-height: 36px;
-      text-decoration: none;
-      font: 600 0.9375rem/1 var(--display);
-      letter-spacing: -0.02em;
-      color: var(--text);
-      white-space: nowrap;
-    }
-    .crumb-sep { color: var(--text-3); font-family: var(--mono); font-size: 0.8125rem; }
-    .crumb-cur { color: var(--text-2); font-size: 0.875rem; }
-    .nav-links { display: flex; align-items: center; gap: 8px 6px; flex-wrap: wrap; }
-    .nav-links a:not(.btn) {
-      text-decoration: none;
-      color: var(--text-2);
-      font-size: 0.875rem;
-      white-space: nowrap;
-      min-width: 36px;
-      min-height: 36px;
-      padding-inline: 10px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: var(--radius-sm);
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .nav-links a:not(.btn):hover { color: var(--text); }
-    }
-    .nav-actions { display: flex; align-items: center; gap: 10px; }
-    .icon-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      height: 36px;
-      padding: 0 12px;
-      border-radius: var(--radius-control);
-      border: 1px solid var(--line-strong);
-      background: transparent;
-      color: var(--text);
-      font-size: 0.875rem;
-      transition: background-color 150ms var(--ease-hover);
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .icon-btn:hover { background: var(--surface-2); }
-    }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      height: 44px;
-      padding: 0 18px;
-      border-radius: var(--radius-control);
-      font: 500 0.9375rem/1 var(--font);
-      letter-spacing: -0.01em;
-      text-decoration: none;
-      white-space: nowrap;
-      transition: background-color 150ms var(--ease-hover), border-color 150ms var(--ease-hover);
-    }
-    .btn-sm { height: 36px; padding: 0 14px; font-size: 0.875rem; }
-    .btn-primary { background: var(--btn-primary-bg); color: var(--btn-primary-fg); border: 1px solid transparent; }
-    .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--line-strong); }
-    @media (hover: hover) and (pointer: fine) {
-      .btn-primary:hover { background: var(--btn-primary-hover); text-decoration: none; }
-      .btn-secondary:hover { background: var(--surface-2); text-decoration: none; }
-    }
-    .band { width: 100%; padding-block: clamp(48px, 6.5vw, 88px); border-bottom: 1px solid var(--line); }
-    .band-0 { background: var(--bg); }
-    .band-1 { background: var(--surface); }
-    .hero { padding-block: clamp(48px, 6.5vw, 84px) clamp(40px, 5vw, 64px); }
-    h1 {
-      margin: 0 0 18px;
-      font: 600 clamp(2rem, 4.4vw, 3.25rem)/1.12 var(--display);
-      letter-spacing: -0.035em;
-      color: var(--text);
-      text-wrap: balance;
-      max-width: 24ch;
-    }
-    .lead {
-      margin: 0 0 26px;
-      font-size: clamp(1rem, 1.25vw, 1.125rem);
-      line-height: 1.62;
-      color: var(--text-2);
-      max-width: 72ch;
-      text-wrap: pretty;
-    }
-    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-bottom: 24px; }
-    .meta-strip {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px 20px;
-      padding-top: 18px;
-      border-top: 1px solid var(--line);
-      font-size: 0.875rem;
-      color: var(--text-3);
-    }
-    .meta-strip a { color: var(--text-2); min-height: 32px; display: inline-flex; align-items: center; }
-    .section-head { margin-bottom: 28px; }
-    h2 {
-      margin: 0 0 10px;
-      font: 600 clamp(1.5rem, 2.8vw, 2.25rem)/1.16 var(--display);
-      letter-spacing: -0.03em;
-      color: var(--text);
-      text-wrap: balance;
-    }
-    .section-summary {
-      margin: 0;
-      font-size: 1rem;
-      line-height: 1.6;
-      color: var(--text-2);
-      max-width: 72ch;
-      text-wrap: pretty;
-    }
-    h3 {
-      margin: 0 0 8px;
-      font: 600 1.0625rem/1.32 var(--display);
-      letter-spacing: -0.015em;
-      color: var(--text);
-    }
-    .scroll-hint { display: none; margin: 0 0 10px; font-family: var(--mono); font-size: 0.8125rem; color: var(--text-3); }
-    @media (max-width: 1220px) { .scroll-hint { display: block; } }
-    .scroll-hint-support { display: none; margin: 0 0 10px; font-family: var(--mono); font-size: 0.8125rem; color: var(--text-3); }
-    @media (max-width: 840px) { .scroll-hint-support { display: block; } }
-    .table-scroll {
-      width: 100%;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      border: 1px solid var(--line-strong);
-      border-radius: var(--radius-shot);
-      background: var(--bg);
-    }
-    table {
-      width: 100%;
-      border-collapse: separate;
-      border-spacing: 0;
-      text-align: left;
-      font-size: 0.875rem;
-      line-height: 1.5;
-    }
-    caption {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-      border: 0;
-    }
-    .compare-table { min-width: 1120px; font-size: 0.84375rem; line-height: 1.48; }
-    .support-table { min-width: 760px; }
-    thead th {
-      padding: 14px;
-      font-size: 0.8125rem;
-      font-weight: 600;
-      color: var(--text);
-      border-bottom: 1px solid var(--line-strong);
-      vertical-align: bottom;
-      background: var(--bg);
-    }
-    tbody th, tbody td {
-      padding: 13px 14px;
-      vertical-align: top;
-      border-bottom: 1px solid var(--line);
-    }
-    tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
-    tbody th { font-weight: 500; color: var(--text); width: 168px; }
-    tbody td { color: var(--text-2); }
-    .compare-table thead th:first-child,
-    .compare-table tbody th,
-    .support-table thead th:first-child,
-    .support-table tbody th {
-      position: sticky;
-      left: 0;
-      z-index: 2;
-      background: var(--bg);
-      border-right: 1px solid var(--line);
-    }
-    .compare-table .col-ods {
-      position: relative;
-      z-index: 1;
-      background: var(--col-highlight);
-      color: var(--text);
-      border-left: 1px solid var(--col-line);
-      border-right: 1px solid var(--col-line);
-      border-bottom-color: var(--col-line);
-    }
-    .compare-table thead .col-ods { box-shadow: inset 0 2px 0 0 var(--accent); }
-    .ods-tag { display: inline-flex; align-items: center; gap: 7px; color: var(--accent-text); white-space: nowrap; }
-    .ods-dot { width: 7px; height: 7px; border-radius: var(--radius-pill); background: var(--accent); flex: none; }
-    .table-note {
-      margin: 16px 0 0;
-      font-size: 0.875rem;
-      line-height: 1.55;
-      color: var(--text-3);
-      max-width: 82ch;
-      text-wrap: pretty;
-      overflow-wrap: anywhere;
-    }
-    code {
-      font-family: var(--mono);
-      font-size: 0.88em;
-      color: var(--text);
-      overflow-wrap: anywhere;
-    }
-    .fit-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      border: 1px solid var(--line-strong);
-      border-radius: var(--radius-frame);
-      overflow: hidden;
-      background: var(--bg);
-    }
-    .fit-cell { padding: 24px 26px; border-bottom: 1px solid var(--line); min-width: 0; }
-    .fit-cell:nth-child(odd) { border-right: 1px solid var(--line); }
-    .fit-cell:nth-last-child(-n+2) { border-bottom: 0; }
-    .fit-cell.span-2 { grid-column: 1 / -1; border-right: 0; border-bottom: 0; }
-    .fit-cell p { margin: 0; font-size: 0.9375rem; line-height: 1.6; color: var(--text-2); text-wrap: pretty; }
-    @media (max-width: 760px) {
-      .fit-grid { grid-template-columns: minmax(0, 1fr); }
-      .fit-cell { padding: 20px; }
-      .fit-cell:nth-child(odd) { border-right: 0; }
-      .fit-cell:nth-last-child(-n+2) { border-bottom: 1px solid var(--line); }
-      .fit-cell:last-child { border-bottom: 0; }
-      .fit-cell.span-2 { grid-column: auto; }
-    }
-    .alt-heading { margin-top: 48px; margin-bottom: 20px; }
-    .alt-list {
-      border: 1px solid var(--line-strong);
-      border-radius: var(--radius-frame);
-      overflow: hidden;
-      background: var(--bg);
-    }
-    .alt-row {
-      display: grid;
-      grid-template-columns: minmax(190px, 260px) minmax(0, 1fr);
-      gap: 8px 24px;
-      padding: 20px 26px;
-      border-bottom: 1px solid var(--line);
-    }
-    .alt-row:last-child { border-bottom: 0; }
-    .alt-name { margin: 0; font: 600 0.96875rem/1.4 var(--display); color: var(--text); min-width: 0; }
-    .alt-body { margin: 0; font-size: 0.9375rem; line-height: 1.6; color: var(--text-2); text-wrap: pretty; min-width: 0; overflow-wrap: break-word; }
-    @media (max-width: 680px) {
-      .alt-row { grid-template-columns: minmax(0, 1fr); padding: 18px 20px; }
-    }
-    .sub-heading { margin: 36px 0 14px; font-size: 1.125rem; }
-    .qa-list { border-top: 1px solid var(--line-strong); }
-    .qa-item { padding-block: 24px; border-bottom: 1px solid var(--line); }
-    .qa-item h3 { margin: 0 0 10px; font-size: 1.125rem; font-weight: 600; }
-    .qa-a { margin: 0; font-size: 0.96875rem; line-height: 1.65; color: var(--text-2); max-width: 78ch; text-wrap: pretty; overflow-wrap: anywhere; }
-    .site-footer { background: var(--surface); padding-block: clamp(40px, 5vw, 64px); }
-    .footer-row {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px 28px;
-      padding-bottom: 24px;
-      border-bottom: 1px solid var(--line);
-    }
-    .footer-links {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 20px;
-      font-size: 0.875rem;
-    }
-    .footer-links a {
-      color: var(--text-2);
-      text-decoration: none;
-      min-height: 36px;
-      display: inline-flex;
-      align-items: center;
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .footer-links a:hover { color: var(--text); text-decoration: underline; }
-    }
-    .footer-meta {
-      margin-top: 20px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 8px 18px;
-      font-size: 0.84375rem;
-      color: var(--text-3);
-    }
-    @media (max-width: 640px) {
-      .nav-inner { flex-wrap: nowrap; gap: 8px; }
-      .nav-links { display: none; }
-      .crumb-sep, .crumb-cur { display: none; }
-      .brand { font-size: 0.875rem; }
-      .nav-actions { gap: 8px; flex: none; }
-      .nav-actions .btn-sm { padding: 0 11px; font-size: 0.8125rem; }
-      .icon-btn-label { display: none; }
-      .icon-btn { width: 36px; padding: 0; }
-      .compare-table thead th:first-child,
-      .compare-table tbody th,
-      .support-table thead th:first-child,
-      .support-table tbody th {
-        width: 124px;
-      }
-    }
-  </style>
 </head>
-<body>
-  <a class="skip-link" href="#main">Skip to content</a>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
 
-  <svg class="svg-sprite" aria-hidden="true" focusable="false">
-    <symbol id="icon-mark" viewBox="0 0 1254 1254">
-      <path fill="currentColor" fill-rule="evenodd" d="${escapeHtml(markPath)}"/>
-    </symbol>
-    <symbol id="icon-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="12" r="9"/>
-      <path fill="currentColor" stroke="none" d="M12 3a9 9 0 0 1 0 18Z"/>
-    </symbol>
-  </svg>
+<header class="nav" data-nav data-on="paper">
+  <div class="nav-id">
+    <a class="nav-name" href="../">${escapeHtml(entity.name)}</a>
+  </div>
+  <nav class="nav-links" aria-label="Page">
+    <a href="../ds/" data-wide>Catalog</a>
+    <a href="../#start">How to use it</a>
+    <a href="${escapeHtml(entity.codeRepository)}">GitHub</a>
+  </nav>
+</header>
 
-  <header class="site-nav">
-    <div class="wrap nav-inner">
-      <div class="brand-group">
-        <a class="brand" href="../">
-          <svg width="22" height="22" aria-hidden="true"><use href="#icon-mark"/></svg>
-          <span>${escapeHtml(entity.name)}</span>
-        </a>
-        <span class="crumb-sep" aria-hidden="true">/</span>
-        <span class="crumb-cur">Compare</span>
-      </div>
-      <nav class="nav-links" aria-label="Comparison sections">
-        <a href="#comparison">Matrix</a>
-        <a href="#fit">Fit</a>
-        <a href="#support">Support</a>
-        <a href="#faq">Questions</a>
-        <a href="../setup.md">Setup guide</a>
-      </nav>
-      <div class="nav-actions">
-        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Appearance: system. Switch appearance">
-          <svg width="16" height="16" aria-hidden="true"><use href="#icon-theme"/></svg>
-          <span class="icon-btn-label" data-theme-label>System</span>
-        </button>
-        <a class="btn btn-primary btn-sm" href="../ds/">Browse catalog</a>
-      </div>
-    </div>
-  </header>
+<main id="main" tabindex="-1">
+  <article class="wrap doc">
+    <h1 class="section-title">Compare Open Design System with peer tools</h1>
+    <p class="lead">Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It pairs portable three-tier CSS tokens and 12 React 19 primitive families with a ${c.catalogRoutes}-route static catalog covering ${c.catalogComponents} components and ${c.catalogStates.toLocaleString("en-US")} documented states.</p>
+    <p class="meta-line">
+      <span>Updated <time datetime="${escapeHtml(dateModified)}">${escapeHtml(longDate)}</time></span>
+      <span>MIT license · Version ${escapeHtml(entity.softwareVersion)} · GitHub tarball</span>
+      <a class="link" href="index.md">Read as Markdown</a>
+    </p>
 
-  <main id="main" tabindex="-1">
-    <section class="band band-0 hero" aria-labelledby="page-title">
-      <div class="wrap">
-        <h1 id="page-title">Compare Open Design System with peer tools</h1>
-        <p class="lead">Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It pairs portable three-tier CSS tokens and 12 React 19 primitive families with a ${c.catalogRoutes}-route static catalog covering ${c.catalogComponents} components and ${c.catalogStates.toLocaleString("en-US")} documented states.</p>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="../ds/">Browse catalog</a>
-          <a class="btn btn-secondary" href="../preview/">Open specimen sheet</a>
-          <a class="btn btn-secondary" href="../setup.md">Setup for agents</a>
-          <a class="btn btn-secondary" href="${escapeHtml(entity.codeRepository)}" target="_blank" rel="noopener">GitHub</a>
-        </div>
-        <div class="meta-strip">
-          <span>Updated <time datetime="${escapeHtml(dateModified)}">${escapeHtml(longDate)}</time></span>
-          <span class="tnum">MIT license · Version ${escapeHtml(entity.softwareVersion)} · GitHub tarball</span>
-          <a href="index.md">Read as Markdown</a>
-          <a href="../llms.txt">llms.txt</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="band band-1" id="comparison" aria-labelledby="h-comparison">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="h-comparison">How Open Design System compares with peer tools</h2>
-          <p class="section-summary">Compare distribution model, framework requirements, styling architecture, Tailwind CSS coupling, component scope, catalog tooling, and licensing side by side.</p>
-        </div>
-        <p class="scroll-hint" aria-hidden="true">Scroll horizontally to view all columns &rarr;</p>
-        <div class="table-scroll" tabindex="0" role="region" aria-label="Design system comparison matrix">
-          <table class="compare-table">
-            <caption>Side-by-side comparison of Open Design System, shadcn/ui, Radix Themes, Chakra UI, Material UI, Open Props, and Tailwind CSS</caption>
-            <thead>
-              <tr>
-                <th scope="col">Dimension</th>
+    <h2 id="comparison">How Open Design System compares with peer tools</h2>
+    <p>Compare distribution model, framework requirements, styling architecture, Tailwind CSS coupling, component scope, catalog tooling, and licensing side by side.</p>
+    <div class="table table-wide" tabindex="0" role="region" aria-label="Design system comparison matrix">
+      <table>
+        <caption>Side-by-side comparison of Open Design System, shadcn/ui, Radix Themes, Chakra UI, Material UI, Open Props, and Tailwind CSS</caption>
+        <thead>
+          <tr>
+            <th scope="col">Dimension</th>
 ${compHead}
-              </tr>
-            </thead>
-            <tbody>
+          </tr>
+        </thead>
+        <tbody>
 ${compRows}
-            </tbody>
-          </table>
-        </div>
-        <p class="table-note">${escapeHtml(entity.comparison.note)}</p>
-      </div>
-    </section>
-
-    <section class="band band-0" id="fit" aria-labelledby="h-fit">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="h-fit">When Open Design System fits well</h2>
-          <p class="section-summary">Choose this repository when its token structure, small primitive footprint, and static catalog match how your team ships web interfaces.</p>
-        </div>
-        <div class="fit-grid">
-${fitsHtml}
-        </div>
-
-        <div class="section-head alt-heading">
-          <h2 id="h-alternatives">When another tool fits better</h2>
-          <p class="section-summary">Pick a peer project when you need a broader npm component suite, copy-in templates, or a framework other than React.</p>
-        </div>
-        <div class="alt-list">
-${altHtml}
-        </div>
-      </div>
-    </section>
-
-    <section class="band band-1" id="support" aria-labelledby="h-support">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="h-support">Supported runtimes, styling paths, and React primitives</h2>
-          <p class="section-summary">Open Design System separates framework-free CSS and JSON tokens from its ${c.reactFamilies} React 19 primitive families so teams can adopt only the layer they need.</p>
-        </div>
-
-        <h3 class="sub-heading">Integration paths and runtimes</h3>
-        <p class="scroll-hint-support" aria-hidden="true">Scroll horizontally to view all columns &rarr;</p>
-        <div class="table-scroll" tabindex="0" role="region" aria-label="Integration paths and runtimes">
-          <table class="support-table">
-            <caption>Integration paths, runtime requirements, and package entry points for Open Design System</caption>
-            <thead>
-              <tr>
-                <th scope="col">Path</th>
-                <th scope="col">Runtime</th>
-                <th scope="col">Tailwind CSS</th>
-                <th scope="col">Entry point</th>
-                <th scope="col">Notes</th>
-              </tr>
-            </thead>
-            <tbody>
-${pathRows}
-            </tbody>
-          </table>
-        </div>
-
-        <h3 class="sub-heading">Exported React 19 primitive families</h3>
-        <div class="table-scroll" tabindex="0" role="region" aria-label="Exported React 19 primitive families">
-          <table class="support-table">
-            <caption>The 12 React 19 primitive families exported by Open Design System</caption>
-            <thead>
-              <tr>
-                <th scope="col">Family</th>
-                <th scope="col">Subpath</th>
-                <th scope="col">Catalog specimen</th>
-                <th scope="col">Exports and notes</th>
-              </tr>
-            </thead>
-            <tbody>
-${primRows}
-            </tbody>
-          </table>
-        </div>
-        <p class="table-note">The full React entry also exports <code>AppMotionProvider</code>, <code>NavSwapStaticProvider</code>, <code>LayoutScope</code>, <code>PortalContainerProvider</code> and <code>usePortalContainer</code> (${c.reactRuntimeExports} runtime exports total). <code>TaskSurface</code> has its own entry, <code>./react/task</code>. Linked assets come from <a href="https://phil8-li.github.io/open-icon-library/" target="_blank" rel="noopener">Open Icon Library</a> (${c.linkedIcons} pinned icons) and <a href="https://phil8-li.github.io/open-illustration/" target="_blank" rel="noopener">Open Illustration</a> (${c.linkedInkIllustrations} ink and ${c.linkedFilledIllustrations} filled SVGs).</p>
-      </div>
-    </section>
-
-    <section class="band band-0" id="faq" aria-labelledby="h-faq">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="h-faq">Questions about Open Design System</h2>
-          <p class="section-summary">Direct answers about scope, installation, dependencies, theming, licensing, and local development.</p>
-        </div>
-        <div class="qa-list">
-${faqHtml}
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="wrap">
-      <div class="footer-row">
-        <a class="brand" href="../">
-          <svg width="22" height="22" aria-hidden="true"><use href="#icon-mark"/></svg>
-          <span>${escapeHtml(entity.name)}</span>
-        </a>
-        <ul class="footer-links">
-          <li><a href="../">Home</a></li>
-          <li><a href="../ds/">Catalog</a></li>
-          <li><a href="../preview/">Specimen sheet</a></li>
-          <li><a href="../#start">Get started</a></li>
-          <li><a href="../setup.md">Setup for agents</a></li>
-          <li><a href="index.md">Compare as Markdown</a></li>
-          <li><a href="../llms.txt">llms.txt</a></li>
-          <li><a href="${escapeHtml(entity.codeRepository)}" target="_blank" rel="noopener">GitHub</a></li>
-        </ul>
-      </div>
-      <div class="footer-meta">
-        <span>Open Design System by <a href="${escapeHtml(entity.owner.url)}" target="_blank" rel="noopener">${escapeHtml(entity.owner.name)}</a> (${escapeHtml(entity.owner.alternateName)}) · MIT license · <span class="tnum">${c.testCases} tests across ${c.testFiles} files</span></span>
-        <span>Updated <time datetime="${escapeHtml(dateModified)}">${escapeHtml(longDate)}</time></span>
-      </div>
+        </tbody>
+      </table>
     </div>
-  </footer>
-  <script>
-    (function () {
-      var btn = document.getElementById("theme-toggle");
-      var label = btn && btn.querySelector("[data-theme-label]");
-      if (!btn || !label) return;
-      var order = ["app", "light", "dark"];
-      var names = { app: "System", light: "Light", dark: "Dark" };
-      var mq = window.matchMedia("(prefers-color-scheme: dark)");
-      function apply(mode, persist) {
-        var r = document.documentElement;
-        var dark = mode === "dark" || (mode === "app" && mq.matches);
-        r.classList.add("theme-switching");
-        r.classList.toggle("dark", dark);
-        r.dataset.theme = dark ? "dark" : "light";
-        r.dataset.appearance = mode;
-        var bg = dark ? "#0f1012" : "#ffffff";
-        document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.setAttribute("content", bg); });
-        label.textContent = names[mode] || "System";
-        btn.setAttribute("aria-label", "Appearance: " + (names[mode] || "System").toLowerCase() + ". Switch appearance");
-        if (persist) { try { localStorage.setItem("open-ds-appearance", mode); } catch (e) {} }
-        requestAnimationFrame(function () { r.classList.remove("theme-switching"); });
-      }
-      var cur = document.documentElement.dataset.appearance || "app";
-      apply(cur, false);
-      btn.addEventListener("click", function () {
-        cur = order[(order.indexOf(cur) + 1) % order.length];
-        apply(cur, true);
-      });
-      if (mq.addEventListener) mq.addEventListener("change", function () { if (cur === "app") apply("app", false); });
-    })();
-  </script>
-  <script type="module">const t=()=>import("../landing/track.js").then(m=>m.initTracking?.()).catch(()=>{});document.readyState==="complete"?t():addEventListener("load",t,{once:true});</script>
+    <p>${escapeHtml(entity.comparison.note)}</p>
+
+    <h2 id="fit">When Open Design System fits well</h2>
+    <p>Choose this repository when its token structure, small primitive footprint, and static catalog match how your team ships web interfaces.</p>
+${fitsHtml}
+
+    <h2 id="alternatives">When another tool fits better</h2>
+    <p>Pick a peer project when you need a broader npm component suite, copy-in templates, or a framework other than React.</p>
+${altHtml}
+
+    <h2 id="support">Supported runtimes, styling paths, and React primitives</h2>
+    <p>Open Design System separates framework-free CSS and JSON tokens from its ${c.reactFamilies} React 19 primitive families so teams can adopt only the layer they need.</p>
+    <h3>Integration paths and runtimes</h3>
+    <div class="table" tabindex="0" role="region" aria-label="Integration paths and runtimes">
+      <table>
+        <caption>Integration paths, runtime requirements, and package entry points for Open Design System</caption>
+        <thead>
+          <tr>
+            <th scope="col">Path</th>
+            <th scope="col">Runtime</th>
+            <th scope="col">Tailwind CSS</th>
+            <th scope="col">Entry point</th>
+            <th scope="col">Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+${pathRows}
+        </tbody>
+      </table>
+    </div>
+    <h3>Exported React 19 primitive families</h3>
+    <div class="table" tabindex="0" role="region" aria-label="Exported React 19 primitive families">
+      <table>
+        <caption>The 12 React 19 primitive families exported by Open Design System</caption>
+        <thead>
+          <tr>
+            <th scope="col">Family</th>
+            <th scope="col">Subpath</th>
+            <th scope="col">Catalog specimen</th>
+            <th scope="col">Exports and notes</th>
+          </tr>
+        </thead>
+        <tbody>
+${primRows}
+        </tbody>
+      </table>
+    </div>
+    <p>The full React entry also exports <code>AppMotionProvider</code>, <code>NavSwapStaticProvider</code>, <code>LayoutScope</code>, <code>PortalContainerProvider</code> and <code>usePortalContainer</code> (${c.reactRuntimeExports} runtime exports total). <code>TaskSurface</code> has its own entry, <code>./react/task</code>. Linked assets come from <a href="https://phil8-li.github.io/open-icon-library/" target="_blank" rel="noopener">Open Icon Library</a> (${c.linkedIcons} pinned icons) and <a href="https://phil8-li.github.io/open-illustration/" target="_blank" rel="noopener">Open Illustration</a> (${c.linkedInkIllustrations} ink and ${c.linkedFilledIllustrations} filled SVGs).</p>
+
+    <h2 id="faq">Questions about Open Design System</h2>
+    <p>Direct answers about scope, installation, dependencies, theming, licensing, and local development.</p>
+${faqHtml}
+  </article>
+</main>
+
+<footer class="footer stage-section" data-compact>
+  <div class="utility">
+    <nav aria-label="Project">
+      <ul>
+        <li><a href="../">Home</a></li>
+        <li><a href="../ds/">Catalog</a></li>
+        <li><a href="../preview/">Specimen sheet</a></li>
+        <li><a href="../setup.md">Setup guide</a></li>
+        <li><span aria-current="page">Compare</span></li>
+        <li><a href="index.md">Markdown page</a></li>
+        <li><a href="../llms.txt">llms.txt</a></li>
+        <li><a href="${escapeHtml(entity.codeRepository)}">GitHub</a></li>
+      </ul>
+    </nav>
+    <div class="utility-end">
+      <details class="notices">
+        <summary>Licenses and notices</summary>
+        <p>${escapeHtml(entity.name)} is available under the <a href="${escapeHtml(entity.codeRepository)}/blob/main/LICENSE">MIT License</a>, Copyright 2026 Haoyang Li. Product names belong to their owners. This page uses <a href="../landing/fonts/OFL-InstrumentSans.txt">Instrument Sans</a> and <a href="../landing/fonts/OFL-FragmentMono.txt">Fragment Mono</a>, both under the SIL Open Font License 1.1.</p>
+      </details>
+      <a href="#top">Back to top <span aria-hidden="true">&nbsp;↑</span></a>
+    </div>
+  </div>
+</footer>
+<script type="module">import { initFamily } from "../landing/family-motion.js"; initFamily(); const t=()=>import("../landing/track.js").then(m=>m.initTracking?.()).catch(()=>{});document.readyState==="complete"?t():addEventListener("load",t,{once:true});</script>
 </body>
 </html>
 `;
@@ -1575,7 +961,6 @@ function run() {
   const entity = JSON.parse(fs.readFileSync(ENTITY_PATH, "utf8"));
   const rawIndex = fs.readFileSync(INDEX_PATH, "utf8");
   const dateModified = entity.updatedDate;
-  const markPath = extractBrandMarkPath();
 
   const nextIndex = injectHomeJsonLd(rawIndex, entity, dateModified);
   const indexMd = buildIndexMd(entity, dateModified);
@@ -1587,7 +972,7 @@ function run() {
     [path.join(SITE, "setup.md"), setupMd],
     [path.join(SITE, "llms.txt"), buildLlmsTxt(entity)],
     [path.join(SITE, "llms-full.txt"), buildLlmsFullTxt(entity, dateModified, indexMd, setupMd, compareMd)],
-    [path.join(SITE, "compare", "index.html"), buildCompareHtml(entity, dateModified, markPath)],
+    [path.join(SITE, "compare", "index.html"), buildCompareHtml(entity, dateModified)],
     [path.join(SITE, "compare", "index.md"), compareMd],
     [path.join(SITE, "robots.txt"), buildRobotsTxt(entity)],
     [path.join(SITE, "sitemap.xml"), buildSitemapXml(entity, dateModified)],

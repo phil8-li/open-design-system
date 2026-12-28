@@ -31,6 +31,7 @@
 @source not "../../tokens/index.d.ts";
 @source not "../../scripts/build-tokens.mjs";
 @source not "../../scripts/build-styles.mjs";
+@source not "../../scripts/build-landing.mjs";
 @source not "../../scripts/build-registry.mjs";
 @source not "../../scripts/check-consumer.mjs";
 @source not "../../scripts/set-install-pin.mjs";

@@ -1,710 +1,241 @@
-// Interactive runtime for Open Design System landing page.
-// Zero dependencies, progressive enhancement, reduced-motion safe.
+// Landing page of Open Design System. Every token value on the page is read from ods.css, the shipped package CSS.
+import { initFamily, announce } from "./family-motion.js";
 
-const root = document.documentElement;
-const reducedMq = window.matchMedia("(prefers-reduced-motion: reduce)");
-const systemDarkMq = window.matchMedia("(prefers-color-scheme: dark)");
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+const PACKAGE = "@phil8-li/open-design-system";
 
-const DENSITIES = {
-  compact: { name: "Compact", h: "30px", padX: "10px", gap: "8px", font: "0.75rem", radius: "8px" },
-  default: { name: "Default", h: "36px", padX: "13px", gap: "12px", font: "0.8125rem", radius: "10px" },
-  comfortable: { name: "Comfortable", h: "42px", padX: "16px", gap: "16px", font: "0.875rem", radius: "12px" },
-};
-
-const THEME_TOKENS = {
-  light: { bg: "#ffffff", surface: "#fafafa", text: "#0c1014", contrast: "19.0:1 AAA", label: "Light" },
-  dark: { bg: "#0e1014", surface: "#161920", text: "#fafafa", contrast: "18.3:1 AAA", label: "Dark" },
-};
-
-function readStore(key) {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
+/* ---------- The declared tokens, as the package ships them ---------- */
+const tokens = { light: new Map(), dark: new Map() };
+function readTokens() {
+  const sheet = [...document.styleSheets].find((s) => s.href?.endsWith("/ods.css"));
+  for (const rule of sheet?.cssRules ?? []) {
+    const theme = { ".ods": "light", ".ods.dark": "dark" }[rule.selectorText];
+    if (!theme) continue;
+    for (const name of rule.style) if (name.startsWith("--")) tokens[theme].set(name, rule.style.getPropertyValue(name).trim());
   }
 }
-
-function writeStore(key, val) {
-  try {
-    localStorage.setItem(key, val);
-  } catch {}
+const declared = (name, theme) => (theme === "dark" ? tokens.dark.get(name) : undefined) ?? tokens.light.get(name);
+// The chain from one name to its raw color: ["--primary", "--sem-…", "--base-…"] and the value at the end.
+function trace(name, theme) {
+  const chain = [name];
+  let value = declared(name, theme);
+  for (let next; (next = /^var\((--[\w-]+)\)$/.exec(value ?? "")) && chain.length < 9;) {
+    chain.push(next[1]);
+    value = declared(next[1], theme);
+  }
+  return { chain, value };
 }
 
-let appearanceMode = readStore("open-ds-appearance") || "app";
-let activeDensity = "default";
+/* ---------- Hero ---------- */
+function initHero() {
+  const rig = $(".rig");
+  const seam = $("#seam");
+  const run = $("#hero-run");
+  const status = $("#hero-status");
+  const field = $("#token-field");
+  const live = $('[data-face="dark"]', rig);
+  const copy = $('[data-face="light"]', rig);
+  // The stylesheet sets where the divider starts, and a phone starts a little to the left.
+  seam.value = getComputedStyle(rig).getPropertyValue("--v").trim() || "52";
+  seam.setAttribute("aria-valuetext", `${seam.value}% light`);
+  let token = "--sem-background-canvas";
+  let accent = "violet";
+  let goal = "dark";
+  let frame = 0;
 
-function isDarkMode() {
-  if (appearanceMode === "dark") return true;
-  if (appearanceMode === "light") return false;
-  return systemDarkMq.matches;
-}
+  const twin = $(".token-field", copy);
 
-function updateThemeMeta(dark) {
-  const color = dark ? "#0e1014" : "#ffffff";
-  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
-    meta.setAttribute("content", color);
-  }
-}
-
-const wbEl = document.getElementById("hero-workbench");
-const wbAnnounce = document.getElementById("wb-live-announce");
-
-function syncWorkbenchReadouts(announceText = "") {
-  const dark = isDarkMode();
-  const tok = dark ? THEME_TOKENS.dark : THEME_TOKENS.light;
-  const den = DENSITIES[activeDensity] || DENSITIES.default;
-
-  if (wbEl) {
-    wbEl.dataset.density = activeDensity;
-    wbEl.style.setProperty("--wb-h", den.h);
-    wbEl.style.setProperty("--wb-pad-x", den.padX);
-    wbEl.style.setProperty("--wb-gap", den.gap);
-    wbEl.style.setProperty("--wb-font", den.font);
-    wbEl.style.setProperty("--wb-radius", den.radius);
-  }
-
-  for (const btn of document.querySelectorAll("[data-density-btn]")) {
-    btn.setAttribute("aria-pressed", String(btn.dataset.densityBtn === activeDensity));
-  }
-
-  const setTxt = (sel, val) => {
-    for (const el of document.querySelectorAll(sel)) el.textContent = val;
+  const say = () => {
+    if (field.hasAttribute("aria-invalid")) return; // The message about the name stays until the name is right.
+    const light = trace(token, "light").value;
+    const dark = trace(token, "dark").value;
+    const v = Number(seam.value);
+    const values = light === dark ? light : v >= 99.5 ? `${light} light` : v <= 0.5 ? `${dark} dark` : `${light} light, ${dark} dark`;
+    status.textContent = `${token}: ${values}`;
   };
-  setTxt("[data-wb-bg-token]", `--bg: ${tok.bg}`);
-  setTxt("[data-wb-density-token]", `--ctrl-h: ${den.h}`);
-  setTxt("[data-wb-contrast-token]", tok.contrast);
-  setTxt("[data-wb-pop-mode]", `${tok.label} · ${den.name}`);
-  setTxt("[data-wb-pop-bg]", tok.bg);
-  setTxt("[data-wb-pop-surface]", tok.surface);
-  setTxt("[data-wb-pop-text]", tok.text);
-  setTxt("[data-wb-pop-h]", den.h);
-
-  if (announceText && wbAnnounce) {
-    wbAnnounce.textContent = "";
-    requestAnimationFrame(() => {
-      wbAnnounce.textContent = announceText;
-    });
-  }
-}
-
-function applyAppearance(mode, { persist = true, suppressTransitions = true, announce = false } = {}) {
-  appearanceMode = mode;
-  if (persist) writeStore("open-ds-appearance", mode);
-  const dark = isDarkMode();
-  if (suppressTransitions || reducedMq.matches) {
-    root.classList.add("theme-switching");
-  }
-  root.classList.toggle("dark", dark);
-  root.dataset.theme = dark ? "dark" : "light";
-  root.dataset.appearance = mode;
-  updateThemeMeta(dark);
-
-  const label = dark ? "Dark" : "Light";
-  for (const el of document.querySelectorAll("[data-theme-label]")) el.textContent = label;
-  const toggleBtn = document.getElementById("theme-toggle");
-  if (toggleBtn) {
-    toggleBtn.setAttribute("aria-label", `Theme: ${label.toLowerCase()}. Switch to ${dark ? "light" : "dark"} mode`);
-  }
-  for (const btn of document.querySelectorAll("[data-set-mode]")) {
-    const btnDark = btn.dataset.setMode === "dark";
-    btn.setAttribute("aria-pressed", String(btnDark === dark));
-  }
-
-  syncWorkbenchReadouts(announce ? `Switched theme to ${label.toLowerCase()} mode` : "");
-
-  if (suppressTransitions || reducedMq.matches) {
-    void root.offsetHeight;
-    root.classList.remove("theme-switching");
-  }
-}
-
-applyAppearance(appearanceMode, { persist: false, suppressTransitions: false });
-
-// Fail-open below-the-fold reveals.
-const revealEls = [...document.querySelectorAll(".reveal")];
-if (reducedMq.matches || !("IntersectionObserver" in window)) {
-  for (const el of revealEls) el.classList.add("is-visible");
-} else {
-  const revealIo = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          revealIo.unobserve(entry.target);
-        }
-      }
-    },
-    { threshold: 0.05 },
-  );
-  for (const el of revealEls) {
-    if (el.getBoundingClientRect().top < window.innerHeight * 0.96) {
-      el.classList.add("is-visible");
-    } else {
-      revealIo.observe(el);
-    }
-  }
-  setTimeout(() => {
-    for (const el of revealEls) el.classList.add("is-visible");
-  }, 2200);
-}
-
-// Keep keyboard focus scrolling instant; restore smooth scroll on pointer/wheel.
-window.addEventListener("keydown", (e) => {
-  if (e.key === "Tab") root.style.scrollBehavior = "auto";
-});
-const restoreSmooth = () => {
-  if (root.style.scrollBehavior) root.style.removeProperty("scroll-behavior");
-};
-window.addEventListener("pointerdown", restoreSmooth, { passive: true });
-window.addEventListener("wheel", restoreSmooth, { passive: true });
-
-// Theme toggle (1 click always flips Light <-> Dark cleanly).
-document.getElementById("theme-toggle")?.addEventListener("click", () => {
-  applyAppearance(isDarkMode() ? "light" : "dark", { announce: true });
-});
-
-for (const btn of document.querySelectorAll("[data-set-mode]")) {
-  btn.addEventListener("click", () => applyAppearance(btn.dataset.setMode, { announce: true }));
-}
-
-systemDarkMq.addEventListener("change", () => {
-  if (appearanceMode === "app") applyAppearance("app", { persist: false });
-});
-
-// Hero workbench density switcher.
-for (const btn of document.querySelectorAll("[data-density-btn]")) {
-  btn.addEventListener("click", () => {
-    const next = btn.dataset.densityBtn;
-    if (!next || !DENSITIES[next]) return;
-    activeDensity = next;
-    syncWorkbenchReadouts(`Switched control density to ${DENSITIES[next].name.toLowerCase()}, control height ${DENSITIES[next].h}`);
-  });
-}
-
-// Smooth scroll-to-top links.
-for (const link of document.querySelectorAll("[data-scroll-top]")) {
-  link.addEventListener("click", (e) => {
-    e.preventDefault();
-    window.scrollTo({ top: 0, behavior: reducedMq.matches ? "auto" : "smooth" });
-    const h1 = document.getElementById("hero-title");
-    if (h1) {
-      h1.setAttribute("tabindex", "-1");
-      h1.focus({ preventScroll: true });
-    }
-  });
-}
-
-// Clipboard helper.
-async function copyText(text) {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {}
-  try {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.setAttribute("readonly", "");
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    const ok = document.execCommand("copy");
-    ta.remove();
-    return ok;
-  } catch {
-    return false;
-  }
-}
-
-// Toast helper (pauses timer on hover/focus; Undo persists >= 6s).
-const toastEl = document.getElementById("toast");
-const toastMsg = document.getElementById("toast-msg");
-const toastUndo = document.getElementById("toast-undo");
-let toastTimer = 0;
-let toastRemaining = 0;
-let toastStart = 0;
-let onUndo = null;
-
-function hideToast() {
-  clearTimeout(toastTimer);
-  toastTimer = 0;
-  onUndo = null;
-  if (toastEl) toastEl.hidden = true;
-}
-
-function showToast(message, undoFn = null, duration = 6000) {
-  if (!toastEl || !toastMsg || !toastUndo) return;
-  clearTimeout(toastTimer);
-  onUndo = undoFn;
-  toastMsg.textContent = message;
-  toastUndo.hidden = !undoFn;
-  toastEl.hidden = false;
-  toastRemaining = duration;
-  toastStart = Date.now();
-  toastTimer = setTimeout(hideToast, duration);
-}
-
-toastEl?.addEventListener("pointerenter", () => {
-  if (!toastTimer) return;
-  clearTimeout(toastTimer);
-  toastTimer = 0;
-  toastRemaining = Math.max(1200, toastRemaining - (Date.now() - toastStart));
-});
-toastEl?.addEventListener("pointerleave", () => {
-  if (toastEl.hidden || toastTimer) return;
-  toastStart = Date.now();
-  toastTimer = setTimeout(hideToast, toastRemaining);
-});
-toastEl?.addEventListener("focusin", () => {
-  if (!toastTimer) return;
-  clearTimeout(toastTimer);
-  toastTimer = 0;
-  toastRemaining = Math.max(2000, toastRemaining - (Date.now() - toastStart));
-});
-toastEl?.addEventListener("focusout", () => {
-  if (toastEl.hidden || toastTimer || toastEl.contains(document.activeElement)) return;
-  toastStart = Date.now();
-  toastTimer = setTimeout(hideToast, toastRemaining);
-});
-toastUndo?.addEventListener("click", () => {
-  const fn = onUndo;
-  hideToast();
-  fn?.();
-});
-
-// Hero copyable install pill.
-const heroInstallBtn = document.getElementById("hero-install-btn");
-const heroInstallLabel = heroInstallBtn?.querySelector("[data-install-label]");
-heroInstallBtn?.addEventListener("click", async () => {
-  const cmd = heroInstallBtn.dataset.copyText || "";
-  if (!cmd) return;
-  const ok = await copyText(cmd);
-  if (!ok) return;
-  heroInstallBtn.setAttribute("data-copied", "true");
-  if (heroInstallLabel) heroInstallLabel.textContent = "Copied install command";
-  showToast("Install command copied to clipboard");
-  clearTimeout(heroInstallBtn._t);
-  heroInstallBtn._t = setTimeout(() => {
-    heroInstallBtn.removeAttribute("data-copied");
-    if (heroInstallLabel) heroInstallLabel.textContent = "Install v0.2.0";
-  }, 1800);
-});
-
-// Hero workbench interactive buttons, popover, and dialog preview.
-for (const btn of document.querySelectorAll("[data-wb-action]")) {
-  btn.addEventListener("click", () => {
-    const msg = btn.dataset.wbAction || "Action triggered";
-    showToast(msg);
-  });
-}
-
-const wbPopoverBtn = document.getElementById("wb-popover-btn");
-const wbPopover = document.getElementById("wb-popover");
-
-function setWbPopoverOpen(open, { restoreFocus = false } = {}) {
-  if (!wbPopoverBtn || !wbPopover) return;
-  wbPopover.hidden = !open;
-  wbPopoverBtn.setAttribute("aria-expanded", String(open));
-  if (!open && restoreFocus) wbPopoverBtn.focus();
-}
-
-wbPopoverBtn?.addEventListener("click", (e) => {
-  e.stopPropagation();
-  setWbPopoverOpen(wbPopover?.hidden ?? true);
-});
-
-document.addEventListener("click", (e) => {
-  if (wbPopover && !wbPopover.hidden && !e.target.closest(".wb-popover-anchor")) {
-    setWbPopoverOpen(false);
-  }
-});
-
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && wbPopover && !wbPopover.hidden) {
-    setWbPopoverOpen(false, { restoreFocus: true });
-  }
-});
-
-// Generic roving-tab helper.
-function wireTablist(selector, onSelect) {
-  const tabs = [...document.querySelectorAll(selector)];
-  if (!tabs.length) return;
-  const activate = (tab, moveFocus = false) => {
-    for (const t of tabs) {
-      const active = t === tab;
-      t.setAttribute("aria-selected", String(active));
-      t.tabIndex = active ? 0 : -1;
-      const panelId = t.getAttribute("aria-controls");
-      const panel = panelId ? document.getElementById(panelId) : null;
-      if (panel) panel.hidden = !active;
-    }
-    onSelect?.(tab);
-    if (moveFocus) tab.focus();
+  const mark = (ok) => {
+    for (const el of [field, twin]) ok ? el.removeAttribute("aria-invalid") : el.setAttribute("aria-invalid", "true");
   };
-  tabs.forEach((tab, i) => {
-    tab.addEventListener("click", () => activate(tab));
-    tab.addEventListener("keydown", (e) => {
-      const map = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 };
-      if (!(e.key in map)) return;
-      e.preventDefault();
-      activate(tabs[(map[e.key] + tabs.length) % tabs.length], true);
-    });
-  });
-}
-
-// Inline segmented controls (tablist -> one shared tabpanel via aria-controls).
-for (const group of document.querySelectorAll(".ods-seg")) {
-  const btns = [...group.querySelectorAll("[data-seg-item]")];
-  const panelId = btns[0]?.getAttribute("aria-controls");
-  const out = (panelId && document.getElementById(panelId)) || group.parentElement?.querySelector("[data-view-output]");
-  const activate = (btn, moveFocus = false) => {
-    for (const b of btns) {
-      const active = b === btn;
-      b.setAttribute("aria-selected", String(active));
-      b.tabIndex = active ? 0 : -1;
-    }
-    if (out && btn.id) out.setAttribute("aria-labelledby", btn.id);
-    if (out && btn.dataset.viewValue) out.textContent = btn.dataset.viewValue;
-    if (moveFocus) btn.focus();
+  // A press on a control names its token in the field too, so the panel and the line under it always agree.
+  const pick = (name) => {
+    token = name;
+    field.value = twin.value = name;
+    mark(true);
+    say();
   };
-  btns.forEach((btn, i) => {
-    btn.addEventListener("click", () => activate(btn));
-    btn.addEventListener("keydown", (e) => {
-      const map = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: btns.length - 1 };
-      if (!(e.key in map)) return;
-      e.preventDefault();
-      activate(btns[(map[e.key] + btns.length) % btns.length], true);
-    });
+  const paint = (v) => {
+    rig.style.setProperty("--v", v.toFixed(2));
+    seam.setAttribute("aria-valuetext", `${Math.round(v)}% light`);
+  };
+  // Which way the button goes next. A divider that was dragged all the way counts as switched.
+  const next = (to) => {
+    goal = to;
+    run.textContent = `Switch to ${to}`;
+  };
+  const sweep = (to) => {
+    cancelAnimationFrame(frame);
+    const from = Number(seam.value);
+    const start = performance.now();
+    const ms = reduce.matches ? 0 : 420;
+    const step = (now) => {
+      const t = ms ? Math.min(1, (now - start) / ms) : 1;
+      const eased = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+      const v = from + (to - from) * eased;
+      seam.value = String(v);
+      paint(v);
+      if (t < 1) frame = requestAnimationFrame(step);
+      else { seam.step = "1"; say(); }
+    };
+    seam.step = "any";
+    step(start);
+  };
+
+  run.addEventListener("click", () => {
+    const to = goal;
+    next(to === "dark" ? "light" : "dark");
+    sweep(to === "dark" ? 0 : 100);
   });
-}
-
-// Token swatch group tabs + click-to-copy + 3-tier mapping updater.
-const swatchGroupBtns = [...document.querySelectorAll("[data-swatch-group]")];
-const swatchLists = [...document.querySelectorAll("[data-swatch-list]")];
-for (const btn of swatchGroupBtns) {
-  btn.addEventListener("click", () => {
-    const target = btn.dataset.swatchGroup;
-    for (const b of swatchGroupBtns) b.setAttribute("aria-pressed", String(b === btn));
-    for (const list of swatchLists) list.hidden = list.dataset.swatchList !== target;
+  seam.addEventListener("input", () => {
+    cancelAnimationFrame(frame);
+    const v = Number(seam.value);
+    paint(v);
+    next(v <= 0.5 ? "light" : "dark");
+    say();
   });
-}
 
-const tierBase = document.querySelector("[data-tier-base]");
-const tierSem = document.querySelector("[data-tier-sem]");
-const tierAlias = document.querySelector("[data-tier-alias]");
-const tierAliasNote = document.querySelector("[data-tier-alias-note]");
-const tokenStatus = document.querySelector("[data-token-status]");
-let tokenStatusTimer = 0;
-
-for (const row of document.querySelectorAll("[data-copy-var]")) {
-  row.addEventListener("click", async () => {
-    for (const r of document.querySelectorAll("[data-copy-var].is-selected")) r.classList.remove("is-selected");
-    row.classList.add("is-selected");
-    const varName = row.dataset.copyVar || "";
-    if (tierBase) tierBase.textContent = row.dataset.base || "";
-    if (tierSem) tierSem.textContent = row.dataset.sem || "";
-    if (tierAlias) tierAlias.textContent = varName;
-    if (tierAliasNote) tierAliasNote.textContent = row.dataset.note || "";
-
-    const ok = await copyText(varName);
-    const act = row.querySelector(".swatch-act");
-    if (act) {
-      act.textContent = ok ? "Copied" : "Failed";
-      clearTimeout(row._copyTimer);
-      row._copyTimer = setTimeout(() => {
-        act.textContent = "Copy";
-      }, 1600);
-    }
-    if (tokenStatus) {
-      tokenStatus.textContent = "";
-      requestAnimationFrame(() => {
-        tokenStatus.textContent = ok ? `Copied ${varName}` : "Copy unavailable";
-      });
-      clearTimeout(tokenStatusTimer);
-      tokenStatusTimer = setTimeout(() => {
-        tokenStatus.textContent = "";
-      }, 3200);
-    }
-  });
-}
-
-// Section 2 demo tabs.
-wireTablist("[data-demo-tab]");
-
-// Two-step inline delete demo with Undo & persistent Restore removed.
-const delRows = [...document.querySelectorAll("[data-del-row]")];
-const restoreBtn = document.getElementById("restore-rows");
-const delEmpty = document.getElementById("del-empty");
-
-function disarmAll() {
-  for (const row of delRows) {
-    row.removeAttribute("data-armed");
-    const btn = row.querySelector("[data-trash-btn]");
-    if (btn) {
-      btn.removeAttribute("data-armed");
-      btn.setAttribute("aria-label", `Delete ${btn.dataset.itemName}`);
-    }
-  }
-}
-
-function syncDelEmpty() {
-  const hiddenCount = delRows.filter((r) => r.hidden).length;
-  if (restoreBtn) restoreBtn.hidden = hiddenCount === 0;
-  if (delEmpty) delEmpty.hidden = hiddenCount < delRows.length;
-}
-
-for (const row of delRows) {
-  const pin = row.querySelector("[data-pin-btn]");
-  const trash = row.querySelector("[data-trash-btn]");
-  const title = trash?.dataset.itemName || "item";
-  pin?.addEventListener("click", () => {
-    const next = pin.getAttribute("aria-pressed") !== "true";
-    pin.setAttribute("aria-pressed", String(next));
-    pin.setAttribute("aria-label", `${next ? "Unpin" : "Pin"} ${title}`);
-    showToast(next ? `Pinned ${title}` : `Unpinned ${title}`);
-  });
-  trash?.addEventListener("click", (e) => {
-    e.stopPropagation();
-    if (trash.getAttribute("data-armed") !== "true") {
-      disarmAll();
-      row.setAttribute("data-armed", "true");
-      trash.setAttribute("data-armed", "true");
-      trash.setAttribute("aria-label", `Confirm delete ${title}`);
+  // The accent changes two roles inside the panel and on the last button, never the page around them.
+  const last = $("#footer-stage");
+  const theme = $("#footer-run");
+  const setAccent = (name) => {
+    accent = name;
+    rig.dataset.themeAccent = last.dataset.themeAccent = name;
+    for (const button of $$("[data-accent]", rig)) button.setAttribute("aria-pressed", String(button.dataset.accent === name));
+    writeTheme();
+  };
+  const writeTheme = () => {
+    const role = `--sem-identity-${accent}`;
+    if (!tokens.dark.has(role)) {
+      theme.textContent = "Copy stylesheet import";
+      theme.dataset.copy = `@import "${PACKAGE}/react/desktop.css";`;
       return;
     }
-    disarmAll();
-    const visibleBefore = delRows.filter((r) => !r.hidden);
-    const idx = visibleBefore.indexOf(row);
-    row.hidden = true;
-    syncDelEmpty();
-    const nextRow = visibleBefore[idx + 1] || visibleBefore[idx - 1];
-    (nextRow?.querySelector("[data-trash-btn]") || restoreBtn)?.focus();
-    showToast(`Deleted ${title}`, () => {
-      row.hidden = false;
-      syncDelEmpty();
-      trash.focus();
-    });
+    const note = (mode) => [role, `${role}-ink`].map((name) => `   ${mode.padEnd(5)} ${name}: ${trace(name, mode).value}`);
+    theme.dataset.copy = [
+      `/* Load this after the stylesheet of ${PACKAGE}. */`,
+      ":root {", `  --primary: var(${role});`, `  --primary-foreground: var(${role}-ink);`, "}", "",
+      "/* The package already holds both themes:", ...note("light"), ...note("dark"), "*/", "",
+    ].join("\n");
+  };
+  writeTheme();
+
+  live.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    if (button.dataset.accent) setAccent(button.dataset.accent);
+    pick(button.dataset.accent || button.dataset.token === "--primary" ? `--sem-identity-${accent}` : button.dataset.token);
   });
+  field.addEventListener("input", () => {
+    const name = field.value.trim();
+    const found = tokens.light.has(name);
+    twin.value = field.value;
+    mark(found);
+    if (found) { token = name; say(); }
+    else status.textContent = name ? "No token has that name. Try --sem-status-alert" : "Type a token name, such as --sem-status-alert";
+  });
+
+  // The light copy shows the state of the live control under it.
+  const twinOf = (el) => {
+    const source = el.closest?.("button, input");
+    const i = source ? $$("button, input", live).indexOf(source) : -1;
+    return i < 0 ? null : $$("button, input", copy)[i];
+  };
+  const mirror = (on, off, name, when = () => true) => {
+    live.addEventListener(on, (e) => { if (when(e.target)) twinOf(e.target)?.setAttribute(name, ""); });
+    live.addEventListener(off, (e) => twinOf(e.target)?.removeAttribute(name));
+  };
+  mirror("pointerover", "pointerout", "data-hover");
+  mirror("focusin", "focusout", "data-focus", (el) => el.matches(":focus-visible"));
 }
 
-restoreBtn?.addEventListener("click", () => {
-  for (const row of delRows) row.hidden = false;
-  syncDelEmpty();
-  delRows[0]?.querySelector("[data-pin-btn]")?.focus();
-  showToast("Restored removed rows");
-});
-
-document.addEventListener("click", (e) => {
-  if (!e.target.closest("[data-trash-btn]")) disarmAll();
-});
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") disarmAll();
-});
-
-// Tooltip, keyboard-navigable menu, and native <dialog> Rename modal.
-const tipTrigger = document.querySelector("[data-tooltip-trigger]");
-const tipEl = document.getElementById("tip-shortcut");
-const setTip = (open) => {
-  if (tipEl) tipEl.hidden = !open;
+/* ---------- Demo ---------- */
+const CONTROLS = {
+  button: {
+    alias: "--primary", note: "--primary fills the button", label: "Copy Button import",
+    copy: `import "${PACKAGE}/react/button.css"\nimport { Button } from "${PACKAGE}/react/button"`,
+  },
+  input: {
+    alias: "--ring", note: "Click the field. --ring draws its edge", label: "Copy Input import",
+    copy: `import "${PACKAGE}/react/primitives.css"\nimport { Input } from "${PACKAGE}/react/input"`,
+  },
+  status: {
+    alias: "--positive-text", note: "Plain CSS. --positive-text colors the word", label: "Copy CSS import",
+    copy: `@import "${PACKAGE}/css/index.css";`,
+  },
+  dialog: {
+    alias: "--popover", note: "Plain CSS. The class modal-surface on a native dialog", label: "Copy CSS import",
+    copy: `@import "${PACKAGE}/css/index.css";`,
+  },
 };
-tipTrigger?.addEventListener("pointerenter", () => setTip(true));
-tipTrigger?.addEventListener("pointerleave", () => setTip(false));
-tipTrigger?.addEventListener("focus", () => setTip(true));
-tipTrigger?.addEventListener("blur", () => setTip(false));
+function initDemo() {
+  const status = $("#demo-status");
+  const copy = $("#demo-copy");
+  const dialog = $("#rename-dialog");
+  const cell = (name) => $(`[data-trace="${name}"]`);
 
-const menuBtn = document.getElementById("demo-menu-btn");
-const menuEl = document.getElementById("demo-menu");
-const menuStatus = document.getElementById("menu-status");
-const menuItems = menuEl ? [...menuEl.querySelectorAll('[role="menuitem"]')] : [];
-
-function setMenuOpen(open, { focusFirst = false, restoreFocus = false } = {}) {
-  if (!menuBtn || !menuEl) return;
-  menuEl.hidden = !open;
-  menuBtn.setAttribute("aria-expanded", String(open));
-  if (open && focusFirst) menuItems[0]?.focus();
-  if (!open && restoreFocus) menuBtn.focus();
-}
-
-menuBtn?.addEventListener("click", (e) => {
-  e.stopPropagation();
-  const next = menuBtn.getAttribute("aria-expanded") !== "true";
-  setMenuOpen(next, { focusFirst: next });
-});
-menuBtn?.addEventListener("keydown", (e) => {
-  if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
-    if (menuEl?.hidden) {
-      e.preventDefault();
-      setMenuOpen(true, { focusFirst: true });
+  const show = (value) => {
+    const control = CONTROLS[value];
+    for (const el of $$("[data-specimen]")) el.hidden = el.dataset.specimen !== value;
+    status.textContent = control.note;
+    copy.textContent = control.label;
+    copy.dataset.copy = control.copy;
+    const light = trace(control.alias, "light");
+    const dark = trace(control.alias, "dark");
+    if (light.chain.length < 3) return; // The static table for the button stays when the CSS cannot be read.
+    cell("alias").textContent = control.alias;
+    cell("semantic").textContent = light.chain[1];
+    for (const [mode, { chain, value: raw }] of [["light", light], ["dark", dark]]) {
+      const code = cell(`raw-${mode}`);
+      code.textContent = chain.at(-1);
+      code.parentElement.querySelector("small")?.remove();
+      const small = document.createElement("small");
+      small.textContent = raw;
+      code.after(small);
+      $(`[data-chip="${mode}"]`).style.setProperty("--chip", raw);
     }
-  }
-});
-menuItems.forEach((item, i) => {
-  item.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      menuItems[(i + 1) % menuItems.length].focus();
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      menuItems[(i - 1 + menuItems.length) % menuItems.length].focus();
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      setMenuOpen(false, { restoreFocus: true });
-    }
-  });
-  item.addEventListener("click", async () => {
-    const action = item.dataset.menuAction;
-    setMenuOpen(false, { restoreFocus: action !== "rename" });
-    if (action === "rename") {
-      openRenameDialog(menuBtn);
+  };
+  $("#demo [data-index]").addEventListener("index:change", (event) => show(event.detail.value));
+  show("button");
+
+  $("#demo-preview").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-demo]");
+    if (!button) return;
+    const theme = button.closest("[data-pane]").dataset.pane;
+    if (button.dataset.demo === "button") {
+      const { chain, value } = trace("--primary", theme);
+      status.textContent = `Pressed. ${chain.at(-1)} is ${value}`;
       return;
     }
-    if (action === "copy") {
-      await copyText(location.href);
-      if (menuStatus) menuStatus.textContent = "Link copied to clipboard.";
-      return;
-    }
-    if (menuStatus) {
-      menuStatus.textContent = action === "duplicate" ? "Created duplicate draft." : "Item archived.";
-    }
+    dialog.classList.toggle("dark", theme === "dark");
+    $("#rename-form").dataset.state = "open";
+    dialog.showModal();
+    $("#rename-input").select();
   });
-});
-document.addEventListener("click", (e) => {
-  if (menuEl && !menuEl.hidden && !e.target.closest(".menu-anchor")) setMenuOpen(false);
-});
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && menuEl && !menuEl.hidden) setMenuOpen(false, { restoreFocus: true });
-});
-
-const renameDialog = document.getElementById("rename-dialog");
-const renameForm = document.getElementById("rename-form");
-const renameInput = document.getElementById("rename-input");
-const renameError = document.getElementById("rename-error");
-const renameCancel = document.getElementById("rename-cancel");
-const renameTarget = document.getElementById("rename-target");
-const openRenameBtn = document.getElementById("open-rename-btn");
-const wbDialogBtn = document.getElementById("wb-dialog-btn");
-let renameReturnEl = null;
-
-function openRenameDialog(returnTo) {
-  if (!renameDialog || !renameInput || !renameTarget) return;
-  renameReturnEl = returnTo || document.activeElement;
-  renameInput.value = renameTarget.textContent.trim();
-  renameInput.removeAttribute("aria-invalid");
-  if (renameError) renameError.hidden = true;
-  renameDialog.showModal();
-  renameInput.select();
-}
-
-openRenameBtn?.addEventListener("click", () => openRenameDialog(openRenameBtn));
-wbDialogBtn?.addEventListener("click", () => {
-  setWbPopoverOpen(false);
-  openRenameDialog(wbDialogBtn);
-});
-renameCancel?.addEventListener("click", () => renameDialog?.close());
-renameInput?.addEventListener("input", () => {
-  renameInput.removeAttribute("aria-invalid");
-  if (renameError) renameError.hidden = true;
-});
-renameForm?.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const next = (renameInput?.value || "").trim();
-  if (!next) {
-    renameInput?.setAttribute("aria-invalid", "true");
-    if (renameError) renameError.hidden = false;
-    renameInput?.focus();
-    return;
-  }
-  if (renameTarget) renameTarget.textContent = next;
-  if (menuStatus) menuStatus.textContent = `Renamed item to ${next}.`;
-  showToast(`Renamed item to ${next}`);
-  renameDialog?.close();
-});
-renameDialog?.addEventListener("close", () => {
-  renameReturnEl?.focus();
-  renameReturnEl = null;
-});
-
-// 6-track motion curve demo.
-let motionFar = false;
-document.getElementById("replay-motion")?.addEventListener("click", () => {
-  motionFar = !motionFar;
-  const dots = [...document.querySelectorAll("[data-m-dot]")];
-  const travels = dots.map((d) => Math.max(0, d.parentElement.clientWidth - d.offsetWidth - 2 * d.offsetLeft));
-  dots.forEach((d, i) => {
-    const dur = reducedMq.matches ? 0 : Number(d.dataset.dur);
-    d.style.transition = `transform ${dur}ms ${d.dataset.ease}`;
-    d.style.transform = motionFar ? `translateX(${travels[i]}px)` : "translateX(0px)";
-  });
-});
-
-// Section 3: Filterable 41-entry catalog directory.
-const catBtns = [...document.querySelectorAll("[data-cat-filter]")];
-const catSearch = document.getElementById("cat-search");
-const routeItems = [...document.querySelectorAll("#route-list li")];
-const catCount = document.getElementById("cat-count");
-const routeEmpty = document.getElementById("route-empty");
-let activeCat = "all";
-
-function filterRoutes() {
-  const q = (catSearch?.value || "").trim().toLowerCase();
-  let visible = 0;
-  for (const li of routeItems) {
-    const catOk = activeCat === "all" || li.dataset.cat === activeCat;
-    const text = `${li.dataset.terms || ""} ${li.textContent || ""}`.toLowerCase();
-    const match = catOk && (!q || text.includes(q));
-    li.hidden = !match;
-    if (match) visible += 1;
-  }
-  if (catCount) {
-    const total = routeItems.length;
-    catCount.textContent = visible === total
-      ? `${total} starting points`
-      : `${visible} of ${total} shown`;
-  }
-  if (routeEmpty) routeEmpty.hidden = visible > 0;
-}
-
-for (const btn of catBtns) {
-  btn.addEventListener("click", () => {
-    activeCat = btn.dataset.catFilter || "all";
-    for (const b of catBtns) b.setAttribute("aria-pressed", String(b === btn));
-    filterRoutes();
-  });
-}
-catSearch?.addEventListener("input", filterRoutes);
-catSearch?.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && catSearch.value) {
-    catSearch.value = "";
-    filterRoutes();
-  }
-});
-
-// Copyable terminal command blocks (#start and #footer accent tile).
-for (const btn of document.querySelectorAll("[data-copy-cmd]")) {
-  btn.addEventListener("click", async () => {
-    const block = btn.closest("[data-cmd-block]");
-    const lines = block ? [...block.querySelectorAll(".t-cmd")].map((el) => el.textContent.trim()) : [];
-    const ok = await copyText(lines.join("\n"));
-    if (!ok) return;
-    btn.setAttribute("data-copied", "true");
-    const prevLabel = btn.dataset.origLabel || btn.getAttribute("aria-label") || "Copy command";
-    btn.dataset.origLabel = prevLabel;
-    btn.setAttribute("aria-label", "Copied");
-    showToast("Command copied to clipboard");
-    clearTimeout(btn._t);
-    btn._t = setTimeout(() => {
-      btn.removeAttribute("data-copied");
-      btn.setAttribute("aria-label", prevLabel);
-    }, 1600);
+  $("#rename-cancel").addEventListener("click", () => dialog.close());
+  $("#rename-form").addEventListener("submit", () => {
+    const message = `Renamed to ${$("#rename-input").value.trim()}`;
+    status.textContent = message;
+    announce(message);
   });
 }
 
-// Deferred cookieless marketing tracking (loaded after window load).
-const loadTrack = () => {
-  const mod = "./" + "track.js";
-  import(mod).then((m) => m.initTracking?.()).catch(() => {});
-};
-if (document.readyState === "complete") loadTrack();
-else window.addEventListener("load", loadTrack, { once: true });
+readTokens();
+initFamily();
+initHero();
+initDemo();
+
+// Cookieless counts load after the page, and only when a site code is set.
+const track = () => import("./track.js").then((m) => m.initTracking?.()).catch(() => {});
+if (document.readyState === "complete") track();
+else addEventListener("load", track, { once: true });
