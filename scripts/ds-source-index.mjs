@@ -836,6 +836,50 @@ export async function loadCatalogSource({
     })),
   }))
 
+  // Public additions live outside the frozen reference.
+  const ui = groups.find(group => group.surface === "ui")
+  const folder = ui.folders.find(folder => folder.components.includes("skeleton"))
+  ui.folders = ui.folders.map(item => item === folder
+    ? { ...item, components: [...item.components, "empty-state"] }
+    : item)
+  const afterSkeleton = ui.sections.findIndex(item => item.component === "skeleton") + 1
+  ui.sections.splice(afterSkeleton, 0, {
+    surface: "ui", component: "empty-state", title: "Empty state", label: "Empty state",
+    category: "Feedback & Status", folder: folder.title, composes: ["ui/button"], usedBy: [],
+    states: ["page", "compact", "pending"],
+    specimen: {
+      file: "src/components/ui/empty-state.tsx",
+      stateNotes: {
+        page: "Center the group slightly above the middle. A decorative drawing can sit above the heading.",
+        compact: "Use small text without a drawing inside a panel, list or dialog.",
+        pending: "Keep the heading visible. Hide the sentence and action while reserving their space.",
+      },
+    },
+    guidance: {
+      summary: "Explain why a page or list is empty and what to do next.",
+      usage: {
+        use: ["A notes page has no notes yet.", "A folder is empty after its last note moved."],
+        avoid: ["Notes are still loading or a request failed.", "A drop target needs a dashed frame."],
+      },
+      placement: [
+        "Write one short heading and at most one sentence. Offer one action only when it helps.",
+        "Use “No notes yet” with “Create note”. Avoid vague headings like “Nothing here” and competing actions.",
+      ],
+      implementation: [
+        "Import EmptyState from @phil8-li/open-design-system/react/empty-state and load react/primitives.css.",
+        "Pass a decorative drawing that fills a 160 × 120 px slot on a page. The app supplies the artwork.",
+        "Keep body and action supplied while pending. Use action.busy while the action runs.",
+      ],
+      accessibility: {
+        keyboard: [{ keys: "Enter or Space", result: "Activate the focused button." }],
+        semantics: ["Choose h2, h3 or p to fit the surrounding content. Keep interactive content out of the sentence and drawing."],
+      },
+    },
+  })
+
+  const button = ui.sections.find(item => item.component === "button")
+  button.usedBy = [...button.usedBy, "ui/empty-state"]
+
   return {
     groups,
     pages,

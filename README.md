@@ -7,7 +7,8 @@ Design tokens, React 19 components and plain CSS for light and dark work apps. M
 ## What it does
 
 - **Tokens from one file.** `tokens/tokens.json` holds color, type, space, radius, icon size, motion, target size and container widths. One command writes CSS, Tailwind, TypeScript, JavaScript, Swift, Figma JSON and DTCG 2025.10 files from it.
-- **12 component families for React 19:** Button, Cell, Collapsible, DropdownMenu, Input, Separator, Sheet, Sidebar, Skeleton, TabStrip, Textarea and Tooltip. A second entry holds mobile controls.
+- **13 component families for React 19:** Button, Cell, Collapsible, DropdownMenu, EmptyState, Input, Separator, Sheet, Sidebar, Skeleton, TabStrip, Textarea and Tooltip. A second entry holds mobile controls.
+- **Choices.** [ChoiceCard](docs/API.md#choicecard) asks a question or shows text for review. Attach it to a [task line](docs/ADOPTION-GUIDE.md#task-lines).
 - **Panels.** `LayoutScope` keeps menus, sheets and fixed bars inside a split view or a side pane.
 - **Long work.** `TaskSurface` and a small store show many tasks that load, stream, fail, stop and continue. Old content stays on screen.
 - **A registry for tools.** JSON describes each component, and `validateTree` checks a generated screen before you draw it.

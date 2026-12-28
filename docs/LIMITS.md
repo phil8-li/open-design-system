@@ -8,11 +8,18 @@ Test `error.code`, not the text of the message. A message starts with the reason
 
 | Part | Limit | At the limit |
 | --- | --- | --- |
+| ChoiceCard | Two to four labeled options and one recommended index in range, or nonblank review text | Invalid data shows a failure without actions. `validateTree` reports `ODS_PROP_VALUE` for an invalid count, index or variant combination. Supply valid data before drawing |
+| Native `MobileSheet` | One system navigation stack, medium and large detents | Supply the form content directly and let the host own presentation |
+| Phone row | One enabled trailing command can arm | A missing or disabled ID leaves only explicit actions |
+| Fixed phone dock | Allow 44 pt per destination plus the separate button and margins | The tabs scroll when they cannot fit. The separate action stays visible |
 | Task store | 500 tasks, or `maxTasks`. Ids of 1 to 256 characters. `attempt` stops at `Number.MAX_SAFE_INTEGER` | Drops the task that came to rest first, if nobody watches it and it is not recoverable. Else it throws |
 | Task snapshot | At most `maxTasks` tasks, also counting tasks that `restore` skips, because each one must be in the store afterwards | Throws, and changes nothing |
 | Task notices | One per task and frame for chunks and progress | The newest state wins. `get()` is always current |
 | `validateTree` | Depth 64, 10,000 nodes with text counted, 1,000 issues, object props 32 levels deep | Stops with `ODS_LIMIT`. The tree counts as invalid |
 | `tokens.json` | 1 MB, 16 levels | The build stops and writes nothing |
+| EmptyState | One short heading, one optional sentence and at most one action. The drawing is decorative and page only. | Use a separate loading or error state until you know the list is empty. |
+| `MobileTabDock` | 3 to 5 icons | Other counts use labeled tabs. Supply a distinct name and a nonempty icon for every destination |
+| `MobileEditorToolbar` | Seven commands per mode and Hide keyboard | The commands scroll horizontally on narrow screens |
 | Lists, menus and tabs | No limit, and no component is virtualized. The cost grows in line with the number of items | See the times in [Performance](PERFORMANCE.md). Show fewer items, or draw the rows with [`list-window`](API.md#long-lists) |
 | `list-window` | Remembers the height and the neighbor of 50,000 rows that left the list. Heights are rounded to 1/64 px | Forgets the oldest ones. They come back with the estimate |
 | Stylesheets | One per page. A small one lacks the classes that only host pages use | See [Styles](STYLES.md#host-only-classes-not-included-in-the-tiers) |

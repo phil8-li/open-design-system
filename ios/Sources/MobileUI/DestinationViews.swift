@@ -52,7 +52,7 @@ public struct DestinationMark: View {
 }
 
 private struct DestinationButton: View {
-    enum Kind { case sidebar, dock, collapsed }
+    enum Kind { case sidebar, dock, collapsed, fixed }
     let destination: MobileDestination
     let selection: DestinationSelectionState
     let kind: Kind
@@ -90,7 +90,13 @@ private struct DestinationButton: View {
     }
 
     @ViewBuilder private var label: some View {
-        if kind == .sidebar {
+        if kind == .fixed {
+            mark.frame(maxWidth: .infinity, minHeight: DesignTokens.interaction.touchTarget)
+                .overlay(alignment: .topTrailing) {
+                    badge.lineLimit(1).dynamicTypeSize(...DynamicTypeSize.large)
+                }
+                .contentShape(Rectangle())
+        } else if kind == .sidebar {
             HStack(spacing: Space.md) {
                 mark
                 Text(destination.label)
@@ -117,7 +123,7 @@ private struct DestinationButton: View {
         Button { onIntent(destination.id) } label: {
             label.mobileHitTarget()
                 .background(Palette.backgroundSecondary.semantic.color.opacity(selected ? 1 : 0),
-                            in: RoundedRectangle(cornerRadius: DesignTokens.radius.roles.menuPt))
+                            in: RoundedRectangle(cornerRadius: kind == .fixed ? 22 : DesignTokens.radius.roles.menuPt))
         }
         .buttonStyle(.plain)
         .disabled(!destination.isEnabled)
@@ -125,6 +131,7 @@ private struct DestinationButton: View {
         .accessibilityLabel(Text(destination.accessibilityLabel ?? destination.label))
         .accessibilityValue(Text(badgeValue))
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityShowsLargeContentViewer { Text(destination.label) }
         .accessibilityIdentifier("mobile.destination.\(destination.id.namespace).\(destination.id.value)")
     }
 }
@@ -157,6 +164,7 @@ public struct MobileSidebar<Header: View, Footer: View>: View {
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
             footer
         }
         .padding(Space.sm)
@@ -168,6 +176,8 @@ public struct MobileDock: View {
     private let destinations: [MobileDestination]
     private let selection: DestinationSelectionState
     private let isCollapsed: Bool
+    private var action: MobileCommand?
+    private var onAction: (() -> Void)?
     @Environment(\.mobileDrawerBlocksBackground) private var blocked
     private let onIntent: (MobileDestinationID) -> Void
 
@@ -179,7 +189,62 @@ public struct MobileDock: View {
         self.onIntent = onIntent
     }
 
+    /// Fixed equal-width destinations and an independent action outside the tab group.
+    public init(destinations: [MobileDestination], selection: DestinationSelectionState,
+                fixedAction: MobileCommand, onAction: @escaping () -> Void,
+                onIntent: @escaping (MobileDestinationID) -> Void) {
+        self.init(destinations: destinations, selection: selection, onIntent: onIntent)
+        action = fixedAction
+        self.onAction = onAction
+    }
+
     public var body: some View {
+        Group {
+            if let action, let onAction {
+                HStack(spacing: Space.md) {
+                    ViewThatFits(in: .horizontal) {
+                        fixedTabs
+                        ScrollView(.horizontal, showsIndicators: false) { fixedTabs }
+                    }
+                    .padding(Space.x2xs)
+                    .background(Palette.backgroundElevated.semantic.color, in: Capsule())
+                    .accessibilityElement(children: .contain)
+                    .accessibilityAddTraits(.isTabBar)
+
+                    Button(action: onAction) {
+                        Image(systemName: action.systemImage)
+                            .font(.title3.weight(.semibold))
+                            .frame(width: 52, height: 52)
+                            .foregroundStyle(Palette.backgroundCanvas.semantic.color)
+                            .background(Palette.textIconPrimary.semantic.color, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!action.isEnabled)
+                    .accessibilityLabel(Text(action.label))
+                    .accessibilityShowsLargeContentViewer { Text(action.label) }
+                }
+                .padding(.horizontal, Space.lg)
+                .padding(.bottom, Space.sm)
+            } else {
+                scrollingDock
+            }
+        }
+        .allowsHitTesting(!blocked)
+        .disabled(blocked)
+        .accessibilityElement(children: blocked ? .ignore : .contain)
+        .accessibilityHidden(blocked)
+    }
+
+    private var fixedTabs: some View {
+        HStack(spacing: 0) {
+            ForEach(destinations) { item in
+                DestinationButton(destination: item, selection: selection, kind: .fixed, onIntent: onIntent)
+            }
+        }
+        .frame(minWidth: CGFloat(destinations.count) * DesignTokens.interaction.touchTarget)
+    }
+
+    private var scrollingDock: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Space.sm) {
                 ForEach(destinations) { item in
@@ -195,10 +260,6 @@ public struct MobileDock: View {
         .defaultScrollAnchor(.center, for: .alignment)
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         .background(Palette.backgroundElevated.semantic.color)
-        .allowsHitTesting(!blocked)
-        .disabled(blocked)
-        .accessibilityElement(children: blocked ? .ignore : .contain)
-        .accessibilityHidden(blocked)
     }
 }
 #endif

@@ -12,13 +12,14 @@ export const TIERS = {
   primitives: [
     "src/components/ui/button.tsx",
     "src/components/ui/cell.tsx",
+    "src/components/ui/empty-state.tsx",
     "src/components/ui/input.tsx",
     "src/components/ui/separator.tsx",
     "src/components/ui/skeleton.tsx",
     "src/components/ui/textarea.tsx",
   ],
-  // A mobile page loads desktop.css beside these two sheets, so it must define every token that they read.
-  desktop: ["src/components/ui/index.ts", "src/components/ui/task-surface.tsx", "css/liquid-glass.css", "css/mobile-first.css"],
+  // Pages load desktop.css beside these sheets, so it must define every token that they read.
+  desktop: ["src/components/ui/index.ts", "src/components/ui/task-surface.tsx", "css/liquid-glass.css", "css/mobile-first.css", "css/mobile-patterns.css", "css/task-line.css"],
 }
 
 const TIER_ORDER = ["button", "primitives", "desktop"]
@@ -838,7 +839,7 @@ export function readScriptText(source, extension = "tsx") {
 
 const stripCssComments = css => css.replace(/\/\*[\s\S]*?\*\//g, "")
 
-async function collectTierTokens(root, entryPoints) {
+export async function collectTierTokens(root, entryPoints) {
   const { Scanner } = loadTools()
   const bundleResult = await esbuild({
     entryPoints,

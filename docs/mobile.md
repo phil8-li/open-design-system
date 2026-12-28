@@ -8,6 +8,15 @@ Use the dedicated mobile entries below. Existing desktop React (`@phil8-li/open-
 
 Apply the `dark` class to the root `<html>` element for dark appearance.
 
+## Native phone lists
+
+For iOS 18 and later, see [Phone lists](../ios/README.md#phone-lists) for the example, type scale and spring roles. Use `MobileActionRow` for a message list or checklist. Supply one set of commands for swipe, hold and VoiceOver. A `MobileCardStatus` menu can sit alongside the row. The fixed `MobileDock` keeps its action separate from selection.
+
+- Horizontal travel starts revealing commands at 12 pt. Vertical movement at least 1.5 times the horizontal movement leaves scrolling in control.
+- Drag past 60 pt or flick outward faster than 200 pt/s to leave the round buttons open. Flick inward to close.
+- An enabled trailing command designated by `longSwipeID` arms 80 pt beyond the open width. Pull back to disarm. Only release while armed runs the command. Speed alone never triggers it.
+- Offer Undo for a reversible change. The host owns the edit and restoration.
+
 ## Quick start: three modular entries
 
 Load a stylesheet with the colors, then the two mobile ones, and import components from the mobile React entry. `css/index.css` is for a page with only mobile parts. With desktop components on the page, load `react/desktop.css` in its place. Without either, the parts take the colors of the browser and ignore `dark`. All choices: [Styles](STYLES.md#pages-with-mobile-parts).
@@ -43,7 +52,7 @@ What each entry contains:
 | --- | --- |
 | `@phil8-li/open-design-system/react/mobile` | Full mobile React 19 barrel: controls, sheet, host provider, viewport hook, list, text field, voice recorder, posture hooks, and Liquid Glass helpers |
 | `@phil8-li/open-design-system/css/liquid-glass.css` | Light and dark `--lg-*` material tokens, glass surfaces, 44x44 px touch targets, and reduced-motion, reduced-transparency, and forced-colors rules |
-| `@phil8-li/open-design-system/css/mobile-first.css` | Imports `mobile-tokens.css` and `mobile-primitives.css` (which imports `mobile-controls.css`) for full layout styling across all mobile primitives |
+| `@phil8-li/open-design-system/css/mobile-first.css` | Imports `mobile-tokens.css` and `mobile-primitives.css` (which imports `mobile-controls.css`) for the base mobile layouts |
 
 ### Optional lean subpaths
 
@@ -51,10 +60,10 @@ Every mobile React subpath resolves to the same shared chunks as `react/mobile`,
 
 | Subpath | Exports |
 | --- | --- |
-| `@phil8-li/open-design-system/react/mobile-controls` | `MobileSegmentedControl`, `FloatingTabBar`, `MobileNavHeader`, `DuoSplitView`, and their prop/choice types |
+| `@phil8-li/open-design-system/react/mobile-controls` | `MobileSegmentedControl`, `FloatingTabBar`, `MobileTabDock`, `MobileNavHeader`, `DuoSplitView`, and their prop/choice types |
 | `@phil8-li/open-design-system/react/mobile-sheet` | `MobileSheet`, `MobileSheetProps` |
 | `@phil8-li/open-design-system/react/mobile-list` | `MobileList`, `MobileListItem`, and their prop types |
-| `@phil8-li/open-design-system/react/mobile-text-field` | `MobileTextField`, `MobileTextFieldProps` |
+| `@phil8-li/open-design-system/react/mobile-text-field` | `MobileTextField`, `MobileEditorToolbar`, their props and `MobileEditorCommand` |
 | `@phil8-li/open-design-system/react/mobile-voice` | `MobileVoiceRecorder`, `MobileVoiceConfirmationPanel`, `useLongPress`, and their state/error/result/prop types |
 | `@phil8-li/open-design-system/react/mobile-host` | `MobileHostProvider`, `useMobileHost`, `MobileNavigationHostMode`, `MobileHostConfig` |
 | `@phil8-li/open-design-system/react/device-posture` | `getDevicePosture`, `useDevicePosture`, `DevicePosture` |
@@ -86,6 +95,26 @@ If a view uses only `MobileSegmentedControl`, `FloatingTabBar`, `MobileNavHeader
   - `"desktop"`: all other viewports.
 - Use `getDevicePosture()` outside React. `useIsMobile()` remains a width-only check (`< 768px`, SSR snapshot `false`).
 - Override `--duo-hinge-width`, `--mobile-safe-area-top`, `--mobile-safe-area-bottom`, and `--mobile-keyboard-inset` as inline pixel styles on `:root` (`document.documentElement.style.setProperty(...)`) for hardware previews (preserved by `useMobileViewport()` when `visualViewport` reports `0`), or pass `keyboardInset` / `safeAreaInsets` to `MobileHostProvider` for a scoped subtree.
+
+## Phone patterns
+
+After the quick-start styles, load `@phil8-li/open-design-system/css/mobile-patterns.css`. The extra sheet is optional for existing screens. In Mobile studio choose **Phone patterns** or open `/catalog/phone/`. Scroll the notes, open a row, select text in the note, then return with Back. The last tab shows account settings.
+
+| Pattern | Use it when | Avoid it when |
+| --- | --- | --- |
+| Tab dock | Three to five familiar destinations have distinct icons. Give every item a unique value, a label and an icon. Put a custom mark in the last item if needed. Use `unread` for a localized description such as “3 unread” | Destinations need visible labels. Use `FloatingTabBar` |
+| Detail and Back | A note or conversation has one parent. Keep the dock mounted, pass `detail` and update that state from `MobileNavHeader.back.onClick` and your router. The same `inputBar` stays at the bottom | Switching between peer destinations. Keep the dock visible |
+| Selected icon | A changed selection benefits from feedback. Set the item's `motion` to `home`, `bell`, `chat` or `board` | A custom mark or an unfamiliar symbol should stay still. Omit `motion` |
+| Editor toolbar | Editing a note or a reply. Pass `editorRef`, `mode="caret"` for a collapsed range or `mode="selection"` for a range, and handle `onCommand` | Browsing or reading. Unmount the toolbar when editing ends |
+| Editor sheets | Use `MobileSheet layout="grid"` for insert choices and `layout="actions"` for a short menu. Pass `actions` with distinct labels, icons and callbacks. Put a destructive action last and mark it `destructive` | A long form needs the regular sheet with scrollable children |
+| Inline search | Filtering one list. Put `MobileTextField` above `MobileList` and filter in `onSearch`. Use `onValueChange` only to mirror the draft, including IME text | Search spans multiple pages or changes location |
+| Grouped rows | Related account or settings destinations. Set `dividers` on an inset `MobileList`, give each item a decorative 20px `leading` icon, `title`, `onClick` and `chevron` | A static value or a switch stays on the page. Omit the chevron |
+
+`MobileTabDock` shares the labeled bar's selection, keyboard navigation, native delegation and scroll thresholds. Its 56px row and optional input scale together to 0.85 from the bottom center over 320ms. Each tab stays at least 44px. The selected 20px icon settles over 380ms. Reduced motion disables both effects. With an input the dock stays above the keyboard by default. Set `hideOnKeyboard` to override this.
+
+The toolbar shows Insert, Text style, To-do, Comment, Undo, Indent and Outdent at a caret. A range gets Bold, Italic, Underline, Strikethrough, Code, Link and Comment. Narrow rows scroll while Hide keyboard stays reachable. Supply localized `labels`, `disabled` and `pressed` commands as needed. The app owns edits and can use `onHideKeyboard` to leave editing mode.
+
+Grid sheets switch to one column below 340px or 21.25rem of panel width. Action sheets fit their contents up to the available height. Both keep the header swipe, outside tap, Escape and visible Close button. The app decides whether choosing an action closes the sheet.
 
 ## Interactive control state matrix
 

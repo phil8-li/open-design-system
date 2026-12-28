@@ -1,0 +1,27 @@
+{
+  "module": "src/components/ui/empty-state.tsx",
+  "import": "@phil8-li/open-design-system/react/empty-state",
+  "styles": ["@phil8-li/open-design-system/react/primitives.css"],
+  "purpose": "Explain an empty page or list with a short heading, an optional sentence and one optional action.",
+  "parts": [],
+  "capabilities": ["empty-state", "decorative-drawing"],
+  "nativeProps": ["className"],
+  "actions": [],
+  "accessibility": {
+    "role": "none",
+    "name": "none",
+    "required": [],
+    "targetMin": 44,
+    "wcag": ["1.3.1", "2.1.1", "2.5.8"],
+    "automated": ["pending hides and disables the action", "caller chooses the heading element"],
+    "manual": ["VoiceOver", "200% text", "forced colors"]
+  },
+  "composition": { "parents": [], "children": [], "notInside": [] },
+  "layout": { "minInlineSize": null, "responds": "none" },
+  "states": ["default", "pending"],
+  "transitions": [
+    { "from": "default", "to": "pending", "trigger": "prop:pending" },
+    { "from": "pending", "to": "default", "trigger": "prop:pending" }
+  ],
+  "example": "<EmptyState heading=\"No notes yet\" />"
+}

@@ -25,6 +25,7 @@ import {
   DropdownMenuTrigger,
   Input,
   NavSwapStaticProvider,
+  EmptyState,
   Separator,
   Sheet,
   SheetContent,
@@ -78,6 +79,7 @@ export function BaselineConsumerApp(): React.JSX.Element {
                   <Input variant="default" aria-label="Name" />
                   <SubInput variant="outline" aria-label="Code" />
                   <Textarea variant="code" aria-label="Script" />
+                  <EmptyState heading="No notes yet" action={{ label: "Create note" }} />
                   <Separator orientation="horizontal" weight="hairline" />
                   <Skeleton shape="content" shimmer />
                   <Cell cellSize="52"><CellText>{posture}</CellText></Cell>

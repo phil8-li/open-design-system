@@ -1,12 +1,12 @@
 "use client";
 import {
+  useDevicePosture
+} from "./chunk-4TKCZUDQ.js";
+import {
   GlassBar,
   LiquidGlassActionButton,
   LiquidGlassPill
 } from "./chunk-WII3YSEZ.js";
-import {
-  useDevicePosture
-} from "./chunk-4TKCZUDQ.js";
 import {
   useMobileViewport
 } from "./chunk-VIMKGHWB.js";
@@ -20,15 +20,15 @@ import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 function useScrollState(scrollRef, dock) {
   const [active, setActive] = React.useState(false);
   const anchor = React.useRef(0);
+  const scrollTop = () => scrollRef?.current?.scrollTop ?? window.scrollY;
   const expand = () => {
-    anchor.current = scrollRef?.current?.scrollTop ?? window.scrollY;
+    anchor.current = scrollTop();
     setActive(false);
   };
   React.useEffect(() => {
-    const port = scrollRef?.current;
-    const target = port ?? window;
+    const target = scrollRef?.current ?? window;
     function update() {
-      const y = Math.max(0, port?.scrollTop ?? window.scrollY);
+      const y = Math.max(0, scrollTop());
       if (!dock) {
         setActive(y >= 36);
         return;
@@ -43,7 +43,7 @@ function useScrollState(scrollRef, dock) {
       }
     }
     update();
-    target.addEventListener("scroll", update, { passive: true });
+    target.addEventListener("scroll", update);
     return () => target.removeEventListener("scroll", update);
   }, [active, dock, scrollRef]);
   return { active, expand };
@@ -140,6 +140,62 @@ function WebTabBar({ label, companion, scrollRef, pane = "right", hideOnKeyboard
     }
   );
 }
+function MobileTabDock(props) {
+  const { items } = props;
+  const host = useMobileHost();
+  if (host.tabBar === "native") return /* @__PURE__ */ jsx(Fragment, {});
+  if (items.length < 3 || items.length > 5 || items.some((item) => item.icon == null)) {
+    const { inputBar, detail, ...tabs } = props;
+    return detail ? /* @__PURE__ */ jsx(Fragment, { children: inputBar }) : /* @__PURE__ */ jsx(FloatingTabBar, { ...tabs });
+  }
+  return /* @__PURE__ */ jsx(WebDock, { ...props });
+}
+function WebDock({
+  label,
+  items,
+  scrollRef,
+  inputBar,
+  detail,
+  hideOnKeyboard = !inputBar,
+  pane = "right",
+  ...choices
+}) {
+  const { isKeyboardOpen } = useMobileViewport();
+  const dock = React.useRef(null);
+  const { active, expand } = useScrollState(scrollRef, dock);
+  const posture = useDevicePosture();
+  const previous = React.useRef(choices.value);
+  const [animated, setAnimated] = React.useState();
+  React.useLayoutEffect(() => {
+    setAnimated(!detail && previous.current !== choices.value ? choices.value : void 0);
+    previous.current = choices.value;
+  }, [choices.value, detail]);
+  React.useLayoutEffect(() => {
+    if (detail && active) expand();
+  }, [detail, active]);
+  const icons = items.map(({ motion, icon, unread, label: label2, ...item }) => ({
+    ...item,
+    icon: /* @__PURE__ */ jsx("span", { className: "ods-dock-icon", "data-unread": unread || void 0, children: /* @__PURE__ */ jsx("span", { "data-motion": animated === item.value ? motion : void 0, children: icon }) }),
+    label: /* @__PURE__ */ jsxs("span", { className: "ods-sr-only", children: [
+      label2,
+      unread && `, ${unread}`
+    ] })
+  }));
+  return /* @__PURE__ */ jsxs(
+    "div",
+    {
+      ref: dock,
+      className: "ods-mobile-dock ods-icon-dock",
+      "data-scaled": !detail && active,
+      "data-pane": posture === "duo-open" ? pane : void 0,
+      hidden: detail && !inputBar || hideOnKeyboard && isKeyboardOpen,
+      children: [
+        inputBar && /* @__PURE__ */ jsx("div", { className: "ods-input-bar", children: inputBar }),
+        !detail && /* @__PURE__ */ jsx(GlassBar, { role: "navigation", "aria-label": label, children: /* @__PURE__ */ jsx(Choices, { ...choices, items: icons, navigation: true }) })
+      ]
+    }
+  );
+}
 function MobileNavHeader(props) {
   const { header, back, onTitleChange, onBackAction } = useMobileHost();
   const { title, inlineHeading } = props;
@@ -182,6 +238,7 @@ function DuoSplitView({ master, children, compactPane = "detail", masterRef, det
 export {
   MobileSegmentedControl,
   FloatingTabBar,
+  MobileTabDock,
   MobileNavHeader,
   DuoSplitView
 };

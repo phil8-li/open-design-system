@@ -13,8 +13,8 @@ import { ROOT } from "../scripts/ds-source-index.mjs"
 
 const br = buf => brotliCompressSync(buf, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }).length
 const gz = buf => gzipSync(buf, { level: 9 }).length
-const STATIC_SPECIMENS = ["ui/button", "ui/input", "ui/textarea", "ui/cell", "ui/separator", "ui/skeleton"]
-const INTERACTIVE_SPECIMENS = ["ui/collapsible", "ui/sheet", "ui/tooltip", "ui/dropdown-menu", "ui/tab-strip", "left-panel/a1-collapse-state"]
+const STATIC_SPECIMENS = ["ui/button", "ui/input", "ui/textarea", "ui/cell", "ui/empty-state", "ui/separator", "ui/skeleton"]
+const INTERACTIVE_SPECIMENS = ["chat/approval-card", "ui/collapsible", "ui/sheet", "ui/tooltip", "ui/dropdown-menu", "ui/tab-strip", "left-panel/a1-collapse-state"]
 
 let workspacePromise
 // One shared isolated build for every budget test, removed once the whole file finishes.
@@ -71,6 +71,7 @@ test("catalog first-load budgets: site.js, hydration, CSS, sprite and HTML", asy
   const vendorCode = await read(`catalog/chunks/${vendorFile}`)
   assert.ok(gz(vendorCode) <= 75_000, `vendor chunk ${gz(vendorCode)} B gz > 75000`)
   const gzCeilings = {
+    "chat-approval-card": 14_000,
     "ui-collapsible": 12_000,
     "ui-sheet": 24_000,
     "ui-tooltip": 31_000,
@@ -92,7 +93,7 @@ test("catalog first-load budgets: site.js, hydration, CSS, sprite and HTML", asy
     const text = (await read(`catalog/chunks/${chunkNames.find(n => n.startsWith(slug + "-"))}`)).toString()
     assert.ok(!text.includes("data-radix-popper-content-wrapper"), `${slug} must not carry popper (menu/tooltip) code`)
   }
-  assert.equal(chunkNames.length, INTERACTIVE_SPECIMENS.length + 1, "6 specimen bundles plus 1 shared vendor chunk")
+  assert.equal(chunkNames.length, INTERACTIVE_SPECIMENS.length + 1, "7 specimen bundles plus 1 shared vendor chunk")
 
   // One flattened stylesheet on non-specimen pages — baseline 62,264 B raw before ODS-02 trim.
   const coreCss = await read("catalog/core.css")
@@ -104,6 +105,7 @@ test("catalog first-load budgets: site.js, hydration, CSS, sprite and HTML", asy
   const specimenCssCeilings = {
     "ui-button.css": 14_000,
     "ui-tab-strip.css": 9_000,
+    "ui-empty-state.css": 9_500,
     "ui-separator.css": 1_000,
     "surface-motion.css": 800,
     "sidebar.css": 2_500,
@@ -159,10 +161,11 @@ test("public package budgets: barrel tree-shaking, compiled CSS and utils chunk"
   }
   // Baselines via the barrel: Cell 388 B, Collapsible 10.3 KB, Button 35.7 KB, Input 31.2 KB,
   // Separator 32.3 KB, Skeleton 29.2 KB, TabStrip 283.8 KB, Sidebar 243.0 KB raw.
-  const [cell, collapsible, button, input, separator, skeleton, tabStrip, sidebar] = await Promise.all([
+  const [cell, collapsible, button, emptyState, input, separator, skeleton, tabStrip, sidebar] = await Promise.all([
     probe("Cell"),
     probe("Collapsible"),
     probe("Button"),
+    probe("EmptyState"),
     probe("Input"),
     probe("Separator"),
     probe("Skeleton"),
@@ -172,12 +175,13 @@ test("public package budgets: barrel tree-shaking, compiled CSS and utils chunk"
   assert.ok(cell.length <= 1_500 && gz(cell) <= 800, `{ Cell } ${cell.length} B`)
   assert.ok(collapsible.length <= 15_000 && gz(collapsible) <= 5_500, `{ Collapsible } ${collapsible.length} B`)
   assert.ok(button.length <= 22_500 && gz(button) <= 9_000, `{ Button } ${button.length} B / ${gz(button)} B gz`)
+  assert.ok(emptyState.length <= 25_000 && gz(emptyState) <= 10_000, `{ EmptyState } ${emptyState.length} B / ${gz(emptyState)} B gz`)
   assert.ok(input.length <= 18_000 && gz(input) <= 7_500, `{ Input } ${input.length} B / ${gz(input)} B gz`)
   assert.ok(separator.length <= 19_000 && gz(separator) <= 8_000, `{ Separator } ${separator.length} B / ${gz(separator)} B gz`)
   assert.ok(skeleton.length <= 16_000 && gz(skeleton) <= 6_500, `{ Skeleton } ${skeleton.length} B / ${gz(skeleton)} B gz`)
   assert.ok(tabStrip.length <= 32_000 && gz(tabStrip) <= 13_500, `tab-strip { TabStrip } ${tabStrip.length} B / ${gz(tabStrip)} B gz`)
   assert.ok(sidebar.length <= 98_000 && gz(sidebar) <= 36_000, `sidebar { Sidebar } ${sidebar.length} B / ${gz(sidebar)} B gz`)
-  for (const bundle of [cell, collapsible, button, input, separator, skeleton, tabStrip]) {
+  for (const bundle of [cell, collapsible, button, emptyState, input, separator, skeleton, tabStrip]) {
     assert.ok(!bundle.toString().includes("LiquidGlass"))
   }
 

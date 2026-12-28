@@ -676,6 +676,237 @@
       "transitions": []
     },
     {
+      "name": "ChoiceCard",
+      "module": "src/components/ui/choice-card.tsx",
+      "import": "@phil8-li/open-design-system/react",
+      "styles": [
+        "@phil8-li/open-design-system/react/desktop.css"
+      ],
+      "purpose": "Ask one question with two to four answers or review a short piece of text.",
+      "parts": [],
+      "props": [
+        {
+          "name": "labels",
+          "type": "object",
+          "fields": [
+            {
+              "name": "accept",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "cancel",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "copy",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "failed",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "invalid",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "other",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "recommended",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "send",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "sendBack",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "settled",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "submitting",
+              "type": "string",
+              "required": false
+            }
+          ],
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "message",
+          "type": "string",
+          "required": false,
+          "description": "A hint, receipt or recovery instruction in the footer."
+        },
+        {
+          "name": "onAction",
+          "type": "action",
+          "required": true,
+          "description": "Set the state to submitting while the action runs. The host also owns copying."
+        },
+        {
+          "name": "options",
+          "type": "object",
+          "shape": "array",
+          "fields": [
+            {
+              "name": "label",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "reason",
+              "type": "string",
+              "required": false
+            }
+          ],
+          "required": false,
+          "description": "Two to four options, in display order."
+        },
+        {
+          "name": "question",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "recommended",
+          "type": "number",
+          "required": false,
+          "description": "Zero-based position of the recommended option."
+        },
+        {
+          "name": "review",
+          "type": "string",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "state",
+          "type": "enum",
+          "values": [
+            "asking",
+            "failed",
+            "settled",
+            "submitting"
+          ],
+          "default": "asking",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "variant",
+          "type": "enum",
+          "values": [
+            "choice",
+            "review"
+          ],
+          "default": "choice",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "nativeProps": [],
+      "capabilities": [
+        "free text",
+        "localized labels",
+        "recommended answer",
+        "review"
+      ],
+      "actions": [
+        {
+          "name": "respond",
+          "prop": "onAction",
+          "keys": [
+            "Enter",
+            "Space"
+          ]
+        }
+      ],
+      "accessibility": {
+        "role": "region",
+        "name": "required",
+        "required": [
+          "question"
+        ],
+        "targetMin": 44,
+        "wcag": [
+          "1.4.10",
+          "1.4.4",
+          "2.1.1",
+          "2.5.8",
+          "4.1.2",
+          "4.1.3"
+        ],
+        "automated": [
+          "Named question, buttons and text input",
+          "Keyboard submission and cancellation",
+          "Compact layout and enlarged text"
+        ],
+        "manual": [
+          "Listen for the question, reasons and receipt with a screen reader"
+        ]
+      },
+      "composition": {
+        "parents": [],
+        "children": [],
+        "notInside": [
+          "Button",
+          "DropdownMenuContent",
+          "TabStrip"
+        ]
+      },
+      "layout": {
+        "minInlineSize": 240,
+        "responds": "none"
+      },
+      "states": [
+        "asking",
+        "submitting",
+        "settled",
+        "failed"
+      ],
+      "transitions": [
+        {
+          "from": "asking",
+          "to": "submitting",
+          "trigger": "action:respond"
+        },
+        {
+          "from": "submitting",
+          "to": "settled",
+          "trigger": "prop:state"
+        },
+        {
+          "from": "submitting",
+          "to": "failed",
+          "trigger": "prop:state"
+        },
+        {
+          "from": "failed",
+          "to": "submitting",
+          "trigger": "action:respond"
+        }
+      ],
+      "example": "<ChoiceCard question=\"What should we order for lunch?\" options={[{ label: \"Soup\", reason: \"Ready by noon\" }, { label: \"Pasta\" }]} recommended={0} onAction={() => {}} />"
+    },
+    {
       "name": "Collapsible",
       "module": "src/components/ui/collapsible.tsx",
       "import": "@phil8-li/open-design-system/react/collapsible",
@@ -2730,16 +2961,174 @@
       "example": "<DuoSplitView master={<div>List</div>}><div>Detail</div></DuoSplitView>"
     },
     {
+      "name": "EmptyState",
+      "module": "src/components/ui/empty-state.tsx",
+      "import": "@phil8-li/open-design-system/react/empty-state",
+      "styles": [
+        "@phil8-li/open-design-system/react/primitives.css"
+      ],
+      "purpose": "Explain an empty page or list with a short heading, an optional sentence and one optional action.",
+      "parts": [],
+      "props": [
+        {
+          "name": "action",
+          "type": "object",
+          "fields": [
+            {
+              "name": "busy",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "onAction",
+              "type": "action",
+              "required": false
+            }
+          ],
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "as",
+          "type": "enum",
+          "values": [
+            "h2",
+            "h3",
+            "p"
+          ],
+          "default": "h3",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "body",
+          "type": "node",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "drawing",
+          "type": "node",
+          "required": false,
+          "description": "Decorative, sized to fit the page's 4:3 frame."
+        },
+        {
+          "name": "fill",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "heading",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "layout",
+          "type": "enum",
+          "values": [
+            "compact",
+            "page"
+          ],
+          "default": "compact",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "pending",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Keep the supplied body and action in layout until they can be shown."
+        }
+      ],
+      "nativeProps": [
+        "className"
+      ],
+      "capabilities": [
+        "decorative-drawing",
+        "empty-state"
+      ],
+      "actions": [],
+      "accessibility": {
+        "role": "none",
+        "name": "none",
+        "required": [],
+        "targetMin": 44,
+        "wcag": [
+          "1.3.1",
+          "2.1.1",
+          "2.5.8"
+        ],
+        "automated": [
+          "pending hides and disables the action",
+          "caller chooses the heading element"
+        ],
+        "manual": [
+          "VoiceOver",
+          "200% text",
+          "forced colors"
+        ]
+      },
+      "composition": {
+        "parents": [],
+        "children": [],
+        "notInside": []
+      },
+      "layout": {
+        "minInlineSize": null,
+        "responds": "none"
+      },
+      "states": [
+        "default",
+        "pending"
+      ],
+      "transitions": [
+        {
+          "from": "default",
+          "to": "pending",
+          "trigger": "prop:pending"
+        },
+        {
+          "from": "pending",
+          "to": "default",
+          "trigger": "prop:pending"
+        }
+      ],
+      "example": "<EmptyState heading=\"No notes yet\" />"
+    },
+    {
       "name": "FloatingTabBar",
       "module": "src/components/mobile/controls.tsx",
       "import": "@phil8-li/open-design-system/react/mobile-controls",
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css",
         "@phil8-li/open-design-system/css/liquid-glass.css",
-        "@phil8-li/open-design-system/css/mobile-first.css"
+        "@phil8-li/open-design-system/css/mobile-first.css",
+        "@phil8-li/open-design-system/css/mobile-patterns.css"
       ],
       "purpose": "Floating bottom navigation tab bar with optional companion action, scroll auto-hide, keyboard inset hiding, and native-host delegation.",
-      "parts": [],
+      "parts": [
+        "MobileTabDock"
+      ],
       "props": [
         {
           "name": "companion",
@@ -3385,6 +3774,194 @@
       "transitions": []
     },
     {
+      "name": "MobileEditorToolbar",
+      "partOf": "MobileTextField",
+      "module": "src/components/mobile/text-field.tsx",
+      "import": "@phil8-li/open-design-system/react/mobile-text-field",
+      "styles": [
+        "@phil8-li/open-design-system/react/desktop.css",
+        "@phil8-li/open-design-system/css/liquid-glass.css",
+        "@phil8-li/open-design-system/css/mobile-first.css",
+        "@phil8-li/open-design-system/css/mobile-patterns.css"
+      ],
+      "purpose": "Selection-preserving caret or formatting commands above the keyboard.",
+      "parts": [],
+      "props": [
+        {
+          "name": "disabled",
+          "type": "object",
+          "shape": "array",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "editorRef",
+          "type": "object",
+          "shape": "element",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "labels",
+          "type": "object",
+          "fields": [
+            {
+              "name": "comment",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "hide",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "indent",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "insert",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "link",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "outdent",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "textStyle",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "todo",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "toggleBold",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "toggleCode",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "toggleItalic",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "toggleStrikethrough",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "toggleUnderline",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "undo",
+              "type": "string",
+              "required": false
+            }
+          ],
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "mode",
+          "type": "enum",
+          "values": [
+            "caret",
+            "selection"
+          ],
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "onCommand",
+          "type": "action",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "onHideKeyboard",
+          "type": "action",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "pressed",
+          "type": "object",
+          "shape": "array",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "nativeProps": [
+        "aria-describedby",
+        "data-testid"
+      ],
+      "capabilities": [
+        "clearable",
+        "ime-safe",
+        "multiline-input",
+        "text-input",
+        "validation"
+      ],
+      "actions": [],
+      "accessibility": {
+        "role": "toolbar",
+        "name": "required",
+        "required": [
+          "label"
+        ],
+        "targetMin": 44,
+        "wcag": [
+          "1.3.1",
+          "1.4.3",
+          "2.4.7",
+          "2.5.8",
+          "3.3.1",
+          "4.1.2"
+        ],
+        "automated": [],
+        "manual": []
+      },
+      "composition": {
+        "parents": [],
+        "children": [],
+        "notInside": [
+          "Button"
+        ]
+      },
+      "layout": {
+        "minInlineSize": null,
+        "responds": "none"
+      },
+      "states": [
+        "default"
+      ],
+      "transitions": []
+    },
+    {
       "name": "MobileHostProvider",
       "module": "src/components/mobile/host.tsx",
       "import": "@phil8-li/open-design-system/react/mobile-host",
@@ -3548,9 +4125,10 @@
       "import": "@phil8-li/open-design-system/react/mobile-list",
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css",
-        "@phil8-li/open-design-system/css/mobile-first.css"
+        "@phil8-li/open-design-system/css/mobile-first.css",
+        "@phil8-li/open-design-system/css/mobile-patterns.css"
       ],
-      "purpose": "Touch-friendly grouped list with inset framing, loading, empty, and retryable error states.",
+      "purpose": "Touch-friendly grouped list with inset framing, optional dividers and chevrons, loading, empty, and retryable error states.",
       "parts": [
         "MobileListItem"
       ],
@@ -3558,6 +4136,12 @@
         {
           "name": "children",
           "type": "node",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "dividers",
+          "type": "boolean",
           "required": false,
           "description": ""
         },
@@ -3709,11 +4293,18 @@
       "import": "@phil8-li/open-design-system/react/mobile-list",
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css",
-        "@phil8-li/open-design-system/css/mobile-first.css"
+        "@phil8-li/open-design-system/css/mobile-first.css",
+        "@phil8-li/open-design-system/css/mobile-patterns.css"
       ],
       "purpose": "Touch-sized row item inside a MobileList.",
       "parts": [],
       "props": [
+        {
+          "name": "chevron",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
         {
           "name": "current",
           "type": "boolean",
@@ -4136,15 +4727,22 @@
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css",
         "@phil8-li/open-design-system/css/liquid-glass.css",
-        "@phil8-li/open-design-system/css/mobile-first.css"
+        "@phil8-li/open-design-system/css/mobile-first.css",
+        "@phil8-li/open-design-system/css/mobile-patterns.css"
       ],
-      "purpose": "Touch-first modal bottom sheet backed by native HTML dialog with medium/large detents, drag dismiss, and focus return.",
+      "purpose": "Touch-first modal bottom sheet backed by native HTML dialog with medium, large or content height, drag dismiss, and focus return.",
       "parts": [],
       "props": [
         {
+          "name": "actions",
+          "type": "node",
+          "required": false,
+          "description": ""
+        },
+        {
           "name": "children",
           "type": "node",
-          "required": true,
+          "required": false,
           "description": ""
         },
         {
@@ -4188,6 +4786,16 @@
           "name": "initialFocusRef",
           "type": "object",
           "shape": "element",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "layout",
+          "type": "enum",
+          "values": [
+            "actions",
+            "grid"
+          ],
           "required": false,
           "description": ""
         },
@@ -4246,10 +4854,12 @@
         "data-testid"
       ],
       "capabilities": [
+        "action-list",
         "detents",
         "dialog",
         "drag-dismiss",
         "focus-management",
+        "icon-grid",
         "live-status"
       ],
       "actions": [
@@ -4341,15 +4951,186 @@
       "example": "<MobileSheet open={true} onOpenChange={() => {}} title=\"Share\"><p>Copy link</p></MobileSheet>"
     },
     {
+      "name": "MobileTabDock",
+      "partOf": "FloatingTabBar",
+      "module": "src/components/mobile/controls.tsx",
+      "import": "@phil8-li/open-design-system/react/mobile-controls",
+      "styles": [
+        "@phil8-li/open-design-system/react/desktop.css",
+        "@phil8-li/open-design-system/css/liquid-glass.css",
+        "@phil8-li/open-design-system/css/mobile-first.css",
+        "@phil8-li/open-design-system/css/mobile-patterns.css"
+      ],
+      "purpose": "Icon navigation that scales with an optional input bar and yields to detail pages.",
+      "parts": [],
+      "props": [
+        {
+          "name": "detail",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "hideOnKeyboard",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "inputBar",
+          "type": "node",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "items",
+          "type": "object",
+          "shape": "array",
+          "fields": [
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "icon",
+              "type": "node",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "motion",
+              "type": "enum",
+              "values": [
+                "bell",
+                "board",
+                "chat",
+                "home"
+              ],
+              "required": false
+            },
+            {
+              "name": "unread",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "value",
+              "type": "string",
+              "required": true
+            }
+          ],
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "onValueChange",
+          "type": "action",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "pane",
+          "type": "enum",
+          "values": [
+            "left",
+            "right"
+          ],
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "scrollRef",
+          "type": "object",
+          "shape": "element",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": true,
+          "description": ""
+        }
+      ],
+      "nativeProps": [
+        "data-testid"
+      ],
+      "capabilities": [
+        "keyboard-avoidance",
+        "liquid-glass",
+        "navigation",
+        "tab-bar"
+      ],
+      "actions": [],
+      "accessibility": {
+        "role": "navigation",
+        "name": "required",
+        "required": [
+          "label"
+        ],
+        "targetMin": 44,
+        "wcag": [
+          "1.4.10",
+          "2.1.1",
+          "2.5.8",
+          "4.1.2"
+        ],
+        "automated": [],
+        "manual": []
+      },
+      "composition": {
+        "parents": [],
+        "children": [],
+        "notInside": [
+          "Button"
+        ]
+      },
+      "layout": {
+        "minInlineSize": null,
+        "responds": "none"
+      },
+      "states": [
+        "default"
+      ],
+      "transitions": []
+    },
+    {
       "name": "MobileTextField",
       "module": "src/components/mobile/text-field.tsx",
       "import": "@phil8-li/open-design-system/react/mobile-text-field",
       "styles": [
         "@phil8-li/open-design-system/react/desktop.css",
-        "@phil8-li/open-design-system/css/mobile-first.css"
+        "@phil8-li/open-design-system/css/liquid-glass.css",
+        "@phil8-li/open-design-system/css/mobile-first.css",
+        "@phil8-li/open-design-system/css/mobile-patterns.css"
       ],
       "purpose": "Touch-first labeled single-line or multiline input with 16px zoom-safe font size, IME-safe submit, clear button, hint, error, and status live messages.",
-      "parts": [],
+      "parts": [
+        "MobileEditorToolbar"
+      ],
       "props": [
         {
           "name": "autoComplete",
@@ -4449,6 +5230,12 @@
           "description": ""
         },
         {
+          "name": "onSearch",
+          "type": "action",
+          "required": false,
+          "description": "Single-line search. Filter on committed text, even with a controlled value."
+        },
+        {
           "name": "onSubmit",
           "type": "action",
           "required": false,
@@ -4512,6 +5299,11 @@
         {
           "name": "change",
           "prop": "onValueChange",
+          "keys": []
+        },
+        {
+          "name": "search",
+          "prop": "onSearch",
           "keys": []
         },
         {

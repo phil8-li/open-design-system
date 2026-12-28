@@ -8,6 +8,8 @@ import UIKit
 /// single structural position. Only its leading inset changes at the breakpoint.
 public struct AdaptiveNavigationShell<Content: View>: View {
     private let destinations: [MobileDestination]
+    private var sidebarHeader: AnyView?
+    private var sidebarFooter: AnyView?
     private let selection: MobileDestinationID?
     private let hasSystemBack: Bool
     private let onSelect: (MobileDestinationID) -> Bool
@@ -42,6 +44,16 @@ public struct AdaptiveNavigationShell<Content: View>: View {
         self.hasSystemBack = hasSystemBack
         self.onSelect = onSelect
         self.content = content
+    }
+
+    /// Supply search and footer controls without replacing the shell's close button or gesture policy.
+    public func sidebarContent<Header: View, Footer: View>(
+        @ViewBuilder header: () -> Header, @ViewBuilder footer: () -> Footer
+    ) -> Self {
+        var shell = self
+        shell.sidebarHeader = AnyView(header())
+        shell.sidebarFooter = AnyView(footer())
+        return shell
     }
 
     private var layers: MobileLayerCoordinator { windowLayers ?? localLayers }
@@ -147,7 +159,8 @@ public struct AdaptiveNavigationShell<Content: View>: View {
                 .keyboardShortcut(.cancelAction)
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
-        } footer: { EmptyView() }
+            sidebarHeader
+        } footer: { sidebarFooter }
         .frame(width: layout.sidebarWidth)
         .environment(\.layoutDirection, direction)
         .onGeometryChange(for: CGFloat.self) { proxy in

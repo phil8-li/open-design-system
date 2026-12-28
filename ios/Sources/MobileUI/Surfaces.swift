@@ -175,6 +175,27 @@ public struct MobileSearchBar<Item: Identifiable & Sendable>: View where Item.ID
     }
 }
 
+public struct MobileSheet<Content: View>: View {
+    private let title: String
+    private let content: Content
+    @Environment(\.mobileUIStrings) private var strings
+    @Environment(\.dismiss) private var dismiss
+
+    public init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    public var body: some View {
+        NavigationStack {
+            content.navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) { Button(strings.done) { dismiss() } }
+                }
+        }.presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+    }
+}
+
 public struct MobileConfirmationSheet: View {
     private let confirmation: MobileConfirmation
     private let isDestructive: Bool
@@ -224,6 +245,8 @@ public struct MobileBottomInputBar: View {
     private let prompt: String
     private let state: MobileSurfaceState
     private let submitLabel: String
+    private let onAttach: (@MainActor () -> Void)?
+    private let onDictate: (@MainActor () -> Void)?
     private let onSubmit: @MainActor () -> Void
     private let onCancel: (@MainActor () -> Void)?
     @Environment(\.mobileUIStrings) private var strings
@@ -231,12 +254,15 @@ public struct MobileBottomInputBar: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     public init(text: Binding<String>, prompt: String, state: MobileSurfaceState = .normal,
-                submitLabel: String, onSubmit: @escaping @MainActor () -> Void,
+                submitLabel: String, onAttach: (@MainActor () -> Void)? = nil,
+                onDictate: (@MainActor () -> Void)? = nil, onSubmit: @escaping @MainActor () -> Void,
                 onCancel: (@MainActor () -> Void)? = nil) {
         _text = text
         self.prompt = prompt
         self.state = state
         self.submitLabel = submitLabel
+        self.onAttach = onAttach
+        self.onDictate = onDictate
         self.onSubmit = onSubmit
         self.onCancel = onCancel
     }
@@ -249,15 +275,27 @@ public struct MobileBottomInputBar: View {
         VStack(alignment: .leading, spacing: Space.x2xs) {
             MobileStateView(resolved)
             layout {
+                if let onAttach {
+                    Button(action: onAttach) { Image(systemName: "plus").mobileHitTarget() }
+                        .accessibilityLabel(Text(strings.attach))
+                        .disabled(resolved.blocksInput)
+                }
                 TextField(prompt, text: $text, axis: .vertical)
-                    .lineLimit(1...4)
+                    .lineLimit(1...((onAttach != nil || onDictate != nil) ? 6 : 4))
                     .frame(minHeight: DesignTokens.interaction.touchTarget)
                     .disabled(resolved.blocksInput)
                 if let onCancel {
                     Button(action: onCancel) { Text(strings.cancel).mobileHitTarget() }
                 }
-                Button(action: onSubmit) { Text(submitLabel).font(TypeScale.bodySemibold.role.font()).mobileHitTarget() }
-                    .disabled(resolved.blocksInput || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                let empty = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                if empty, let onDictate {
+                    Button(action: onDictate) { Image(systemName: "mic").mobileHitTarget() }
+                        .accessibilityLabel(Text(strings.dictate))
+                        .disabled(resolved.blocksInput)
+                } else {
+                    Button(action: onSubmit) { Text(submitLabel).font(TypeScale.bodySemibold.role.font()).mobileHitTarget() }
+                        .disabled(resolved.blocksInput || empty)
+                }
             }
         }
         .padding(.horizontal, Space.md)

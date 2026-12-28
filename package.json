@@ -1,7 +1,7 @@
 {
   "name": "@phil8-li/open-design-system",
   "version": "0.2.0",
-  "description": "Open Design System: MIT-licensed open-source design system with three-tier CSS tokens, 12 React 19 primitive families, a Tailwind v4 bridge, Figma JSON, and a 207-route static catalog.",
+  "description": "Open Design System: MIT-licensed open-source design system with three-tier CSS tokens, 13 React 19 primitive families, a Tailwind v4 bridge, Figma JSON, and a 208-route static catalog.",
   "homepage": "https://phil8-li.github.io/open-design-system/",
   "license": "MIT",
   "type": "module",
@@ -103,6 +103,11 @@
       "types": "./dist/types/components/ui/cell.d.ts",
       "default": "./dist/react/cell.js"
     },
+    "./react/empty-state": {
+      "types": "./dist/types/components/ui/empty-state.d.ts",
+      "default": "./dist/react/empty-state.js"
+    },
+    "./react/empty-state.tailwind.css": "./dist/react/empty-state.tailwind.css",
     "./react/input": {
       "types": "./dist/types/components/ui/input.d.ts",
       "default": "./dist/react/input.js"

@@ -15,6 +15,7 @@ Every public name, by entry. Put `@phil8-li/open-design-system/` before an entry
 | `react/cell` | `Cell`, `CellLeading`, `CellText`, `CellTrailing` | `CellType`, `CellSize` |
 | `react/collapsible` | `Collapsible`, `CollapsibleTrigger`, `CollapsibleContent` | |
 | `react/dropdown-menu` | See [DropdownMenu](#dropdownmenu) | |
+| `react/empty-state` | `EmptyState` | `EmptyStateAction` |
 | `react/input` | `Input` | |
 | `react/layout-scope` | `LayoutScope`, `PortalContainerProvider`, `usePortalContainer` | |
 | `react/separator` | `Separator` | |
@@ -35,6 +36,7 @@ Every public name, by entry. Put `@phil8-li/open-design-system/` before an entry
 | `Cell` | `cellSize` (required): `"44"`, `"50"`, `"52"`, `"56"`, `"68"`. `cellType`: `"List cell"`, `"People cell"`. `selected`, `as`. The parts `CellLeading`, `CellText` and `CellTrailing` take `as` |
 | `Collapsible` | `open`, `defaultOpen`, `onOpenChange`, `disabled` |
 | `Input` | `variant`: `default`, `outline`, `inline`, `inline-edit`, `sidebar`, `title`. `controlSize`: `default`, `sm`, `code`, `comfortable`. `adornment`: `none`, `start`, `end`, `both` reserves room for an icon that you place |
+| `EmptyState` | Required `heading`, optional `body` and one `action` with `label`, `onAction`, `disabled` and `busy`. Choose `as` from `h2`, `h3` (default) or `p`. The default `compact` layout omits the drawing. Set `layout="page"` for a primary button and an optional decorative `drawing` sized to fill 160 × 120 px. Use `fill` for a page without a sized parent. Keep the body and action supplied while `pending` hides both. Accepts `className`, no other native props. |
 | `Separator` | `orientation`: `horizontal`, `vertical`. `weight`: `hairline`, `thick`. `inset`. `decorative` is `true` |
 | `Skeleton` | `shape`: `content`, `surface`, `button`, `circle`, `device`, `flush`. `shimmer`. `as`: `div`, `span`. `SKELETON_SHAPE_CLASS` maps a shape to its class |
 | `Textarea` | `variant`: `default`, `code`, `table`, `title`. `size`: `default`, `sm`, `sm-reading` |
@@ -43,6 +45,28 @@ Every public name, by entry. Put `@phil8-li/open-design-system/` before an entry
 `iconTone` is the ink of an icon-only Button: `primary` for the page, `chrome` for the sidebar and its dark surfaces, `inverse` for a filled button, `media` for a picture. Without it the `variant` decides.
 
 An icon-only Button needs an `aria-label`. An `Input` or `Textarea` needs a label or an `aria-label`.
+
+### ChoiceCard
+
+Import `ChoiceCard` and the types `ChoiceCardProps`, `ChoiceOption` and `ChoiceAction` from `react`. The card takes just the props below. Use it to pick a lunch or to review a packing list.
+
+```tsx
+import { ChoiceCard, type ChoiceCardProps } from "@phil8-li/open-design-system/react"
+
+export function Lunch({ state, message, onAction }: Pick<ChoiceCardProps, "state" | "message" | "onAction">) {
+  return <ChoiceCard question="What should we order?" state={state} message={message}
+    options={[{ label: "Soup", reason: "Ready by noon" }, { label: "Rice bowls" }]}
+    recommended={0} labels={{ other: "Suggest another dish" }} onAction={onAction} />
+}
+```
+
+- Each option has a `label` and an optional `reason`. `recommended` is a zero-based index. Choosing a row calls `onAction({ type: "choose", index })` immediately. Other is the final row and takes the next letter. It opens a field in place and sends `{ type: "other", text }`.
+- For `variant="review"`, replace `options` and `recommended` with `review`, a plain string. The primary Accept button and quiet Copy button sit together and emit `{ type: "accept" }` and `{ type: "copy" }`. The full-width Send back row below them opens a field in place and sends `{ type: "sendBack", text }`. The app owns clipboard access and all requests.
+- Start in `asking` (default). Set `state` to `submitting` as soon as work starts. The controls lock. Use `settled` with a receipt in `message`, or `failed` with a recovery instruction. A failure keeps the draft editable. Give the card a new React `key` for each new question.
+- With an option focused, Up and Down move focus through all rows. Press a displayed letter to choose an answer or open Other (C, D or E). Tab reaches each control. In the field, Enter sends nonblank text unchanged and Escape cancels.
+- Translate any of `labels.recommended`, `other`, `send`, `cancel`, `accept`, `sendBack`, `copy`, `invalid`, `submitting`, `settled` and `failed`. The app supplies the question, answers, review and footer message. An empty footer takes no space.
+
+See [Task lines](ADOPTION-GUIDE.md#task-lines) for attaching the card to a checkbox.
 
 ### DropdownMenu
 
@@ -166,16 +190,16 @@ See [Registry](REGISTRY.md).
 | Entry | Values | Types |
 | --- | --- | --- |
 | `react/mobile` | All in this section | all in this section |
-| `react/mobile-controls` | `MobileSegmentedControl`, `FloatingTabBar`, `MobileNavHeader`, `DuoSplitView` | `MobileChoice`, `MobileSegmentedControlProps`, `FloatingTabBarProps`, `MobileNavHeaderProps`, `DuoSplitViewProps` |
+| `react/mobile-controls` | `MobileSegmentedControl`, `FloatingTabBar`, `MobileTabDock`, `MobileNavHeader`, `DuoSplitView` | `MobileChoice`, `MobileSegmentedControlProps`, `FloatingTabBarProps`, `MobileDockItem`, `MobileTabDockProps`, `MobileNavHeaderProps`, `DuoSplitViewProps` |
 | `react/mobile-sheet` | `MobileSheet` | `MobileSheetProps` |
 | `react/mobile-list` | `MobileList`, `MobileListItem` | `MobileListProps`, `MobileListItemProps` |
-| `react/mobile-text-field` | `MobileTextField` | `MobileTextFieldProps` |
+| `react/mobile-text-field` | `MobileTextField`, `MobileEditorToolbar` | `MobileTextFieldProps`, `MobileEditorToolbarProps`, `MobileEditorCommand` |
 | `react/mobile-voice` | `MobileVoiceRecorder`, `MobileVoiceConfirmationPanel`, `useLongPress` | `MobileVoiceRecorderProps`, `MobileVoiceConfirmationPanelProps`, `MobileVoiceState`, `MobileVoiceError`, `MobileVoiceResult`, `MobileVoiceCaptureMode`, `MobileVoiceProgress`, `MobileVoiceSampleRange`, `MobileVoiceGap`, `MobileVoiceRetryContext`, `LongPressOptions` |
 | `react/mobile-host` | `MobileHostProvider`, `useMobileHost` | `MobileHostConfig`, `MobileNavigationHostMode` |
 | `react/device-posture` | `getDevicePosture`, `useDevicePosture` | `DevicePosture` |
 | `react/liquid-glass` | `LiquidGlassBar`, `LiquidGlassPill`, `LiquidGlassActionButton` | `LiquidGlassBarProps` |
 
-`useIsMobile` and `useMobileViewport` are only in `react/mobile`. States and rules of each control: [Mobile](mobile.md).
+`useIsMobile` and `useMobileViewport` are only in `react/mobile`. See [Mobile](mobile.md) for all states and [Phone patterns](mobile.md#phone-patterns) for dock items, detail navigation, toolbar commands, sheet actions, `onSearch`, `dividers` and `chevron`.
 
 ## Catalog
 
@@ -209,18 +233,24 @@ They need no framework. Import them with the file name.
 | `react/button.css`, `react/primitives.css`, `react/desktop.css` | One per page. See [Styles](STYLES.md) |
 | `compiled-tailwind.css` with `react.css` | The complete old pair |
 | `tailwind.css` | Source for your own Tailwind v4 build |
+| `react/empty-state.tailwind.css` | EmptyState and Button utilities for Tailwind 4.1 or later. Supply the theme and `css/tokens.css` aliases. |
 | `react/separator.tailwind.css` | Only the Separator classes, for Tailwind 4.1 or later |
 | `css/index.css` | Tokens, reset and interaction classes for plain HTML. It loads `css/palette.css`, `css/tokens.css`, `css/base.css` and `css/interactions.css` |
 | `css/tailwind-theme.css` | Token names as Tailwind utilities |
 | `css/fonts.css` | Inter and Geist Mono |
+| `css/task-line.css` | Checkbox rows with an optional [ChoiceCard](#choicecard) |
 | `css/chat.css` | Chat screens. See [Chat styles](CHAT-DESIGN.md) |
-| `css/liquid-glass.css`, `css/mobile-first.css`, `css/mobile-tokens.css`, `css/mobile-controls.css`, `css/mobile-primitives.css` | Mobile. See [Mobile](mobile.md) |
+| `css/liquid-glass.css`, `css/mobile-first.css`, `css/mobile-tokens.css`, `css/mobile-controls.css`, `css/mobile-primitives.css`, `css/mobile-patterns.css` | Mobile. See [Mobile](mobile.md) |
 
 ## Files
 
 `tokens/*`, `figma/*`, `brand/*`, `css/*` and `js/*` are open by file name, for example `tokens/tokens.json` or `tokens/dtcg/light.tokens.json`. `package.json` is open too.
 
 ## Swift
+
+Use `MobileSheet` for a titled native form. `MobileBottomInputBar` accepts optional `onAttach` and `onDictate` callbacks. Add search and a footer with `AdaptiveNavigationShell.sidebarContent(header:footer:)`. See [Phone controls](../ios/README.md#phone-controls).
+
+For phone lists, use `MobileActionRow`, `MobileCardStatus`, `MobileDock` with `fixedAction`, and `mobileTextStyle`. The generated roles live under `DesignTokens.platform.listType` and `DesignTokens.platform.spring`. See [Phone lists](../ios/README.md#phone-lists).
 
 In Swift Package Manager, choose `MobileUI` for `AdaptiveNavigationShell`, `MobileNavigationContainer`, `mobileBottomCommandBar`, `mobileContextActions` and `mobileToast`. It re-exports `DesignTokens`. The [iOS guide](../ios/README.md) shows state ownership, callbacks and the standalone example. For token values alone choose the `DesignTokens` product. Do not also compile the generated file in the same target.
 

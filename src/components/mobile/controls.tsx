@@ -13,15 +13,15 @@ type ScrollRef = React.RefObject<HTMLElement | null>
 function useScrollState(scrollRef?: ScrollRef, dock?: ScrollRef) {
   const [active, setActive] = React.useState(false)
   const anchor = React.useRef(0)
+  const scrollTop = () => scrollRef?.current?.scrollTop ?? window.scrollY
   const expand = () => {
-    anchor.current = scrollRef?.current?.scrollTop ?? window.scrollY
+    anchor.current = scrollTop()
     setActive(false)
   }
   React.useEffect(() => {
-    const port = scrollRef?.current
-    const target = port ?? window
+    const target = scrollRef?.current ?? window
     function update() {
-      const y = Math.max(0, port?.scrollTop ?? window.scrollY)
+      const y = Math.max(0, scrollTop())
       if (!dock) {
         setActive(y >= 36)
         return
@@ -37,7 +37,7 @@ function useScrollState(scrollRef?: ScrollRef, dock?: ScrollRef) {
       }
     }
     update()
-    target.addEventListener("scroll", update, { passive: true })
+    target.addEventListener("scroll", update)
     return () => target.removeEventListener("scroll", update)
   }, [active, dock, scrollRef])
   return { active, expand }
@@ -55,7 +55,8 @@ export type MobileSegmentedControlProps = {
 
 // The lens and buttons share a containing block, so percentages work from
 // first paint through a fold, without reading layout or scaling the corners.
-function Choices({ items, value, onValueChange, error, status, navigation = false }: Omit<MobileSegmentedControlProps, "label"> & {
+function Choices({ items, value, onValueChange, error, status, navigation = false }: Omit<MobileSegmentedControlProps, "label" | "items"> & {
+  items: readonly (Omit<MobileChoice, "label"> & { label: React.ReactNode })[]
   navigation?: boolean
 }) {
   const index = items.findIndex(item => item.value === value)
@@ -154,6 +155,67 @@ function WebTabBar({ label, companion, scrollRef, pane = "right", hideOnKeyboard
       </GlassBar>
       {companion && <ActionButton {...companion} />}
     </nav>
+  )
+}
+
+export type MobileDockItem = Omit<MobileChoice, "icon"> & {
+  icon: NonNullable<React.ReactNode>
+  /** Omit for a stationary custom mark. */
+  motion?: "home" | "bell" | "chat" | "board"
+  /** Localized description for the unread dot. */
+  unread?: string
+}
+
+export type MobileTabDockProps = Omit<FloatingTabBarProps, "companion" | "items"> & {
+  items: readonly MobileDockItem[]
+  inputBar?: React.ReactNode
+  detail?: boolean
+}
+
+// This variant keeps the entire row mounted on scroll. Keep it tree-shakable
+// for screens that only need the single-button collapse of FloatingTabBar.
+export function MobileTabDock(props: MobileTabDockProps) {
+  const { items } = props
+  const host = useMobileHost()
+  if (host.tabBar === "native") return <></>
+  if (items.length < 3 || items.length > 5 || items.some(item => item.icon == null)) {
+    const { inputBar, detail, ...tabs } = props
+    return detail ? <>{inputBar}</> : <FloatingTabBar {...tabs} />
+  }
+  return <WebDock {...props} />
+}
+
+function WebDock({ label, items, scrollRef, inputBar, detail, hideOnKeyboard = !inputBar,
+  pane = "right", ...choices }: MobileTabDockProps) {
+  const { isKeyboardOpen } = useMobileViewport()
+  const dock = React.useRef<HTMLDivElement>(null)
+  const { active, expand } = useScrollState(scrollRef, dock)
+  const posture = useDevicePosture()
+  const previous = React.useRef(choices.value)
+  const [animated, setAnimated] = React.useState<string>()
+  React.useLayoutEffect(() => {
+    setAnimated(!detail && previous.current !== choices.value ? choices.value : undefined)
+    previous.current = choices.value
+  }, [choices.value, detail])
+  React.useLayoutEffect(() => {
+    if (detail && active) expand()
+  }, [detail, active])
+
+  const icons = items.map(({ motion, icon, unread, label, ...item }) => ({
+    ...item,
+    icon: <span className="ods-dock-icon" data-unread={unread || undefined}>
+      <span data-motion={animated === item.value ? motion : undefined}>{icon}</span>
+    </span>,
+    label: <span className="ods-sr-only">{label}{unread && `, ${unread}`}</span>,
+  }))
+  return (
+    <div ref={dock} className="ods-mobile-dock ods-icon-dock" data-scaled={!detail && active}
+      data-pane={posture === "duo-open" ? pane : undefined} hidden={(detail && !inputBar) || (hideOnKeyboard && isKeyboardOpen)}>
+      {inputBar && <div className="ods-input-bar">{inputBar}</div>}
+      {!detail && <GlassBar role="navigation" aria-label={label}>
+        <Choices {...choices} items={icons} navigation />
+      </GlassBar>}
+    </div>
   )
 }
 

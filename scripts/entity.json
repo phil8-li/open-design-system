@@ -11,8 +11,8 @@
   "ogImage": "https://phil8-li.github.io/open-design-system/landing/og.jpg",
   "ogImageAlt": "An interface panel split between light and dark, in front of an open fan of nine paint colors",
   "title": "Open Design System: CSS tokens and React 19 primitives",
-  "description": "MIT-licensed open-source design system by Haoyang (Phil) Li with 81 semantic color roles, 12 React 19 primitive families, and a 207-route catalog.",
-  "disambiguatingDescription": "Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It ships portable three-tier CSS tokens, 12 React 19 primitive families (each with its own small entry), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog covering 187 components and 1,187 documented states.",
+  "description": "MIT-licensed open-source design system with 81 semantic color roles, 13 React 19 primitive families, and a 208-route catalog.",
+  "disambiguatingDescription": "Open Design System ships portable three-tier CSS tokens, 13 React 19 primitive families (each with its own small entry), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 208-route static catalog covering 188 components and 1,190 documented states.",
   "applicationCategory": "DeveloperApplication",
   "applicationSubCategory": "Design system and UI component library",
   "operatingSystem": "macOS, Linux",
@@ -62,26 +62,26 @@
     "motionCurves": 6,
     "motionDurations": 3,
     "microInteractionRecipes": 21,
-    "reactFamilies": 12,
-    "reactRuntimeExports": 75,
+    "reactFamilies": 13,
+    "reactRuntimeExports": 77,
     "reactProviders": 3,
-    "portableSubpaths": 6,
+    "portableSubpaths": 7,
     "catalogRuntimeExports": 6,
-    "packageExports": 47,
-    "portableCssFiles": 13,
+    "packageExports": 49,
+    "portableCssFiles": 15,
     "vanillaJsHelpers": 2,
     "figmaJsonFiles": 2,
     "figmaRgbaEntries": 82,
     "brandAssetFiles": 5,
-    "catalogRoutes": 207,
+    "catalogRoutes": 208,
     "catalogOverviewRoutes": 4,
     "foundationRoutes": 9,
-    "catalogComponents": 187,
+    "catalogComponents": 188,
     "catalogSurfaces": 6,
-    "catalogStates": 1187,
-    "liveReactSpecimens": 12,
-    "staticSsrSpecimens": 6,
-    "hydratedSpecimens": 6,
+    "catalogStates": 1190,
+    "liveReactSpecimens": 14,
+    "staticSsrSpecimens": 7,
+    "hydratedSpecimens": 7,
     "studyRoutes": 7,
     "chatStudyCaptures": 40,
     "contentRules": 28,
@@ -92,10 +92,10 @@
     "linkedInkIllustrations": 20,
     "linkedFilledIllustrations": 4,
     "testFiles": 26,
-    "testCases": 285,
-    "packedFiles": 319,
-    "packedKib": 548,
-    "unpackedKib": 2327
+    "testCases": 291,
+    "packedFiles": 330,
+    "packedKib": 571,
+    "unpackedKib": 2425
   },
   "siblingLibraries": [
     {
@@ -119,12 +119,12 @@
   ],
   "featureList": [
     "Three-tier CSS token pipeline: 112 base palette rungs, 81 semantic color roles (74 dark overrides), and 242 alias variables",
-    "12 exported React 19 primitive families (75 runtime exports) built with Radix UI, Motion, and class-variance-authority",
+    "13 exported React 19 primitive families (77 runtime exports) built with Radix UI, Motion, and class-variance-authority",
     "One stylesheet per page (react/button.css, react/primitives.css, or react/desktop.css), and a small entry for each component family with TypeScript declarations",
     "Task store and TaskSurface for many loading, streaming, failed, stopped, and resumable jobs, LayoutScope for overlays inside panels, and a JSON component registry with a dependency-free tree validator",
-    "Framework-free portable CSS kit (13 files), optional Tailwind CSS v4 theme bridge, and scoped Tailwind 4.1+ Separator stylesheet",
+    "Framework-free portable CSS kit (15 files), optional Tailwind CSS v4 theme bridge, and scoped Tailwind 4.1+ stylesheets for Separator and EmptyState",
     "Motion system with 7 named springs across 3 tiers, 6 easing curves, 3 bounded tween durations (150, 250, 320 ms), and 21 interaction recipes",
-    "207-route static HTML catalog covering 187 components, 1,187 documented states, 9 foundations, 28 content rules, and 7 study routes",
+    "208-route static HTML catalog covering 188 components, 1,190 documented states, 9 foundations, 28 content rules, and 7 study routes",
     "Compact standalone single-page specimen sheet (/preview/) with live chrome tint picker and WCAG contrast readout",
     "Two vanilla JavaScript helpers (scroll-autohide and a typed warm-hover with windowMs, duration, and easing options), and one token source that generates CSS, Tailwind, TypeScript, JavaScript, Swift, Figma JSON, and DTCG 2025.10 files",
     "Bundled coding-agent instructions snippet (docs/AGENT-INSTRUCTIONS.md) and catalog search helper entry (@phil8-li/open-design-system/catalog)"
@@ -135,7 +135,7 @@
       "runtime": "React 19, React DOM 19",
       "tailwind": "Not required",
       "entry": "@phil8-li/open-design-system/react + react/desktop.css",
-      "notes": "All 12 families, LayoutScope, and TaskSurface. The older pair compiled-tailwind.css + react.css still works"
+      "notes": "All 13 families, ChoiceCard, LayoutScope, and TaskSurface. The older pair compiled-tailwind.css + react.css still works"
     },
     {
       "path": "React 19 with host Tailwind v4",
@@ -149,7 +149,21 @@
       "runtime": "React 19, React DOM 19",
       "tailwind": "Not required",
       "entry": "@phil8-li/open-design-system/react/<name> + react/button.css or react/primitives.css",
-      "notes": "button, cell, input, separator, skeleton, and textarea are in primitives.css; other families need desktop.css"
+      "notes": "button, cell, empty-state, input, separator, skeleton, and textarea are in primitives.css; other families need desktop.css"
+    },
+    {
+      "path": "Phone web controls",
+      "runtime": "React 19, React DOM 19",
+      "tailwind": "Not required",
+      "entry": "./react/mobile",
+      "notes": "MobileTabDock and MobileEditorToolbar use css/mobile-patterns.css after the base mobile styles."
+    },
+    {
+      "path": "Native phone controls",
+      "runtime": "iOS 18 or later",
+      "tailwind": "Not required",
+      "entry": "MobileUI",
+      "notes": "MobileActionRow, MobileCardStatus, MobileDock, MobileBottomInputBar and MobileSheet use the local Swift package."
     },
     {
       "path": "Plain HTML and CSS",
@@ -170,7 +184,7 @@
       "runtime": "JavaScript or TypeScript",
       "tailwind": "Not required",
       "entry": "@phil8-li/open-design-system/registry + registry/validate",
-      "notes": "26 component contracts as JSON, and validateTree to check a tree before it is drawn"
+      "notes": "28 component contracts as JSON, and validateTree to check a tree before it is drawn"
     },
     {
       "path": "Catalog metadata helper",
@@ -211,6 +225,12 @@
       "subpath": "./react/dropdown-menu",
       "catalogMode": "Hydrated interactive",
       "exports": "15 Radix-based menu exports with warm hover"
+    },
+    {
+      "name": "EmptyState",
+      "subpath": "./react/empty-state",
+      "catalogMode": "Static SSR specimen",
+      "exports": "EmptyState plus optional empty-state.tailwind.css (Tailwind 4.1+)"
     },
     {
       "name": "Input",
@@ -263,7 +283,7 @@
   ],
   "packageExportsList": [
     { "specifier": "./css/liquid-glass.css", "target": "./css/liquid-glass.css", "purpose": "Glass material for mobile controls" },
-    { "specifier": "./css/mobile-first.css", "target": "./css/mobile-first.css", "purpose": "All mobile layout styles" },
+    { "specifier": "./css/mobile-first.css", "target": "./css/mobile-first.css", "purpose": "Base mobile layout styles" },
     { "specifier": "./css/mobile-tokens.css", "target": "./css/mobile-tokens.css", "purpose": "Mobile safe-area, keyboard, and hinge variables" },
     { "specifier": "./css/*", "target": "./css/*", "purpose": "Portable three-tier CSS, base reset, interactions, Tailwind theme, fonts" },
     { "specifier": "./brand/*", "target": "./brand/*", "purpose": "Command Space SVG marks, favicon, and PNG tiles" },
@@ -271,18 +291,20 @@
     { "specifier": "./tokens/*", "target": "./tokens/*", "purpose": "tokens.json, tokens.ts, DesignTokens.swift, and dtcg/ files" },
     { "specifier": "./figma/*", "target": "./figma/*", "purpose": "tokens.figma.json and rendered token-rgba.json" },
     { "specifier": "./js/*", "target": "./js/*", "purpose": "scroll-autohide.js and warm-hover.js vanilla helpers" },
-    { "specifier": "./react", "target": "./dist/react.js", "purpose": "Full React entry (12 families, LayoutScope, 3 providers, 75 exports)" },
-    { "specifier": "./react/mobile", "target": "./dist/react/mobile.js", "purpose": "All mobile controls and hooks (20 exports)" },
+    { "specifier": "./react", "target": "./dist/react.js", "purpose": "Full React entry (13 families, ChoiceCard, LayoutScope, 3 providers, 77 exports)" },
+    { "specifier": "./react/mobile", "target": "./dist/react/mobile.js", "purpose": "All mobile controls and hooks (22 exports)" },
     { "specifier": "./react/mobile-sheet", "target": "./dist/react/mobile-sheet.js", "purpose": "MobileSheet" },
-    { "specifier": "./react/mobile-controls", "target": "./dist/react/mobile-controls.js", "purpose": "Segmented control, tab bar, header, and split view" },
+    { "specifier": "./react/mobile-controls", "target": "./dist/react/mobile-controls.js", "purpose": "Segmented control, tab bar, icon dock, header and split view" },
     { "specifier": "./react/mobile-list", "target": "./dist/react/mobile-list.js", "purpose": "MobileList and MobileListItem" },
-    { "specifier": "./react/mobile-text-field", "target": "./dist/react/mobile-text-field.js", "purpose": "MobileTextField" },
+    { "specifier": "./react/mobile-text-field", "target": "./dist/react/mobile-text-field.js", "purpose": "MobileTextField and MobileEditorToolbar" },
     { "specifier": "./react/mobile-voice", "target": "./dist/react/mobile-voice.js", "purpose": "Voice recorder states and confirmation panel" },
     { "specifier": "./react/mobile-host", "target": "./dist/react/mobile-host.js", "purpose": "Host modes for a native container" },
     { "specifier": "./react/device-posture", "target": "./dist/react/device-posture.js", "purpose": "Phone and foldable posture" },
     { "specifier": "./react/liquid-glass", "target": "./dist/react/liquid-glass.js", "purpose": "Liquid Glass bar, pill, and action button" },
     { "specifier": "./react/button", "target": "./dist/react/button.js", "purpose": "Standalone Button and buttonVariants" },
     { "specifier": "./react/cell", "target": "./dist/react/cell.js", "purpose": "Standalone Cell composition exports" },
+    { "specifier": "./react/empty-state", "target": "./dist/react/empty-state.js", "purpose": "Standalone EmptyState for pages and lists" },
+    { "specifier": "./react/empty-state.tailwind.css", "target": "./dist/react/empty-state.tailwind.css", "purpose": "Scoped Tailwind CSS 4.1+ stylesheet for EmptyState" },
     { "specifier": "./react/input", "target": "./dist/react/input.js", "purpose": "Standalone Input field" },
     { "specifier": "./react/separator", "target": "./dist/react/separator.js", "purpose": "Standalone Separator divider" },
     { "specifier": "./react/separator.tailwind.css", "target": "./dist/react/separator.tailwind.css", "purpose": "Scoped Tailwind CSS 4.1+ stylesheet for Separator" },
@@ -300,7 +322,7 @@
     { "specifier": "./task-store", "target": "./dist/task-store.js", "purpose": "Task states and store without React" },
     { "specifier": "./list-window", "target": "./dist/list-window.js", "purpose": "Rows, anchor and selection of a long list, without React" },
     { "specifier": "./react/button.css", "target": "./dist/react/button.css", "purpose": "Stylesheet for a page with only Button" },
-    { "specifier": "./react/primitives.css", "target": "./dist/react/primitives.css", "purpose": "Stylesheet for the six small primitives" },
+    { "specifier": "./react/primitives.css", "target": "./dist/react/primitives.css", "purpose": "Stylesheet for the seven small primitives" },
     { "specifier": "./react/desktop.css", "target": "./dist/react/desktop.css", "purpose": "Stylesheet for all desktop components" },
     { "specifier": "./react.css", "target": "./dist/react.css", "purpose": "Compiled CSS modules; load with compiled-tailwind.css" },
     { "specifier": "./tailwind.css", "target": "./src/app/tailwind.css", "purpose": "Raw Tailwind v4 entry with bundled shadcn stylesheet" },
@@ -312,7 +334,7 @@
   ],
   "catalogSurfaces": [
     { "name": "Project details", "slug": "project-details", "count": 63 },
-    { "name": "UI primitives", "slug": "ui", "count": 31 },
+    { "name": "UI primitives", "slug": "ui", "count": 32 },
     { "name": "Chat experience", "slug": "chat", "count": 31 },
     { "name": "Left panel", "slug": "left-panel", "count": 23 },
     { "name": "Right panel", "slug": "right-panel", "count": 21 },
@@ -332,10 +354,13 @@
     { "path": "ds/foundations/illustrations/", "src": "scripts/build-ds.mjs" },
     { "path": "ds/foundations/tokens-motion/", "src": "tokens/tokens.ts" },
     { "path": "ds/foundations/layout-responsive/", "src": "scripts/build-ds.mjs" },
+    { "path": "ds/components/chat/approval-card/", "src": "src/components/ui/choice-card.tsx" },
+    { "path": "catalog/phone/", "src": "catalog/phone.jsx" },
     { "path": "ds/components/ui/button/", "src": "src/components/ui/button.tsx" },
     { "path": "ds/components/ui/input/", "src": "src/components/ui/input.tsx" },
     { "path": "ds/components/ui/textarea/", "src": "src/components/ui/textarea.tsx" },
     { "path": "ds/components/ui/cell/", "src": "src/components/ui/cell.tsx" },
+    { "path": "ds/components/ui/empty-state/", "src": "src/components/ui/empty-state.tsx" },
     { "path": "ds/components/ui/separator/", "src": "src/components/ui/separator.tsx" },
     { "path": "ds/components/ui/skeleton/", "src": "src/components/ui/skeleton.tsx" },
     { "path": "ds/components/ui/tab-strip/", "src": "src/components/ui/tab-strip.tsx" },
@@ -404,7 +429,7 @@
       },
       {
         "label": "Component scope",
-        "ods": "12 React families; 175 documented specs",
+        "ods": "13 React families, ChoiceCard and mobile controls; 174 documented specs",
         "shadcn": "Dozens of copy-in UI components",
         "radix": "Pre-styled suite on Radix Primitives",
         "chakra": "Large pre-styled React suite",
@@ -414,7 +439,7 @@
       },
       {
         "label": "Static catalog generator",
-        "ods": "Built-in (207 static routes plus /preview/)",
+        "ods": "Built-in (208 static routes plus /preview/)",
         "shadcn": "Not built in",
         "radix": "Not built in",
         "chakra": "Not built in",
@@ -443,7 +468,7 @@
         "tailwind": "MIT"
       }
     ],
-    "note": "This matrix compares public architecture, runtime requirements, and licensing. No commercial pricing is quoted because paid add-on and kit terms change upstream. Open Design System exports 12 React primitive families today; the other 175 entries in its 187-component catalog are documented Command Space reference specifications."
+    "note": "This matrix compares public architecture, runtime requirements, and licensing. No commercial pricing is quoted because paid add-on and kit terms change upstream. Open Design System exports 13 React primitive families plus ChoiceCard and mobile controls; the other 174 entries in its 188-component catalog are documented reference specifications."
   },
   "whenItFits": [
     {
@@ -460,7 +485,7 @@
     },
     {
       "title": "You need a lightweight static documentation catalog",
-      "body": "Running npm run build:ds builds 207 static HTML routes with six zero-JS SSR specimens, six independently hydrated specimens, and a single-page preview sheet."
+      "body": "Running npm run build:ds builds 208 static HTML routes with seven zero-JS SSR specimens, seven independently hydrated specimens, and a single-page preview sheet."
     },
     {
       "title": "You collaborate with coding agents on UI work",
@@ -494,7 +519,7 @@
     },
     {
       "name": "Non-React component suites",
-      "body": "Open Design System's exported CSS tokens work in any stack, while its 12 component primitives target React 19. Teams wanting native Vue, Svelte, or Angular components should pair those tokens with a framework-native library."
+      "body": "Open Design System's exported CSS tokens work in any stack, while its 13 component primitives target React 19. Teams wanting native Vue, Svelte, or Angular components should pair those tokens with a framework-native library."
     },
     {
       "name": "Teams needing npmjs.org publishing or binary .fig files",
@@ -504,7 +529,7 @@
   "faq": [
     {
       "q": "What is Open Design System?",
-      "a": "Open Design System is an MIT-licensed open-source design system by Haoyang (Phil) Li (phil8-li), extracted from Command Space. It provides portable three-tier CSS tokens, 12 exported React 19 primitive families, a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog."
+      "a": "Open Design System provides portable three-tier CSS tokens, 13 exported React 19 primitive families, a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 208-route static catalog."
     },
     {
       "q": "Who maintains Open Design System and where did it come from?",
@@ -512,19 +537,19 @@
     },
     {
       "q": "What problems does Open Design System solve?",
-      "a": "It solves token drift between CSS, TypeScript, Tailwind CSS v4, and Figma JSON, avoids forcing a Tailwind build on consumers who only want compiled styles, and pairs reusable primitives with a static catalog covering 187 components and 1,187 documented states."
+      "a": "It solves token drift between CSS, TypeScript, Tailwind CSS v4, and Figma JSON, avoids forcing a Tailwind build on consumers who only want compiled styles, and pairs reusable primitives with a static catalog covering 188 components and 1,190 documented states."
     },
     {
       "q": "Who is Open Design System built for?",
       "a": "It is built for frontend engineers, design engineers, product designers, and coding agents creating light and dark, keyboard-first web workspaces in React 19 with optional Tailwind CSS v4, or in framework-free HTML and CSS."
     },
     {
-      "q": "Are all 187 cataloged components exported as React components?",
-      "a": "No. Open Design System exports 12 React 19 primitive families (75 runtime exports, including three providers) and renders 12 live React specimens in the catalog (six static SSR-only and six independently hydrated). The remaining 175 cataloged components are documented Command Space specifications with state lists, guidance, and reference source."
+      "q": "Are all 188 cataloged components exported as React components?",
+      "a": "No. Open Design System exports 13 React 19 primitive families (77 runtime exports, including three providers) and renders 14 live React specimens in the catalog (seven static SSR-only and seven independently hydrated). The remaining 174 cataloged components are documented specifications with state lists, guidance, and reference source."
     },
     {
       "q": "Can I use Open Design System without React or Tailwind CSS?",
-      "a": "Yes. The stylesheets under css/ (13 files, starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind load one stylesheet, react/desktop.css."
+      "a": "Yes. The stylesheets under css/ (15 files, starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind load one stylesheet, react/desktop.css."
     },
     {
       "q": "How do I install Open Design System and is it on npmjs.org?",
@@ -532,7 +557,7 @@
     },
     {
       "q": "What runtime versions and dependencies does it require?",
-      "a": "The package requires Node.js 24 or later and lists react ^19.0.0 and react-dom ^19.0.0 as peer dependencies, with tailwindcss ^4.0.0 optional (4.1 or later for the scoped Separator stylesheet). Runtime dependencies include radix-ui, motion, class-variance-authority, clsx, tailwind-merge, tw-animate-css, @fontsource-variable/inter, @fontsource-variable/geist-mono, and the pinned @phil8-li/open-icon-library tarball."
+      "a": "The package requires Node.js 24 or later and lists react ^19.0.0 and react-dom ^19.0.0 as peer dependencies, with tailwindcss ^4.0.0 optional (4.1 or later for the scoped Separator and EmptyState stylesheets). Runtime dependencies include radix-ui, motion, class-variance-authority, clsx, tailwind-merge, tw-animate-css, @fontsource-variable/inter, @fontsource-variable/geist-mono, and the pinned @phil8-li/open-icon-library tarball."
     },
     {
       "q": "How are icons, illustrations, and Figma tokens handled?",
@@ -548,7 +573,7 @@
     },
     {
       "q": "How can I run the catalog locally or contribute changes?",
-      "a": "Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (285 tests across 26 files), and npm run test:compatibility, and commit the generated files with the source."
+      "a": "Clone the repository with Node.js 24 or later, run npm ci, and start the 208-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (291 tests across 26 files), and npm run test:compatibility, and commit the generated files with the source."
     }
   ]
 }

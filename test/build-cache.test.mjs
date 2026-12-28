@@ -329,6 +329,7 @@ test("build-react caches, deduplicates CSS modules, preserves identity & tree-sh
   const portable = {
     button: ["Button", "buttonVariants"],
     cell: ["Cell", "CellLeading", "CellText", "CellTrailing"],
+    "empty-state": ["EmptyState"],
     input: ["Input"],
     separator: ["Separator"],
     skeleton: ["Skeleton", "SKELETON_SHAPE_CLASS"],
@@ -404,7 +405,7 @@ test("build-ds incremental invalidation matrix, contracts, pruning guard, and ex
   assert.ok(cold.writes > 400)
 
   const published = JSON.parse(await readFile(join(out, "route-index.json"), "utf8"))
-  assert.equal(published.routes.length, 207)
+  assert.equal(published.routes.length, 208)
 
   // Check Contract 4.2, 4.3, 4.4 & P1-02 assertions
   const coreCss = await readFile(join(out, "catalog/core.css"), "utf8")
@@ -424,10 +425,10 @@ test("build-ds incremental invalidation matrix, contracts, pruning guard, and ex
   assert.ok(libMatch, "home page must embed synchronous #catalog-library-data")
   const parsedLib = JSON.parse(libMatch[1])
   assert.ok(Array.isArray(parsedLib) && parsedLib.length > 0)
-  assert.equal(parsedLib.reduce((sum, [, items]) => sum + items.length, 0), 187)
+  assert.equal(parsedLib.reduce((sum, [, items]) => sum + items.length, 0), 188)
 
-  const staticSpecimens = ["ui/button", "ui/input", "ui/textarea", "ui/cell", "ui/separator", "ui/skeleton"]
-  const interactiveSpecimens = ["ui/collapsible", "ui/sheet", "ui/tooltip", "ui/dropdown-menu", "ui/tab-strip", "left-panel/a1-collapse-state"]
+  const staticSpecimens = ["ui/button", "ui/input", "ui/textarea", "ui/cell", "ui/empty-state", "ui/separator", "ui/skeleton"]
+  const interactiveSpecimens = ["chat/approval-card", "ui/collapsible", "ui/sheet", "ui/tooltip", "ui/dropdown-menu", "ui/tab-strip", "left-panel/a1-collapse-state"]
   const cssModuleSpecimens = new Set(["ui/dropdown-menu", "ui/tooltip", "left-panel/a1-collapse-state"])
   for (const name of staticSpecimens) {
     const html = await readFile(join(out, "ds/components", name, "index.html"), "utf8")
@@ -439,7 +440,12 @@ test("build-ds incremental invalidation matrix, contracts, pruning guard, and ex
     const html = await readFile(join(out, "ds/components", name, "index.html"), "utf8")
     assert.ok(html.includes(`data-react-specimen="${name}"`))
     assert.ok(html.includes("/catalog/hydrate.js"), `interactive specimen ${name} must load hydrate.js`)
-    assert.equal((html.match(/<link rel="stylesheet"/g) || []).length, cssModuleSpecimens.has(name) ? 3 : 2)
+    const approval = name === "chat/approval-card"
+    if (approval) {
+      assert.match(html, /href="[^"]*css\/task-line\.css"/)
+      assert.match(html, /href="[^"]*css\/chat\.css"/)
+    }
+    assert.equal((html.match(/<link rel="stylesheet"/g) || []).length, approval ? 4 : cssModuleSpecimens.has(name) ? 3 : 2)
   }
 
   // Zero LiquidGlass or tabCornerRadius in catalog JS
@@ -454,7 +460,7 @@ test("build-ds incremental invalidation matrix, contracts, pruning guard, and ex
     assert.ok(!code.includes("tabCornerRadius"), `${file} must not bundle BrowserTabStrip`)
   }
 
-  // Exhaustive aria-current="page" parity across ALL 207 routes
+  // Exhaustive aria-current="page" parity across ALL 208 routes
   const source = await loadCatalogSource({ root: dir })
   const sidebarRoutes = new Set([
     "/ds",

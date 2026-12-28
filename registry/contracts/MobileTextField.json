@@ -3,10 +3,19 @@
   "import": "@phil8-li/open-design-system/react/mobile-text-field",
   "styles": [
     "@phil8-li/open-design-system/react/desktop.css",
-    "@phil8-li/open-design-system/css/mobile-first.css"
+    "@phil8-li/open-design-system/css/liquid-glass.css",
+    "@phil8-li/open-design-system/css/mobile-first.css",
+    "@phil8-li/open-design-system/css/mobile-patterns.css"
   ],
   "purpose": "Touch-first labeled single-line or multiline input with 16px zoom-safe font size, IME-safe submit, clear button, hint, error, and status live messages.",
-  "parts": [],
+  "parts": ["MobileEditorToolbar"],
+  "partSpecs": {
+    "MobileEditorToolbar": {
+      "purpose": "Selection-preserving caret or formatting commands above the keyboard.",
+      "accessibility": { "role": "toolbar", "name": "required", "required": ["label"] },
+      "composition": { "children": [], "notInside": ["Button"] }
+    }
+  },
   "capabilities": ["text-input", "multiline-input", "clearable", "ime-safe", "validation"],
   "nativeProps": [
     "aria-describedby",
@@ -14,6 +23,7 @@
   ],
   "actions": [
     { "name": "change", "prop": "onValueChange", "keys": [] },
+    { "name": "search", "prop": "onSearch", "keys": [] },
     { "name": "submit", "prop": "onSubmit", "keys": ["Enter"] }
   ],
   "accessibility": {

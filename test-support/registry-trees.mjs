@@ -59,6 +59,17 @@ export function makePropsFor(rng, comp) {
     const reqKey = comp.accessibility.required[0] ?? "aria-label"
     if (props[reqKey] === undefined) props[reqKey] = `Accessible ${comp.name}`
   }
+  if (comp.name === "ChoiceCard") {
+    if (props.variant === "review") {
+      props.review = "Pack cups"
+      delete props.options
+      delete props.recommended
+    } else {
+      props.options ??= [{ label: "Soup" }, { label: "Rice" }]
+      props.recommended = 0
+      delete props.review
+    }
+  }
   if (comp.name === "Button" && typeof props.size === "string" && props.size.startsWith("icon")) {
     props["aria-label"] = "Icon action"
   }
@@ -80,7 +91,8 @@ export function generateValidNode(rng, registry, byName, { depth = 0, maxDepth =
   const comp = pick(rng, candidates)
   const props = makePropsFor(rng, comp)
   const node = { component: comp.name, props }
-  const nextAncestors = new Set([...ancestors, comp.name])
+  // The validator treats any component drawn as a button as a Button ancestor.
+  const nextAncestors = new Set([...ancestors, comp.name, ...(props.as === "button" ? ["Button"] : [])])
   const childSpecs = comp.composition.children ?? []
 
   // The one component that asChild needs. No rule keeps it out of any parent.

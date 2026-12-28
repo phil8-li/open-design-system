@@ -311,6 +311,17 @@ test("validateTree blocks unsafe props (including inside objects), enforces ance
   assert.deepEqual(bar({ type: "svg" }), ["$.props.items[0].icon ODS_UNKNOWN_COMPONENT"])
   assert.deepEqual(typeIssues({ component: "DuoSplitView", props: { masterRef: {}, master: "M" }, children: ["D"] }), ["$.props.masterRef ODS_PROP_TYPE"])
 
+  const answer = { question: "Lunch?", onAction: { $action: "answer" } }
+  const choice = props => validateTree({ component: "ChoiceCard", props: { ...answer, ...props } }, registry)
+  const options = [{ label: "Soup", reason: "Ready now" }, { label: "Rice" }]
+  assert.deepEqual(choice({ options, recommended: 1 }), [])
+  assert.deepEqual(choice({ variant: "review", review: "Pack cups" }), [])
+  for (const props of [{ options: [], recommended: 0 }, { options, recommended: 2 }, { options },
+    { variant: "review" }, { variant: "review", review: "Pack cups", options }]) {
+    assert.equal(choice(props)[0].code, "ODS_PROP_VALUE")
+  }
+  assert.equal(choice({ options: [...options, { label: "Pie", reason: 1 }], recommended: 0 })[0].code, "ODS_PROP_TYPE")
+
   // SidebarInput without an accessible name fails with ODS_MISSING_NAME
   const namelessSidebarInput = validateTree({ component: "SidebarProvider", children: [{ component: "SidebarInput", props: {} }] }, registry)
   assert.ok(namelessSidebarInput.some(i => i.code === "ODS_MISSING_NAME"))

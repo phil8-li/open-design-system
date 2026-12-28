@@ -84,6 +84,7 @@ public enum DesignTokens {
         case title3
         case headline
         case body
+        case callout
         case subheadline
         case caption
         case caption2
@@ -136,6 +137,13 @@ public enum DesignTokens {
     public struct SpringSpec: Equatable, Hashable, Sendable {
         public let visualDuration: Double
         public let bounce: Double
+
+        public var response: Double { visualDuration }
+        public var dampingFraction: Double { 1 - bounce }
+
+        public init(response: Double, dampingFraction: Double) {
+            self.init(visualDuration: response, bounce: 1 - dampingFraction)
+        }
 
         public init(visualDuration: Double, bounce: Double) {
             self.visualDuration = visualDuration
@@ -1099,6 +1107,20 @@ public enum DesignTokens {
         public enum `accessibility` {
             public static let `minTarget`: Double = 44
         }
+        public enum `listType` {
+            public static let `largeHeading`: TypographyRole = TypographyRole(pointSize: 24, lineHeightPt: 30, weight: 700, trackingEm: 0, dynamicTypeStyle: .title)
+            public static let `heading`: TypographyRole = TypographyRole(pointSize: 20, lineHeightPt: 25, weight: 700, trackingEm: 0, dynamicTypeStyle: .title3)
+            public static let `section`: TypographyRole = TypographyRole(pointSize: 16, lineHeightPt: 20, weight: 700, trackingEm: 0, dynamicTypeStyle: .callout)
+            public static let `label`: TypographyRole = TypographyRole(pointSize: 16, lineHeightPt: 20, weight: 400, trackingEm: 0, dynamicTypeStyle: .callout)
+            public static let `rowName`: TypographyRole = TypographyRole(pointSize: 14, lineHeightPt: 18, weight: 600, trackingEm: 0, dynamicTypeStyle: .subheadline)
+            public static let `rowText`: TypographyRole = TypographyRole(pointSize: 14, lineHeightPt: 18, weight: 400, trackingEm: 0, dynamicTypeStyle: .subheadline)
+            public static let `time`: TypographyRole = TypographyRole(pointSize: 12, lineHeightPt: 16, weight: 400, trackingEm: 0, dynamicTypeStyle: .caption)
+        }
+        public enum `spring` {
+            public static let `swipe`: SpringSpec = SpringSpec(response: 0.26, dampingFraction: 0.88)
+            public static let `stretch`: SpringSpec = SpringSpec(response: 0.25, dampingFraction: 0.7)
+            public static let `sheet`: SpringSpec = SpringSpec(response: 0.4, dampingFraction: 0.86)
+        }
     }
 }
 
@@ -1156,6 +1178,8 @@ extension DesignTokens.DynamicTypeStyle {
             return .headline
         case .body:
             return .body
+        case .callout:
+            return .callout
         case .subheadline:
             return .subheadline
         case .caption:
@@ -1277,6 +1301,8 @@ extension DesignTokens.DynamicTypeStyle {
             return .headline
         case .body:
             return .body
+        case .callout:
+            return .callout
         case .subheadline:
             return .subheadline
         case .caption:

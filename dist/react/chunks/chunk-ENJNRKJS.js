@@ -1,21 +1,24 @@
 "use client";
 import {
+  useIsMobile
+} from "./chunk-RTHUXRJU.js";
+import {
   beginDragActivation
 } from "./chunk-3I7M7N2L.js";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger
-} from "./chunk-WJSC4MOQ.js";
+} from "./chunk-ZO72KVOA.js";
 import {
   useAppReducedMotion
 } from "./chunk-VFLZVBBY.js";
 import {
-  motionTokens
-} from "./chunk-S6HU3BIG.js";
-import {
   useSharedRef
 } from "./chunk-KEIY7PP5.js";
+import {
+  motionTokens
+} from "./chunk-S6HU3BIG.js";
 import {
   Button
 } from "./chunk-HWEBPEI2.js";
@@ -31,9 +34,6 @@ import {
 import {
   cn
 } from "./chunk-47LU6E6M.js";
-import {
-  useIsMobile
-} from "./chunk-RTHUXRJU.js";
 
 // src/components/ui/sidebar.tsx
 import * as React2 from "react";
@@ -327,7 +327,7 @@ function useIsClient() {
 }
 var loadLiquidGlassSurface = () => import("./liquid-glass-surface-5S72MVXO.js");
 var LazyLiquidGlassSurface = /* @__PURE__ */ React2.lazy(loadLiquidGlassSurface);
-var loadSidebarMobileSheet = () => import("./sidebar-mobile-sheet-D2RYOLHT.js");
+var loadSidebarMobileSheet = () => import("./sidebar-mobile-sheet-UX24SM3C.js");
 var LazySidebarMobileSheet = /* @__PURE__ */ React2.lazy(loadSidebarMobileSheet);
 var SidebarGlassBackdrop = /* @__PURE__ */ React2.memo(
   function SidebarGlassBackdrop2({

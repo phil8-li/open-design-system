@@ -1015,3 +1015,57 @@ test("SidebarProvider keeps useSidebar backwards-compatible and splits SidebarAc
   )
   assert.ok(html.includes("Notes"))
 })
+
+test("EmptyState keeps the pending content in layout and offers one action", () => {
+  const action = { label: "Create note" }
+  const props = { heading: "No notes yet", drawing: h("svg"), body: "Your notes will appear here.", action }
+  const render = overrides => renderToStaticMarkup(h(ui.EmptyState, { ...props, ...overrides }))
+  const compact = render({})
+  assert.match(compact, /<h3[^>]*>No notes yet<\/h3>/)
+  assert.match(compact, /data-variant="outline"/)
+  assert.doesNotMatch(compact, /<svg/)
+  assert.match(render({ as: "p" }), /<p[^>]*>No notes yet<\/p>/)
+  assert.doesNotMatch(render({ action: undefined, body: undefined }), /<button|<p\b/)
+  const page = render({ layout: "page", as: "h2" })
+  assert.match(page, /aria-hidden="true"[^>]*width:160px[^>]*><svg/)
+  assert.match(page, /<h2[^>]*>No notes yet<\/h2>/)
+  assert.match(page, /data-variant="default"/)
+  assert.equal(page.match(/<button/g).length, 1)
+  assert.match(page, /type="button"/)
+  const pending = render({ pending: true })
+  assert.match(pending, /<p[^>]*aria-hidden="true"[^>]*>Your notes will appear here\.<\/p>/)
+  assert.match(pending, /<button(?=[^>]*aria-hidden="true")(?=[^>]*disabled)[^>]*>Create note<\/button>/)
+  assert.equal(pending.match(/visibility:hidden/g).length, 2)
+  assert.match(render({ action: { ...action, busy: true } }), /aria-busy="true" disabled/)
+  assert.match(render({ action: { ...action, disabled: true } }), /disabled=""/)
+})
+
+test("ChoiceCard renders two to four answers, a lettered Other row and localized review actions", () => {
+  const options = ["Soup", "Pasta", "Rice", "Salad", "Pie"].map(label => ({ label, reason: "Ready by noon" }))
+  const card = props => renderToStaticMarkup(h(ui.ChoiceCard, {
+    question: "Team lunch", recommended: 1, options: options.slice(0, 2), onAction() {},
+    labels: { other: "Otra", recommended: "Sugerida", submitting: "Enviando", accept: "Aceptar", sendBack: "Devolver", copy: "Copiar" },
+    ...props,
+  }))
+  for (const n of [2, 3, 4]) {
+    const html = card({ options: options.slice(0, n) })
+    assert.equal(html.match(/<button/g).length, n + 1)
+    assert.equal(html.match(/Sugerida/g).length, 1)
+    assert.equal(html.match(/data-slot="choice-option"/g).length, n + 1)
+    const letter = String.fromCharCode(65 + n)
+    assert.match(html.split("<button").at(-1), new RegExp('aria-keyshortcuts="' + letter + '".*>' + letter + '</span>.*Otra'))
+    assert.doesNotMatch(html, /data-slot="choice-footer"/)
+    assert.match(html, /Pasta.*Sugerida.*Ready by noon.*Otra/)
+  }
+  for (const props of [{ options: options.slice(0, 1) }, { options }, { recommended: 2 }, { recommended: -1 }]) {
+    assert.doesNotMatch(card(props), /<button/)
+  }
+  assert.match(card({ state: "submitting" }), /aria-busy="true".*disabled.*Enviando/)
+  assert.match(card({ state: "failed", message: "Try again" }), /role="alert".*Try again/)
+  assert.doesNotMatch(card({ state: "settled", message: "Soup selected" }), /<button|<input/)
+  const review = card({ variant: "review", review: "Pack <cups>" })
+  assert.match(review, /Pack &lt;cups&gt;/)
+  for (const label of ["Aceptar", "Devolver", "Copiar"]) assert.ok(review.includes(label))
+  assert.match(review, /data-variant="default".*Aceptar.*data-variant="quiet".*Copiar.*Devolver.*<svg/)
+  assert.doesNotMatch(review, /Otra|Sugerida|choice-footer/)
+})

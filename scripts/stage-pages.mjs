@@ -75,7 +75,7 @@ for (const entry of siteEntries) {
   copyIfExists(join(ROOT, "site", entry), join(outDir, entry));
 }
 
-// 2. Built 207-route static catalog (.catalog-build/)
+// 2. Built static catalog (.catalog-build/)
 const catalogEntries = [
   "ds",
   "catalog",

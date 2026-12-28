@@ -1,21 +1,22 @@
 "use client";
 "use client";
 import {
+  MobileVoiceConfirmationPanel,
+  MobileVoiceRecorder
+} from "./chunks/chunk-T7XRA234.js";
+import {
   LiquidGlassBar
 } from "./chunks/chunk-BZZHCPSF.js";
 import {
   MobileSheet
-} from "./chunks/chunk-Y2SYVVT5.js";
+} from "./chunks/chunk-HLP3RDS5.js";
 import {
   DuoSplitView,
   FloatingTabBar,
   MobileNavHeader,
-  MobileSegmentedControl
-} from "./chunks/chunk-ICYOECSO.js";
-import {
-  LiquidGlassActionButton,
-  LiquidGlassPill
-} from "./chunks/chunk-WII3YSEZ.js";
+  MobileSegmentedControl,
+  MobileTabDock
+} from "./chunks/chunk-RQ442QLY.js";
 import {
   detectDevicePosture,
   useDevicePosture
@@ -23,17 +24,18 @@ import {
 import {
   MobileList,
   MobileListItem
-} from "./chunks/chunk-GIODJSK5.js";
-import {
-  MobileVoiceConfirmationPanel,
-  MobileVoiceRecorder
-} from "./chunks/chunk-ZATKKVER.js";
+} from "./chunks/chunk-YHGARCPY.js";
 import {
   useLongPress
 } from "./chunks/chunk-53FOPQWU.js";
 import {
+  MobileEditorToolbar,
   MobileTextField
-} from "./chunks/chunk-2BSLMGDP.js";
+} from "./chunks/chunk-TUKEF7NF.js";
+import {
+  LiquidGlassActionButton,
+  LiquidGlassPill
+} from "./chunks/chunk-WII3YSEZ.js";
 import {
   useMobileViewport
 } from "./chunks/chunk-VIMKGHWB.js";
@@ -52,12 +54,14 @@ export {
   LiquidGlassActionButton,
   LiquidGlassBar,
   LiquidGlassPill,
+  MobileEditorToolbar,
   MobileHostProvider,
   MobileList,
   MobileListItem,
   MobileNavHeader,
   MobileSegmentedControl,
   MobileSheet,
+  MobileTabDock,
   MobileTextField,
   MobileVoiceConfirmationPanel,
   MobileVoiceRecorder,

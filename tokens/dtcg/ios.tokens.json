@@ -24,6 +24,64 @@
         "caption": "caption",
         "captionSemibold": "caption",
         "badge": "caption2"
+      },
+      "listType": {
+        "largeHeading": {
+          "size": 24,
+          "lineHeight": 30,
+          "weight": 700,
+          "style": "title"
+        },
+        "heading": {
+          "size": 20,
+          "lineHeight": 25,
+          "weight": 700,
+          "style": "title3"
+        },
+        "section": {
+          "size": 16,
+          "lineHeight": 20,
+          "weight": 700,
+          "style": "callout"
+        },
+        "label": {
+          "size": 16,
+          "lineHeight": 20,
+          "weight": 400,
+          "style": "callout"
+        },
+        "rowName": {
+          "size": 14,
+          "lineHeight": 18,
+          "weight": 600,
+          "style": "subheadline"
+        },
+        "rowText": {
+          "size": 14,
+          "lineHeight": 18,
+          "weight": 400,
+          "style": "subheadline"
+        },
+        "time": {
+          "size": 12,
+          "lineHeight": 16,
+          "weight": 400,
+          "style": "caption"
+        }
+      },
+      "spring": {
+        "swipe": {
+          "response": 0.26,
+          "dampingFraction": 0.88
+        },
+        "stretch": {
+          "response": 0.25,
+          "dampingFraction": 0.7
+        },
+        "sheet": {
+          "response": 0.4,
+          "dampingFraction": 0.86
+        }
       }
     }
   }

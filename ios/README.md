@@ -50,6 +50,46 @@ struct DispatchWindow: View {
 - Keep the navigation stack inside the shell. Set `hasSystemBack` from the path, and use `.detail` for pushed pages. The drawer becomes a fixed sidebar at 600 pt (840 pt at accessibility sizes). The shell changes the page inset without rebuilding the stack. The root menu callback is nil in fixed mode.
 - Place `titleHandoffAnchor` on the multiline title itself, outside lazy content and before padding. A custom scroller can instead supply `TitleHandoffMetrics` with the last line bottom and viewport top measured in **one** coordinate space. Change `documentKey` when switching documents.
 
+## Phone lists
+
+Open **Controls → Phone list** in the example. Change an item's status using the glyph, filter with the dock, or add an item with the separate button. Swipe to reveal two actions. Drag farther until the checkmark appears, then release and tap **Undo** to restore the original position. Hold or use VoiceOver for the same commands.
+
+Use `mobileTextStyle` for the system font and scaled line metrics. At accessibility sizes the line height follows the glyphs. On iOS 18 the modifier adds spacing around natural lines. On iOS 26 and later it can set an exact scaled line height.
+
+| `DesignTokens.platform.listType` | Size / line (pt) | Weight |
+| --- | --- | --- |
+| `largeHeading` | 24 / 30 | Bold |
+| `heading` | 20 / 25 | Bold |
+| `section` | 16 / 20 | Bold |
+| `label` | 16 / 20 | Regular |
+| `rowName` | 14 / 18 | Semibold |
+| `rowText` | 14 / 18 | Regular |
+| `time` | 12 / 16 | Regular |
+
+```swift
+MobileActionRow(
+    trailing: [.init(id: "archive", label: "Archive", systemImage: "archivebox")],
+    longSwipeID: "archive", onOpen: open, onAction: handleCommand
+) {
+    Text(title).mobileTextStyle(DesignTokens.platform.listType.rowName)
+}
+```
+
+Give each `MobileCommand` a unique ID across both edges. Provide a reversible trailing command for `longSwipeID` or omit it to disable arming. Check permission in the handler. Store the original position or retain the original ordering and hide the item until Undo. Use `MobileToastAction(label: "Undo")` with the existing toast controller. A new toast replaces the previous action.
+
+Place `MobileCardStatus` beside the row button. Pass the selected command and choices, then update the selection by ID. Install `MobileDock` with `fixedAction` in a bottom safe-area inset for up to four phone destinations. Only `onIntent` requests navigation. The separate button calls `onAction`. Omit the action to retain the scrolling dock.
+
+Use `DesignTokens.platform.spring.swipe.animation` for a snap. Phone-specific roles are `swipe`, `stretch` and `sheet`. For press, standard, full-screen and fade animations, use `snappy`, `lively`, `fullScreen` and `crossfade` under `DesignTokens.motion.spring`, for example `DesignTokens.motion.spring.snappy.spec.animation`. Pass a nil animation when Reduce Motion is enabled.
+
+## Phone controls
+
+The [native registry](registry.json) lists the new SwiftUI views and their Studio examples. The React registry describes web components separately.
+
+- Put `MobileSheet("Attachments") { … }` inside the host’s `.sheet` for a form or picker. It supplies a navigation stack, medium and large detents and a Done button. Use `MobileConfirmationSheet` when an action needs explicit confirmation.
+- Pass `onAttach` and `onDictate` to `MobileBottomInputBar` for a message or note. The microphone replaces Send while the draft is blank. The host handles capture and permissions, accepts submissions and clears the binding. Studio inserts sample text and never records audio.
+- Use `AdaptiveNavigationShell.sidebarContent(header:footer:)` to add a search field and footer. Pass filtered destinations to the shell and keep the selection in the host. Studio uses `MobileEmptyState` when no section matches. The close button, edge gestures and focus return stay in the shell.
+- Use `MobileNavigationContainer` inside the stack for the menu and native back button. Use `MobileNavigationHeader` for an in-page heading with trailing controls.
+
 ## Controls and ownership
 
 - `MobileNavigationHeader`, `MobileGroupedRow`, `MobileSearchBar`, `MobileConfirmationSheet`, `MobileBottomInputBar`, `MobileFloatingToolbar` and `MobileEmptyState` support `mobileSurfaceState` in the environment. Rows and input bars also accept explicit state. `MobileStateView` renders loading, cancellation, a disabled reason, retryable or terminal errors and recovery; `.normal` adds nothing. Omit optional actions for read-only content. Replace built-in strings via `mobileUIStrings`.
@@ -60,7 +100,7 @@ struct DispatchWindow: View {
 
 ## Verification
 
-From the repository root, on Linux with Swift 6:
+On macOS, the core uses Observation. For host tests use `swift test --triple arm64-apple-macosx14.0` on Apple silicon. From the repository root on Linux with Swift 6:
 
 ```sh
 swift package describe

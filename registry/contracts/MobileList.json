@@ -3,9 +3,10 @@
   "import": "@phil8-li/open-design-system/react/mobile-list",
   "styles": [
     "@phil8-li/open-design-system/react/desktop.css",
-    "@phil8-li/open-design-system/css/mobile-first.css"
+    "@phil8-li/open-design-system/css/mobile-first.css",
+    "@phil8-li/open-design-system/css/mobile-patterns.css"
   ],
-  "purpose": "Touch-friendly grouped list with inset framing, loading, empty, and retryable error states.",
+  "purpose": "Touch-friendly grouped list with inset framing, optional dividers and chevrons, loading, empty, and retryable error states.",
   "parts": ["MobileListItem"],
   "partSpecs": {
     "MobileListItem": {

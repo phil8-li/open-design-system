@@ -1,6 +1,7 @@
 // Tiny React-free deferred dispatcher (<= 1,500 B minified). Static specimens never load this file;
 // scripts/build-ds.mjs rewrites these specifiers to `/catalog/chunks/<slug>-<hash>.js`.
 const loaders = {
+  "chat/approval-card": () => import("./specimens/chat-approval-card.mjs"),
   "ui/collapsible": () => import("./specimens/ui-collapsible.mjs"),
   "ui/sheet": () => import("./specimens/ui-sheet.mjs"),
   "ui/tooltip": () => import("./specimens/ui-tooltip.mjs"),

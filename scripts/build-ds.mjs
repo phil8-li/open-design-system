@@ -45,6 +45,7 @@ const FOUNDATION_ICONS = {
 }
 
 const DEFAULT_INTERACTIVE_SPECIMENS = new Set([
+  "chat/approval-card",
   "ui/collapsible",
   "ui/sheet",
   "ui/tooltip",
@@ -75,10 +76,15 @@ const SPECIMEN_CSS_MODULE_SOURCES = {
 }
 
 const SPECIMEN_CSS_CONFIG = {
+  "chat/approval-card": {
+    sources: ["src/components/ui/choice-card.tsx", "src/components/ui/button.tsx", "src/components/ui/input.tsx"],
+    iconInk: true,
+  },
   "ui/button": { iconInk: true, texture: true },
   "ui/input": {},
   "ui/textarea": {},
   "ui/cell": {},
+  "ui/empty-state": { iconInk: true, texture: true },
   "ui/separator": {},
   "ui/skeleton": {},
   "ui/collapsible": {
@@ -215,7 +221,7 @@ const pairs = (entries = [], keyField, valField, { kbd = false, hrefField = null
     return `<div class="ds-kv-row"><dt>${keyHtml}</dt><dd>${prose(e[valField])}</dd></div>`
   }).join("")}</dl>`
   : ""
-const sourceUrl = (file, line) => `https://github.com/phil8-li/open-design-system/blob/main/reference/command-space/src/app/ds/${file.split("/").map(encodeURIComponent).join("/")}${line ? "#L" + line : ""}`
+const sourceUrl = (file, line) => `https://github.com/phil8-li/open-design-system/blob/main/${file.startsWith("src/") ? "" : "reference/command-space/src/app/ds/"}${file.split("/").map(encodeURIComponent).join("/")}${line ? "#L" + line : ""}`
 const details = (label, content, open, cls = "ds-source") => `<details${cls ? ` class="${cls}"` : ""}${open ? " open" : ""}><summary>${esc(label)}</summary>${content}</details>`
 const search = (label, id, placeholder = "") => `<div class="ds-controls"><label for="search-${id}">${esc(label)}</label><input class="ui-field" id="search-${id}" type="search" data-filter="${id}"${placeholder ? ` placeholder="${esc(placeholder)}"` : ""}><output aria-live="polite" class="ds-count" data-result-count="${id}"></output></div>`
 const titleFor = page => page.title ?? pretty(page.route.split("/").at(-2) ?? "Study") + " frame"
@@ -1144,7 +1150,7 @@ const VENDOR_CJS_SPECS = [
   ["react/jsx-runtime", "__rjr"],
 ]
 
-// Interactive specimens: 2-pass esbuild build keeping `splitting: false` on all 6 specimen entries.
+// Interactive specimens: 2-pass esbuild build keeping `splitting: false` on all specimen entries.
 // Pass 1 bundles one shared immutable `chunks/vendor-[HASH].js` (React + ReactDOM + scheduler +
 // tailwind-merge's `createTailwindMerge` only, NOT `getDefaultConfig`). Pass 2 builds each specimen
 // separately with virtual proxy modules importing from that vendor chunk, so each specimen stays
@@ -1777,7 +1783,7 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
   // site.js & catalog metadata inputs
   const siteInputs = [
     "catalog/site.mjs", "catalog/mobile.mjs", "catalog/mobile-sheet.mjs", "catalog/mobile.css",
-    "catalog/mobile-head.mjs", "catalog/mobile-studio.html", "src/hooks/device-posture.ts",
+    "catalog/mobile-head.mjs", "catalog/mobile-studio.html", "catalog/phone.html", "catalog/phone.jsx", "src/hooks/device-posture.ts",
     "css/liquid-glass.css", "src/components/mobile/sheet-gesture.ts",
   ]
   for (const file of siteInputs) addFile(file, join(root, file))
@@ -1838,7 +1844,7 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
     cssCore: hashStageKeys([...CORE_CSS_FILES, "@pkg/tailwindcss/package.json", "@pkg/tailwindcss/preflight.css"], inputs),
     staticCopy: hashStageKeys([...cssKeys, ...brandKeys, "catalog/site.css", "dist/tailwind.css", "dist/react.css", ...studyKeys].sort(), inputs),
     studyList: sha256(studyKeys.join("\0")),
-    siteJs: hashStageKeys([...siteInputs, "src/catalog/search.ts", "dist/catalog.js"], inputs),
+    siteJs: hashStageKeys([...siteInputs, ...distReactKeys, "src/catalog/search.ts", "dist/catalog.js"], inputs),
     chatDemoJs: hashStageKeys(["catalog/chat-demo.mjs"], inputs),
     specimens: hashStageKeys(["catalog/specimens.mjs", "catalog/hydrate.mjs", "catalog/hydrate-replay.mjs", ...specimenSubKeys, "dist/react.js", "dist/react.css", ...distReactKeys].sort(), inputs),
     specimenCss: hashStageKeys([
@@ -2076,7 +2082,7 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
     : undefined
 
   // Check reusable stage artifacts
-  const siteOutputs = ["catalog/site.js", "catalog/mobile.js", "catalog/mobile-sheet.js", "catalog/mobile.css"]
+  const siteOutputs = ["catalog/phone.js", "catalog/site.js", "catalog/mobile.js", "catalog/mobile-sheet.js", "catalog/mobile.css"]
   const reuseSiteJs = canReusePrev && prevCaches.mobileHead
     && prevManifest.stageKeys?.siteJs === stageKeys.siteJs
     && prevManifest.stageKeys?.scriptsAndPkg === stageKeys.scriptsAndPkg
@@ -2138,6 +2144,7 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
   // Pipeline independent heavy jobs in PARALLEL (dispatch esbuild IPC before sync require("@tailwindcss/node"))!
   const siteJsPromise = reuseSiteJs ? Promise.resolve(null) : esbuild.build({
     entryPoints: [
+      { in: join(root, "catalog/phone.jsx"), out: "phone" },
       { in: join(root, "catalog/site.mjs"), out: "site" },
       { in: "ods-mobile-entry", out: "mobile" },
       { in: join(root, "catalog/mobile-sheet.mjs"), out: "mobile-sheet" },
@@ -2289,7 +2296,7 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
       label: item.label,
       href: withBase(item.route),
       group: item.group,
-      search: dedupeTerms(`${item.label} ${item.title} ${item.component} ${item.group}`),
+      search: dedupeTerms(`${item.label} ${item.title} ${item.component} ${item.group} ${item.component === "approval-card" ? "choice card choicecard task line review" : ""}`),
     })),
     ...foundations.map(item => ({
       label: item.title,
@@ -2335,6 +2342,9 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
         const modCss = SPECIMEN_CSS_MODULE_OUT[specimenName] ?? "react.css"
         stylesheets += `<link rel="stylesheet" href="${esc(withBase("/" + modCss))}">`
       }
+    }
+    if (specimenName === "chat/approval-card") {
+      stylesheets += `<link rel="stylesheet" href="${esc(withBase("/css/task-line.css"))}">`
     }
     if (includeChatAssets) {
       stylesheets += `<link rel="stylesheet" href="${esc(withBase("/css/chat.css"))}">`
@@ -2480,9 +2490,11 @@ ${stylesheets}<script>(()=>{${mobileHead}})()</script><script type="module" src=
     const example = hasSpecimen(specimenName)
       ? `<div class="ds-specimen ds-controls" data-react-specimen="${esc(specimenName)}">${specimenHtmlMap[specimenName]}</div>`
         + (isInteractiveSpecimen(specimenName) ? `\n       <script type="module" src="${esc(withBase("/catalog/hydrate.js"))}"></script>` : "")
-      : CHAT_COMPONENT_KEYS.has(specimenName)
-        ? `<div class="ds-specimen" data-chat-specimen="${esc(specimenName)}">${renderChatSpecimen(specimenName)}</div>`
-        : ""
+      : ""
+    const chatExample = CHAT_COMPONENT_KEYS.has(specimenName)
+      ? `<div class="ds-specimen" data-chat-specimen="${esc(specimenName)}">${renderChatSpecimen(specimenName)}</div>`
+      : ""
+    const choices = specimenName === "chat/approval-card"
     const relationships = keys => keys?.length ? `<ul class="ds-chips">${keys.map(key => {
       const target = byKey.get(key.replace("--", "/"))
       return `<li>${target ? link(target.route, target.label) : esc(key)}</li>`
@@ -2499,16 +2511,19 @@ ${stylesheets}<script>(()=>{${mobileHead}})()</script><script type="module" src=
     }
     const usageHtml = usageCompare + subSection("Placement", list(guidance?.placement))
     const a11y = guidance?.accessibility
-    const design = section("Specimen", example) + section("States", state)
+    const design = (choices ? section("Choice card and task line", example, "choice-card") : "")
+      + section("Specimen", chatExample || example) + section("States", state)
       + section("Usage", usageHtml)
       + section("Interaction", pairs(guidance?.interaction, "trigger", "result"))
-    const code = section("Composes", relationships(item.composes)) + section("Used by", relationships(item.usedBy))
+    const code = (choices ? section("ChoiceCard", paragraph("Import ChoiceCard from react and load react/desktop.css. Pass a question, two to four options and the recommended index. For a review, pass the review variant and review text instead. Handle onAction in the app. Add css/task-line.css for the checkbox row.")) : "")
+      + section("Composes", relationships(item.composes)) + section("Used by", relationships(item.usedBy))
       + section("Source", paragraph(guidance?.summary ? specimen?.note : "")
         + subSection("Implementation", list(guidance?.implementation))
         + subSection("Responsive", list(guidance?.responsive))
         + subSection("Dependencies", pairs(guidance?.dependencies, "name", "role", { hrefField: "href" }))
         + `<p class="ds-source-link">${sourceLink(specimen?.file ?? "ds-nav-registry.ts", specimen?.line)}</p>`)
-    const a11yBody = subSection("Keyboard", pairs(a11y?.keyboard, "keys", "result", { kbd: true }))
+    const a11yBody = (choices ? subSection("Choice card", paragraph("Focus an option and press Up or Down to move, or press a row’s letter to choose it. The last letter opens Other. In Other and Send back, Enter sends and Escape returns to the button.")) : "")
+      + subSection("Keyboard", pairs(a11y?.keyboard, "keys", "result", { kbd: true }))
       + subSection("Focus", list(a11y?.focus))
       + subSection("Semantics", list(a11y?.semantics))
       + subSection("Known gaps", list(a11y?.gaps), "ds-callout-warn")
@@ -2753,6 +2768,7 @@ ${stylesheets}<script>(()=>{${mobileHead}})()</script><script type="module" src=
   // Phase 2: Entry JS & JSON (`catalog/site.js`, `catalog/hydrate.js`, `catalog/search.json`)
   const phase2Tasks = [
     publishBytes("catalog/search.json", JSON.stringify(searchEntries)),
+    publishCopy("catalog/phone/index.html", join(root, "catalog/phone.html"), inputs["catalog/phone.html"].hash),
     publishCopy("mobile-studio/index.html", join(root, "catalog/mobile-studio.html"), inputs["catalog/mobile-studio.html"].hash),
   ]
   if (reuseSiteJs) {
@@ -2772,7 +2788,7 @@ ${stylesheets}<script>(()=>{${mobileHead}})()</script><script type="module" src=
   }
   await Promise.all(phase2Tasks)
 
-  // Phase 3: Build & publish all 207 HTML pages + route-index.json in parallel!
+  // Phase 3: Build & publish all 208 HTML pages + route-index.json in parallel!
   const studyPhotos = studyImages.map(file => posixRelative(studyRoot, file))
   const homeSection = (item, body) => `<section id="${item.id}" class="catalog-home-section"><h2>${esc(item.title)}</h2>${paragraph(item.description)}${body}</section>`
 

@@ -1,0 +1,41 @@
+/* The checkbox and its gap occupy the first 24 px. Leave the end lane
+   empty below the action unless the containing pane is compact. */
+.ui-task {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  row-gap: var(--space-lg);
+  padding-block: var(--space-md);
+}
+
+.ui-task > label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  overflow-wrap: anywhere;
+}
+
+.ui-task > label > input[type="checkbox"] {
+  flex: none;
+  margin: 0;
+  inline-size: var(--space-lg);
+  block-size: var(--space-lg);
+}
+
+.ui-task > button {
+  box-sizing: border-box;
+  inline-size: var(--touch-target);
+  block-size: var(--touch-target);
+  /* The label alone sizes the track, even if the button uses larger type. */
+  margin-block: calc(var(--touch-target) / -2);
+}
+
+.ui-task > .ui-task-card {
+  grid-column: 1;
+  margin-inline-start: var(--space-2xl);
+}
+
+@container (width < 37.5rem) {
+  .ui-task > .ui-task-card { grid-column: 1 / -1; }
+}

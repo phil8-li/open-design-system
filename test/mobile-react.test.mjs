@@ -9,7 +9,7 @@ import { createElement as h } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { browserTest, finalText, until } from "../test-support/chromium.mjs"
 import {
-  DuoSplitView, FloatingTabBar, MobileNavHeader, MobileSegmentedControl, MobileSheet,
+  DuoSplitView, FloatingTabBar, MobileTabDock, MobileEditorToolbar, MobileNavHeader, MobileSegmentedControl, MobileSheet,
   getDevicePosture, useDevicePosture, useIsMobile,
   MobileList, MobileListItem, MobileHostProvider, MobileTextField, MobileVoiceConfirmationPanel,
   MobileVoiceRecorder, useMobileHost, useMobileViewport,
@@ -111,6 +111,31 @@ test("the mobile dock, segmented control, title and modal expose their accessibl
   assert.match(dock, /aria-current="page"><span>Saved/)
   assert.match(dock, /aria-label="Find"/)
   assert.match(dock, /data-minimized="false"/)
+  const tabs = { ...props, items: ["Home", "Alerts", "Messages", "Boards", "Account"].map(value => ({ value, label: value, icon: h("svg") })), value: "Account" }
+  for (const count of [3, 4, 5]) {
+    const html = renderToStaticMarkup(h(MobileTabDock, { ...tabs, items: tabs.items.slice(-count) }))
+    assert.equal((html.match(/<button /g) ?? []).length, count)
+    assert.match(html, /role="navigation" aria-label="Pages"/)
+    assert.equal((html.match(/aria-current="page"/g) ?? []).length, 1)
+    assert.match(html, /class="ods-sr-only">Account/)
+  }
+  const detail = renderToStaticMarkup(h(MobileTabDock, { ...tabs, detail: true, inputBar: h("input") }))
+  assert.match(detail, /<input/)
+  assert.doesNotMatch(detail, /navigation|<button/)
+  for (const count of [2, 6]) {
+    const items = Array.from({ length: count }, (_, i) => ({ value: String(i), label: String(i), icon: "+" }))
+    const fallback = renderToStaticMarkup(h(MobileTabDock, { ...props, items }))
+    assert.equal(fallback, renderToStaticMarkup(h(FloatingTabBar, { ...props, items })))
+  }
+  assert.equal(renderToStaticMarkup(h(MobileHostProvider, { tabBar: "native" }, h(MobileTabDock, tabs))),
+    renderToStaticMarkup(h(MobileHostProvider, { tabBar: "native" })))
+  for (const mode of ["caret", "selection"]) {
+    const toolbar = renderToStaticMarkup(h(MobileEditorToolbar, { label: "Edit", mode, editorRef: { current: null }, onCommand() {} }))
+    assert.equal((toolbar.match(/<button /g) ?? []).length, 8)
+    assert.match(toolbar, /aria-label="Hide keyboard"/)
+    assert.equal(toolbar.includes('aria-label="Bold"'), mode === "selection")
+    assert.equal(toolbar.includes('aria-label="Insert"'), mode === "caret")
+  }
   const segments = renderToStaticMarkup(h(MobileSegmentedControl, props))
   assert.match(segments, /aria-pressed="true"><span>Saved/)
   assert.match(segments, /width:50%;transform:translate3d\(calc\(100%/)
@@ -246,6 +271,138 @@ test("granular mobile entries share identity; desktop and plain bars omit option
   assert.ok(gzip(controls) + gzip(css) <= 6240, `mobile controls: ${gzip(controls)} B JS + ${gzip(css)} B CSS`)
 })
 
+// Exercise the public components together, including the application-owned
+// detail state and the same input node on both sides of navigation.
+async function phoneChecks(h, createRoot, flushSync, mobile) {
+  const { MobileTabDock, MobileNavHeader, MobileEditorToolbar, MobileList, MobileListItem, MobileSheet, MobileTextField } = mobile
+  const main = document.querySelector("main")
+  const root = createRoot(main)
+  const render = view => flushSync(() => root.render(view))
+  const get = selector => main.querySelector(selector)
+  const all = selector => [...main.querySelectorAll(selector)]
+  const check = (ok, why) => { if (!ok) throw new Error(why) }
+  const click = button => flushSync(() => button.click())
+  const fire = (node, event) => flushSync(() => node.dispatchEvent(event))
+  const key = (node, key) => fire(node, new KeyboardEvent("keydown", { bubbles: true, key }))
+  const pointer = (node, type, clientY = 0) => fire(node, new PointerEvent(type, {
+    bubbles: true, cancelable: true, isPrimary: true, pointerId: 1, clientY,
+  }))
+
+  const items = ["home", "bell", "chat", "board", "mark"].map(value => ({
+    label: value, value, icon: h("svg"), motion: value === "mark" ? undefined : value,
+    unread: value === "bell" ? "Unread" : undefined,
+  }))
+  let selection = "mark", detail = false
+  const port = { current: null }
+  function screen() {
+    render(h("div", null,
+      h("div", { ref: port, style: { height: 100, overflow: "auto" } },
+        h("div", { style: { height: 800 } },
+          detail ? h(MobileNavHeader, { title: "Account", back: { label: "Back", icon: "←", onClick: () => { detail = false } } })
+            : h(MobileList, { label: "Settings", dividers: true }, ["Account", "Privacy"].map(title =>
+              h(MobileListItem, { key: title, leading: h("svg"), title, chevron: true, onClick: () => { detail = true } }))))),
+      h(MobileTabDock, { label: "Tabs", items, value: selection, scrollRef: port, detail,
+        inputBar: h(MobileTextField, { label: "Reply", defaultValue: "Draft" }), onValueChange: next => { selection = next } })))
+  }
+  screen()
+  const input = get("input")
+  check(all('[role=navigation] button').length === 5 && get("[aria-current]").textContent === "mark", "custom mark last")
+  check(all("[role=navigation] button")[1].textContent.includes("Unread"), "unread description")
+  check(!get("[data-motion]"), "no motion on mount")
+  const scroll = y => {
+    port.current.scrollTop = y
+    fire(port.current, new Event("scroll"))
+  }
+  scroll(100)
+  check(get("[data-scaled=true]")?.contains(input) && all("[role=navigation] button").length === 5, "scroll keeps every tab and the input")
+  scroll(40)
+  check(get("[data-scaled=false]"), "reverse scroll restores dock")
+  for (const [i, item] of items.entries()) {
+    click(all("[role=navigation] button")[i])
+    screen()
+    check(selection === item.value && get("[aria-current]").textContent.startsWith(item.label), "selected destination")
+    check(get("[data-motion]")?.dataset.motion === item.motion, "only a selected standard icon moves")
+  }
+  check(all("li button .ods-row-chevron[aria-hidden=true]").length === 2, "decorative chevrons")
+  click(get("li button"))
+  screen()
+  check(detail && !get("[role=navigation]") && input === get("input"), "detail replaces tabs with the same input")
+  click(get('[aria-label="Back"]'))
+  screen()
+  check(!detail && get("[aria-current]").textContent === "mark" && input === get("input"), "Back restores dock and draft")
+
+  const editorRef = { current: null }
+  const commands = []
+  const edit = mode => render(h("div", { dir: "rtl" },
+    h("textarea", { ref: editorRef, defaultValue: "Field notes" }),
+    h(MobileEditorToolbar, { label: "Edit", mode, editorRef, onCommand: command => commands.push(command) })))
+  const names = () => all("[role=toolbar] button").map(b => b.ariaLabel).join("/")
+  edit("caret")
+  check(names() === "Insert/Text style/To-do/Comment/Undo/Indent/Outdent/Hide keyboard", "caret commands")
+  const editor = editorRef.current
+  editor.focus()
+  editor.setSelectionRange(1, 5)
+  edit("selection")
+  check(names() === "Bold/Italic/Underline/Strikethrough/Code/Link/Comment/Hide keyboard", "selection commands")
+  const bold = get("[role=toolbar] button")
+  check(!pointer(bold, "pointerdown"), "toolbar prevents pointer focus transfer")
+  click(bold)
+  check(commands[0] === "toggleBold" && document.activeElement === editor && editor.selectionStart === 1 && editor.selectionEnd === 5, "format selection")
+  bold.focus()
+  key(bold, "ArrowLeft")
+  check(document.activeElement.ariaLabel === "Italic", "RTL toolbar navigation")
+  click(document.activeElement)
+  check(document.activeElement === editor && editor.selectionEnd === 5, "keyboard command restores focus and selection")
+  click(get('[aria-label="Hide keyboard"]'))
+  check(document.activeElement !== editor, "hide keyboard blurs editor")
+
+  const queries = []
+  let draft = ""
+  const search = () => render(h(MobileTextField, { label: "Search", value: draft, onValueChange: v => { draft = v }, onSearch: v => queries.push(v) }))
+  search()
+  const field = get("input[type=search]")
+  const change = (next, isComposing) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, next)
+    fire(field, new InputEvent("input", { bubbles: true, isComposing }))
+    search()
+  }
+  fire(field, new CompositionEvent("compositionstart", { bubbles: true }))
+  change("ni", true)
+  change("你", false)
+  check(draft === "你" && !queries.length, "composing text is visible without filtering")
+  fire(field, new CompositionEvent("compositionend", { bubbles: true }))
+  check(queries.join() === "你", "filter once on commit")
+  change("你好", false)
+  click(get("button"))
+  search()
+  check(queries.join() === "你,你好," && !field.value && document.activeElement === field, "search and clear")
+
+  for (const layout of ["grid", "actions"]) {
+    let open = true, picked = false
+    const sheet = () => render(h(MobileSheet, { layout, open, title: "Options", onOpenChange: next => { open = next },
+      actions: [{ label: "Copy", icon: "+", onClick: () => { picked = true } }, { label: "Remove", destructive: true, onClick() {} }] }))
+    for (const dismiss of ["Close", "outside", "swipe"]) {
+      open = true
+      sheet()
+      const dialog = get("dialog")
+      check(dialog.open && get(".ods-sheet-actions button").textContent.includes("Copy"), "open actions")
+      click(get(".ods-sheet-actions button"))
+      check(picked && get("[data-destructive=true]").textContent === "Remove", "action callback and destructive row")
+      if (dismiss === "Close") click(all("header button").find(b => b.textContent === "Close"))
+      if (dismiss === "outside") { pointer(dialog, "pointerdown"); click(dialog) }
+      if (dismiss === "swipe") {
+        const header = get("header")
+        pointer(header, "pointerdown")
+        pointer(header, "pointermove", 125)
+        pointer(header, "pointerup", 125)
+      }
+      sheet()
+      check(!open && !dialog.open, layout + " dismiss by " + dismiss)
+    }
+  }
+  root.unmount()
+}
+
 // This function runs in Chrome against the published components. React's SSR
 // renderer alone cannot exercise native dialog focus, pointer capture or IME.
 async function browserChecks(h, createRoot, flushSync, mobile) {
@@ -333,6 +490,87 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
       }
     }
   }
+  // Measure the transformed targets inside a real phone-width viewport.
+  frame.width = 320
+  frame.height = 740
+  doc.documentElement.style.fontSize = "100%"
+  doc.documentElement.classList.add("dark")
+  doc.documentElement.dir = "rtl"
+  const port = { current: null }
+  const icons = ["home", "bell", "chat", "board", "mark"].map(value => ({
+    value, label: value, icon: h("svg"), motion: value === "mark" ? undefined : value,
+  }))
+  function drawDock(value) {
+    flushSync(() => controlsRoot.render(h("div", null,
+      h("div", { ref: port, style: { height: 120, overflow: "auto" } }, h("div", { style: { height: 900 } })),
+      h(mobile.MobileTabDock, { ...props, value, items: icons, scrollRef: port, inputBar: h("input") }))))
+  }
+  drawDock("mark")
+  const dock = doc.querySelector(".ods-icon-dock")
+  const box = el => el.getBoundingClientRect()
+  const bar = dock.querySelector("[role=navigation]")
+  const originalInput = box(dock.querySelector("input"))
+  const reduced = frame.contentWindow.matchMedia("(prefers-reduced-motion: reduce)").matches
+  check(box(bar).height === 56 && dock.scrollWidth <= 320, "56px icon dock at 320px")
+  port.current.scrollTop = 90
+  await until(() => dock.dataset.scaled === "true", "scroll scales dock")
+  const style = node => frame.contentWindow.getComputedStyle(node)
+  if (!reduced) {
+    check(style(dock).transitionProperty === "transform" && style(dock).transitionDuration === "0.32s", "dock timing")
+    await until(() => Math.abs(box(bar).height - 56 * .85) < .05, "dock at 85%")
+    check(Math.abs(box(dock.querySelector("input")).width / originalInput.width - .85) < .01, "input shares scale")
+  } else check(style(dock).transform === "none", "reduced motion keeps dock at rest")
+  for (const button of bar.querySelectorAll("button")) {
+    check(box(button).width >= 44 && box(button).height >= 44, "scaled dock target")
+  }
+  port.current.scrollTop = 0
+  await until(() => dock.dataset.scaled === "false" && box(bar).height === 56, "full size on return")
+  for (const { value } of icons) {
+    drawDock(value)
+    const graphic = bar.querySelector("[aria-current] .ods-dock-icon > span")
+    check(graphic.offsetWidth === 20 && graphic.offsetHeight === 20, "20px pose canvas")
+    const animation = graphic.getAnimations()[0]
+    if (reduced || value === "mark") check(!animation, "stationary mark or reduced motion")
+    else {
+      const frames = animation.effect.getKeyframes()
+      check(animation.effect.getTiming().duration === 380 && frames.map(f => f.computedOffset).join() === "0,0.34,0.68,1", "pose timing")
+      check(frames[0].easing === "ease-out" && frames[1].easing === "ease-in-out" && frames[2].easing === "ease-in-out", "pose easing")
+      animation.pause()
+      const poses = {
+        home: [[0, -2.5, 0], [0, .6, 0]], bell: [[-1, 0, 18], [.5, 0, -9]],
+        chat: [[2, -2, 8], [-.5, .5, -2]], board: [[1.5, 0, 6], [-.5, 0, -2]],
+      }
+      for (const [index, [x, y, degrees]] of poses[value].entries()) {
+        animation.currentTime = 380 * (index ? .68 : .34)
+        const matrix = new DOMMatrix(style(graphic).transform)
+        check(Math.abs(matrix.e - x) < .01 && Math.abs(matrix.f - y) < .01 &&
+          Math.abs(Math.atan2(matrix.b, matrix.a) * 180 / Math.PI - degrees) < .01, "pose " + index + " for " + value)
+      }
+    }
+  }
+  const show = view => flushSync(() => controlsRoot.render(view))
+  show(h(MobileHostProvider, { keyboardInset: 100 }, h(mobile.MobileEditorToolbar, {
+    label: "Edit", editorRef: { current: null }, mode: "caret", onCommand() {},
+  })))
+  const toolbar = doc.querySelector("[role=toolbar]")
+  check(box(toolbar).bottom === frame.contentWindow.innerHeight - 100, "toolbar meets keyboard")
+  for (const b of toolbar.querySelectorAll("button")) check(box(b).width >= 44 && box(b).height >= 44, "toolbar targets")
+  check(box(toolbar.lastElementChild).left >= 0 && box(toolbar.lastElementChild).right <= 320, "hide button remains visible")
+  const showSheet = layout => show(h(MobileSheet, { title: "Pick", open: true, onOpenChange() {}, layout,
+    actions: [{ label: "Copy", icon: "□" }, { label: "Remove", destructive: true }] }))
+  showSheet("grid")
+  const [first, second] = doc.querySelectorAll(".ods-sheet-actions button")
+  for (const [width, size, columns] of [[320, 100, 1], [339, 100, 1], [340, 100, 2], [402, 200, 1]]) {
+    frame.width = width
+    doc.documentElement.style.fontSize = size + "%"
+    check((box(first).top === box(second).top ? 2 : 1) === columns, "sheet columns at " + width + "/" + size)
+  }
+  doc.documentElement.style.fontSize = "100%"
+  showSheet("actions")
+  check(box(second).top - box(first).bottom >= 12 && box(doc.querySelector(".ods-mobile-panel")).height < 300, "content height and destructive gap")
+  show(h(MobileList, { dividers: true }, ["One", "Two"].map(title => h(MobileListItem, { key: title, title, chevron: true }))))
+  const line = frame.contentWindow.getComputedStyle(doc.querySelector("li + li"), "::before")
+  check(line.insetInlineStart === "40px" && line.borderTopWidth === "1px", "inset divider in RTL")
   controlsRoot.unmount()
   frame.remove()
   let secondary = 0
@@ -525,12 +763,13 @@ test("Chrome: keyboard, IME, focus, drag and recorder lifecycles", browserTest, 
       import { flushSync } from "react-dom"
       import * as mobile from "./dist/react/mobile.js"
       window.until = ${until}
-      ;(${browserChecks})(createElement, createRoot, flushSync, mobile)
+      ;(${phoneChecks})(createElement, createRoot, flushSync, mobile)
+        .then(() => (${browserChecks})(createElement, createRoot, flushSync, mobile))
         .then(() => document.body.textContent = "PASS", error => document.body.textContent = error.stack)
     ` },
     bundle: true, minify: true, write: false,
   })
-  const css = await bundle('@import "./css/liquid-glass.css"; @import "./css/mobile-first.css";', "css")
-  await writeFile(page, `<style>${css}</style><button id="open">Open</button><button id="next">Next</button><main></main><script>${outputFiles[0].text}</script>`)
+  const css = await bundle('@import "./css/liquid-glass.css"; @import "./css/mobile-first.css"; @import "./css/mobile-patterns.css";', "css")
+  await writeFile(page, `<!doctype html><style>${css}</style><button id="open">Open</button><button id="next">Next</button><main></main><script>${outputFiles[0].text}</script>`)
   assert.equal((await finalText(page, { timeout: 30000 })).slice(0, 500), "PASS")
 })

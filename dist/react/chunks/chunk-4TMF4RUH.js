@@ -6,6 +6,9 @@ import {
   nextTabIndex
 } from "./chunk-XD4U5VGU.js";
 import {
+  useImeGuard
+} from "./chunk-42VIIGBL.js";
+import {
   useAppReducedMotion
 } from "./chunk-VFLZVBBY.js";
 import {
@@ -17,9 +20,6 @@ import {
 import {
   cn
 } from "./chunk-47LU6E6M.js";
-import {
-  useImeGuard
-} from "./chunk-42VIIGBL.js";
 
 // src/components/ui/tab-strip-core.tsx
 import * as React from "react";

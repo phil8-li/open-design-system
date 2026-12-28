@@ -169,6 +169,14 @@ const CONTROLS = {
     alias: "--ring", note: "Click the field. --ring draws its edge", label: "Copy Input import",
     copy: `import "${PACKAGE}/react/primitives.css"\nimport { Input } from "${PACKAGE}/react/input"`,
   },
+  empty: {
+    alias: "--muted-foreground", note: "--muted-foreground colors the description", label: "Copy EmptyState import",
+    copy: `import "${PACKAGE}/react/primitives.css"\nimport { EmptyState } from "${PACKAGE}/react/empty-state"`,
+  },
+  choice: {
+    alias: "--card", note: "--card fills the receipt after a choice", label: "Copy ChoiceCard import",
+    copy: `import "${PACKAGE}/react/desktop.css"\nimport { ChoiceCard } from "${PACKAGE}/react"`,
+  },
   status: {
     alias: "--positive-text", note: "Plain CSS. --positive-text colors the word", label: "Copy CSS import",
     copy: `@import "${PACKAGE}/css/index.css";`,

@@ -384,6 +384,33 @@ function ownData(object, key, fallback) {
   }
 }
 
+// The registry describes individual props. A choice and a review require different sets.
+function checkChoiceCard(props, path, pushIssue) {
+  const invalid = (key, message, fix) => pushIssue(issue(`${path}.props.${key}`, "ODS_PROP_VALUE", message, fix))
+  if (props.get("variant") === "review") {
+    if (!isNonEmptyString(props.get("review"))) invalid("review", "The review has no text", "Pass the text to review")
+    for (const key of ["options", "recommended"]) {
+      if (props.has(key)) invalid(key, "A review has no options", `Remove "${key}"`)
+    }
+    return
+  }
+  if (props.has("review")) invalid("review", "A choice cannot show review text", 'Use variant "review" or remove "review"')
+  const options = props.get("options")
+  const length = ownData(options, "length")
+  if (!safeIsArray(options) || !Number.isInteger(length) || length < 2 || length > 4) {
+    invalid("options", "ChoiceCard needs two to four options", "Pass two to four labeled options")
+    return
+  }
+  for (let i = 0; i < length; i++) {
+    const label = ownData(ownData(options, i), "label")
+    if (typeof label === "string" && !label.trim()) invalid(`options[${i}].label`, "The option has no name", "Give this answer a visible label")
+  }
+  const index = props.get("recommended")
+  if (!Number.isInteger(index) || index < 0 || index >= length) {
+    invalid("recommended", "No option at this position", `Pass an index from 0 to ${length - 1}`)
+  }
+}
+
 function wasRemoved(previous, path, component, selection, selected, browser, keys, limit) {
   if (!previous) return false
   for (const [, name, index] of path.matchAll(/\.([^.\[]+)|\[(\d+)\]/g)) {
@@ -836,6 +863,7 @@ export function validateTree(tree, registry, limits = {}) {
         }
       }
 
+      if (compName === "ChoiceCard" && !capped) checkChoiceCard(readProps, path, pushIssue)
       if (checkChoices && !capped) checkSelection(compName, readProps, path, previous, maxObjSteps, pushIssue)
 
       // Inspect children field safely

@@ -855,7 +855,25 @@ function validateSource(rawOrObject) {
       }
       for (const [groupKey, groupVal] of Object.entries(overrides)) {
         assertName(groupKey, `$platform.${plat}`)
-        if (groupKey === "dynamicType") {
+        if (groupKey === "listType" || groupKey === "spring") {
+          const path = `$platform.${plat}.${groupKey}`
+          const type = groupKey === "listType"
+          const keys = type ? ["size", "lineHeight", "weight", "style"] : ["response", "dampingFraction"]
+          if (!isPlainObject(groupVal)) {
+            throw new TokenError("ODS_TOKEN_PLATFORM", path, "Expected a role map", "Provide named roles")
+          }
+          for (const [name, role] of Object.entries(groupVal)) {
+            assertName(name, path)
+            const positive = n => Number.isFinite(n) && n > 0
+            if (!isPlainObject(role) || Object.keys(role).some(k => !keys.includes(k)) ||
+                !(type ? positive(role.size) && positive(role.lineHeight) && positive(role.weight) &&
+                    role.weight <= 1000 && VALID_DYNAMIC_TYPE_STYLES.has(role.style)
+                  : positive(role.response) && positive(role.dampingFraction))) {
+              throw new TokenError("ODS_TOKEN_PLATFORM", `${path}.${name}`, "Invalid role",
+                `Provide ${keys.join(", ")} with positive numbers and a valid text style where applicable`)
+            }
+          }
+        } else if (groupKey === "dynamicType") {
           if (!isPlainObject(groupVal)) {
             throw new TokenError(
               "ODS_TOKEN_PLATFORM",
@@ -1947,10 +1965,12 @@ function buildDtcgFiles(source, valueToRung, primitiveDtcg, colorDtcg) {
       if (mr.opacityDuration !== undefined) iosDoc.motion.modalReveal.opacityDuration = { $type: "duration", $value: ms(mr.opacityDuration) }
     }
   }
-  if (isPlainObject(iosSource.dynamicType)) {
+  if (iosSource.dynamicType || iosSource.listType || iosSource.spring) {
     iosDoc.$extensions = {
       [EXTENSION_NS]: {
         dynamicType: iosSource.dynamicType,
+        listType: iosSource.listType,
+        spring: iosSource.spring,
       },
     }
   }

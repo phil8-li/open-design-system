@@ -7,6 +7,7 @@ export type MobileListProps = {
   label?: string
   children?: React.ReactNode
   inset?: boolean
+  dividers?: boolean
   loading?: boolean
   loadingMessage?: string
   emptyMessage?: string
@@ -16,7 +17,7 @@ export type MobileListProps = {
 }
 
 export function MobileList({
-  label, children, inset = true, loading, loadingMessage = "Loading…", emptyMessage, error, onRetry, retryLabel = "Retry",
+  label, children, inset = true, dividers, loading, loadingMessage = "Loading…", emptyMessage, error, onRetry, retryLabel = "Retry",
 }: MobileListProps) {
   const empty = !React.Children.toArray(children).length
   const list = React.useRef<HTMLUListElement>(null)
@@ -37,7 +38,7 @@ export function MobileList({
   // Rows that are on screen stay there while a refresh runs or fails. Messages
   // about them come after the list, so no row moves.
   return (
-    <div className="ods-mobile-list" data-inset={inset}>
+    <div className="ods-mobile-list" data-inset={inset} data-dividers={dividers}>
       {!empty ? null : loading ? <p role="status">{loadingMessage}</p>
         : failure ?? (emptyMessage ? <p role="status">{emptyMessage}</p> : null)}
       <ul ref={list} aria-label={label} aria-busy={loading}>{children}</ul>
@@ -54,6 +55,7 @@ export type MobileListItemProps = {
   subtitle?: React.ReactNode
   leading?: React.ReactNode
   trailing?: React.ReactNode
+  chevron?: boolean
   selected?: boolean
   current?: React.AriaAttributes["aria-current"]
   disabled?: boolean
@@ -63,7 +65,7 @@ export type MobileListItemProps = {
 }
 
 export function MobileListItem({
-  title, subtitle, leading, trailing, selected, current, disabled, onClick, onLongPress, secondaryAction,
+  title, subtitle, leading, trailing, chevron, selected, current, disabled, onClick, onLongPress, secondaryAction,
 }: MobileListItemProps) {
   const suppressClick = React.useRef(false)
   const { handlers } = useLongPress({
@@ -73,7 +75,12 @@ export function MobileListItem({
     onLongPress() { suppressClick.current = true; onLongPress?.() },
     onCancel() { suppressClick.current = true },
   })
-  const content = <>{leading}<span className="ods-mobile-row-title">{title}{subtitle && <small>{subtitle}</small>}</span>{trailing}</>
+  const content = <>
+    {leading}
+    <span className="ods-mobile-row-title">{title}{subtitle && <small>{subtitle}</small>}</span>
+    {trailing}
+    {chevron && <span aria-hidden="true" className="ods-row-chevron" />}
+  </>
   const active = current ?? selected
   return (
     <li data-selected={selected}>

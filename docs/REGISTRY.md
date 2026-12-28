@@ -24,6 +24,8 @@ An empty list means that the tree follows the rules. Draw it only then, with the
 
 A third argument sets lower limits: `{ maxDepth: 64, maxNodes: 10000 }` are the defaults. The codes, and what your app does for each one: [Limits](LIMITS.md#codes-from-validatetree).
 
+For [ChoiceCard](API.md#choicecard), pass a `question` and an `onAction` reference. The default check requires two to four labeled options and a zero-based `recommended` index. With `variant: "review"`, pass only `review` in their place. The app handles each action and updates `state` and `message`.
+
 ### Check selection
 
 Pass `{ semantic: true }` to check `MobileSegmentedControl`, `FloatingTabBar` and `TabStrip` in addition to the default checks. A repeated mobile `value` or tab `id` points at two items. A browser-style tab uses its label when it has no id, so a label can also collide with another tab's id. Other tab styles allow repeated labels. Comparisons are exact. A disabled selection is allowed if another choice is enabled. These checks do not cover radio groups or `MobileList`.

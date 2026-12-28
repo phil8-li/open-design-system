@@ -27,6 +27,19 @@ export type FloatingTabBarProps = MobileSegmentedControlProps & {
     pane?: "left" | "right";
 };
 export declare function FloatingTabBar(props: FloatingTabBarProps): React.JSX.Element;
+export type MobileDockItem = Omit<MobileChoice, "icon"> & {
+    icon: NonNullable<React.ReactNode>;
+    /** Omit for a stationary custom mark. */
+    motion?: "home" | "bell" | "chat" | "board";
+    /** Localized description for the unread dot. */
+    unread?: string;
+};
+export type MobileTabDockProps = Omit<FloatingTabBarProps, "companion" | "items"> & {
+    items: readonly MobileDockItem[];
+    inputBar?: React.ReactNode;
+    detail?: boolean;
+};
+export declare function MobileTabDock(props: MobileTabDockProps): React.JSX.Element;
 export type MobileNavHeaderProps = {
     title: string;
     back?: Action;

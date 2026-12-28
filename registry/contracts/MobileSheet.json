@@ -4,11 +4,12 @@
   "styles": [
     "@phil8-li/open-design-system/react/desktop.css",
     "@phil8-li/open-design-system/css/liquid-glass.css",
-    "@phil8-li/open-design-system/css/mobile-first.css"
+    "@phil8-li/open-design-system/css/mobile-first.css",
+    "@phil8-li/open-design-system/css/mobile-patterns.css"
   ],
-  "purpose": "Touch-first modal bottom sheet backed by native HTML dialog with medium/large detents, drag dismiss, and focus return.",
+  "purpose": "Touch-first modal bottom sheet backed by native HTML dialog with medium, large or content height, drag dismiss, and focus return.",
   "parts": [],
-  "capabilities": ["dialog", "detents", "drag-dismiss", "focus-management", "live-status"],
+  "capabilities": ["dialog", "detents", "action-list", "icon-grid", "drag-dismiss", "focus-management", "live-status"],
   "nativeProps": [
     "aria-describedby",
     "data-testid"

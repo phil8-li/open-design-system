@@ -4,10 +4,18 @@
   "styles": [
     "@phil8-li/open-design-system/react/desktop.css",
     "@phil8-li/open-design-system/css/liquid-glass.css",
-    "@phil8-li/open-design-system/css/mobile-first.css"
+    "@phil8-li/open-design-system/css/mobile-first.css",
+    "@phil8-li/open-design-system/css/mobile-patterns.css"
   ],
   "purpose": "Floating bottom navigation tab bar with optional companion action, scroll auto-hide, keyboard inset hiding, and native-host delegation.",
-  "parts": [],
+  "parts": ["MobileTabDock"],
+  "partSpecs": {
+    "MobileTabDock": {
+      "purpose": "Icon navigation that scales with an optional input bar and yields to detail pages.",
+      "accessibility": { "role": "navigation", "name": "required", "required": ["label"] },
+      "composition": { "children": [], "notInside": ["Button"] }
+    }
+  },
   "capabilities": ["navigation", "tab-bar", "liquid-glass", "keyboard-avoidance"],
   "nativeProps": [
     "data-testid"

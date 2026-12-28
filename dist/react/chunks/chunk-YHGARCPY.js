@@ -10,6 +10,7 @@ function MobileList({
   label,
   children,
   inset = true,
+  dividers,
   loading,
   loadingMessage = "Loading\u2026",
   emptyMessage,
@@ -46,7 +47,7 @@ function MobileList({
       }
     )
   ] }) : null;
-  return /* @__PURE__ */ jsxs("div", { className: "ods-mobile-list", "data-inset": inset, children: [
+  return /* @__PURE__ */ jsxs("div", { className: "ods-mobile-list", "data-inset": inset, "data-dividers": dividers, children: [
     !empty ? null : loading ? /* @__PURE__ */ jsx("p", { role: "status", children: loadingMessage }) : failure ?? (emptyMessage ? /* @__PURE__ */ jsx("p", { role: "status", children: emptyMessage }) : null),
     /* @__PURE__ */ jsx("ul", { ref: list, "aria-label": label, "aria-busy": loading, children }),
     !empty && /* @__PURE__ */ jsx("div", { className: "ods-sr-only", "aria-live": "polite", "aria-atomic": "true", children: loading && /* @__PURE__ */ jsx("p", { role: "status", children: loadingMessage }) }),
@@ -58,6 +59,7 @@ function MobileListItem({
   subtitle,
   leading,
   trailing,
+  chevron,
   selected,
   current,
   disabled,
@@ -86,7 +88,8 @@ function MobileListItem({
       title,
       subtitle && /* @__PURE__ */ jsx("small", { children: subtitle })
     ] }),
-    trailing
+    trailing,
+    chevron && /* @__PURE__ */ jsx("span", { "aria-hidden": "true", className: "ods-row-chevron" })
   ] });
   const active = current ?? selected;
   return /* @__PURE__ */ jsxs("li", { "data-selected": selected, children: [
