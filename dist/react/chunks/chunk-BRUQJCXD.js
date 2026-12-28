@@ -146,7 +146,7 @@ function MobileEditorToolbar({
   useMobileViewport();
   const range = React.useRef(null);
   React.useLayoutEffect(() => {
-    const editor = editorRef.current;
+    const editor = editorRef?.current;
     function save() {
       const selection = editor?.ownerDocument.getSelection();
       range.current = selection?.rangeCount && editor?.contains(selection.anchorNode) ? selection.getRangeAt(0).cloneRange() : null;
@@ -155,7 +155,7 @@ function MobileEditorToolbar({
     return () => editor?.removeEventListener("blur", save);
   }, [editorRef]);
   function run(command) {
-    const editor = editorRef.current;
+    const editor = editorRef?.current;
     if (command === "hide") {
       editor?.blur();
       onHideKeyboard?.();
@@ -177,7 +177,7 @@ function MobileEditorToolbar({
       "button",
       {
         type: "button",
-        "aria-label": labels?.[command] ?? name,
+        "aria-label": labels?.[command]?.trim() || name,
         disabled: command !== "hide" && disabled?.includes(command),
         "aria-pressed": command !== "hide" && command.startsWith("toggle") ? pressed?.includes(command) : void 0,
         onPointerDown: (event) => event.preventDefault(),

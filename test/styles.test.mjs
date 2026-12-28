@@ -699,7 +699,7 @@ test("each documented setup defines every token that the mobile sheets read", as
   }
 })
 
-test("a sheet and an inset list are dark on a dark page that does not set color-scheme", browserTest, async t => {
+test("mobile surfaces follow the theme and selected controls retain contrast with reduced transparency", browserTest, async t => {
   const [reads, mobileCss] = [await mobileTokens(), await readAll(MOBILE_SHEETS)]
   const setups = {}
   // src/app/tailwind.css needs a Tailwind build. dist/tailwind.css is that build.
@@ -709,8 +709,10 @@ test("a sheet and an inset list are dark on a dark page that does not set color-
       contents: `
         import { createRoot } from "react-dom/client"
         import { flushSync } from "react-dom"
-        import { MobileList, MobileListItem, MobileSheet } from "./dist/react/mobile.js"
+        import { MobileList, MobileListItem, MobileSheet, MobileEditorToolbar, MobileTabDock } from "./dist/react/mobile.js"
         flushSync(() => createRoot(document.getElementById("root")).render(<>
+          <MobileTabDock label="Tabs" items={["A","B","C"].map(value => ({value, label:value, icon:"+"}))} value="A" onValueChange={() => {}} />
+          <MobileEditorToolbar label="Edit" mode="selection" pressed={["toggleBold"]} onCommand={() => {}} editorRef={{current:null}} />
           <MobileList label="Notes"><MobileListItem title="One" /></MobileList>
           <MobileSheet open onOpenChange={() => {}} title="Reply">Body</MobileSheet>
         </>))`,
@@ -723,7 +725,6 @@ test("a sheet and an inset list are dark on a dark page that does not set color-
   t.after(cdp.close)
   const { targetId, sessionId } = await cdp.attach()
   // The system is light, so a system color cannot pass by chance.
-  await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] }, sessionId)
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 800, deviceScaleFactor: 1, mobile: true }, sessionId)
   const evaluate = async expression => {
     const { result, exceptionDetails } = await cdp.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }, sessionId)
@@ -732,8 +733,16 @@ test("a sheet and an inset list are dark on a dark page that does not set color-
   }
   await writePage(cdp, sessionId, `<style id="sheet"></style><div id="root"></div>`)
   await evaluate(script.outputFiles[0].text)
-  for (const [entry, css] of Object.entries(setups)) {
-    for (const [theme, surface] of [["light", "#ffffff"], ["dark", "#171717"]]) {
+  const luminance = hex => hex.slice(1).match(/../g).reduce((sum, channel, i) => {
+    const c = parseInt(channel, 16) / 255
+    return sum + [0.2126, 0.7152, 0.0722][i] * (c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)
+  }, 0)
+  for (const value of ["no-preference", "reduce"]) {
+    await cdp.send("Emulation.setEmulatedMedia", { features: [
+      { name: "prefers-color-scheme", value: "light" }, { name: "prefers-reduced-transparency", value },
+      { name: "prefers-reduced-motion", value: "reduce" },
+    ] }, sessionId)
+    for (const [entry, css] of Object.entries(setups)) for (const [theme, surface] of [["light", "#ffffff"], ["dark", "#171717"]]) {
       const page = await evaluate(`(() => {
         document.documentElement.className = ${JSON.stringify(theme)}
         document.getElementById("sheet").textContent = ${JSON.stringify(css)}
@@ -743,12 +752,25 @@ test("a sheet and an inset list are dark on a dark page that does not set color-
         const background = selector => hex(getComputedStyle(document.querySelector(selector)).backgroundColor)
         return {
           scheme: style.colorScheme,
+          indicators: [".ods-icon-dock .lg-lens", ".ods-editor-toolbar [aria-pressed=true]"].map(selector => {
+            const element = document.querySelector(selector)
+            const bar = element.closest(".ods-glass-bar")
+            const icon = bar.querySelector("[aria-current], [aria-pressed=true]")
+            return [background(selector), hex(getComputedStyle(icon).color), hex(getComputedStyle(bar).backgroundColor)]
+          }),
           sheet: background(".ods-mobile-panel"),
           list: background(".ods-mobile-list[data-inset=true]"),
           empty: ${JSON.stringify([...reads])}.filter(([name, fallback]) => !style.getPropertyValue(name).trim() && !style.getPropertyValue(fallback).trim()).map(([name]) => name),
         }
       })()`)
-      assert.deepEqual(page, { scheme: "normal", sheet: surface, list: surface, empty: [] }, `${entry}, ${theme}`)
+      const { indicators, ...surfaces } = page
+      for (const [color, icon, bar] of indicators) {
+        for (const adjacent of [icon, value === "reduce" ? bar : surface]) {
+          const ratio = (luminance(color) + .05) / (luminance(adjacent) + .05)
+          assert.ok(Math.max(ratio, 1 / ratio) >= 3, `${entry}, ${theme}, ${value}: ${color} against ${adjacent}`)
+        }
+      }
+      assert.deepEqual(surfaces, { scheme: "normal", sheet: surface, list: surface, empty: [] }, `${entry}, ${theme}`)
     }
   }
 })
@@ -886,7 +908,15 @@ test("ChoiceCard keyboard, receipts and task geometry in wide and compact panes"
   assert.equal(await evaluate('document.querySelectorAll(".ui-task button:not(:disabled)").length'), 1)
   await evaluate('changeState("failed")')
   assert.equal(await evaluate('document.querySelector(".ui-task [data-slot=input]").value'), "  Soup  ")
-  await evaluate('document.querySelector(".ui-task [data-slot=input]").focus(); changeState("submitting"); changeState("settled")')
+  await evaluate('document.querySelector(".ui-task [data-slot=input]").focus()')
+  await press("Tab")
+  await press("Tab")
+  assert.equal(await evaluate("document.activeElement.textContent"), "Send")
+  await evaluate('document.activeElement.click(); changeState("submitting")')
+  await evaluate(`(${until})(() => document.activeElement === document.body, "Send lost focus")`)
+  await evaluate('changeState("failed")')
+  assert.equal(await evaluate("document.activeElement.value"), "  Soup  ")
+  await evaluate('changeState("submitting"); changeState("settled")')
   assert.equal(await evaluate('document.activeElement.getAttribute("role")'), "status")
   for (const text of ["Copy", "Accept", "Send back"]) {
     await evaluate(`Array.from(document.querySelectorAll("button")).find(b => b.textContent === "${text}").click()`)
@@ -899,7 +929,7 @@ test("ChoiceCard keyboard, receipts and task geometry in wide and compact panes"
   await press("Enter")
   assert.deepEqual(await evaluate("actions"), [
     { type: "other", text: "  Soup  " }, { type: "choose", index: 1 },
-    { type: "copy" }, { type: "accept" }, { type: "sendBack", text: "Add towels" },
+    { type: "other", text: "  Soup  " }, { type: "copy" }, { type: "accept" }, { type: "sendBack", text: "Add towels" },
   ])
 })
 

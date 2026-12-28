@@ -98,7 +98,7 @@ If a view uses only `MobileSegmentedControl`, `FloatingTabBar`, `MobileNavHeader
 
 ## Phone patterns
 
-After the quick-start styles, load `@phil8-li/open-design-system/css/mobile-patterns.css`. The extra sheet is optional for existing screens. In Mobile studio choose **Phone patterns** or open `/catalog/phone/`. Scroll the notes, open a row, select text in the note, then return with Back. The last tab shows account settings.
+In a source build with these controls, load `css/mobile-patterns.css` after the quick-start styles. The extra sheet is optional for existing screens. In Mobile studio choose **Phone patterns** or open `/catalog/phone/`. Scroll the notes, open a row, select text in the note, then return with Back. The last tab shows account settings.
 
 | Pattern | Use it when | Avoid it when |
 | --- | --- | --- |
@@ -110,9 +110,9 @@ After the quick-start styles, load `@phil8-li/open-design-system/css/mobile-patt
 | Inline search | Filtering one list. Put `MobileTextField` above `MobileList` and filter in `onSearch`. Use `onValueChange` only to mirror the draft, including IME text | Search spans multiple pages or changes location |
 | Grouped rows | Related account or settings destinations. Set `dividers` on an inset `MobileList`, give each item a decorative 20px `leading` icon, `title`, `onClick` and `chevron` | A static value or a switch stays on the page. Omit the chevron |
 
-`MobileTabDock` shares the labeled bar's selection, keyboard navigation, native delegation and scroll thresholds. Its 56px row and optional input scale together to 0.85 from the bottom center over 320ms. Each tab stays at least 44px. The selected 20px icon settles over 380ms. Reduced motion disables both effects. With an input the dock stays above the keyboard by default. Set `hideOnKeyboard` to override this.
+`MobileTabDock` shares the labeled bar's selection, keyboard navigation, native delegation and scroll thresholds. Its 56px icon row scales to 0.85 from the bottom center over 320ms. Each tab stays at least 44px. The input stays full size and keeps its draft when the dock switches to labeled tabs. The selected 20px icon settles over 380ms. Reduced motion disables both effects. With an input the dock stays above the keyboard by default. Set `hideOnKeyboard` to override this.
 
-The toolbar shows Insert, Text style, To-do, Comment, Undo, Indent and Outdent at a caret. A range gets Bold, Italic, Underline, Strikethrough, Code, Link and Comment. Narrow rows scroll while Hide keyboard stays reachable. Supply localized `labels`, `disabled` and `pressed` commands as needed. The app owns edits and can use `onHideKeyboard` to leave editing mode.
+In registry trees, omit `editorRef` and attach the ref in React to preserve the selection and let Hide keyboard blur the editor. The toolbar shows Insert, Text style, To-do, Comment, Undo, Indent and Outdent at a caret. A range gets Bold, Italic, Underline, Strikethrough, Code, Link and Comment. Narrow rows scroll while Hide keyboard stays reachable. Supply localized `labels`, `disabled` and `pressed` commands as needed. The app owns edits and can use `onHideKeyboard` to leave editing mode.
 
 Grid sheets switch to one column below 340px or 21.25rem of panel width. Action sheets fit their contents up to the available height. Both keep the header swipe, outside tap, Escape and visible Close button. The app decides whether choosing an action closes the sheet.
 

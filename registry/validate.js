@@ -287,8 +287,9 @@ function validatePropValue(spec, key, val, propPath, compName, maxObjSteps, nest
   if (typeof val === "boolean" && allows("boolean")) return "ok"
   if (typeof val === "number" && Number.isFinite(val) && allows("number")) return "ok"
   if (typeof val === "string" && allows("string")) {
-    if (spec.required && nestedNodeProps && !val.trim()) {
-      pushIssue(issue(propPath, "ODS_PROP_VALUE", `Required string prop "${key}" on "${compName}" must not be empty`, `Provide a non-empty "${key}" string`))
+    const needsText = nestedNodeProps ? spec.required : key === "label" || compName === "MobileEditorToolbar"
+    if (needsText && !val.trim()) {
+      pushIssue(issue(propPath, "ODS_PROP_VALUE", `String prop "${key}" on "${compName}" must not be empty`, `Provide a non-empty "${key}" string`))
     }
     return "ok"
   }
@@ -400,10 +401,6 @@ function checkChoiceCard(props, path, pushIssue) {
   if (!safeIsArray(options) || !Number.isInteger(length) || length < 2 || length > 4) {
     invalid("options", "ChoiceCard needs two to four options", "Pass two to four labeled options")
     return
-  }
-  for (let i = 0; i < length; i++) {
-    const label = ownData(ownData(options, i), "label")
-    if (typeof label === "string" && !label.trim()) invalid(`options[${i}].label`, "The option has no name", "Give this answer a visible label")
   }
   const index = props.get("recommended")
   if (!Number.isInteger(index) || index < 0 || index >= length) {

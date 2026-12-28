@@ -11,7 +11,7 @@
   "parts": ["MobileTabDock"],
   "partSpecs": {
     "MobileTabDock": {
-      "purpose": "Icon navigation that scales with an optional input bar and yields to detail pages.",
+      "purpose": "Icon navigation that scales on scroll and keeps the optional input bar at full size.",
       "accessibility": { "role": "navigation", "name": "required", "required": ["label"] },
       "composition": { "children": [], "notInside": ["Button"] }
     }

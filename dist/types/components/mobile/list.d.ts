@@ -23,7 +23,7 @@ export type MobileListItemProps = {
     disabled?: boolean;
     onClick?: () => void;
     onLongPress?: () => void;
-    secondaryAction?: {
+    secondaryAction?: string | {
         label: string;
         icon?: React.ReactNode;
         onClick: () => void;

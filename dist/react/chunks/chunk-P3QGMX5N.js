@@ -178,7 +178,7 @@ function MobileSheet({
           /* @__PURE__ */ jsx("div", { className: statusMessage ? void 0 : "ods-sr-only", "aria-live": "polite", "aria-atomic": "true", children: statusMessage && /* @__PURE__ */ jsx("p", { role: "status", children: statusMessage }) }),
           /* @__PURE__ */ jsx("div", { className: errorMessage ? void 0 : "ods-sr-only", "aria-live": "assertive", "aria-atomic": "true", children: errorMessage && /* @__PURE__ */ jsx("p", { role: "alert", children: errorMessage }) }),
           /* @__PURE__ */ jsxs(PortalContainerProvider, { container, children: [
-            actions && /* @__PURE__ */ jsx("div", { className: "ods-sheet-actions", children: actions.map(({ label, icon, disabled, destructive, onClick }) => /* @__PURE__ */ jsxs("button", { type: "button", disabled, "data-destructive": destructive, onClick, children: [
+            actions && /* @__PURE__ */ jsx("div", { className: "ods-sheet-actions", children: actions.map(({ label, icon, disabled, destructive, onClick }) => label?.trim() && /* @__PURE__ */ jsxs("button", { type: "button", disabled, "data-destructive": destructive, onClick, children: [
               icon && /* @__PURE__ */ jsx("span", { "aria-hidden": "true", children: icon }),
               label
             ] }, label)) }),

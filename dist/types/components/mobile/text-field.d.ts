@@ -36,7 +36,8 @@ export type MobileEditorCommand = (typeof commands)[keyof typeof commands][numbe
 export type MobileEditorToolbarProps = {
     label: string;
     mode: keyof typeof commands;
-    editorRef: React.RefObject<HTMLElement | null>;
+    /** Supply in React to restore the selection and blur the editor on Hide. */
+    editorRef?: React.RefObject<HTMLElement | null>;
     onCommand: (command: MobileEditorCommand) => void;
     labels?: Partial<Record<MobileEditorCommand | "hide", string>>;
     disabled?: readonly MobileEditorCommand[];

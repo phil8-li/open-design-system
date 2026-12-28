@@ -170,12 +170,12 @@ const CONTROLS = {
     copy: `import "${PACKAGE}/react/primitives.css"\nimport { Input } from "${PACKAGE}/react/input"`,
   },
   empty: {
-    alias: "--muted-foreground", note: "--muted-foreground colors the description", label: "Copy EmptyState import",
-    copy: `import "${PACKAGE}/react/primitives.css"\nimport { EmptyState } from "${PACKAGE}/react/empty-state"`,
+    alias: "--muted-foreground", note: "--muted-foreground colors the description", label: "Copy color token",
+    copy: "var(--muted-foreground)",
   },
   choice: {
-    alias: "--card", note: "--card fills the receipt after a choice", label: "Copy ChoiceCard import",
-    copy: `import "${PACKAGE}/react/desktop.css"\nimport { ChoiceCard } from "${PACKAGE}/react"`,
+    alias: "--card", note: "--card fills the receipt after a choice", label: "Copy color token",
+    copy: "var(--card)",
   },
   status: {
     alias: "--positive-text", note: "Plain CSS. --positive-text colors the word", label: "Copy CSS import",

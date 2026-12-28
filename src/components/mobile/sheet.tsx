@@ -170,7 +170,7 @@ export function MobileSheet({
           </div>
           <PortalContainerProvider container={container}>
             {actions && <div className="ods-sheet-actions">
-              {actions.map(({ label, icon, disabled, destructive, onClick }) => (
+              {actions.map(({ label, icon, disabled, destructive, onClick }) => label?.trim() && (
                 <button type="button" key={label} disabled={disabled} data-destructive={destructive} onClick={onClick}>
                   {icon && <span aria-hidden="true">{icon}</span>}
                   {label}

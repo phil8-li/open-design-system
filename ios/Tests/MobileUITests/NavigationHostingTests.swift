@@ -93,6 +93,11 @@ final class NavigationHostingTests: XCTestCase {
         XCTAssertNotEqual(outline.pngData(), filled.pngData())
     }
 
+    @MainActor func testOriginalInputBarInitializerReference() {
+        let make = MobileBottomInputBar.init(text:prompt:state:submitLabel:onSubmit:onCancel:)
+        _ = make(.constant("Draft"), "Message", .normal, "Send", {}, nil)
+    }
+
     @MainActor func testPhoneControlsFitNarrowHost() {
         let command = MobileCommand(id: "add", label: "Add", systemImage: "plus")
         let routes = (0..<6).map { index in

@@ -61,7 +61,7 @@ export type MobileListItemProps = {
   disabled?: boolean
   onClick?: () => void
   onLongPress?: () => void
-  secondaryAction?: { label: string; icon?: React.ReactNode; onClick: () => void }
+  secondaryAction?: string | { label: string; icon?: React.ReactNode; onClick: () => void }
 }
 
 export function MobileListItem({
@@ -100,7 +100,7 @@ export function MobileListItem({
             }
           }}>{content}</button>
       ) : <div aria-current={active} aria-disabled={disabled}>{content}</div>}
-      {secondaryAction && (
+      {typeof secondaryAction === "string" ? secondaryAction : secondaryAction?.label?.trim() && (
         <button type="button" disabled={disabled} aria-label={secondaryAction.label} onClick={secondaryAction.onClick}>
           {secondaryAction.icon ?? secondaryAction.label}
         </button>

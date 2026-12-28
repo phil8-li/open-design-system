@@ -129,7 +129,8 @@ export type MobileEditorCommand = (typeof commands)[keyof typeof commands][numbe
 export type MobileEditorToolbarProps = {
   label: string
   mode: keyof typeof commands
-  editorRef: React.RefObject<HTMLElement | null>
+  /** Supply in React to restore the selection and blur the editor on Hide. */
+  editorRef?: React.RefObject<HTMLElement | null>
   onCommand: (command: MobileEditorCommand) => void
   labels?: Partial<Record<MobileEditorCommand | "hide", string>>
   disabled?: readonly MobileEditorCommand[]
@@ -162,7 +163,7 @@ export function MobileEditorToolbar({
   // of an editable region, so remember its range before focus leaves.
   const range = React.useRef<Range | null>(null)
   React.useLayoutEffect(() => {
-    const editor = editorRef.current
+    const editor = editorRef?.current
     function save() {
       const selection = editor?.ownerDocument.getSelection()
       range.current = selection?.rangeCount && editor?.contains(selection.anchorNode)
@@ -173,7 +174,7 @@ export function MobileEditorToolbar({
   }, [editorRef])
 
   function run(command: MobileEditorCommand | "hide") {
-    const editor = editorRef.current
+    const editor = editorRef?.current
     if (command === "hide") {
       editor?.blur()
       onHideKeyboard?.()
@@ -192,7 +193,7 @@ export function MobileEditorToolbar({
 
   function button(command: MobileEditorCommand | "hide") {
     const [name, path] = tools[command]
-    return <button key={command} type="button" aria-label={labels?.[command] ?? name}
+    return <button key={command} type="button" aria-label={labels?.[command]?.trim() || name}
       disabled={command !== "hide" && disabled?.includes(command)}
       aria-pressed={command !== "hide" && command.startsWith("toggle") ? pressed?.includes(command) : undefined}
       onPointerDown={event => event.preventDefault()} onMouseDown={event => event.preventDefault()}

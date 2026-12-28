@@ -106,7 +106,7 @@ import {
 } from "./react/chunks/chunk-KT27RASN.js";
 import {
   EmptyState
-} from "./react/chunks/chunk-SVRMND7B.js";
+} from "./react/chunks/chunk-ZDR5NQZP.js";
 import {
   Button,
   buttonVariants
@@ -149,13 +149,14 @@ function ChoiceCard({ question, variant = "choice", state = "asking", message, l
   const ime = useImeGuard();
   const [draft, setDraft] = React.useState(null);
   const trigger = React.useRef(null);
+  const editor = React.useRef(null);
   const receipt = React.useRef(null);
   const restore = React.useRef(false);
   const editing = draft !== null;
   const busy = state === "submitting";
   const done = state === "settled";
   const reviewing = variant === "review";
-  const valid = question.trim() && (reviewing ? !!review?.trim() : options && options.length >= 2 && options.length <= 4 && options.every((option) => option.label.trim()) && recommended !== void 0 && Number.isInteger(recommended) && !!options[recommended]);
+  const valid = question.trim() && (reviewing ? !!review?.trim() : options && options.length >= 2 && options.length <= 4 && options.every((option) => typeof option?.label === "string" && option.label.trim()) && recommended !== void 0 && Number.isInteger(recommended) && !!options[recommended]);
   const label = (key) => labels?.[key] ?? defaults[key];
   const prompt = label(reviewing ? "sendBack" : "other");
   const failed = !valid || state === "failed";
@@ -163,9 +164,10 @@ function ChoiceCard({ question, variant = "choice", state = "asking", message, l
   React.useLayoutEffect(() => {
     if (!restore.current || busy) return;
     if (document.activeElement !== document.body) return;
-    if (done) receipt.current?.focus();
-    else if (!editing) trigger.current?.focus();
     restore.current = false;
+    if (done) receipt.current?.focus();
+    else if (editing) editor.current?.focus();
+    else trigger.current?.focus();
   }, [busy, done, editing]);
   function send() {
     if (!busy && draft?.trim()) onAction({ type: reviewing ? "sendBack" : "other", text: draft });
@@ -268,6 +270,7 @@ function ChoiceCard({ question, variant = "choice", state = "asking", message, l
             editing && /* @__PURE__ */ jsx(
               Input,
               {
+                ref: editor,
                 autoFocus: true,
                 controlSize: "comfortable",
                 "aria-label": prompt,

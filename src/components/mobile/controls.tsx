@@ -55,10 +55,11 @@ export type MobileSegmentedControlProps = {
 
 // The lens and buttons share a containing block, so percentages work from
 // first paint through a fold, without reading layout or scaling the corners.
-function Choices({ items, value, onValueChange, error, status, navigation = false }: Omit<MobileSegmentedControlProps, "label" | "items"> & {
+function Choices({ items, value, onValueChange, error, status, navigation }: Omit<MobileSegmentedControlProps, "label" | "items"> & {
   items: readonly (Omit<MobileChoice, "label"> & { label: React.ReactNode })[]
   navigation?: boolean
 }) {
+  items = items.filter(({ label }) => typeof label !== "string" || label.trim())
   const index = items.findIndex(item => item.value === value)
   const seen = new Set<string>()
   function navigate(event: React.KeyboardEvent<HTMLButtonElement>) {
@@ -66,7 +67,7 @@ function Choices({ items, value, onValueChange, error, status, navigation = fals
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) return
     event.preventDefault()
     const buttons = [...currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>("button:enabled")]
-    const rtl = getComputedStyle(currentTarget).direction === "rtl"
+    const rtl = currentTarget.matches(":dir(rtl)")
     const step = (key === "ArrowRight") !== rtl ? 1 : -1
     const next = key === "Home" ? 0 : key === "End" ? buttons.length - 1
       : (buttons.indexOf(currentTarget) + step + buttons.length) % buttons.length
@@ -107,8 +108,8 @@ export function MobileSegmentedControl({ label, ...choices }: MobileSegmentedCon
 }
 
 type Action = { label: string; icon: React.ReactNode; onClick: () => void }
-function ActionButton({ label, icon, onClick }: Action) {
-  return <LiquidGlassActionButton aria-label={label} onClick={onClick}>{icon}</LiquidGlassActionButton>
+function actionButton(action?: Action) {
+  return action?.label?.trim() && <LiquidGlassActionButton aria-label={action.label} onClick={action.onClick}>{action.icon}</LiquidGlassActionButton>
 }
 
 export type FloatingTabBarProps = MobileSegmentedControlProps & {
@@ -138,22 +139,21 @@ function WebTabBar({ label, companion, scrollRef, pane = "right", hideOnKeyboard
       ?? dock.current?.querySelector<HTMLButtonElement>("button:enabled")
     target?.focus({ preventScroll: true })
   }, [active, minimized])
-  function handleExpand() {
-    restoreExpandFocus.current = dock.current?.contains(document.activeElement) ?? false
-    expand()
-  }
   return (
     <nav ref={dock} aria-label={label} className="ods-mobile-dock" data-minimized={minimized}
       data-keyboard-open={isKeyboardOpen} hidden={hideOnKeyboard && isKeyboardOpen}
       data-pane={posture === "duo-open" ? pane : undefined} data-cover={posture === "duo-closed"}>
       <GlassBar>
         {minimized ? (
-          <button type="button" aria-label={`Expand ${label}: ${current.label}`} onClick={handleExpand}>
+          <button type="button" aria-label={`Expand ${label}: ${current.label}`} onClick={event => {
+            restoreExpandFocus.current = event.currentTarget.matches(":focus")
+            expand()
+          }}>
             <span aria-hidden="true">{current.icon}</span><span>{current.label}</span>
           </button>
         ) : <Choices {...choices} navigation />}
       </GlassBar>
-      {companion && <ActionButton {...companion} />}
+      {actionButton(companion)}
     </nav>
   )
 }
@@ -175,18 +175,18 @@ export type MobileTabDockProps = Omit<FloatingTabBarProps, "companion" | "items"
 // This variant keeps the entire row mounted on scroll. Keep it tree-shakable
 // for screens that only need the single-button collapse of FloatingTabBar.
 export function MobileTabDock(props: MobileTabDockProps) {
-  const { items } = props
-  const host = useMobileHost()
-  if (host.tabBar === "native") return <></>
-  if (items.length < 3 || items.length > 5 || items.some(item => item.icon == null)) {
+  if (useMobileHost().tabBar === "native") return <></>
+  const items = props.items.filter(item => item.label?.trim())
+  const icons = items.length >= 3 && items.length <= 5 && items.every(item => item.icon != null)
+  if (!icons && !props.inputBar) {
     const { inputBar, detail, ...tabs } = props
-    return detail ? <>{inputBar}</> : <FloatingTabBar {...tabs} />
+    return detail ? <></> : <FloatingTabBar {...tabs} items={items} />
   }
-  return <WebDock {...props} />
+  return <WebDock {...props} items={items} icons={icons} />
 }
 
-function WebDock({ label, items, scrollRef, inputBar, detail, hideOnKeyboard = !inputBar,
-  pane = "right", ...choices }: MobileTabDockProps) {
+function WebDock({ label, items, icons, scrollRef, inputBar, detail, hideOnKeyboard = !inputBar,
+  pane = "right", ...choices }: MobileTabDockProps & { icons: boolean }) {
   const { isKeyboardOpen } = useMobileViewport()
   const dock = React.useRef<HTMLDivElement>(null)
   const { active, expand } = useScrollState(scrollRef, dock)
@@ -201,7 +201,7 @@ function WebDock({ label, items, scrollRef, inputBar, detail, hideOnKeyboard = !
     if (detail && active) expand()
   }, [detail, active])
 
-  const icons = items.map(({ motion, icon, unread, label, ...item }) => ({
+  const destinations = !icons ? items : items.map(({ motion, icon, unread, label, ...item }) => ({
     ...item,
     icon: <span className="ods-dock-icon" data-unread={unread || undefined}>
       <span data-motion={animated === item.value ? motion : undefined}>{icon}</span>
@@ -209,11 +209,11 @@ function WebDock({ label, items, scrollRef, inputBar, detail, hideOnKeyboard = !
     label: <span className="ods-sr-only">{label}{unread && `, ${unread}`}</span>,
   }))
   return (
-    <div ref={dock} className="ods-mobile-dock ods-icon-dock" data-scaled={!detail && active}
+    <div ref={dock} className={icons ? "ods-mobile-dock ods-icon-dock" : "ods-mobile-dock ods-labeled-dock"} data-scaled={icons && !detail && active}
       data-pane={posture === "duo-open" ? pane : undefined} hidden={(detail && !inputBar) || (hideOnKeyboard && isKeyboardOpen)}>
       {inputBar && <div className="ods-input-bar">{inputBar}</div>}
-      {!detail && <GlassBar role="navigation" aria-label={label}>
-        <Choices {...choices} items={icons} navigation />
+      {!detail && items.length > 0 && <GlassBar role="navigation" aria-label={label}>
+        <Choices {...choices} items={destinations} navigation />
       </GlassBar>}
     </div>
   )
@@ -237,7 +237,7 @@ export function MobileNavHeader(props: MobileNavHeaderProps) {
     ? { ...props.back, onClick: onBackAction ?? props.back.onClick } : undefined
   if (header === "native") {
     return <>
-      {action && <ActionButton {...action} />}
+      {actionButton(action)}
       <h1 className={inlineHeading ? "ods-mobile-title" : "ods-sr-only"}>{title}</h1>
     </>
   }
@@ -250,9 +250,9 @@ function WebHeader({ title, back, trailing, scrollRef }: MobileNavHeaderProps) {
   return (
     <>
       <header className="ods-mobile-header" data-compact={active}>
-        {back && <ActionButton {...back} />}
+        {actionButton(back)}
         <LiquidGlassPill aria-hidden="true">{title}</LiquidGlassPill>
-        {trailing && <ActionButton {...trailing} />}
+        {actionButton(trailing)}
       </header>
       <h1 className="ods-mobile-title" data-cover={cover}>{title}</h1>
     </>

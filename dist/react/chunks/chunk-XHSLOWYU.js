@@ -118,7 +118,7 @@ function MobileListItem({
         children: content
       }
     ) : /* @__PURE__ */ jsx("div", { "aria-current": active, "aria-disabled": disabled, children: content }),
-    secondaryAction && /* @__PURE__ */ jsx("button", { type: "button", disabled, "aria-label": secondaryAction.label, onClick: secondaryAction.onClick, children: secondaryAction.icon ?? secondaryAction.label })
+    typeof secondaryAction === "string" ? secondaryAction : secondaryAction?.label?.trim() && /* @__PURE__ */ jsx("button", { type: "button", disabled, "aria-label": secondaryAction.label, onClick: secondaryAction.onClick, children: secondaryAction.icon ?? secondaryAction.label })
   ] });
 }
 

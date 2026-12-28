@@ -3798,8 +3798,8 @@
           "name": "editorRef",
           "type": "object",
           "shape": "element",
-          "required": true,
-          "description": ""
+          "required": false,
+          "description": "Supply in React to restore the selection and blur the editor on Hide."
         },
         {
           "name": "label",
@@ -4350,7 +4350,29 @@
         },
         {
           "name": "secondaryAction",
-          "type": "node",
+          "type": "string",
+          "types": [
+            "string",
+            "object"
+          ],
+          "fields": [
+            {
+              "name": "icon",
+              "type": "node",
+              "nullable": true,
+              "required": false
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "onClick",
+              "type": "action",
+              "required": true
+            }
+          ],
           "required": false,
           "description": ""
         },
@@ -4735,7 +4757,36 @@
       "props": [
         {
           "name": "actions",
-          "type": "node",
+          "type": "object",
+          "shape": "array",
+          "fields": [
+            {
+              "name": "destructive",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "icon",
+              "type": "node",
+              "nullable": true,
+              "required": false
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "onClick",
+              "type": "action",
+              "required": true
+            }
+          ],
           "required": false,
           "description": ""
         },
@@ -4961,7 +5012,7 @@
         "@phil8-li/open-design-system/css/mobile-first.css",
         "@phil8-li/open-design-system/css/mobile-patterns.css"
       ],
-      "purpose": "Icon navigation that scales with an optional input bar and yields to detail pages.",
+      "purpose": "Icon navigation that scales on scroll and keeps the optional input bar at full size.",
       "parts": [],
       "props": [
         {

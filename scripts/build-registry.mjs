@@ -243,6 +243,11 @@ function describeFields(checker, type, depth) {
 function classifyPropType(checker, type, depth = 0) {
   // Strip null & undefined from unions
   const nonNull = checker.getNonNullableType(type)
+  // ReactNode includes ReactElement. Inspect direct members so an icon field cannot turn its owner into a node.
+  const isNode = t => {
+    const symbol = t.getSymbol()
+    return symbol?.name === "ReactElement" || (symbol?.name === "Element" && checker.getFullyQualifiedName(symbol).endsWith(".JSX.Element"))
+  }
 
   // Polymorphic type parameter (e.g. `Cell<T extends React.ElementType = "div">` -> `as?: T`)
   if (nonNull.isTypeParameter()) {
@@ -277,7 +282,7 @@ function classifyPropType(checker, type, depth = 0) {
       const values = [...new Set(members.map(t => t.value))].sort((a, b) => String(a).localeCompare(String(b)))
       return { type: "enum", values }
     }
-    if (/\bReactNode\b|\bReactElement\b|\bJSX\.Element\b/.test(text)) {
+    if (members.some(isNode)) {
       return { type: "node" }
     }
     if (members.every(t => Boolean(t.flags & (ts.TypeFlags.StringLike | ts.TypeFlags.StringLiteral)))) {
@@ -314,13 +319,8 @@ function classifyPropType(checker, type, depth = 0) {
       } else if (m.getCallSignatures().length > 0) {
         accepted.add("action")
       } else {
-        const mText = checker.typeToString(m)
-        if (/\bReactNode\b|\bReactElement\b|\bJSX\.Element\b/.test(mText)) {
-          accepted.add("node")
-        } else {
-          accepted.add("object")
-          objects.push(m)
-        }
+        accepted.add("object")
+        objects.push(m)
       }
     }
     // Filter enum values already subsumed by wide string or number
@@ -351,8 +351,7 @@ function classifyPropType(checker, type, depth = 0) {
   if (nonNull.flags & ts.TypeFlags.BooleanLike) return { type: "boolean" }
   if (nonNull.flags & ts.TypeFlags.NumberLike) return { type: "number" }
   if (nonNull.flags & ts.TypeFlags.StringLike) return { type: "string" }
-  const text = checker.typeToString(nonNull)
-  if (/\bReactNode\b|\bReactElement\b|\bJSX\.Element\b/.test(text)) return { type: "node" }
+  if (isNode(nonNull)) return { type: "node" }
   return describeObject(checker, [nonNull], depth)
 }
 

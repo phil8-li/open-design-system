@@ -1020,6 +1020,8 @@ test("EmptyState keeps the pending content in layout and offers one action", () 
   const action = { label: "Create note" }
   const props = { heading: "No notes yet", drawing: h("svg"), body: "Your notes will appear here.", action }
   const render = overrides => renderToStaticMarkup(h(ui.EmptyState, { ...props, ...overrides }))
+  assert.doesNotMatch(render({ body: h(ui.Skeleton) }), /<p\b/)
+  assert.doesNotMatch(render({ action: { label: "  " } }), /<button/)
   const compact = render({})
   assert.match(compact, /<h3[^>]*>No notes yet<\/h3>/)
   assert.match(compact, /data-variant="outline"/)
@@ -1060,6 +1062,7 @@ test("ChoiceCard renders two to four answers, a lettered Other row and localized
   for (const props of [{ options: options.slice(0, 1) }, { options }, { recommended: 2 }, { recommended: -1 }]) {
     assert.doesNotMatch(card(props), /<button/)
   }
+  assert.match(card({ options: [{}, options[1]] }), /data-state="failed".*role="alert".*unavailable/)
   assert.match(card({ state: "submitting" }), /aria-busy="true".*disabled.*Enviando/)
   assert.match(card({ state: "failed", message: "Try again" }), /role="alert".*Try again/)
   assert.doesNotMatch(card({ state: "settled", message: "Soup selected" }), /<button|<input/)

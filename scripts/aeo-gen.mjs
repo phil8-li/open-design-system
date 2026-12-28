@@ -232,6 +232,8 @@ function injectHomeJsonLd(html, entity, dateModified) {
   return html.slice(0, startIdx) + block + html.slice(endIdx + END_MARK.length);
 }
 
+const pinNote = "The pinned install predates `EmptyState`, `ChoiceCard` and the new phone patterns. The export tables describe the current source tree.";
+
 function buildIndexMd(entity, dateModified) {
   const c = entity.counts;
   return [
@@ -280,10 +282,12 @@ function buildIndexMd(entity, dateModified) {
     "## Try it on the landing page",
     "",
     "1. **Light and dark on one panel:** Drag the divider or press Switch to dark. The same buttons, labels and field run in both themes, on the shipped CSS. Four accent choices change two token roles, and the field looks up any token by name.",
-    "2. **Follow one color from token to button:** Choose Button, Input, Status label, Dialog, Empty state or Choice card to see the live control in both themes with its raw, semantic and alias token, and copy the import.",
+    "2. **Follow one color from token to button:** Choose Button, Input, Status label, Dialog, Empty state or Choice card to see the live control in both themes with its raw, semantic and alias token, and copy its import or color token.",
     "3. **Copy theme CSS:** The last button on the page copies the two rules for the accent that you chose.",
     "",
     "## Exported React 19 primitive families",
+    "",
+    pinNote,
     "",
     `Only ${c.reactFamilies} families are exported as live React 19 primitives (plus \`ChoiceCard\`, \`LayoutScope\`, \`TaskSurface\`, \`AppMotionProvider\` and \`NavSwapStaticProvider\`). The other ${c.catalogComponents - c.liveReactSpecimens} cataloged components are documented reference specifications.`,
     "",
@@ -486,6 +490,8 @@ function buildSetupMd(entity, dateModified) {
     "",
     "## Package exports reference",
     "",
+    pinNote,
+    "",
     "| Export specifier | Target | Purpose |",
     "| --- | --- | --- |",
     ...entity.packageExportsList.map((e) => `| \`${e.specifier}\` | \`${e.target}\` | ${e.purpose} |`),
@@ -539,6 +545,7 @@ function buildLlmsTxt(entity) {
     "",
     `- **Package & license:** \`${entity.packageName}\` v${entity.softwareVersion}, MIT license, maintained by [${entity.owner.name}](${entity.owner.url}) (${entity.owner.alternateName}, \`${entity.owner.handle}\`). Not published on npmjs.org.`,
     `- **Install command:** \`${entity.installCommand}\``,
+    `- ${pinNote}`,
     "- **Requirements:** Node.js 24+, React 19 peer dependency for primitives, Tailwind CSS 4 optional (4.1+ for `react/separator.tailwind.css` and `react/empty-state.tailwind.css`).",
     `- **Tokens:** ${c.basePaletteRungs} base palette rungs, ${c.semanticColorRoles} semantic color roles (${c.semanticDarkOverrides} dark overrides, ${c.semanticDarkChanged} change value), ${c.aliasCssVariables} alias CSS variables (${c.aliasDarkOverrides} dark overrides), ${c.spacingSteps} spacing steps (4px grid), ${c.radiusRungs} radius rungs + pill, ${c.typeScaleRungs} type rungs, ${c.motionSprings} springs, ${c.motionCurves} easing curves, ${c.motionDurations} tween durations (150/250/320 ms).`,
     `- **React primitives:** ${c.reactFamilies} exported families (${c.reactRuntimeExports} runtime exports incl. ${c.reactProviders} providers), each with a small entry of its own. One stylesheet per page: \`react/button.css\`, \`react/primitives.css\` or \`react/desktop.css\`. Remaining ${c.catalogComponents - c.liveReactSpecimens} cataloged components are documented specifications.`,
@@ -885,6 +892,8 @@ function buildCompareMd(entity, dateModified) {
     ...entity.integrationPaths.map((row) => `| ${row.path} | ${row.runtime} | ${row.tailwind} | \`${row.entry}\` | ${row.notes} |`),
     "",
     "## Exported React 19 primitive families",
+    "",
+    pinNote,
     "",
     "| Family | Subpath | Catalog specimen | Exports and notes |",
     "| --- | --- | --- | --- |",

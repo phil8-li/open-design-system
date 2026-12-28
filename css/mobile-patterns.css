@@ -1,12 +1,12 @@
 /* Optional phone layouts. Load after mobile-first.css and liquid-glass.css. */
-.ods-icon-dock {
+.ods-icon-dock, .ods-labeled-dock {
   flex-direction: column;
   gap: 8px;
   padding-bottom: max(10px, var(--mobile-safe-area-bottom));
-  transform-origin: center bottom;
 }
-.ods-icon-dock > .ods-input-bar { width: min(100%, 480px); }
+.ods-mobile-dock > .ods-input-bar { width: min(100%, 480px); }
 .ods-icon-dock > .ods-glass-bar {
+  transform-origin: center bottom;
   height: 56px;
   min-height: 56px;
   padding: 0 2px;
@@ -18,7 +18,9 @@
   gap: 0;
   scale: none;
 }
-.ods-icon-dock .lg-lens { inset-block: 3px; background: var(--secondary-hover); }
+.ods-icon-dock .lg-lens { inset-block: 3px; }
+.ods-mobile-dock .lg-lens { background: var(--lg-ink); }
+.ods-mobile-dock .ods-mobile-choice > button[aria-current] { color: var(--card, Canvas); }
 .ods-dock-icon { position: relative; }
 .ods-dock-icon, .ods-dock-icon > span, .ods-dock-icon :is(svg, img) {
   display: grid;
@@ -40,8 +42,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .ods-icon-dock { transition: transform 320ms var(--lg-ease-out); }
-  .ods-icon-dock[data-scaled=true]:not(:has(.ods-input-bar :focus)) { transform: scale(.85); }
+  .ods-icon-dock > .ods-glass-bar { transition: transform 320ms var(--lg-ease-out); }
+  .ods-icon-dock[data-scaled=true]:not(:has(.ods-input-bar :focus)) > .ods-glass-bar { transform: scale(.85); }
   .ods-dock-icon [data-motion] { animation: ods-tab-pose 380ms ease-in-out; }
   .ods-dock-icon [data-motion=home] { --ods-tab-peak: translateY(-2.5px); --ods-tab-return: translateY(.6px); }
   .ods-dock-icon [data-motion=bell] { --ods-tab-peak: translateX(-1px) rotate(18deg); --ods-tab-return: translateX(.5px) rotate(-9deg); }
@@ -85,7 +87,7 @@
   scale: none;
 }
 .ods-editor-toolbar button:disabled { color: var(--muted-foreground); cursor: not-allowed; }
-.ods-editor-toolbar [aria-pressed=true] { background: var(--secondary); }
+.ods-editor-toolbar button[aria-pressed=true] { background: var(--lg-ink); color: var(--card, Canvas); }
 .ods-editor-toolbar > button { position: relative; margin-inline-start: 4px; }
 .ods-editor-toolbar > button::before {
   content: "";

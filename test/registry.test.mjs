@@ -260,6 +260,28 @@ test("validateTree blocks unsafe props (including inside objects), enforces ance
   const strip = { ariaLabel: "Views", layoutIdScope: "views", activeIndex: 0, onSelect: { $action: "open" } }
   assert.deepEqual(typeIssues({ component: "TabStrip", props: { ...strip, items: {} } }), ["$.props.items ODS_PROP_TYPE"])
   assert.deepEqual(typeIssues({ component: "TabStrip", props: { ...strip, items: [{ id: "a", label: "Plan" }] } }), [])
+  const sheet = { component: "MobileSheet", props: { open: true, title: "Share", onOpenChange: { $action: "toggle" } } }
+  const action = { label: "Copy", icon: { component: "Skeleton" }, onClick: { $action: "copy" } }
+  const sheetActions = actions => typeIssues({ ...sheet, props: { ...sheet.props, actions } })
+  assert.deepEqual(typeIssues({ ...sheet, children: ["Details"] }), [])
+  assert.deepEqual(sheetActions("Label"), ["$.props.actions ODS_PROP_TYPE"])
+  assert.deepEqual(sheetActions([{ label: "Copy" }]), ["$.props.actions[0].onClick ODS_PROP_VALUE"])
+  assert.deepEqual(sheetActions([action]), [])
+  const row = secondaryAction => typeIssues({ component: "MobileList", children: [{ component: "MobileListItem", props: { title: "File", secondaryAction } }] })
+  assert.deepEqual(row("Edit"), [])
+  assert.deepEqual(row(action), [])
+  assert.deepEqual(row({ label: "Edit" }), ["$.children[0].props.secondaryAction.onClick ODS_PROP_VALUE"])
+  const toolbar = props => typeIssues({ component: "MobileEditorToolbar", props: { label: "Edit", mode: "selection", onCommand: { $action: "edit" }, ...props } })
+  assert.deepEqual(toolbar({}), [])
+  assert.deepEqual(toolbar({ editorRef: {} }), ["$.props.editorRef ODS_PROP_TYPE"])
+  for (const label of ["", "  "]) {
+    assert.deepEqual(sheetActions([{ ...action, label }]), ["$.props.actions[0].label ODS_PROP_VALUE"])
+    assert.deepEqual(row({ ...action, label }), ["$.children[0].props.secondaryAction.label ODS_PROP_VALUE"])
+    assert.deepEqual(toolbar({ labels: { toggleBold: label } }), ["$.props.labels.toggleBold ODS_PROP_VALUE"])
+    assert.deepEqual(typeIssues({ component: "EmptyState", props: { heading: "Notes", action: { label } } }), ["$.props.action.label ODS_PROP_VALUE"])
+    assert.deepEqual(typeIssues({ component: "MobileTabDock", props: { label: "Views", value: "a",
+      onValueChange: { $action: "go" }, items: [{ value: "a", label, icon: action.icon }] } }), ["$.props.items[0].label ODS_PROP_VALUE"])
+  }
   assert.deepEqual(typeIssues({ component: "PortalContainerProvider", props: { container: {} }, children: ["x"] }), ["$.props.container ODS_PROP_TYPE"])
   assert.deepEqual(typeIssues({ component: "DropdownMenu", children: [{ component: "DropdownMenuPortal", props: { container: {} }, children: [{ component: "DropdownMenuContent", props: { collisionBoundary: [{}] } }] }] }),
     ["$.children[0].props.container ODS_PROP_TYPE", "$.children[0].children[0].props.collisionBoundary ODS_PROP_TYPE"])

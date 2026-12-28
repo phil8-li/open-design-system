@@ -19,6 +19,7 @@ function EmptyState({
   pending = false,
   className
 }) {
+  const Body = typeof body === "string" ? "p" : "div";
   const page = layout === "page";
   const visibility = pending ? "hidden" : void 0;
   return /* @__PURE__ */ jsxs(
@@ -62,7 +63,7 @@ function EmptyState({
           }
         ),
         body ? /* @__PURE__ */ jsx(
-          "p",
+          Body,
           {
             className: "text-sm text-muted-foreground",
             "aria-hidden": pending || void 0,
@@ -71,7 +72,7 @@ function EmptyState({
             children: body
           }
         ) : null,
-        action && /* @__PURE__ */ jsx(
+        action?.label?.trim() && /* @__PURE__ */ jsx(
           Button,
           {
             type: "button",

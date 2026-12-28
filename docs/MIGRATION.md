@@ -4,6 +4,10 @@
 
 To adopt [phone patterns](mobile.md#phone-patterns), add `css/mobile-patterns.css` after the mobile styles. Existing imports and defaults stay the same. To roll back, use `FloatingTabBar`, remove the toolbar and optional sheet, search and list props, then drop the extra stylesheet.
 
+Swift switches over `DesignTokens.DynamicTypeStyle` need a `case .callout` for the new list typography. Return `.callout` when mapping to SwiftUI or UIKit text styles. If you group styles by size, you can handle `.body` and `.callout` together.
+
+Version 1 registry trees now require nonblank control labels. Supply `MobileSheet.actions` as an array of objects with a label and an `onClick` action. For `MobileListItem.secondaryAction`, text such as `"Edit"` still works as a caption. For a button, use `{ "label": "Edit", "onClick": { "$action": "edit" } }`. Move decorative nodes to `trailing`. Omit `MobileEditorToolbar.editorRef` from JSON and supply the ref in React for selection restoration.
+
 ## Opt in to selection checks
 
 No migration is required. `validateTree(tree, registry)` and calls with only `maxDepth` or `maxNodes` still return `RegistryIssue[]`. Add `semantic: true` to check a generated screen before drawing it. After a refresh, pass the previous tree instead:

@@ -69,9 +69,8 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding-block: 34px calc(var(--mobile-safe-area-bottom, 0px) * .45 + 10px);
-  padding-left: max(3vw, var(--mobile-safe-area-left, 0px));
-  padding-right: max(3vw, var(--mobile-safe-area-right, 0px));
+  padding: 34px max(3vw, var(--mobile-safe-area-right, 0px))
+    calc(var(--mobile-safe-area-bottom, 0px) * .45 + 10px) max(3vw, var(--mobile-safe-area-left, 0px));
   background: var(--lg-scrim-edge);
   pointer-events: none;
 }

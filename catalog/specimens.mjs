@@ -51,7 +51,7 @@ const examples = {
     h(CollapsibleContent, null, "The project is ready for review.")),
   "ui/empty-state": () => h("div", { style: { width: "100%" } },
     h(EmptyState, { layout: "page", as: "h2", heading: "No notes yet",
-      body: "Use notes to keep ideas in one place.", action: { label: "Create note" } }),
+      body: "Use notes to keep ideas in one place.", action: { label: "Create note", disabled: true } }),
     h(EmptyState, { heading: "This folder is empty", body: "Move notes here from your library." })),
   "ui/separator": () => h("div", null, "Before", h(Separator), "After"),
   "ui/sheet": () => h(Sheet, null,

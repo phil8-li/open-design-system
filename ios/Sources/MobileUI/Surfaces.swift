@@ -254,6 +254,13 @@ public struct MobileBottomInputBar: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     public init(text: Binding<String>, prompt: String, state: MobileSurfaceState = .normal,
+                submitLabel: String, onSubmit: @escaping @MainActor () -> Void,
+                onCancel: (@MainActor () -> Void)? = nil) {
+        self.init(text: text, prompt: prompt, state: state, submitLabel: submitLabel,
+                  onAttach: nil, onDictate: nil, onSubmit: onSubmit, onCancel: onCancel)
+    }
+
+    public init(text: Binding<String>, prompt: String, state: MobileSurfaceState = .normal,
                 submitLabel: String, onAttach: (@MainActor () -> Void)? = nil,
                 onDictate: (@MainActor () -> Void)? = nil, onSubmit: @escaping @MainActor () -> Void,
                 onCancel: (@MainActor () -> Void)? = nil) {

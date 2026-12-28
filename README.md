@@ -26,7 +26,7 @@ You need Node.js 24 or later and React 19. Tailwind is optional.
 npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0f4884ffd5b347573ae1c07748378b5bc932 react@19 react-dom@19
 ```
 
-The address names one commit, so your app and your CI get the same files. Commit your lockfile.
+The address names one commit, so your app and your CI get the same files. Commit your lockfile. The source previews of `EmptyState`, `ChoiceCard` and the [phone patterns](docs/mobile.md#phone-patterns) require a newer revision than this install command.
 
 ## Quick start
 

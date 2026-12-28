@@ -62,6 +62,8 @@
 
 ## Exported React 19 primitive families
 
+The pinned install predates `EmptyState`, `ChoiceCard` and the new phone patterns. The export tables describe the current source tree.
+
 | Family | Subpath | Catalog specimen | Exports and notes |
 | --- | --- | --- | --- |
 | Button | `./react/button` | Static SSR specimen | Button, buttonVariants (12 variants, 11 sizes, multiline, asChild) |
@@ -128,4 +130,4 @@ Original code and documentation are licensed under the MIT License (Copyright 20
 
 ### How can I run the catalog locally or contribute changes?
 
-Clone the repository with Node.js 24 or later, run npm ci, and start the 208-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (291 tests across 26 files), and npm run test:compatibility, and commit the generated files with the source.
+Clone the repository with Node.js 24 or later, run npm ci, and start the 208-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (293 tests across 26 files), and npm run test:compatibility, and commit the generated files with the source.

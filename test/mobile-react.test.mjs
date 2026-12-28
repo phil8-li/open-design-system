@@ -126,6 +126,8 @@ test("the mobile dock, segmented control, title and modal expose their accessibl
     const items = Array.from({ length: count }, (_, i) => ({ value: String(i), label: String(i), icon: "+" }))
     const fallback = renderToStaticMarkup(h(MobileTabDock, { ...props, items }))
     assert.equal(fallback, renderToStaticMarkup(h(FloatingTabBar, { ...props, items })))
+    const composed = renderToStaticMarkup(h(MobileTabDock, { ...props, items, inputBar: h("input") }))
+    assert.match(composed, /<input.*<button.*<span>0<\/span>/)
   }
   assert.equal(renderToStaticMarkup(h(MobileHostProvider, { tabBar: "native" }, h(MobileTabDock, tabs))),
     renderToStaticMarkup(h(MobileHostProvider, { tabBar: "native" })))
@@ -147,6 +149,19 @@ test("the mobile dock, segmented control, title and modal expose their accessibl
   assert.match(sheet, /data-detent="medium"/)
   assert.match(sheet, />Close<\/button>/)
   assert.match(sheet, />Results<\/div>/)
+})
+
+test("icon controls omit unnamed actions and keep default toolbar names", () => {
+  const action = { label: "  ", icon: h("svg"), onClick() {} }
+  const render = (component, props) => renderToStaticMarkup(h(component, props))
+  assert.doesNotMatch(render(MobileSheet, { open: true, title: "Edit", actions: [action], onOpenChange() {} }), /<svg/)
+  assert.doesNotMatch(render(MobileListItem, { title: "Note", secondaryAction: action }), /<button/)
+  assert.doesNotMatch(render(MobileNavHeader, { title: "Notes", trailing: action }), /<button/)
+  const items = ["A", " ", "C"].map(label => ({ value: label, label, icon: h("svg") }))
+  for (const Control of [MobileTabDock, FloatingTabBar, MobileSegmentedControl]) {
+    assert.equal(render(Control, { ...choices, items }).match(/<button/g)?.length, 2)
+  }
+  assert.match(render(MobileEditorToolbar, { label: "Edit", mode: "selection", labels: { toggleBold: " " }, onCommand() {} }), /aria-label="Bold"/)
 })
 
 const choices = {
@@ -215,6 +230,9 @@ test("list loading, empty, error, selected and secondary actions are accessible"
     title: "Draft", subtitle: "Yesterday", selected: true, disabled: true, onClick() {},
     secondaryAction: { label: "Edit", onClick() {} },
   }) })
+  const text = list({ children: h(MobileListItem, { title: "Draft", secondaryAction: "Edit" }) })
+  assert.match(text, />Edit</)
+  assert.doesNotMatch(text, /<button/)
   assert.match(row, /data-inset="true"/)
   assert.match(row, /disabled="" aria-current="true".*Draft.*Yesterday/)
   assert.match(row, /disabled="" aria-label="Edit"/)
@@ -294,14 +312,14 @@ async function phoneChecks(h, createRoot, flushSync, mobile) {
   }))
   let selection = "mark", detail = false
   const port = { current: null }
-  function screen() {
+  function screen(destinations = items) {
     render(h("div", null,
       h("div", { ref: port, style: { height: 100, overflow: "auto" } },
         h("div", { style: { height: 800 } },
           detail ? h(MobileNavHeader, { title: "Account", back: { label: "Back", icon: "←", onClick: () => { detail = false } } })
             : h(MobileList, { label: "Settings", dividers: true }, ["Account", "Privacy"].map(title =>
               h(MobileListItem, { key: title, leading: h("svg"), title, chevron: true, onClick: () => { detail = true } }))))),
-      h(MobileTabDock, { label: "Tabs", items, value: selection, scrollRef: port, detail,
+      h(MobileTabDock, { label: "Tabs", items: destinations, value: selection, scrollRef: port, detail,
         inputBar: h(MobileTextField, { label: "Reply", defaultValue: "Draft" }), onValueChange: next => { selection = next } })))
   }
   screen()
@@ -331,6 +349,13 @@ async function phoneChecks(h, createRoot, flushSync, mobile) {
   screen()
   check(!detail && get("[aria-current]").textContent === "mark" && input === get("input"), "Back restores dock and draft")
 
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "Unsent")
+  fire(input, new InputEvent("input", { bubbles: true }))
+  for (const count of [3, 2, 0, 5]) {
+    screen(items.slice(0, count))
+    check(get("input") === input && input.value === "Unsent", "destination change keeps draft at " + count)
+  }
+
   const editorRef = { current: null }
   const commands = []
   const edit = mode => render(h("div", { dir: "rtl" },
@@ -355,6 +380,10 @@ async function phoneChecks(h, createRoot, flushSync, mobile) {
   check(document.activeElement === editor && editor.selectionEnd === 5, "keyboard command restores focus and selection")
   click(get('[aria-label="Hide keyboard"]'))
   check(document.activeElement !== editor, "hide keyboard blurs editor")
+
+  render(h(MobileEditorToolbar, { label: "Edit", mode: "caret", onCommand: command => commands.push(command) }))
+  click(get("[role=toolbar] button"))
+  check(commands.at(-1) === "insert", "toolbar dispatches without a serialized ref")
 
   const queries = []
   let draft = ""
@@ -503,7 +532,7 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   function drawDock(value) {
     flushSync(() => controlsRoot.render(h("div", null,
       h("div", { ref: port, style: { height: 120, overflow: "auto" } }, h("div", { style: { height: 900 } })),
-      h(mobile.MobileTabDock, { ...props, value, items: icons, scrollRef: port, inputBar: h("input") }))))
+      h(mobile.MobileTabDock, { ...props, value, items: icons, scrollRef: port, inputBar: h(MobileTextField, { label: "Reply" }) }))))
   }
   drawDock("mark")
   const dock = doc.querySelector(".ods-icon-dock")
@@ -516,10 +545,11 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   await until(() => dock.dataset.scaled === "true", "scroll scales dock")
   const style = node => frame.contentWindow.getComputedStyle(node)
   if (!reduced) {
-    check(style(dock).transitionProperty === "transform" && style(dock).transitionDuration === "0.32s", "dock timing")
     await until(() => Math.abs(box(bar).height - 56 * .85) < .05, "dock at 85%")
-    check(Math.abs(box(dock.querySelector("input")).width / originalInput.width - .85) < .01, "input shares scale")
-  } else check(style(dock).transform === "none", "reduced motion keeps dock at rest")
+    check(style(bar).transitionProperty === "transform" && style(bar).transitionDuration === "0.32s", "dock timing")
+  } else check(style(bar).transform === "none", "reduced motion keeps dock at rest")
+  const fieldBox = box(dock.querySelector("input"))
+  check(fieldBox.height >= 44 && fieldBox.width === originalInput.width, "full-size composer after scroll")
   for (const button of bar.querySelectorAll("button")) {
     check(box(button).width >= 44 && box(button).height >= 44, "scaled dock target")
   }

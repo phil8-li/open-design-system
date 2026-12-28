@@ -46,6 +46,7 @@ export function ChoiceCard({ question, variant = "choice", state = "asking", mes
   const ime = useImeGuard()
   const [draft, setDraft] = React.useState<string | null>(null)
   const trigger = React.useRef<HTMLButtonElement>(null)
+  const editor = React.useRef<HTMLInputElement>(null)
   const receipt = React.useRef<HTMLSpanElement>(null)
   const restore = React.useRef(false)
   const editing = draft !== null
@@ -53,7 +54,7 @@ export function ChoiceCard({ question, variant = "choice", state = "asking", mes
   const done = state === "settled"
   const reviewing = variant === "review"
   const valid = question.trim() && (reviewing ? !!review?.trim() : (
-    options && options.length >= 2 && options.length <= 4 && options.every(option => option.label.trim()) &&
+    options && options.length >= 2 && options.length <= 4 && options.every(option => typeof option?.label === "string" && option.label.trim()) &&
     recommended !== undefined && Number.isInteger(recommended) && !!options[recommended]
   ))
   const label = (key: keyof typeof defaults) => labels?.[key] ?? defaults[key]
@@ -66,9 +67,10 @@ export function ChoiceCard({ question, variant = "choice", state = "asking", mes
     // Disabling a focused button can move focus to the document. Leave a new
     // target alone if the reader moved elsewhere while the action ran.
     if (document.activeElement !== document.body) return
-    if (done) receipt.current?.focus()
-    else if (!editing) trigger.current?.focus()
     restore.current = false
+    if (done) receipt.current?.focus()
+    else if (editing) editor.current?.focus()
+    else trigger.current?.focus()
   }, [busy, done, editing])
 
   function send() {
@@ -141,7 +143,7 @@ export function ChoiceCard({ question, variant = "choice", state = "asking", mes
             <span className="min-w-0 flex-1">{prompt}</span>
             <ChevronRightIcon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground rtl:rotate-180" />
           </button>}
-          {editing && <Input autoFocus controlSize="comfortable" aria-label={prompt} placeholder={prompt}
+          {editing && <Input ref={editor} autoFocus controlSize="comfortable" aria-label={prompt} placeholder={prompt}
             value={draft} readOnly={busy} enterKeyHint="send" onChange={event => setDraft(event.target.value)}
             onCompositionStart={ime.onCompositionStart} onCompositionEnd={ime.onCompositionEnd}
             onKeyDown={event => {

@@ -27,6 +27,7 @@ export function EmptyState({
   pending?: boolean
   className?: string
 }) {
+  const Body = typeof body === "string" ? "p" : "div"
   const page = layout === "page"
   const visibility = pending ? "hidden" : undefined
   return (
@@ -59,12 +60,12 @@ export function EmptyState({
         {heading}
       </Heading>
       {body ? (
-        <p className="text-sm text-muted-foreground" aria-hidden={pending || undefined} inert={pending}
+        <Body className="text-sm text-muted-foreground" aria-hidden={pending || undefined} inert={pending}
           style={{ marginTop: "var(--space-xs)", maxWidth: "min(100%, 24rem)", textWrap: "pretty", visibility }}>
           {body}
-        </p>
+        </Body>
       ) : null}
-      {action && (
+      {action?.label?.trim() && (
         <Button type="button" variant={page ? "default" : "outline"} multiline
           className="max-w-full min-h-(--touch-target) md:pointer-fine:min-h-9 py-1.5"
           style={{ marginTop: page ? "var(--space-xl)" : "var(--space-lg)", visibility }}

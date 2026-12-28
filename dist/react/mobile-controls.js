@@ -6,7 +6,7 @@ import {
   MobileNavHeader,
   MobileSegmentedControl,
   MobileTabDock
-} from "./chunks/chunk-RQ442QLY.js";
+} from "./chunks/chunk-FWVRVRUY.js";
 import "./chunks/chunk-4TKCZUDQ.js";
 import "./chunks/chunk-WII3YSEZ.js";
 import "./chunks/chunk-VIMKGHWB.js";

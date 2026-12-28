@@ -67,6 +67,7 @@ test("the standalone catalog covers the entire source tree and serves every publ
   for (const phrase of ["No notes yet", "Create note", "This folder is empty", "Use when", "Avoid when", "one short heading", "one action"]) {
     assert.ok(empty.includes(phrase), phrase)
   }
+  assert.match(empty, /<button[^>]* disabled=""[^>]*>Create note<\/button>/)
   const approval = pages.get("/ds/components/chat/approval-card")
   assert.match(approval, /data-react-specimen="chat\/approval-card"/)
   assert.match(approval, /aria-label="What should we order\?"[^>]*><svg/)

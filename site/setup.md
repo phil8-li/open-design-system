@@ -134,13 +134,15 @@ node --input-type=module -e 'import t from "@phil8-li/open-design-system/tokens/
 
 Then run the host project's own typecheck or build command to confirm imports and CSS resolve.
 
-In a cloned `open-design-system` repository (runs 291 tests across 26 files):
+In a cloned `open-design-system` repository (runs 293 tests across 26 files):
 
 ```sh
 npm run typecheck && npm test
 ```
 
 ## Package exports reference
+
+The pinned install predates `EmptyState`, `ChoiceCard` and the new phone patterns. The export tables describe the current source tree.
 
 | Export specifier | Target | Purpose |
 | --- | --- | --- |

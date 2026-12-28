@@ -48,7 +48,8 @@ function useScrollState(scrollRef, dock) {
   }, [active, dock, scrollRef]);
   return { active, expand };
 }
-function Choices({ items, value, onValueChange, error, status, navigation = false }) {
+function Choices({ items, value, onValueChange, error, status, navigation }) {
+  items = items.filter(({ label }) => typeof label !== "string" || label.trim());
   const index = items.findIndex((item) => item.value === value);
   const seen = /* @__PURE__ */ new Set();
   function navigate(event) {
@@ -56,7 +57,7 @@ function Choices({ items, value, onValueChange, error, status, navigation = fals
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) return;
     event.preventDefault();
     const buttons = [...currentTarget.parentElement.querySelectorAll("button:enabled")];
-    const rtl = getComputedStyle(currentTarget).direction === "rtl";
+    const rtl = currentTarget.matches(":dir(rtl)");
     const step = key === "ArrowRight" !== rtl ? 1 : -1;
     const next = key === "Home" ? 0 : key === "End" ? buttons.length - 1 : (buttons.indexOf(currentTarget) + step + buttons.length) % buttons.length;
     buttons[next].focus();
@@ -94,8 +95,8 @@ function Choices({ items, value, onValueChange, error, status, navigation = fals
 function MobileSegmentedControl({ label, ...choices }) {
   return /* @__PURE__ */ jsx(GlassBar, { role: "group", "aria-label": label, className: "lg-segmented ods-mobile-segmented", children: /* @__PURE__ */ jsx(Choices, { ...choices }) });
 }
-function ActionButton({ label, icon, onClick }) {
-  return /* @__PURE__ */ jsx(LiquidGlassActionButton, { "aria-label": label, onClick, children: icon });
+function actionButton(action) {
+  return action?.label?.trim() && /* @__PURE__ */ jsx(LiquidGlassActionButton, { "aria-label": action.label, onClick: action.onClick, children: action.icon });
 }
 function FloatingTabBar(props) {
   return useMobileHost().tabBar === "native" ? /* @__PURE__ */ jsx(Fragment, {}) : /* @__PURE__ */ jsx(WebTabBar, { ...props });
@@ -115,10 +116,6 @@ function WebTabBar({ label, companion, scrollRef, pane = "right", hideOnKeyboard
     const target = dock.current?.querySelector("[aria-current]:enabled") ?? dock.current?.querySelector("button:enabled");
     target?.focus({ preventScroll: true });
   }, [active, minimized]);
-  function handleExpand() {
-    restoreExpandFocus.current = dock.current?.contains(document.activeElement) ?? false;
-    expand();
-  }
   return /* @__PURE__ */ jsxs(
     "nav",
     {
@@ -131,28 +128,32 @@ function WebTabBar({ label, companion, scrollRef, pane = "right", hideOnKeyboard
       "data-pane": posture === "duo-open" ? pane : void 0,
       "data-cover": posture === "duo-closed",
       children: [
-        /* @__PURE__ */ jsx(GlassBar, { children: minimized ? /* @__PURE__ */ jsxs("button", { type: "button", "aria-label": `Expand ${label}: ${current.label}`, onClick: handleExpand, children: [
+        /* @__PURE__ */ jsx(GlassBar, { children: minimized ? /* @__PURE__ */ jsxs("button", { type: "button", "aria-label": `Expand ${label}: ${current.label}`, onClick: (event) => {
+          restoreExpandFocus.current = event.currentTarget.matches(":focus");
+          expand();
+        }, children: [
           /* @__PURE__ */ jsx("span", { "aria-hidden": "true", children: current.icon }),
           /* @__PURE__ */ jsx("span", { children: current.label })
         ] }) : /* @__PURE__ */ jsx(Choices, { ...choices, navigation: true }) }),
-        companion && /* @__PURE__ */ jsx(ActionButton, { ...companion })
+        actionButton(companion)
       ]
     }
   );
 }
 function MobileTabDock(props) {
-  const { items } = props;
-  const host = useMobileHost();
-  if (host.tabBar === "native") return /* @__PURE__ */ jsx(Fragment, {});
-  if (items.length < 3 || items.length > 5 || items.some((item) => item.icon == null)) {
+  if (useMobileHost().tabBar === "native") return /* @__PURE__ */ jsx(Fragment, {});
+  const items = props.items.filter((item) => item.label?.trim());
+  const icons = items.length >= 3 && items.length <= 5 && items.every((item) => item.icon != null);
+  if (!icons && !props.inputBar) {
     const { inputBar, detail, ...tabs } = props;
-    return detail ? /* @__PURE__ */ jsx(Fragment, { children: inputBar }) : /* @__PURE__ */ jsx(FloatingTabBar, { ...tabs });
+    return detail ? /* @__PURE__ */ jsx(Fragment, {}) : /* @__PURE__ */ jsx(FloatingTabBar, { ...tabs, items });
   }
-  return /* @__PURE__ */ jsx(WebDock, { ...props });
+  return /* @__PURE__ */ jsx(WebDock, { ...props, items, icons });
 }
 function WebDock({
   label,
   items,
+  icons,
   scrollRef,
   inputBar,
   detail,
@@ -173,7 +174,7 @@ function WebDock({
   React.useLayoutEffect(() => {
     if (detail && active) expand();
   }, [detail, active]);
-  const icons = items.map(({ motion, icon, unread, label: label2, ...item }) => ({
+  const destinations = !icons ? items : items.map(({ motion, icon, unread, label: label2, ...item }) => ({
     ...item,
     icon: /* @__PURE__ */ jsx("span", { className: "ods-dock-icon", "data-unread": unread || void 0, children: /* @__PURE__ */ jsx("span", { "data-motion": animated === item.value ? motion : void 0, children: icon }) }),
     label: /* @__PURE__ */ jsxs("span", { className: "ods-sr-only", children: [
@@ -185,13 +186,13 @@ function WebDock({
     "div",
     {
       ref: dock,
-      className: "ods-mobile-dock ods-icon-dock",
-      "data-scaled": !detail && active,
+      className: icons ? "ods-mobile-dock ods-icon-dock" : "ods-mobile-dock ods-labeled-dock",
+      "data-scaled": icons && !detail && active,
       "data-pane": posture === "duo-open" ? pane : void 0,
       hidden: detail && !inputBar || hideOnKeyboard && isKeyboardOpen,
       children: [
         inputBar && /* @__PURE__ */ jsx("div", { className: "ods-input-bar", children: inputBar }),
-        !detail && /* @__PURE__ */ jsx(GlassBar, { role: "navigation", "aria-label": label, children: /* @__PURE__ */ jsx(Choices, { ...choices, items: icons, navigation: true }) })
+        !detail && items.length > 0 && /* @__PURE__ */ jsx(GlassBar, { role: "navigation", "aria-label": label, children: /* @__PURE__ */ jsx(Choices, { ...choices, items: destinations, navigation: true }) })
       ]
     }
   );
@@ -209,7 +210,7 @@ function MobileNavHeader(props) {
   const action = back === "web" && props.back ? { ...props.back, onClick: onBackAction ?? props.back.onClick } : void 0;
   if (header === "native") {
     return /* @__PURE__ */ jsxs(Fragment, { children: [
-      action && /* @__PURE__ */ jsx(ActionButton, { ...action }),
+      actionButton(action),
       /* @__PURE__ */ jsx("h1", { className: inlineHeading ? "ods-mobile-title" : "ods-sr-only", children: title })
     ] });
   }
@@ -220,9 +221,9 @@ function WebHeader({ title, back, trailing, scrollRef }) {
   const cover = useDevicePosture() === "duo-closed";
   return /* @__PURE__ */ jsxs(Fragment, { children: [
     /* @__PURE__ */ jsxs("header", { className: "ods-mobile-header", "data-compact": active, children: [
-      back && /* @__PURE__ */ jsx(ActionButton, { ...back }),
+      actionButton(back),
       /* @__PURE__ */ jsx(LiquidGlassPill, { "aria-hidden": "true", children: title }),
-      trailing && /* @__PURE__ */ jsx(ActionButton, { ...trailing })
+      actionButton(trailing)
     ] }),
     /* @__PURE__ */ jsx("h1", { className: "ods-mobile-title", "data-cover": cover, children: title })
   ] });
