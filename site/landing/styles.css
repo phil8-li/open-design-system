@@ -675,9 +675,9 @@ html:not(.motion-ready) .seam { display: none; }
   .hero-scene { grid-template-rows: auto minmax(214px, 1fr) auto; }
 }
 @media (max-height: 640px) and (min-width: 701px) {
-  .hero-scene { padding-bottom: 12px; }
-  .hero .poster-title { font-size: 2.75rem; }
-  .hero-value { max-width: none; margin-top: 8px; }
+  :root:not([data-capture]) .hero-scene { padding-bottom: 12px; }
+  :root:not([data-capture]) .hero .poster-title { font-size: 2.75rem; }
+  :root:not([data-capture]) .hero-value { max-width: none; margin-top: 8px; }
 }
 
 [data-capture="og"] .hero-scene { padding-bottom: 8px; }
