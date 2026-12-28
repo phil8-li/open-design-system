@@ -219,7 +219,7 @@ function MobileEditorToolbar({
       },
       children: [
         /* @__PURE__ */ jsx("div", { children: commands[mode].map(button) }, mode),
-        button("hide")
+        (editorRef || onHideKeyboard) && button("hide")
       ]
     }
   );

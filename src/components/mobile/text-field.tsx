@@ -216,7 +216,7 @@ export function MobileEditorToolbar({
         row[key === "Home" ? 0 : key === "End" ? row.length - 1 : (index + step + row.length) % row.length].focus()
       }}>
       <div key={mode}>{commands[mode].map(button)}</div>
-      {button("hide")}
+      {(editorRef || onHideKeyboard) && button("hide")}
     </GlassBar>
   )
 }

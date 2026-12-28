@@ -19,7 +19,7 @@
   scale: none;
 }
 .ods-icon-dock .lg-lens { inset-block: 3px; }
-.ods-mobile-dock .lg-lens { background: var(--lg-ink); }
+.ods-mobile-dock > .ods-glass-bar > .ods-mobile-choice > .lg-lens { background: var(--lg-ink); }
 .ods-mobile-dock .ods-mobile-choice > button[aria-current] { color: var(--card, Canvas); }
 .ods-dock-icon { position: relative; }
 .ods-dock-icon, .ods-dock-icon > span, .ods-dock-icon :is(svg, img) {

@@ -57,8 +57,7 @@ function Choices({ items, value, onValueChange, error, status, navigation }) {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) return;
     event.preventDefault();
     const buttons = [...currentTarget.parentElement.querySelectorAll("button:enabled")];
-    const rtl = currentTarget.matches(":dir(rtl)");
-    const step = key === "ArrowRight" !== rtl ? 1 : -1;
+    const step = key === "ArrowRight" !== (getComputedStyle(currentTarget.parentElement).direction === "rtl") ? 1 : -1;
     const next = key === "Home" ? 0 : key === "End" ? buttons.length - 1 : (buttons.indexOf(currentTarget) + step + buttons.length) % buttons.length;
     buttons[next].focus();
     if (buttons[next] !== currentTarget) buttons[next].click();

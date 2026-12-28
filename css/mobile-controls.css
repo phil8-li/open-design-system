@@ -32,8 +32,7 @@
 .ods-mobile-choice > .lg-lens {
   min-width: 44px;
   box-sizing: border-box;
-  inset-block: 0;
-  inset-inline-start: 0;
+  inset: 0;
 }
 .ods-mobile-choice > button, .ods-mobile-dock > .ods-glass-bar > button {
   position: relative;

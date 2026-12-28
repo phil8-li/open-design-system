@@ -3,7 +3,7 @@
 import {
   MobileVoiceConfirmationPanel,
   MobileVoiceRecorder
-} from "./chunks/chunk-MCWLUSIM.js";
+} from "./chunks/chunk-YIOCHXQQ.js";
 import {
   LiquidGlassBar
 } from "./chunks/chunk-BZZHCPSF.js";
@@ -16,7 +16,7 @@ import {
   MobileNavHeader,
   MobileSegmentedControl,
   MobileTabDock
-} from "./chunks/chunk-FWVRVRUY.js";
+} from "./chunks/chunk-AYIOOSE2.js";
 import {
   detectDevicePosture,
   useDevicePosture
@@ -31,7 +31,7 @@ import {
 import {
   MobileEditorToolbar,
   MobileTextField
-} from "./chunks/chunk-BRUQJCXD.js";
+} from "./chunks/chunk-LU4KSR4F.js";
 import {
   LiquidGlassActionButton,
   LiquidGlassPill

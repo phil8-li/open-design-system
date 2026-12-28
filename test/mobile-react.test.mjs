@@ -164,6 +164,14 @@ test("icon controls omit unnamed actions and keep default toolbar names", () => 
   assert.match(render(MobileEditorToolbar, { label: "Edit", mode: "selection", labels: { toggleBold: " " }, onCommand() {} }), /aria-label="Bold"/)
 })
 
+test("Hide keyboard requires an editor or a hide callback", () => {
+  const toolbar = props => renderToStaticMarkup(h(MobileEditorToolbar, {
+    label: "Edit", mode: "caret", onCommand() {}, ...props,
+  }))
+  assert.doesNotMatch(toolbar({}), /aria-label="Hide keyboard"/)
+  assert.match(toolbar({ onHideKeyboard() {} }), /aria-label="Hide keyboard"/)
+})
+
 const choices = {
   label: "Pages", value: "a", onValueChange() {},
   items: [{ value: "a", label: "One" }, { value: "b", label: "Two", disabled: true }],
@@ -356,6 +364,17 @@ async function phoneChecks(h, createRoot, flushSync, mobile) {
     check(get("input") === input && input.value === "Unsent", "destination change keeps draft at " + count)
   }
 
+  const modes = { label: "Mode", items, value: "home", onValueChange() {} }
+  for (const count of [2, 4]) {
+    render(h(MobileTabDock, { ...modes, label: "Pages", items: items.slice(0, count),
+      inputBar: h(mobile.MobileSegmentedControl, modes) }))
+    for (const button of [get(".ods-input-bar [aria-pressed=true]"), get("[aria-current]")]) {
+      const lens = button.parentElement.querySelector(".lg-lens")
+      check(getComputedStyle(button).color !== getComputedStyle(lens).backgroundColor,
+        "selected label contrasts with lens in " + button.closest("[aria-label]").ariaLabel)
+    }
+  }
+
   const editorRef = { current: null }
   const commands = []
   const edit = mode => render(h("div", { dir: "rtl" },
@@ -491,6 +510,12 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
     key(document.activeElement, action)
     check(selected === value && document.activeElement.textContent === value, `RTL ${action}`)
   }
+  render(h("div", { style: { direction: "rtl" } }, h(MobileSegmentedControl, {
+    label: "Options", items, value: "a", onValueChange: value => { selected = value },
+  })))
+  key(get("button"), "ArrowRight")
+  check(selected === "d" && document.activeElement.textContent === "d", "CSS RTL ArrowRight wraps to last option")
+
   // Keep the actual rendered controls in a resizing browsing context, not a
   // fixed-width parent (which wouldn't constrain the position:fixed dock).
   const frame = document.createElement("iframe")
