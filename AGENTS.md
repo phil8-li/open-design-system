@@ -25,6 +25,7 @@ Tokens, React 19 components and CSS for dense work apps, with a registry that to
 | `benchmarks/` | Result files behind [docs/PERFORMANCE.md](docs/PERFORMANCE.md), from `npm run bench:react` | never |
 | `scripts/entity.json` | Facts and counts for the site | yes |
 | `site/index.html`, `site/landing/` | Landing page. Its rules are in `DESIGN.md` | yes, except the JSON-LD |
+| `site/landing/ods.css` | From `scripts/build-landing.mjs`: the shipped CSS, scoped for the landing page | never |
 | `site/` other files | From `scripts/aeo-gen.mjs` | never |
 | `catalog/`, `preview/` | Catalog and specimen page | yes |
 | `reference/command-space/` | Frozen source with digests | never |
@@ -41,6 +42,7 @@ node --test test/components.test.mjs   # one file; set CHROME_BIN for a browser
 npm test                               # before a commit, 2 to 10 minutes on a laptop
 npm run test:compatibility             # after a change of exports or types
 node scripts/aeo-gen.mjs               # after an edit of scripts/entity.json or site/index.html
+node scripts/build-landing.mjs         # after a change in css/ or dist/react/
 ```
 
 All commands: [docs/TESTING.md](docs/TESTING.md).

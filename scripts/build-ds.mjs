@@ -2355,7 +2355,7 @@ export async function buildDs({ root = ROOT, force = false, skipUpstream = false
       : `${title} in the Open Design System static catalog: three-tier CSS tokens, React 19 primitives, states, and usage notes.`
     ).slice(0, 165)
     const ogImg = `${SITE_ORIGIN}/landing/og.jpg`
-    const ogAlt = "Open Design System achromatic token and React 19 primitive bento workbench"
+    const ogAlt = "An interface panel split between light and dark, in front of an open fan of nine paint colors"
     const crumbs = [
       { "@type": "ListItem", position: 1, name: "Open Design System", item: `${SITE_ORIGIN}/` },
       { "@type": "ListItem", position: 2, name: "Catalog", item: `${SITE_ORIGIN}/ds/` },

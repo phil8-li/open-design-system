@@ -28,8 +28,8 @@ The file `src/app/shadcn-tailwind.css` is a copy, so that the package needs no c
 
 1. Set `version` in `package.json`, run `npm install --package-lock-only`, and set `softwareVersion` and `updatedDate` in `scripts/entity.json`. Change the version in `README.md`, `DESIGN.md` and `site/index.html`. A test fails when a text file names another version.
 2. Write [CHANGELOG.md](../CHANGELOG.md), and [Migration](MIGRATION.md) if a user can notice the change.
-3. Run `npm run build`, then the checks in [CONTRIBUTING](../CONTRIBUTING.md#before-you-open-a-pull-request), then `npm run test:stress` and `npm run test:soak`.
-4. Correct the counts in `scripts/entity.json` and on the landing page. `test/docs.test.mjs` names each wrong one. If the page changed, take `site/landing/og.jpg` again: 1200 by 630 px, light, reduced motion.
+3. Run `npm run build` and `node scripts/build-landing.mjs`, then the checks in [CONTRIBUTING](../CONTRIBUTING.md#before-you-open-a-pull-request), then `npm run test:stress` and `npm run test:soak`.
+4. Correct the counts in `scripts/entity.json` and on the landing page. `test/docs.test.mjs` names each wrong one. If the page changed, take `site/landing/og.jpg` again: 1200 by 630 px, with `data-capture="og"` on `<html>`.
 5. Run `node scripts/aeo-gen.mjs` and commit. Run it once more, because the sitemap takes its dates from git, and commit `site/sitemap.xml` if it changed.
 6. Push, and wait for both workflows.
 7. Move the install address to that commit. A commit cannot hold its own id, so this is always one more commit:

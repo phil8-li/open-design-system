@@ -37,6 +37,8 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 const html = read("site/index.html");
 const css = read("site/landing/styles.css");
 const appJs = read("site/landing/app.js");
+const motionJs = read("site/landing/family-motion.js");
+const packageCss = read("site/landing/ods.css");
 const designMd = read("DESIGN.md");
 
 function walkFiles(dir) {
@@ -191,8 +193,8 @@ function walkFiles(dir) {
         }
       }
     }
-    if (topMeta.hero_archetype !== "H12") errs.push(`expected hero_archetype=H12, got ${topMeta.hero_archetype || "missing"}`);
-    if (topMeta.footer_archetype !== "F3") errs.push(`expected footer_archetype=F3, got ${topMeta.footer_archetype || "missing"}`);
+    if (topMeta.hero_archetype !== "split-panel") errs.push(`expected hero_archetype=split-panel, got ${topMeta.hero_archetype || "missing"}`);
+    if (topMeta.footer_archetype !== "last-button") errs.push(`expected footer_archetype=last-button, got ${topMeta.footer_archetype || "missing"}`);
     if (!topMeta.closing_device) errs.push("DESIGN.md missing closing_device");
     const stripComments = css.replace(/\/\*[\s\S]*?\*\//g, "");
     const extractVars = (re) => {
@@ -205,7 +207,6 @@ function walkFiles(dir) {
       return vars;
     };
     const rootVars = extractVars(/(?:^|\n):root\s*\{([^}]+)\}/);
-    const darkVars = extractVars(/(?:^|\n):root\.dark\s*\{([^}]+)\}/);
 
     const checkPair = (key, expected, actual, label) => {
       const norm = (s) => String(s ?? "").trim().replace(/\s+/g, " ").toLowerCase();
@@ -213,8 +214,7 @@ function walkFiles(dir) {
       else if (norm(actual) !== norm(expected)) errs.push(`token drift ${key}: DESIGN.md="${expected}" vs CSS="${actual}"`);
     };
     for (const [k, v] of Object.entries(fm.colors)) {
-      if (k.startsWith("dark-")) checkPair(k, v, darkVars[k.slice(5)], `dark:${k.slice(5)}`);
-      else checkPair(k, v, rootVars[k], k);
+      checkPair(k, v, rootVars[k], k);
     }
     for (const [k, v] of Object.entries(fm.typography)) checkPair(k, v, rootVars[k], k);
     for (const [k, v] of Object.entries(fm.rounded)) checkPair(k, v, rootVars[k], k);
@@ -256,7 +256,7 @@ function walkFiles(dir) {
   else pass("anti-patterns", "clean");
 }
 
-// 6. Zero WebGL shaders (H12 + F3 uses pure CSS tokens and interactive primitives)
+// 6. Page frame: two fonts, one pinned hero, one paper sheet, one last frame, package CSS up to date, no shaders
 {
   const errs = [];
   for (const orphan of ["site/landing/shader.js", "site/landing/family-shader.js"]) {
@@ -265,8 +265,32 @@ function walkFiles(dir) {
   if (/data-shader-host|hero-shader|footer-shader/.test(html + css + appJs)) {
     errs.push("stale shader host reference found");
   }
-  if (errs.length) fail("no-webgl-shaders", errs.join("; "));
-  else pass("no-webgl-shaders", "0 shader files, 0 shader hosts");
+  for (const font of ["InstrumentSans-wdth-wght-latin.woff2", "FragmentMono-latin.woff2", "OFL-InstrumentSans.txt", "OFL-FragmentMono.txt"]) {
+    if (!fs.existsSync(path.join(ROOT, "site/landing/fonts", font))) errs.push(`missing font file ${font}`);
+  }
+  for (const hook of ["data-hero", "data-paper"]) {
+    const count = [...html.matchAll(new RegExp(`\\s${hook}(?=[\\s>])`, "g"))].length;
+    if (count !== 1) errs.push(`expected 1 ${hook}, got ${count}`);
+  }
+  if (!/\bid="footer-stage"/.test(html)) errs.push("missing #footer-stage");
+  // The hidden light copy of the panel must stay out of the tab order and the accessibility tree.
+  if (!/data-face="light"[^>]*\baria-hidden="true"[^>]*\binert\b/.test(html)) errs.push("light panel copy must be aria-hidden and inert");
+  // Controls on the page carry the classes of the package. A class that the package dropped would have no rule.
+  const sources = ["button.tsx", "input.tsx"].map((f) => read(`src/components/ui/${f}`)).join("\n");
+  const decode = (s) => s.replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"');
+  const own = new Set(["token-field"]);
+  const unknown = new Set();
+  for (const m of html.matchAll(/data-slot="(?:button|input)"[^>]*?class="([^"]+)"/g)) {
+    for (const name of decode(m[1]).split(/\s+/)) if (!own.has(name) && !sources.includes(name)) unknown.add(name);
+  }
+  if (unknown.size) errs.push(`classes that button.tsx and input.tsx do not have: ${[...unknown].slice(0, 5).join(", ")}`);
+  try {
+    execFileSync(process.execPath, [path.join(ROOT, "scripts/build-landing.mjs"), "--check"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  } catch (error) {
+    errs.push(String(error.stderr || error.message).trim());
+  }
+  if (errs.length) fail("page-frame", errs.join("; "));
+  else pass("page-frame", "2 fonts, hero, paper and last frame in place, package CSS current, 0 shaders");
 }
 
 // 7. Fragment anchors & local refs
@@ -357,9 +381,9 @@ function walkFiles(dir) {
   else pass("forbidden-strings", `${targets.length} authored files clean${stagedCount ? `, ${stagedCount} staged files clean` : ""}`);
 }
 
-// 9. Core byte budget (raw <= 185 KiB and gzip <= 45 KiB across landing HTML/CSS/JS)
+// 9. Core byte budget (raw <= 185 KiB and gzip <= 45 KiB across landing HTML/CSS/JS, package CSS included)
 {
-  const buffers = [html, css, appJs].map((s) => Buffer.from(s, "utf8"));
+  const buffers = [html, css, packageCss, appJs, motionJs].map((s) => Buffer.from(s, "utf8"));
   const rawTotal = buffers.reduce((a, b) => a + b.byteLength, 0);
   const gzTotal = buffers.reduce((a, b) => a + gzipSync(b, { level: 9 }).byteLength, 0);
   const rawKib = (rawTotal / 1024).toFixed(1);
