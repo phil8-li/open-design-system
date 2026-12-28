@@ -45,12 +45,25 @@ function initHero() {
   let goal = "dark";
   let frame = 0;
 
+  const twin = $(".token-field", copy);
+
   const say = () => {
+    if (field.hasAttribute("aria-invalid")) return; // The message about the name stays until the name is right.
     const light = trace(token, "light").value;
     const dark = trace(token, "dark").value;
     const v = Number(seam.value);
     const values = light === dark ? light : v >= 99.5 ? `${light} light` : v <= 0.5 ? `${dark} dark` : `${light} light, ${dark} dark`;
     status.textContent = `${token}: ${values}`;
+  };
+  const mark = (ok) => {
+    for (const el of [field, twin]) ok ? el.removeAttribute("aria-invalid") : el.setAttribute("aria-invalid", "true");
+  };
+  // A press on a control names its token in the field too, so the panel and the line under it always agree.
+  const pick = (name) => {
+    token = name;
+    field.value = twin.value = name;
+    mark(true);
+    say();
   };
   const paint = (v) => {
     rig.style.setProperty("--v", v.toFixed(2));
@@ -99,7 +112,6 @@ function initHero() {
     accent = name;
     rig.dataset.themeAccent = last.dataset.themeAccent = name;
     for (const button of $$("[data-accent]", rig)) button.setAttribute("aria-pressed", String(button.dataset.accent === name));
-    token = `--sem-identity-${name}`;
     writeTheme();
   };
   const writeTheme = () => {
@@ -122,15 +134,13 @@ function initHero() {
     const button = event.target.closest("button");
     if (!button) return;
     if (button.dataset.accent) setAccent(button.dataset.accent);
-    else token = button.dataset.token === "--primary" ? `--sem-identity-${accent}` : button.dataset.token;
-    say();
+    pick(button.dataset.accent || button.dataset.token === "--primary" ? `--sem-identity-${accent}` : button.dataset.token);
   });
   field.addEventListener("input", () => {
     const name = field.value.trim();
     const found = tokens.light.has(name);
-    const twin = $(".token-field", copy);
     twin.value = field.value;
-    for (const el of [field, twin]) found ? el.removeAttribute("aria-invalid") : el.setAttribute("aria-invalid", "true");
+    mark(found);
     if (found) { token = name; say(); }
     else status.textContent = name ? "No token has that name. Try --sem-status-alert" : "Type a token name, such as --sem-status-alert";
   });

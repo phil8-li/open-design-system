@@ -92,13 +92,13 @@ Depth comes from order and light: fan, panel, handle. The panel has a bright top
 
 ## Shapes
 
-The demo frame uses a superellipse where the browser has it and a round corner elsewhere. Controls keep the radius of the package. The handle, the status dots and the labels are true circles and pills.
+The demo frame uses a superellipse where the browser has it and a round corner elsewhere. Controls keep the radius of the package. The handle shows two opposed arrows. The handle, the status dots and the labels are true circles and pills.
 
 ## Components
 
 - **Split panel (`.rig`):** The same controls are drawn twice, dark below and light above. The light copy is cut at the seam, hidden from assistive technology and `inert`, so every click and key press reaches the one live copy. The panel turns about 10 degrees. It turns to face the reader while someone types in the field.
 - **Seam handle (`.seam`):** A range input. Only its 48px handle takes the pointer, so it never covers a button. Arrow keys work.
-- **Token field:** Looks up any token by name in the shipped CSS and prints its value for the theme on screen.
+- **Token field:** Looks up any token by name in the shipped CSS and prints its value for the theme on screen. A press on a control writes the token of that control into the field, so the field and the line below always name the same one.
 - **Paint fan (`.fan`):** Nine blades with nine raw colors from the palette. It opens once on load and is shut in the footer.
 - **Trace table (`.trace`):** Raw, semantic and alias token for the chosen control. The values are read from the CSS rules at run time.
 - **Last button (`#footer-run`):** Copies two rules that work in both themes, plus the shipped values as a comment. When the rules cannot be read, it copies the stylesheet import and says so.

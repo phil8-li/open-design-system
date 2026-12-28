@@ -214,6 +214,8 @@ code, kbd { font-family: var(--font-mono); font-size: 0.9em; }
 .hero-status { min-height: 1.5em; color: var(--on-stage-3); font: 400 var(--text-meta) / 1.5 var(--font-mono); }
 .hero-scene[data-title="bottom"] { grid-template: "stage" minmax(300px, 1fr) "copy" auto "act" auto / minmax(0, 1fr); }
 .hero-scene[data-title="bottom"] .hero-act { margin-top: 18px; }
+/* Scene shadows stay behind the text and buttons next to them. */
+.hero-act, .footer-close { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
   /* Keyboard focus jumps, so smooth scrolling never leaves the focused control off screen. */
@@ -276,6 +278,7 @@ code, kbd { font-family: var(--font-mono); font-size: 0.9em; }
 .demo-preview { display: grid; min-height: clamp(360px, 44vw, 600px); padding: clamp(24px, 5vw, 64px); align-items: center; }
 .demo-preview > * { min-width: 0; }
 .demo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-top: 16px; color: var(--ink-3); }
+.demo-bar .link { color: var(--ink); }
 
 /* ---------- Quickstart ---------- */
 .steps { border-top: 1px solid var(--rule-strong); }
@@ -425,7 +428,7 @@ code, kbd { font-family: var(--font-mono); font-size: 0.9em; }
 /* Token names start with two dashes. The font would join them into one. */
 .token-field, .trace code { font-variant-ligatures: none; }
 .hero-status { text-wrap: balance; }
-.hero-copy, .hero-act { position: relative; z-index: 1; }
+.hero-copy { position: relative; z-index: 1; }
 .ods .chip, .trace .chip { flex: none; border-radius: 28%; background: var(--chip); }
 
 /* One attribute sets two roles. The package has a light and a dark value behind each. */
@@ -529,6 +532,7 @@ code, kbd { font-family: var(--font-mono); font-size: 0.9em; }
 }
 /* Only the round handle takes the pointer. The rest of the range lets it through. */
 .seam {
+  --grip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18.5 20 14.5 24l4 4M29.5 20l4 4-4 4'/%3E%3C/svg%3E");
   position: absolute; top: 100%; left: calc(-0.5% - 24px); width: calc(101% + 48px);
   height: 48px; margin: -24px 0 0; appearance: none; background: none; pointer-events: none; transform: translate3d(calc(-1 * var(--s)), 0, 1px);
 }
@@ -537,15 +541,13 @@ code, kbd { font-family: var(--font-mono); font-size: 0.9em; }
 .seam::-webkit-slider-thumb {
   appearance: none; width: 48px; height: 48px; border: 0; border-radius: 50%; pointer-events: auto; cursor: ew-resize; touch-action: none;
   background:
-    linear-gradient(var(--stage), var(--stage)) calc(50% - 3px) 50% / 1.5px 10px no-repeat,
-    linear-gradient(var(--stage), var(--stage)) calc(50% + 3px) 50% / 1.5px 10px no-repeat,
+    var(--grip) 50% 50% / 48px 48px no-repeat,
     radial-gradient(circle, var(--on-stage) 14.5px, var(--shade) 15.5px, transparent 21px);
 }
 .seam::-moz-range-thumb {
   width: 48px; height: 48px; border: 0; border-radius: 50%; pointer-events: auto; cursor: ew-resize;
   background:
-    linear-gradient(var(--stage), var(--stage)) calc(50% - 3px) 50% / 1.5px 10px no-repeat,
-    linear-gradient(var(--stage), var(--stage)) calc(50% + 3px) 50% / 1.5px 10px no-repeat,
+    var(--grip) 50% 50% / 48px 48px no-repeat,
     radial-gradient(circle, var(--on-stage) 14.5px, var(--shade) 15.5px, transparent 21px);
 }
 .hero .seam:focus-visible { outline: none; }
