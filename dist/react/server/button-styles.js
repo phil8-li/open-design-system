@@ -1,12 +1,9 @@
-"use client";
 import {
   cn
-} from "./chunk-47LU6E6M.js";
+} from "./chunks/chunk-TJRUQAGH.js";
 
-// src/components/ui/button.tsx
+// src/components/ui/button-styles.ts
 import { cva } from "class-variance-authority";
-import { Slot } from "radix-ui";
-import { jsx } from "react/jsx-runtime";
 var buttonVariants = /* @__PURE__ */ cva(
   "group/button inline-flex shrink-0 items-center justify-center rounded-[var(--action-button-radius)] border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[background-color,border-color,box-shadow,color,opacity,transform] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:not-aria-[haspopup]:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
@@ -83,7 +80,12 @@ var NON_CONFLICTING_BUTTON_SIZES = /* @__PURE__ */ new Set([
   "icon-lg",
   "icon-xl"
 ]);
-function getButtonBaseClass(variant, size, multiline) {
+function buttonClassName({
+  variant,
+  size,
+  multiline,
+  className
+} = {}) {
   const key = `${variant === null ? "" : variant ?? "default"}\0${size === null ? "" : size ?? "default"}\0${multiline === null ? 2 : multiline ? 1 : 0}`;
   let cached = buttonBaseClassCache.get(key);
   if (cached === void 0) {
@@ -95,33 +97,9 @@ function getButtonBaseClass(variant, size, multiline) {
       buttonBaseClassCache.set(key, cached);
     }
   }
-  return cached;
+  return className ? cn(cached, className) : cached;
 }
-function Button({
-  className,
-  variant = "default",
-  size = "default",
-  asChild = false,
-  multiline = false,
-  iconTone,
-  ...props
-}) {
-  const Comp = asChild ? Slot.Root : "button";
-  const baseClass = getButtonBaseClass(variant, size, multiline);
-  return /* @__PURE__ */ jsx(
-    Comp,
-    {
-      "data-slot": "button",
-      "data-variant": variant,
-      "data-size": size,
-      "data-icon-button": iconTone ?? (size?.startsWith("icon") ? variant === "default" ? "inverse" : variant?.startsWith("destructive") ? "destructive" : "primary" : void 0),
-      className: className ? cn(baseClass, className) : baseClass,
-      ...props
-    }
-  );
-}
-
 export {
-  buttonVariants,
-  Button
+  buttonClassName,
+  buttonVariants
 };

@@ -12,6 +12,7 @@ Every public name, by entry. Put `@phil8-li/open-design-system/` before an entry
 | --- | --- | --- |
 | `react` | All in this section, except where noted | |
 | `react/button` | `Button`, `buttonVariants` | |
+| `react/button-styles` | `buttonVariants`, `buttonClassName` | `ButtonStyleOptions` |
 | `react/cell` | `Cell`, `CellLeading`, `CellText`, `CellTrailing` | `CellType`, `CellSize` |
 | `react/collapsible` | `Collapsible`, `CollapsibleTrigger`, `CollapsibleContent` | |
 | `react/document-link` | `DocumentLink` | `DocumentLinkProps`, `LinkedDocument` |
@@ -28,6 +29,8 @@ Every public name, by entry. Put `@phil8-li/open-design-system/` before an entry
 | `react/browser-tab-strip` | `BrowserTabStrip`, `tabAfterClose`, `tabCornerRadius` (not in `react`) | |
 | `react/textarea` | `Textarea` | |
 | `react/tooltip` | `Tooltip`, `TooltipTrigger`, `TooltipContent`, `TooltipProvider` | |
+
+In a Server Component, `react/input`, `react/textarea`, `react/skeleton` and `react/button-styles` load no client code. `Button` is a client component. For a server form, put `buttonClassName()` on a native `<button>`.
 
 ### Suggestions and related documents
 

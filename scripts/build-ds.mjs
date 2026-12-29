@@ -84,7 +84,7 @@ const SPECIMEN_CSS_MODULE_SOURCES = {
 
 const SPECIMEN_CSS_CONFIG = {
   "chat/approval-card": {
-    sources: ["src/components/ui/choice-card.tsx", "src/components/ui/button.tsx", "src/components/ui/input.tsx"],
+    sources: ["src/components/ui/choice-card.tsx", "src/components/ui/button.tsx", "src/components/ui/button-styles.ts", "src/components/ui/input.tsx"],
     iconInk: true,
   },
   "ui/button": { iconInk: true, texture: true },
@@ -93,7 +93,7 @@ const SPECIMEN_CSS_CONFIG = {
   "ui/cell": {},
   "ui/empty-state": { iconInk: true, texture: true },
   "ui/proposal-block": {
-    sources: ["src/components/ui/proposal-block.tsx", "src/components/ui/button.tsx"],
+    sources: ["src/components/ui/proposal-block.tsx", "src/components/ui/button.tsx", "src/components/ui/button-styles.ts"],
     iconInk: true,
     texture: true,
   },
@@ -104,23 +104,23 @@ const SPECIMEN_CSS_CONFIG = {
   "ui/separator": {},
   "ui/skeleton": {},
   "ui/collapsible": {
-    sources: ["src/components/ui/collapsible.tsx", "src/components/ui/button.tsx"],
+    sources: ["src/components/ui/collapsible.tsx", "src/components/ui/button.tsx", "src/components/ui/button-styles.ts"],
     iconInk: true,
     texture: true,
   },
   "ui/sheet": {
-    sources: ["src/components/ui/sheet.tsx", "src/components/ui/button.tsx"],
+    sources: ["src/components/ui/sheet.tsx", "src/components/ui/button.tsx", "src/components/ui/button-styles.ts"],
     iconInk: true,
     texture: true,
     extra: ":root{--workspace-overlay-scrim:var(--overlay-scrim)}",
   },
   "ui/tooltip": {
-    sources: ["src/components/ui/tooltip.tsx", "src/components/ui/button.tsx"],
+    sources: ["src/components/ui/tooltip.tsx", "src/components/ui/button.tsx", "src/components/ui/button-styles.ts"],
     iconInk: true,
     texture: true,
   },
   "ui/dropdown-menu": {
-    sources: ["src/components/ui/dropdown-menu.tsx", "src/components/ui/button.tsx"],
+    sources: ["src/components/ui/dropdown-menu.tsx", "src/components/ui/button.tsx", "src/components/ui/button-styles.ts"],
     iconInk: true,
     texture: true,
     extra: ":root{--content-canvas-bg:var(--canvas)}",
@@ -135,6 +135,7 @@ const SPECIMEN_CSS_CONFIG = {
       "src/components/ui/sidebar-mobile-sheet.tsx",
       "src/components/ui/sheet.tsx",
       "src/components/ui/button.tsx",
+      "src/components/ui/button-styles.ts",
       "src/components/ui/tooltip.tsx",
       "src/components/icons/panel-glyph.tsx",
     ],

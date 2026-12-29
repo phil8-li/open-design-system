@@ -99,6 +99,11 @@
       "types": "./dist/types/components/ui/button.d.ts",
       "default": "./dist/react/button.js"
     },
+    "./react/button-styles": {
+      "types": "./dist/types/components/ui/button-styles.d.ts",
+      "react-server": "./dist/react/server/button-styles.js",
+      "default": "./dist/react/button-styles.js"
+    },
     "./react/cell": {
       "types": "./dist/types/components/ui/cell.d.ts",
       "default": "./dist/react/cell.js"
@@ -110,6 +115,7 @@
     "./react/empty-state.tailwind.css": "./dist/react/empty-state.tailwind.css",
     "./react/input": {
       "types": "./dist/types/components/ui/input.d.ts",
+      "react-server": "./dist/react/server/input.js",
       "default": "./dist/react/input.js"
     },
     "./react/separator": {
@@ -119,10 +125,12 @@
     "./react/separator.tailwind.css": "./dist/react/separator.tailwind.css",
     "./react/skeleton": {
       "types": "./dist/types/components/ui/skeleton.d.ts",
+      "react-server": "./dist/react/server/skeleton.js",
       "default": "./dist/react/skeleton.js"
     },
     "./react/textarea": {
       "types": "./dist/types/components/ui/textarea.d.ts",
+      "react-server": "./dist/react/server/textarea.js",
       "default": "./dist/react/textarea.js"
     },
     "./react/tab-strip": {

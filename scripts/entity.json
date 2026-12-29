@@ -67,7 +67,7 @@
     "reactProviders": 3,
     "portableSubpaths": 7,
     "catalogRuntimeExports": 6,
-    "packageExports": 51,
+    "packageExports": 52,
     "portableCssFiles": 15,
     "vanillaJsHelpers": 2,
     "figmaJsonFiles": 2,
@@ -93,9 +93,9 @@
     "linkedFilledIllustrations": 4,
     "testFiles": 28,
     "testCases": 318,
-    "packedFiles": 343,
-    "packedKib": 591,
-    "unpackedKib": 2509
+    "packedFiles": 352,
+    "packedKib": 600,
+    "unpackedKib": 2534
   },
   "siblingLibraries": [
     {
@@ -314,6 +314,7 @@
     { "specifier": "./react/device-posture", "target": "./dist/react/device-posture.js", "purpose": "Phone and foldable posture" },
     { "specifier": "./react/liquid-glass", "target": "./dist/react/liquid-glass.js", "purpose": "Liquid Glass bar, pill, and action button" },
     { "specifier": "./react/button", "target": "./dist/react/button.js", "purpose": "Standalone Button and buttonVariants" },
+    { "specifier": "./react/button-styles", "target": "./dist/react/button-styles.js", "purpose": "Button class helpers for Server Components without client code" },
     { "specifier": "./react/cell", "target": "./dist/react/cell.js", "purpose": "Standalone Cell composition exports" },
     { "specifier": "./react/empty-state", "target": "./dist/react/empty-state.js", "purpose": "Standalone EmptyState for pages and lists" },
     { "specifier": "./react/empty-state.tailwind.css", "target": "./dist/react/empty-state.tailwind.css", "purpose": "Scoped Tailwind CSS 4.1+ stylesheet for EmptyState" },
