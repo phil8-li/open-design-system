@@ -14,7 +14,8 @@ private actor SearchService {
         try await withCheckedThrowingContinuation { calls[query] = $0 }
     }
     func waitFor(_ query: String) async {
-        for _ in 0..<10_000 where calls[query] == nil { await Task.yield() }
+        let deadline = ContinuousClock.now + .seconds(10)
+        while calls[query] == nil, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(1)) }
         XCTAssertNotNil(calls[query])
     }
     func finish(_ query: String, error: Bool = false) {
