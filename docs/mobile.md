@@ -195,6 +195,8 @@ For both controls, give each item a distinct `value`. A duplicate emits the same
 
 ### `MobileList` and `MobileListItem`
 
+For dated lists, filter before grouping and omit empty groups. Leave less space between a heading and its first row than between groups.
+
 | State / behavior | Implementation contract |
 | --- | --- |
 | Default row | Grouped inset container by default (`inset={true}`, `data-inset="true"`). Rows have `min-height: 52px`, optional `leading`, `title`, `subtitle`, and `trailing`. Renders a `<button type="button">` when `onClick` or `onLongPress` is set, otherwise a `<div>` |

@@ -60,6 +60,30 @@ final class MobileUIStudioUITests: XCTestCase {
     }
 
     @MainActor
+    func testDatedCardsKeepFilterOnReturn() {
+        let app = launch("width-390")
+        tap(app.buttons["mobile.destination.section.controls"])
+        tap(app.buttons["Dated cards"])
+        let filter = app.buttons["Filter entries"]
+        XCTAssertTrue(filter.waitForExistence(timeout: 5))
+        XCTAssertEqual(filter.value as? String, "All entries")
+        let yesterday = app.staticTexts["Yesterday"]
+        XCTAssertTrue(yesterday.exists)
+        tap(filter)
+        tap(app.buttons["Saved only"])
+        XCTAssertTrue(yesterday.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(filter.value as? String, "Saved only")
+        tap(app.buttons["Pond at dawn"])
+        XCTAssertTrue(app.staticTexts["Three ducks crossed the water before sunrise."].waitForExistence(timeout: 5))
+        tap(app.navigationBars["Pond at dawn"].buttons.firstMatch)
+        XCTAssertTrue(filter.waitForExistence(timeout: 5))
+        XCTAssertEqual(filter.value as? String, "Saved only")
+        tap(filter)
+        tap(app.buttons["All entries"])
+        XCTAssertTrue(yesterday.waitForExistence(timeout: 3))
+    }
+
+    @MainActor
     func testReviewChecklistAndOpenRelatedDocument() {
         let app = launch("width-390", "reduce-motion")
         tap(app.buttons["mobile.destination.section.controls"])
