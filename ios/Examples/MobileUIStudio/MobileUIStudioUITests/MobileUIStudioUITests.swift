@@ -69,7 +69,8 @@ final class MobileUIStudioUITests: XCTestCase {
         XCTAssertEqual(filter.value as? String, "All entries")
         let yesterday = app.staticTexts["Yesterday"]
         XCTAssertTrue(yesterday.exists)
-        tap(filter)
+        // iOS 26 reports no hit point for a toolbar menu. Its choices prove that it opened.
+        filter.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         tap(app.buttons["Saved only"])
         XCTAssertTrue(yesterday.waitForNonExistence(timeout: 3))
         XCTAssertEqual(filter.value as? String, "Saved only")
@@ -78,7 +79,7 @@ final class MobileUIStudioUITests: XCTestCase {
         tap(app.navigationBars["Pond at dawn"].buttons.firstMatch)
         XCTAssertTrue(filter.waitForExistence(timeout: 5))
         XCTAssertEqual(filter.value as? String, "Saved only")
-        tap(filter)
+        filter.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         tap(app.buttons["All entries"])
         XCTAssertTrue(yesterday.waitForExistence(timeout: 3))
     }
