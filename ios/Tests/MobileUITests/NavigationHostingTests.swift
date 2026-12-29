@@ -98,6 +98,21 @@ final class NavigationHostingTests: XCTestCase {
         _ = make(.constant("Draft"), "Message", .normal, "Send", {}, nil)
     }
 
+    @MainActor func testFilterKeepsItsTargetAndZoomHeaderAddsNoHeight() {
+        let choices = [
+            MobileCommand(id: "all", label: "All", systemImage: "tray"),
+            MobileCommand(id: "saved", label: "Saved", systemImage: "bookmark")
+        ]
+        let proposal = CGSize(width: 320, height: 640)
+        for choice in choices {
+            let menu = MobileFilterMenu("Filter", selection: choice, defaultID: "all", choices: choices) { _ in }
+            let size = UIHostingController(rootView: menu).sizeThatFits(in: proposal)
+            XCTAssertGreaterThanOrEqual(size.width, DesignTokens.interaction.touchTarget)
+            XCTAssertGreaterThanOrEqual(size.height, DesignTokens.interaction.touchTarget)
+            XCTAssertEqual(UIHostingController(rootView: menu.mobileZoomHeader()).sizeThatFits(in: proposal), size)
+        }
+    }
+
     @MainActor func testPhoneControlsFitNarrowHost() {
         let command = MobileCommand(id: "add", label: "Add", systemImage: "plus")
         let routes = (0..<6).map { index in

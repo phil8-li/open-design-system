@@ -25,6 +25,7 @@ struct StudioControls: View {
     @State private var sample = Sample.normal
     @State private var draft = ""
     @State private var showsList = false
+    @State private var showsDatedCards = false
     @State private var showsAttachments = false
     @State private var showsReview = false
 
@@ -44,6 +45,8 @@ struct StudioControls: View {
         }
         Button("Phone list") { showsList = true }
             .sheet(isPresented: $showsList) { PhoneList() }
+        Button("Dated cards") { showsDatedCards = true }
+            .fullScreenCover(isPresented: $showsDatedCards) { DatedCards() }
         Button("Suggestion review") { showsReview = true }
             .sheet(isPresented: $showsReview) { SuggestionReview() }
         Text("Surface state").font(DesignTokens.typography.scale.h4.role.font())

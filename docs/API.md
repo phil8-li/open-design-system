@@ -283,6 +283,8 @@ They need no framework. Import them with the file name.
 
 ## Swift
 
+For [dated cards and zoom](../ios/README.md#dated-cards-and-zoom), use `mobileDateGroups`, `MobileFilterMenu` and `mobileZoomHeader`. Each `MobileDateGroup` uses a `MobileDateBucket` ID independent of its localized heading.
+
 Use `MobileProposalBlock` and `MobileDocumentLink` for [suggestions and related documents](../ios/README.md#suggestions-and-related-documents).
 
 Use `MobileSheet` for a titled native form. `MobileBottomInputBar` accepts optional `onAttach` and `onDictate` callbacks. Add search and a footer with `AdaptiveNavigationShell.sidebarContent(header:footer:)`. See [Phone controls](../ios/README.md#phone-controls).

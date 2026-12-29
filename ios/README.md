@@ -81,6 +81,45 @@ Place `MobileCardStatus` beside the row button. Pass the selected command and ch
 
 Use `DesignTokens.platform.spring.swipe.animation` for a snap. Phone-specific roles are `swipe`, `stretch` and `sheet`. The Swift aliases `press`, `standard`, `fullScreen` and `fade` reuse `snappy`, `lively`, `fullScreen` and `crossfade` under `DesignTokens.motion.spring`, for example `DesignTokens.platform.spring.press.animation`. Pass a nil animation when Reduce Motion is enabled.
 
+## Dated cards and zoom
+
+Open **Controls → Dated cards** in Studio. Choose **Saved only**, open a card and go back. The filter stays selected.
+
+- Use `mobileDateGroups` for recent activity such as journal entries or downloads. Keep manually ordered lists flat. Supply `title` to translate the English headings. Each month’s ID uses its local start date. Leave more space between groups than between a heading and its cards.
+- Use `MobileFilterMenu` for one checked choice. Supply distinct IDs and include both the selection and default. Use separate toggles for independent filters.
+- Put `mobileZoomHeader()` on a zoom destination with a solid inline bar. Pass the page color if it differs from the canvas. Skip it for translucent bars and ordinary pushes. Match the source clip to the card. `MobileGroupedRow` draws an elevated card, so put it on the secondary background.
+
+Groups use local calendar days. Today includes future dates, followed by yesterday, days 2–7, days 8–30, older months and undated items. Months outside the current year include the year. Newer items come first, with ties broken by descending ID.
+
+Use this inside a `NavigationStack` with `@Namespace private var cards`. The host supplies the filtered entries and selection handler.
+
+```swift
+ScrollView {
+    VStack(alignment: .leading, spacing: DesignTokens.spacing.scale.xl) {
+        ForEach(mobileDateGroups(visible, date: \.date, now: now, calendar: calendar)) { group in
+            VStack(alignment: .leading, spacing: DesignTokens.spacing.scale.sm) {
+                Text(group.title).accessibilityAddTraits(.isHeader)
+                ForEach(group.items) { entry in
+                    NavigationLink {
+                        Detail(entry).mobileZoomHeader()
+                            .navigationTransition(.zoom(sourceID: entry.id, in: cards))
+                    } label: {
+                        MobileGroupedRow(title: entry.title)
+                    }
+                    .matchedTransitionSource(id: entry.id, in: cards) {
+                        $0.clipShape(RoundedRectangle(cornerRadius: DesignTokens.radius.roles.cardPt))
+                    }
+                }
+            }
+        }
+    }
+}
+.background(DesignTokens.color.backgroundSecondary.semantic.color)
+.toolbar {
+    MobileFilterMenu("Filter", selection: filter, defaultID: "all", choices: choices, onSelect: select)
+}
+```
+
 ## Phone controls
 
 The [native registry](registry.json) lists the new SwiftUI views and their Studio examples. The React registry describes web components separately.

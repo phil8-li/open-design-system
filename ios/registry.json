@@ -14,6 +14,12 @@
       "example": "PhoneList.swift"
     },
     {
+      "name": "MobileFilterMenu",
+      "source": "PhoneStyles.swift",
+      "purpose": "Choose one filter and show when it differs from the default.",
+      "example": "DatedCards.swift"
+    },
+    {
       "name": "MobileSheet",
       "source": "Surfaces.swift",
       "purpose": "Present a titled form or picker with system detents and dismissal.",
@@ -30,6 +36,22 @@
       "source": "MobileDocumentLink.swift",
       "purpose": "Open a related document or choose from several documents.",
       "example": "SuggestionReview.swift"
+    }
+  ],
+  "helpers": [
+    {
+      "name": "mobileDateGroups",
+      "module": "MobileUICore",
+      "source": "DateGroups.swift",
+      "purpose": "Group dated items by recency and calendar month, with undated items last.",
+      "example": "DatedCards.swift"
+    },
+    {
+      "name": "mobileZoomHeader",
+      "module": "MobileUI",
+      "source": "NavigationContainer.swift",
+      "purpose": "Keep an inline navigation bar background attached to a zooming page.",
+      "example": "DatedCards.swift"
     }
   ]
 }

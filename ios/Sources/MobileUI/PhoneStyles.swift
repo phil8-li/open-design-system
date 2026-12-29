@@ -68,6 +68,59 @@ public struct MobileCardStatus: View {
     }
 
     public var body: some View {
+        CommandMenu(label: label, selection: selection, choices: choices, choose: choose) {
+            Image(systemName: selection.systemImage).mobileHitTarget()
+        }
+    }
+}
+
+/// A single-choice filter. A filled circle marks a selection other than the default.
+public struct MobileFilterMenu: View {
+    private let label: String
+    private let selection: MobileCommand
+    private let defaultID: String
+    private let choices: [MobileCommand]
+    private let choose: (String) -> Void
+
+    public init(
+        _ label: String, selection: MobileCommand, defaultID: String, choices: [MobileCommand],
+        onSelect: @escaping (String) -> Void
+    ) {
+        self.label = label
+        self.selection = selection
+        self.defaultID = defaultID
+        self.choices = choices
+        choose = onSelect
+    }
+
+    public var body: some View {
+        let active = selection.id != defaultID
+        CommandMenu(label: label, selection: selection, choices: choices, choose: choose) {
+            Image(systemName: "line.3.horizontal.decrease")
+                .foregroundStyle(
+                    active
+                        ? DesignTokens.color.textIconInverseStrong.semantic.color
+                        : DesignTokens.color.textIconPrimary.semantic.color
+                )
+                .mobileHitTarget()
+                .background {
+                    if active {
+                        Circle().fill(DesignTokens.color.backgroundInverse.semantic.color)
+                            .padding(DesignTokens.spacing.scale.xs)
+                    }
+                }
+        }
+    }
+}
+
+private struct CommandMenu<Icon: View>: View {
+    let label: String
+    let selection: MobileCommand
+    let choices: [MobileCommand]
+    let choose: (String) -> Void
+    @ViewBuilder let icon: () -> Icon
+
+    var body: some View {
         Menu {
             Picker(label, selection: Binding(get: { selection.id }, set: { choose($0) })) {
                 ForEach(choices) { item in
@@ -76,7 +129,7 @@ public struct MobileCardStatus: View {
             }
             .pickerStyle(.inline)
         } label: {
-            Image(systemName: selection.systemImage).mobileHitTarget()
+            icon()
         }
         .buttonStyle(.plain)
         .disabled(!choices.contains(where: \.isEnabled))

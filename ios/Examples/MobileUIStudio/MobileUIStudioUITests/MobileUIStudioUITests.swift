@@ -64,6 +64,31 @@ final class MobileUIStudioUITests: XCTestCase {
     }
 
     @MainActor
+    func testDatedCardsKeepFilterOnReturn() {
+        let app = launch("width-390")
+        tap(app.buttons["mobile.destination.section.controls"])
+        tap(app.buttons["Dated cards"])
+        let filter = app.buttons["Filter entries"]
+        XCTAssertTrue(filter.waitForExistence(timeout: 5))
+        XCTAssertEqual(filter.value as? String, "All entries")
+        let yesterday = app.staticTexts["Yesterday"]
+        XCTAssertTrue(yesterday.exists)
+        // iOS 26 reports no hit point for a toolbar menu. Its choices prove that it opened.
+        filter.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        tap(app.buttons["Saved only"])
+        XCTAssertTrue(yesterday.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(filter.value as? String, "Saved only")
+        tap(app.buttons["Pond at dawn"])
+        XCTAssertTrue(app.staticTexts["Three ducks crossed the water before sunrise."].waitForExistence(timeout: 5))
+        tap(app.navigationBars["Pond at dawn"].buttons.firstMatch)
+        XCTAssertTrue(filter.waitForExistence(timeout: 5))
+        XCTAssertEqual(filter.value as? String, "Saved only")
+        filter.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        tap(app.buttons["All entries"])
+        XCTAssertTrue(yesterday.waitForExistence(timeout: 3))
+    }
+
+    @MainActor
     func testReviewChecklistAndOpenRelatedDocument() {
         let app = launch("width-390", "reduce-motion")
         tap(app.buttons["mobile.destination.section.controls"])

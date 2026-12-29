@@ -31,6 +31,8 @@ Test `error.code`, not the text of the message. A message starts with the reason
 
 ## Native iOS
 
+`mobileDateGroups` needs comparable IDs to break timestamp ties. `MobileFilterMenu` supports one selection. Give each choice a unique ID and include the default and current IDs in the choices.
+
 `MobileUI` requires iOS 18 or later. It runs offline and does not provide storage, networking or authorization. The host supplies search results, localized content and valid icon pairs. A window has one active sheet and one current toast; another sheet request is refused and a new toast replaces the old one. A destructive command without confirmation is rejected. See the [iOS guide](../ios/README.md).
 
 ## Codes from the task store

@@ -10,6 +10,16 @@ final class ContrastTests: XCTestCase {
         return 0.2126 * linear(color.red) + 0.7152 * linear(color.green) + 0.0722 * linear(color.blue)
     }
 
+    func testActiveFilterContrast() {
+        let icon = DesignTokens.color.textIconInverseStrong.semantic
+        let circle = DesignTokens.color.backgroundInverse.semantic
+        for (foreground, background) in [(icon.light, circle.light), (icon.dark, circle.dark)] {
+            let a = luminance(foreground)
+            let b = luminance(background)
+            XCTAssertGreaterThanOrEqual((max(a, b) + 0.05) / (min(a, b) + 0.05), 4.5)
+        }
+    }
+
     func testSemanticTextAndGraphicContrast() {
         typealias Palette = DesignTokens.color
         for background in [Palette.backgroundCanvas.semantic, Palette.backgroundElevated.semantic,
