@@ -1,57 +1,69 @@
 ---
 name: Open Design System Landing
-hero_archetype: split-panel
-footer_archetype: last-button
-closing_device: "The paint fan is shut and one large package button is left. It copies the theme CSS for the accent that the visitor chose"
+hero_archetype: desk-in-window-light
+footer_archetype: reflected-light-ribbon
+closing_device: "A ribbon of reflected light turns one corner on obsidian and becomes the outline of one level closing button that copies the complete theme CSS"
 ground_temp: neutral
 colors:
-  light: "#e452a7"
-  light-2: "#b482ee"
-  light-at: "30% 62%"
-  light-2-at: "70% 58%"
+  light: "#ffe3bf"
+  light-core: "#fff6e8"
+  light-dusk: "#c8d6e8"
   paper: "#ffffff"
-  paper-raised: "#f5f5f5"
+  paper-soft: "#f5f5f5"
   ink: "#0e1a20"
   ink-2: "rgba(14, 26, 32, 0.72)"
-  ink-3: "rgba(14, 26, 32, 0.62)"
-  rule: "rgba(12, 16, 20, 0.08)"
+  ink-3: "rgba(14, 26, 32, 0.66)"
+  rule: "rgba(14, 26, 32, 0.08)"
   rule-strong: "rgba(14, 26, 32, 0.14)"
-  stage: "#050505"
-  stage-section: "#080808"
-  stage-raised: "#121212"
+  stage: "#080808"
+  stage-raised: "#161616"
   on-stage: "#fafafa"
-  on-stage-2: "rgba(255, 255, 255, 0.82)"
+  on-stage-2: "rgba(255, 255, 255, 0.76)"
   on-stage-3: "rgba(255, 255, 255, 0.6)"
   stage-rule: "rgba(255, 255, 255, 0.1)"
-  stage-rule-strong: "rgba(255, 255, 255, 0.2)"
+  stage-rule-strong: "rgba(255, 255, 255, 0.24)"
   focus: "#1d4ed8"
   focus-on-stage: "#fafafa"
-  edge-bright: "rgba(255, 255, 255, 0.55)"
-  edge-faint: "rgba(255, 255, 255, 0.16)"
-  edge-lip: "#26262a"
-  seam-top: "#ff9d6e"
-  spill: "rgba(255, 255, 255, 0.24)"
-  shade: "rgba(0, 0, 0, 0.5)"
-  shade-far: "rgba(0, 0, 0, 0.72)"
+  desk-edge-light: "rgba(255, 255, 255, 0.86)"
+  desk-edge-dark: "rgba(255, 255, 255, 0.16)"
+  desk-rim-dark: "rgba(255, 255, 255, 0.08)"
+  desk-shadow: "rgba(0, 0, 0, 0.68)"
+  desk-sash: "rgba(14, 26, 32, 0.048)"
+  desk-sash-deep: "rgba(14, 26, 32, 0.085)"
+  desk-sun: "rgba(255, 227, 191, 0.38)"
+  desk-sun-edge: "rgba(255, 227, 191, 0.56)"
+  desk-dusk-sheen: "rgba(200, 214, 232, 0.07)"
+  desk-sweep-veil: "rgba(8, 8, 8, 0.36)"
+  swatch-ring: "rgba(14, 26, 32, 0.18)"
+  swatch-ring-dark: "rgba(255, 255, 255, 0.26)"
+  ribbon-core: "rgba(255, 246, 232, 0.9)"
+  ribbon-mid: "rgba(255, 227, 191, 0.44)"
+  ribbon-glow: "rgba(255, 227, 191, 0.14)"
+  ribbon-dusk-core: "rgba(200, 214, 232, 0.82)"
+  ribbon-dusk-mid: "rgba(200, 214, 232, 0.34)"
 typography:
   font-sans: '"Instrument Sans", ui-sans-serif, system-ui, sans-serif'
   font-mono: '"Fragment Mono", ui-monospace, monospace'
-  text-poster: "clamp(2.75rem, 5.5vw, 4.5rem)"
+  text-hero: "clamp(2.5rem, 5.6vw, 5.25rem)"
+  text-close: "clamp(2.75rem, 8vw, 8rem)"
   text-section: "clamp(2rem, 4.5vw, 3.75rem)"
-  text-value: "clamp(1.0625rem, 1.5vw, 1.375rem)"
+  text-value: "clamp(1.75rem, 3.2vw, 2.75rem)"
   text-lead: "1.125rem"
   text-body: "1rem"
   text-meta: "0.875rem"
 spacing:
-  wrap: "1184px"
+  w-thought: "800px"
+  w-rows: "980px"
+  w-proof: "1040px"
+  w-wide: "1200px"
   gutter: "clamp(20px, 5vw, 64px)"
-  section: "clamp(72px, 10vw, 152px)"
-  nav-h: "56px"
+  chapter: "clamp(80px, 10vw, 144px)"
+  thought-gap: "clamp(32px, 4vw, 56px)"
+  nav-h: "max(56px, 3.5rem)"
 rounded:
   radius-control: "10px"
   radius-code: "12px"
-  radius-frame: "clamp(16px, 3vw, 32px)"
-  radius-frame-super: "clamp(40px, 9vw, 128px)"
+  radius-stage: "clamp(14px, 1.8vw, 24px)"
 motion:
   ease-out: "cubic-bezier(0.16, 1, 0.3, 1)"
   ease-in-out: "cubic-bezier(0.65, 0, 0.35, 1)"
@@ -61,59 +73,60 @@ motion:
 
 ## Overview
 
-The page is one short film about one panel. It opens on black with a real interface panel, half light and half dark, in front of a fan of paint colors. White paper covers that frame and explains the system in four sections. The last frame is black again: the fan is shut and one button is left.
+The page follows one centered rhythm from opening light to closing outline. It opens on obsidian (`#080808`) with one wide freestanding work surface in warm window light (`#ffe3bf`), facing forward and leaving the bottom edge of the frame. That desk holds one real text field and one working button. Pressing **Switch to dark** flips the real theme immediately while the window shadow line sweeps across the desk; typed text and control sizes stay put.
 
-The first and the last frame belong to this project. The paper between them is the same on all nine open-source pages by the author, so a visitor who knows one page knows the others.
+Four alternating light chapters (`white`, `soft`, `white`, `soft`) slide over the receding hero: a pinned three-state scroll story, a live keyboard demo, a centered two-step quick start, and a four-fact trust strip. At the end, the page lifts off a black footer where the hero's light returns at wall scale as a single ribbon that turns one corner into the outline of one level button.
+
+The middle chapters share the exact structure and shared stylesheet of all nine open-source landing pages by the author. Only the hero object, the light color and the last frame belong to Open Design System.
 
 ## Colors
 
-- **Black** (`--stage`, `--stage-section`) appears in the hero, the footer and the one demo frame. Nowhere else.
-- **Paper** (`--paper`) holds everything that people read. Text, links and buttons there are ink. Paper has no accent color.
-- **Light** (`--light` rose, `--light-2` violet) is a faint pool behind the hero and the line of the seam. It never colors text or a control.
-- **The panel, the fan, the demo controls and the last button** take every color from the package. `site/landing/ods.css` is generated from the shipped CSS and holds both themes under the class `.ods`. An accent choice changes `--primary` and `--primary-foreground` inside the panel and on the last button. The page around them stays the same.
+- **Obsidian** (`--stage`, `--stage-raised`) grounds the hero, the footer and the dark state of the scroll story.
+- **White and soft paper** (`--paper`, `--paper-soft`) alternate across the four middle chapters (`white`, `soft`, `white`, `soft`). Text, links and primary buttons on paper use ink (`--ink`, `--ink-2`, `--ink-3`) with no accent color.
+- **Window light** (`--light` `#ffe3bf`, `--light-core` `#fff6e8`) enters from an unseen high-left window in the hero and returns as the reflected ribbon in the footer. When the visitor chooses dark mode, the beam shifts to a quiet cool dusk tint (`--light-dusk` `#c8d6e8`). Staging light never tints UI text.
+- **Package colors** inside `.ods` come strictly from `site/landing/ods.css`, generated by `scripts/build-landing.mjs` from `css/palette.css`, `css/tokens.css` and `dist/react/primitives.css`. The landing page never redeclares package color values.
 
-`site/landing/styles.css` is the one owner of the page tokens. The frontmatter repeats them, and `scripts/check-site.mjs` compares the two.
+`site/landing/styles.css` is the single owner of the landing-page tokens. The frontmatter above is synced from it by `tokens-to-design.mjs --shape grouped`, and `scripts/check-site.mjs` checks parity on every run.
 
 ## Typography
 
-Two open fonts, both from the site itself: Instrument Sans for everything, Fragment Mono for code and token names. The product name and the closing line use the narrow bold cut (`font-stretch: 75%`, weight 700). Section titles are large and regular. Token names switch ligatures off, because the font would join the two dashes at the start.
+Two local open fonts (SIL OFL 1.1): Instrument Sans for headings and prose, Fragment Mono for code and token names. The hero promise (`--text-hero`) and closing line (`--text-close`) use normal width at weight 500 rather than condensed display cuts. Section titles (`--text-section`) are regular weight (400) and centered with balanced wrapping. Only the `h1` has two halves; every other heading is one thought. Ligatures are turned off on mono text so leading double dashes (`--primary`) stay distinct.
 
 ## Layout
 
-- The hero and the footer each fill one screen. The paper slides over the pinned hero with a hard edge.
-- The paper has four sections in a fixed order: demo, how to use it, what it does and where it stops, open source. The last one is a single strip with the version (v0.2.0) and three counts.
-- Text and frames align to `--wrap` (`1184px`) inside `--gutter`.
-- The panel is sized in container units with a limit for width and for height, so it never pushes the main action off a short screen. `--u` is one 640th of the panel width, and every part of the panel uses it.
-- On a phone the panel loses the status labels and the color names. On a short phone the fan also gets shorter, so the text above and the main action below stay clear. It keeps the four colors, one row of buttons, the field and the tips of the fan.
+- **Centered axis, varied width.** Narrow thoughts (`--w-thought`, 800px) sit above wider proofs (`--w-proof`, 1040px) and facts (`--w-rows`, 980px) inside `--gutter` (`clamp(20px, 5vw, 64px)`). Prose, forms, tables and code remain left-aligned inside their centered columns.
+- **One pinned chapter.** Only `#story` (`data-beat`) pins when motion and viewport height allow, stepping through three prepared states (`In light`, `In dark`, `The token`) with the sample button locked in the exact same position in every state. With reduced motion, JavaScript off, short screens or print, all three states stack in order.
+- **Hero object (`#hero-stage`).** A size container (`container-type: size`) whose desk rises into the frame and exits the bottom edge cleanly, avoiding the silhouette of a floating card. On phones, the field and button stack full-width at 46–50px height with 44px+ touch targets.
+- **Footer (`#footer`).** Reveals as the page lifts off it when its height fits the viewport. The lower 42% fades to solid obsidian so the closing line and compact `.end` utility row stay legible. "More open source" and "Licenses and notices" open upward on screens 1080px and wider.
+- **Text pages (`/compare/`).** Generated by `scripts/aeo-gen.mjs` with `data-on="white"` on the top bar, a centered title and lead above a left-aligned 46rem reading column, horizontally scrollable tables with sticky row headers on phones, and a compact black `.end` footer.
 
 ## Elevation & Depth
 
-Depth comes from order and light: fan, panel, handle. The panel has a bright top edge, a thin rim, a dark lip at the bottom and one long shadow. Nothing glows and nothing is blurred.
-
-## Shapes
-
-The demo frame uses a superellipse where the browser has it and a round corner elsewhere. Controls keep the radius of the package. The handle shows two opposed arrows. The handle, the status dots and the labels are true circles and pills.
+Depth comes from light direction and stacking order rather than tilt or card shadows. The hero desk sits in a warm slanted shaft with a crisp top edge highlight and soft sash shadow. No 3D rotation, pointer tilt, backdrop blur or painted permanent focus rings appear anywhere on the page.
 
 ## Components
 
-- **Split panel (`.rig`):** The same controls are drawn twice, dark below and light above. The light copy is cut at the seam, hidden from assistive technology and `inert`, so every click and key press reaches the one live copy. The panel turns about 10 degrees. It turns to face the reader while someone types in the field.
-- **Seam handle (`.seam`):** A range input. Only its 48px handle takes the pointer, so it never covers a button. Arrow keys work.
-- **Token field:** Looks up any token by name in the shipped CSS and prints its value for the theme on screen. A press on a control writes the token of that control into the field, so the field and the line below always name the same one.
-- **Paint fan (`.fan`):** Nine blades with nine raw colors from the palette. It opens once on load and is shut in the footer.
-- **Trace table (`.trace`):** Raw, semantic and alias token for the chosen control. The values are read from the CSS rules at run time.
-- **Last button (`#footer-run`):** Copies two rules that work in both themes, plus the shipped values as a comment. When the rules cannot be read, it copies the stylesheet import and says so.
+- **Work surface (`.desk.ods`):** One real `Input` (`#token-field`) and one real `Button` (`#desk-action`) with exact classes from `src/components/ui/input.tsx` and `button.tsx`. Typing looks up any token in `ods.css`; pressing **Copy value** copies the active theme declaration.
+- **Theme switch (`#hero-run`):** Disabled until JavaScript loads. Pressing it toggles `.dark` on the desk immediately, updates `#hero-status`, syncs the chosen theme to the demo preview and footer, and plays one 420ms window-shadow sweep across the desk.
+- **Scroll story (`#story`):** Three static states with zero inputs or visitor text. State 3 includes a semantic `<table>` tracing raw token, semantic role, component alias and painted value straight from `ods.css`.
+- **Live demo (`#demo`):** Centered `.demo-tabs` switching between `Button` and `Input` (the two shipped primitives that fit the 185 KiB raw / 45 KiB gzip page budget without bundling React 19 and Radix UI, which measure over 300 KiB raw). Typed input and tab selection survive scroll tours. The bar toggles light/dark preview and copies the exact import from `docs/API.md`. `DropdownMenu`, `Sheet` and the other 10 React families link to `./ds/`.
+- **Quick start (`#start`):** `.steps-centered` with the pinned commit install command (`#hero-install-btn`, `data-copy-cmd`) and verbatim `app.tsx` (`data-copy-var`), plus a one-line note linking plain HTML and CSS usage for v0.2.0.
+- **Facts (`#compatibility`):** Exactly four `#facts` items (value before label), hairline dividers (2×2 on narrow screens), a `.facts-source` line with exact test/export/alias counts, a single `.limit` sentence, and `#contribute` (v0.2.0, MIT).
+- **Closing action (`#footer-run`):** One level button whose illuminated 1.5px outline continues the reflected light ribbon (`.ribbon-track`). Copies the complete `:root` and `.dark` token stylesheet read from `ods.css` with a comment naming the chosen theme, or falls back to a link to the token source if the stylesheet cannot be read. Its focus ring appears only on `:focus-visible`.
 
 ## Motion
 
-The panel settles once and the fan opens once, both in 900ms. Switch to dark moves the seam across in 420ms. The view turns a few degrees with the pointer or with keyboard focus. With reduced motion nothing travels, and every result is the same.
+- Hero contents scale from `1` to `0.80` as paper covers them; the obsidian ground stays still.
+- Switching theme sweeps the window shadow line across the desk once in 420ms (`--ease-out`); the actual theme tokens update immediately with no delay.
+- Story states wipe smoothly in 700ms (`--ease-out`) when pinned.
+- Only `.footer-light` travels in the footer (40px vertical shift driven by `--foot`). Text, buttons and the ribbon remain still.
+- Under `prefers-reduced-motion: reduce`, nothing pins, scales, sweeps or hides.
 
 ## Do's and Don'ts
 
-- Rule: Keep every raw color of the page in the `:root` block of `site/landing/styles.css`. Why: One owner, and the check can compare it with this file. Escape: `site/landing/favicon.svg`, and `ods.css`, which is generated.
-- Rule: Never edit `site/landing/ods.css`. Run `node scripts/build-landing.mjs` after a change to `css/` or `dist/`. Why: The page claims to show the shipped CSS.
-- Rule: Copy the markup of a control from the rendered React component. Why: `scripts/check-site.mjs` fails on a class that `button.tsx` and `input.tsx` do not have.
-- Rule: Every control in the hero does something real, and the status line says what. Why: A button that does nothing teaches people not to trust the rest.
-- Rule: No theme switch for the page, no shader, no glass, no gradient text and no big number tiles. Why: The panel already shows both themes, and decoration would compete with it.
-- Rule: Keep `site/landing/` for the landing page and never write it into `docs/` or into `files` of `package.json`. Why: `docs/` ships in the package.
-- Rule: Write in sentence case with short everyday words, without em dashes and exclamation marks. Escape: Names of products and routes.
-- Rule: Prefix catalog routes with `--base-path` during staging and leave the default empty. Why: The site runs under `/open-design-system/`, and the local catalog does not.
+- Rule: Keep every raw color of the landing page in the `:root` block of `site/landing/styles.css`. Why: One owner, and `scripts/check-site.mjs` checks parity with this file. Escape: `site/landing/favicon.svg`, and `site/landing/ods.css`, which is generated from the package.
+- Rule: Never edit `site/landing/ods.css` or `site/landing/family-motion.js` by hand. Why: `ods.css` reflects the shipped CSS (`node scripts/build-landing.mjs`), and `family-motion.js` is shared across all nine pages.
+- Rule: Copy `data-slot="button"` and `data-slot="input"` markup from rendered React components, and never add unshipped classes. Why: `scripts/check-site.mjs` checks every class against `src/components/ui/button.tsx` and `input.tsx`.
+- Rule: Never imitate an unshipped or omitted component in the inline demo, and never raise the 185 KiB / 45 KiB core budget. Why: Honest representation beats a fake menu or dialog.
+- Rule: Keep `site/landing/` out of `docs/` and out of `package.json#files`. Why: Only the library ships in the npm tarball.
+- Rule: Write in sentence case with short everyday words, without em dashes or exclamation marks.

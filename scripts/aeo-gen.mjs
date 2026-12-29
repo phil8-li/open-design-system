@@ -279,9 +279,10 @@ function buildIndexMd(entity, dateModified) {
     "",
     "## Try it on the landing page",
     "",
-    "1. **Light and dark on one panel:** Drag the divider or press Switch to dark. The same buttons, labels and field run in both themes, on the shipped CSS. Four accent choices change two token roles, and the field looks up any token by name.",
-    "2. **Follow one color from token to button:** Choose Button, Input, Status label or Dialog to see the live control in both themes with its raw, semantic and alias token, and copy the import.",
-    "3. **Copy theme CSS:** The last button on the page copies the two rules for the accent that you chose.",
+    "1. **One work surface in both themes:** Press Switch to dark to switch the real theme immediately while the window shadow line crosses the desk. The single text field keeps its typed text and looks up any token in the shipped CSS; its button copies the active value.",
+    "2. **Follow one color to the button:** Step through light, dark, and the token path (`--base-*` -> `--sem-*` -> `--primary`) read directly from the shipped CSS.",
+    "3. **Try it with the keyboard:** Operate the shipped Button and Input with Tab, Enter, Space and typing, toggle light or dark preview, and copy the exact import. DropdownMenu, Sheet and the other 10 React families are live in `/ds/` so the landing page stays within its 185 KiB budget without loading React 19.",
+    "4. **Copy theme CSS:** The closing button copies the complete `:root` and `.dark` token rules from the shipped CSS for the theme you chose.",
     "",
     "## Exported React 19 primitive families",
     "",
@@ -723,13 +724,14 @@ ${safeJson}
 <body id="top">
 <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="nav" data-nav data-on="paper">
+<header class="nav" data-nav data-on="white">
   <div class="nav-id">
+    <a class="nav-home" href="https://www.haoyangli.com/">Phil Li</a>
     <a class="nav-name" href="../">${escapeHtml(entity.name)}</a>
   </div>
   <nav class="nav-links" aria-label="Page">
     <a href="../ds/" data-wide>Catalog</a>
-    <a href="../#start">How to use it</a>
+    <a href="../#start">Get started</a>
     <a href="${escapeHtml(entity.codeRepository)}">GitHub</a>
   </nav>
 </header>
@@ -815,13 +817,12 @@ ${faqHtml}
   </article>
 </main>
 
-<footer class="footer stage-section" data-compact>
-  <div class="utility">
+<footer class="footer" data-scheme="black" data-compact>
+  <div class="end">
     <nav aria-label="Project">
       <ul>
         <li><a href="../">Home</a></li>
         <li><a href="../ds/">Catalog</a></li>
-        <li><a href="../preview/">Specimen sheet</a></li>
         <li><a href="../setup.md">Setup guide</a></li>
         <li><span aria-current="page">Compare</span></li>
         <li><a href="index.md">Markdown page</a></li>
@@ -829,13 +830,13 @@ ${faqHtml}
         <li><a href="${escapeHtml(entity.codeRepository)}">GitHub</a></li>
       </ul>
     </nav>
-    <div class="utility-end">
-      <details class="notices">
-        <summary>Licenses and notices</summary>
+    <details class="notices" name="end">
+      <summary>Licenses and notices</summary>
+      <div>
         <p>${escapeHtml(entity.name)} is available under the <a href="${escapeHtml(entity.codeRepository)}/blob/main/LICENSE">MIT License</a>, Copyright 2026 Haoyang Li. Product names belong to their owners. This page uses <a href="../landing/fonts/OFL-InstrumentSans.txt">Instrument Sans</a> and <a href="../landing/fonts/OFL-FragmentMono.txt">Fragment Mono</a>, both under the SIL Open Font License 1.1.</p>
-      </details>
-      <a href="#top">Back to top <span aria-hidden="true">&nbsp;↑</span></a>
-    </div>
+      </div>
+    </details>
+    <a href="#top">Back to top <span aria-hidden="true">&nbsp;↑</span></a>
   </div>
 </footer>
 <script type="module">import { initFamily } from "../landing/family-motion.js"; initFamily(); const t=()=>import("../landing/track.js").then(m=>m.initTracking?.()).catch(()=>{});document.readyState==="complete"?t():addEventListener("load",t,{once:true});</script>
