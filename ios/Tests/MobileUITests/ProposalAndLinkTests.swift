@@ -74,9 +74,13 @@ final class ProposalAndLinkTests: XCTestCase {
                 let host = UIHostingController(rootView: block.environment(\.colorScheme, scheme)
                     .environment(\.layoutDirection, .rightToLeft).dynamicTypeSize(.accessibility3)
                     .environment(\.mobileReduceMotionOverride, true))
-                let measured = host.sizeThatFits(in: CGSize(width: 320, height: 2000))
+                let proposal = CGSize(width: 320, height: 2000)
+                let measured = host.sizeThatFits(in: proposal)
                 XCTAssertGreaterThan(measured.height, 0)
-                XCTAssertLessThanOrEqual(measured.width, 320)
+                // Hosting can round fractional layout sizes up to the next display pixel.
+                let scale = host.view.traitCollection.displayScale
+                let pixel = scale > 0 ? 1 / scale : 0
+                XCTAssertLessThanOrEqual(measured.width, proposal.width + pixel, "\(phase), \(scheme)")
             }
         }
     }

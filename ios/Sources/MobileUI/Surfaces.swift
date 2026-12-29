@@ -288,6 +288,7 @@ public struct MobileBottomInputBar: View {
                         .disabled(resolved.blocksInput)
                 }
                 TextField(prompt, text: $text, axis: .vertical)
+                    .accessibilityIdentifier("mobile.input.text")
                     .lineLimit(1...((onAttach != nil || onDictate != nil) ? 6 : 4))
                     .frame(minHeight: DesignTokens.interaction.touchTarget)
                     .disabled(resolved.blocksInput)
