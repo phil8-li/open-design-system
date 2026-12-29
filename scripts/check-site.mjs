@@ -193,8 +193,8 @@ function walkFiles(dir) {
         }
       }
     }
-    if (topMeta.hero_archetype !== "split-panel") errs.push(`expected hero_archetype=split-panel, got ${topMeta.hero_archetype || "missing"}`);
-    if (topMeta.footer_archetype !== "last-button") errs.push(`expected footer_archetype=last-button, got ${topMeta.footer_archetype || "missing"}`);
+    if (topMeta.hero_archetype !== "desk-in-window-light") errs.push(`expected hero_archetype=desk-in-window-light, got ${topMeta.hero_archetype || "missing"}`);
+    if (topMeta.footer_archetype !== "reflected-light-ribbon") errs.push(`expected footer_archetype=reflected-light-ribbon, got ${topMeta.footer_archetype || "missing"}`);
     if (!topMeta.closing_device) errs.push("DESIGN.md missing closing_device");
     const stripComments = css.replace(/\/\*[\s\S]*?\*\//g, "");
     const extractVars = (re) => {
@@ -268,13 +268,19 @@ function walkFiles(dir) {
   for (const font of ["InstrumentSans-wdth-wght-latin.woff2", "FragmentMono-latin.woff2", "OFL-InstrumentSans.txt", "OFL-FragmentMono.txt"]) {
     if (!fs.existsSync(path.join(ROOT, "site/landing/fonts", font))) errs.push(`missing font file ${font}`);
   }
-  for (const hook of ["data-hero", "data-paper"]) {
+  for (const hook of ["data-hero", "data-paper", "data-beat"]) {
     const count = [...html.matchAll(new RegExp(`\\s${hook}(?=[\\s>])`, "g"))].length;
     if (count !== 1) errs.push(`expected 1 ${hook}, got ${count}`);
   }
+  const factsBlock = html.match(/<ul\b[^>]*\bid="facts"[^>]*>([\s\S]*?)<\/ul>/i)?.[1] ?? "";
+  const factsCount = [...factsBlock.matchAll(/<li\b/gi)].length;
+  if (factsCount !== 4) errs.push(`expected 4 #facts items, got ${factsCount}`);
   if (!/\bid="footer-stage"/.test(html)) errs.push("missing #footer-stage");
-  // The hidden light copy of the panel must stay out of the tab order and the accessibility tree.
-  if (!/data-face="light"[^>]*\baria-hidden="true"[^>]*\binert\b/.test(html)) errs.push("light panel copy must be aria-hidden and inert");
+  // The hero holds a single working text field with no duplicate light/dark copy.
+  if (/\bdata-face=/.test(html)) errs.push("duplicate theme face found in site/index.html");
+  const heroStage = html.match(/<div\b[^>]*\bid="hero-stage"[^>]*>([\s\S]*?)<\/section>/i)?.[1] ?? "";
+  const heroInputs = [...heroStage.matchAll(/<input\b/gi)].length;
+  if (heroInputs !== 1 || !/\bid="token-field"/.test(heroStage)) errs.push(`expected 1 working #token-field in #hero-stage, got ${heroInputs}`);
   // Controls on the page carry the classes of the package. A class that the package dropped would have no rule.
   const sources = ["button.tsx", "input.tsx"].map((f) => read(`src/components/ui/${f}`)).join("\n");
   const decode = (s) => s.replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"');
