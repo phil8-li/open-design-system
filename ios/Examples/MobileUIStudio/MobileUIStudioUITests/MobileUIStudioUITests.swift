@@ -30,7 +30,12 @@ final class MobileUIStudioUITests: XCTestCase {
         _ button: XCUIElement, file: StaticString = #filePath, line: UInt = #line
     ) {
         XCTAssertTrue(button.waitForExistence(timeout: 5), file: file, line: line)
-        button.tap()
+        // A slow Mac can report no hit point for a visible button. A tap at its place then lands
+        // on whatever is on top, so the check after the tap still fails for a covered button.
+        let deadline = Date.now.addingTimeInterval(3)
+        while !button.isHittable, Date.now < deadline { usleep(200_000) }
+        if button.isHittable { button.tap() }
+        else { button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
     }
 
     @MainActor
@@ -61,6 +66,30 @@ final class MobileUIStudioUITests: XCTestCase {
         fern.press(forDuration: 1)
         XCTAssertTrue(app.buttons["mobile.context.action.save"].waitForExistence(timeout: 3))
         tap(app.buttons["Cancel"])
+    }
+
+    @MainActor
+    func testDatedCardsKeepFilterOnReturn() {
+        let app = launch("width-390")
+        tap(app.buttons["mobile.destination.section.controls"])
+        tap(app.buttons["Dated cards"])
+        let filter = app.buttons["Filter entries"]
+        XCTAssertTrue(filter.waitForExistence(timeout: 5))
+        XCTAssertEqual(filter.value as? String, "All entries")
+        let yesterday = app.staticTexts["Yesterday"]
+        XCTAssertTrue(yesterday.exists)
+        tap(filter)
+        tap(app.buttons["Saved only"])
+        XCTAssertTrue(yesterday.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(filter.value as? String, "Saved only")
+        tap(app.buttons["Pond at dawn"])
+        XCTAssertTrue(app.staticTexts["Three ducks crossed the water before sunrise."].waitForExistence(timeout: 5))
+        tap(app.navigationBars["Pond at dawn"].buttons.firstMatch)
+        XCTAssertTrue(filter.waitForExistence(timeout: 5))
+        XCTAssertEqual(filter.value as? String, "Saved only")
+        tap(filter)
+        tap(app.buttons["All entries"])
+        XCTAssertTrue(yesterday.waitForExistence(timeout: 3))
     }
 
     @MainActor

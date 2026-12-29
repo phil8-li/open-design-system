@@ -7,6 +7,7 @@ Dates are year-month-day. How to upgrade, and how to go back: [Migration](docs/M
 - Rounder corners on desktop. Buttons go from 14 to 18 px, menus and fields from 16 to 22 px, and modals and the content area from 18 to 30 px, and the chat overlay from 24 to 30 px. Phones and the Swift tokens keep their values. [How to go back](docs/MIGRATION.md#rounder-desktop-corners).
 - Added `compactRadius` and `compactRadiusQuery` to `tokens`, and `compactPx` to `radiusTokens`.
 - Menu items and segmented tabs subtract the real padding from the corner around them.
+- Added `mobileDateGroups`, `MobileFilterMenu` and `mobileZoomHeader` for iOS, with a dated card list in Studio.
 - `validateTree` requires one component child for `DropdownMenuPortal` and rejects `asChild` on `TooltipContent`.
 - Added `EmptyState` for empty pages and compact lists, with an optional drawing slot and one optional action.
 - Added [ChoiceCard](docs/API.md#choicecard) to `react` for single answers, free text and review, plus [task lines](docs/ADOPTION-GUIDE.md#task-lines) in `css/task-line.css`.

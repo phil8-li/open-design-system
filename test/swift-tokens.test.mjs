@@ -608,14 +608,20 @@ test("css/interactions.css keeps placeholder opacity 1 and light-mode destructiv
 })
 
 test("native phone registry entries point to public views, examples, tests and docs", () => {
-  const { module, components } = JSON.parse(readRepo("ios/registry.json"))
+  const { module, components, helpers } = JSON.parse(readRepo("ios/registry.json"))
   assert.equal(module, "MobileUI")
-  assert.deepEqual(components.map(entry => entry.name).sort(), ["MobileActionRow", "MobileCardStatus", "MobileDocumentLink", "MobileProposalBlock", "MobileSheet"])
-  for (const { name, source, example } of components) {
-    assert.ok(readRepo(`ios/Sources/${module}/${source}`).includes(`public struct ${name}`))
+  assert.deepEqual(components.map(entry => entry.name).sort(), [
+    "MobileActionRow", "MobileCardStatus", "MobileDocumentLink", "MobileFilterMenu", "MobileProposalBlock", "MobileSheet",
+  ])
+  assert.deepEqual(helpers.map(entry => entry.name).sort(), ["mobileDateGroups", "mobileZoomHeader"])
+  for (const entry of [...components, ...helpers]) {
+    const { name, source, example, module: owner = module } = entry
+    const declaration = helpers.includes(entry) ? "func" : "struct"
+    assert.ok(readRepo(`ios/Sources/${owner}/${source}`).includes(`public ${declaration} ${name}`))
     assert.ok(readRepo(`ios/Examples/MobileUIStudio/App/${example}`).includes(`${name}(`))
-    const tests = example === "SuggestionReview.swift" ? "ProposalAndLinkTests" : "NavigationHostingTests"
-    for (const file of [`ios/Tests/MobileUITests/${tests}.swift`, "ios/README.md", "docs/API.md", "CHANGELOG.md"]) {
+    const tests = owner === "MobileUICore" ? "DateGroupTests"
+      : example === "SuggestionReview.swift" ? "ProposalAndLinkTests" : "NavigationHostingTests"
+    for (const file of [`ios/Tests/${owner}Tests/${tests}.swift`, "ios/README.md", "docs/API.md", "CHANGELOG.md"]) {
       assert.ok(readRepo(file).includes(name), `${file} is missing ${name}`)
     }
   }

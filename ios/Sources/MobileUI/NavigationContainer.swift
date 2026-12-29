@@ -227,6 +227,18 @@ public struct TitleHandoffScrollView<Content: View>: View {
 }
 
 extension View {
+    /// Keep the backing of an inline navigation bar on the zooming page.
+    public func mobileZoomHeader(_ color: Color = DesignTokens.color.backgroundCanvas.semantic.color) -> some View {
+        toolbarBackground(.hidden, for: .navigationBar)
+            .overlay(alignment: .top) {
+                // Only the background extends above the page. No bar height or content inset is needed.
+                Color.clear.frame(height: 0)
+                    .background(color, ignoresSafeAreaEdges: .top)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+    }
+
     /// Apply directly to the multiline title, before surrounding padding and outside lazy containers.
     @MainActor
     public func titleHandoffAnchor(documentKey: String) -> some View {
