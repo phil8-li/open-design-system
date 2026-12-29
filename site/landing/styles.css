@@ -623,41 +623,52 @@ code, kbd { font-family: var(--font-mono); font-size: 0.9em; }
 }
 .hero[data-theme="dark"] .hero-beam { opacity: 0.22; }
 
-/* The freestanding work surface leaves the bottom edge of the hero frame */
+/* Full-bleed architectural work surface exiting both sides and the bottom edge */
 .desk {
-  position: absolute; left: 50%; top: clamp(18px, 11cqh, 52px); bottom: 0;
-  width: min(100cqw, 1120px); transform: translateX(-50%);
+  position: absolute; left: 50%; top: clamp(18px, 11cqh, 52px); bottom: -2px;
+  width: calc(100cqw + 2 * var(--gutter)); transform: translateX(-50%);
   display: grid; align-content: center; justify-items: center;
-  padding: clamp(24px, 7cqh, 52px) clamp(20px, 6cqw, 88px) clamp(28px, 8cqh, 64px);
+  padding: clamp(24px, 7cqh, 52px) var(--gutter) clamp(28px, 8cqh, 64px);
   overflow: clip;
-  border-radius: clamp(18px, 2.2cqw, 28px) clamp(18px, 2.2cqw, 28px) 0 0;
+  border-radius: 0;
   background: var(--canvas);
-  box-shadow:
-    inset 0 1px 0 var(--desk-edge-light),
-    0 -24px 72px var(--desk-shadow),
-    0 -1px 0 var(--desk-sun-edge);
+  box-shadow: none;
   color-scheme: light;
 }
+/* Single lit horizon edge along the top of the desk; bright where daylight hits, fading into shade */
+.desk::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 1px; z-index: 4; pointer-events: none;
+  background: linear-gradient(90deg,
+    var(--desk-sun-edge) 0%,
+    var(--desk-edge-light) 30%,
+    color-mix(in srgb, var(--light) 38%, transparent) 60%,
+    var(--desk-edge-dark) 100%);
+  transition: opacity 420ms var(--ease-out);
+}
 .desk.dark {
-  box-shadow:
-    inset 0 1px 0 var(--desk-edge-dark),
-    inset 0 0 0 1px var(--desk-rim-dark),
-    0 -24px 72px var(--desk-shadow);
+  box-shadow: none;
   color-scheme: dark;
 }
+.desk.dark::before {
+  background: linear-gradient(90deg,
+    var(--desk-edge-dark) 0%,
+    var(--desk-edge-dark) 36%,
+    var(--desk-rim-dark) 78%,
+    transparent 100%);
+}
 
-/* Warm window pane and diffused diagonal mullion shadow resting across the sunlit desk */
+/* Warm window pane and diffused diagonal mullion shadow sweeping across the full desk horizon */
 .desk-sun {
   position: absolute; inset: 0; pointer-events: none;
   background:
     linear-gradient(116deg,
       var(--desk-sun) 0%,
-      color-mix(in srgb, var(--light) 16%, transparent) 28%,
+      color-mix(in srgb, var(--light) 18%, transparent) 24%,
+      var(--desk-sash) 27.5%,
       var(--desk-sash) 30.2%,
-      var(--desk-sash) 32.8%,
-      color-mix(in srgb, var(--light) 14%, transparent) 35.2%,
-      transparent 56%,
-      var(--desk-sash-deep) 62%,
+      color-mix(in srgb, var(--light) 14%, transparent) 33.5%,
+      transparent 55%,
+      var(--desk-sash-deep) 63%,
       var(--desk-sash-deep) 100%);
   opacity: 1;
   transition: opacity 420ms var(--ease-out);
@@ -953,8 +964,13 @@ code, kbd { font-family: var(--font-mono); font-size: 0.9em; }
 
 /* ---------- Responsive adjustments ---------- */
 @media (max-width: 860px) {
-  .ribbon-track { width: clamp(20px, 20vw, 180px); height: clamp(140px, 32svh, 300px); }
-  .ribbon-tail { width: clamp(16px, 12vw, 120px); }
+  /* Keep the vertical ribbon leg strictly below the closing headline on narrow screens */
+  .ribbon-track {
+    width: clamp(24px, 18vw, 120px); height: 48px;
+    border-bottom-left-radius: 24px;
+    mask-image: linear-gradient(to top, var(--stage) 0%, var(--stage) 54%, transparent 100%);
+  }
+  .ribbon-tail { width: clamp(18px, 12vw, 96px); }
 }
 
 @media (max-width: 720px) {
@@ -977,19 +993,19 @@ code, kbd { font-family: var(--font-mono); font-size: 0.9em; }
 }
 
 @media (max-width: 640px) {
-  .desk { top: 14px; padding: 22px 18px 28px; align-content: start; }
+  .desk { top: 14px; padding: 22px var(--gutter) 28px; align-content: start; }
   .desk-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .desk.ods .token-field { height: 50px; min-height: 50px; font-size: 1rem; padding-inline: 14px; }
   .desk.ods [data-slot="button"] { height: 50px; min-height: 50px; width: 100%; }
   .desk .hero-status { font-size: 0.8125rem; }
-  .ribbon-track { width: clamp(16px, 14vw, 64px); height: clamp(96px, 22svh, 190px); border-bottom-left-radius: 24px; }
+  .ribbon-track { width: clamp(18px, 14vw, 60px); height: 42px; border-bottom-left-radius: 20px; }
   .ribbon-tail { width: clamp(16px, 12vw, 48px); }
   #demo-status { flex-basis: 100%; }
   .footer { grid-template-rows: minmax(72px, 1fr) auto auto; }
 }
 
 @media (max-width: 640px) and (max-height: 700px) {
-  .desk { top: 8px; padding: 16px 14px 20px; }
+  .desk { top: 8px; padding: 16px var(--gutter) 20px; }
   .desk.ods .token-field, .desk.ods [data-slot="button"] { height: 46px; min-height: 46px; }
   .desk-work { gap: 8px; }
   .footer { grid-template-rows: minmax(48px, 1fr) auto auto; }
