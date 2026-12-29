@@ -41,6 +41,15 @@ export type MobileVoiceRetryContext = {
     retryFromSample?: number;
     error?: MobileVoiceError;
 };
+/** The host checks the transcript, for example its spelling, and reports here. */
+export type MobileVoicePostCheck = {
+    state: "checking";
+} | {
+    state: "checked";
+    transcript: string;
+    editCount: number;
+    onUndo?: () => void;
+};
 export type MobileVoiceConfirmationPanelProps = {
     transcript?: string;
     durationMs?: number;
@@ -48,6 +57,7 @@ export type MobileVoiceConfirmationPanelProps = {
     submitting?: boolean;
     transcribing?: boolean;
     progress?: MobileVoiceProgress;
+    postCheck?: MobileVoicePostCheck;
     resetKey?: string | number;
     onTranscriptChange?: (value: string) => void;
     onConfirm: (transcript: string) => void | Promise<void>;
@@ -69,6 +79,8 @@ export type MobileVoiceRecorderProps = {
     maxDurationMs?: number;
     /** Optional live long-audio progress metadata (structurally compatible with LongAudioProgress). */
     progress?: MobileVoiceProgress;
+    /** The host checks the transcript, for example its spelling, and reports here. */
+    postCheck?: MobileVoicePostCheck;
     onShortPress?: () => void;
     onStart?: (signal: AbortSignal) => void | Promise<void>;
     onStop?: (signal: AbortSignal) => MobileVoiceResult | Promise<MobileVoiceResult>;
@@ -79,4 +91,4 @@ export type MobileVoiceRecorderProps = {
     onStateChange?: (state: MobileVoiceState) => void;
 };
 /** The host owns audio and transcription. Abort releases a pending permission request or active recording. */
-export declare function MobileVoiceRecorder({ holdDelayMs, cancelDistancePx, captureMode, allowLock, maxDurationMs, progress, onShortPress, onStart, onStop, onRetryTranscription, onCancel, onConfirm, onStateChange, }: MobileVoiceRecorderProps): React.JSX.Element;
+export declare function MobileVoiceRecorder({ holdDelayMs, cancelDistancePx, captureMode, allowLock, maxDurationMs, progress, postCheck, onShortPress, onStart, onStop, onRetryTranscription, onCancel, onConfirm, onStateChange, }: MobileVoiceRecorderProps): React.JSX.Element;

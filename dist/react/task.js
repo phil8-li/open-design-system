@@ -2,7 +2,8 @@
 "use client";
 import {
   Button
-} from "./chunks/chunk-HWEBPEI2.js";
+} from "./chunks/chunk-RWN5ODHI.js";
+import "./chunks/chunk-I2C2WBIF.js";
 import {
   Skeleton
 } from "./chunks/chunk-YISL6R3R.js";

@@ -16,15 +16,15 @@ Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive f
 ## Core verified facts
 
 - **Package & license:** `@phil8-li/open-design-system` v0.2.0, MIT license, maintained by [Phil Li](https://www.haoyangli.com) (Haoyang Li, `phil8-li`). Not published on npmjs.org.
-- **Install command:** `npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0f4884ffd5b347573ae1c07748378b5bc932`
+- **Install command:** `npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/50ded6dddabf8b2ec560e1d753e2d7013aeba6ad`
 - The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `DocumentLink` and the new phone patterns. The export tables describe the current source tree.
 - **Requirements:** Node.js 24+, React 19 peer dependency for primitives, Tailwind CSS 4 optional (4.1+ for `react/separator.tailwind.css` and `react/empty-state.tailwind.css`).
 - **Tokens:** 112 base palette rungs, 81 semantic color roles (74 dark overrides, 68 change value), 242 alias CSS variables (14 dark overrides), 11 spacing steps (4px grid), 13 radius rungs + pill, 12 type rungs, 7 springs, 6 easing curves, 3 tween durations (150/250/320 ms).
-- **React primitives:** 15 exported families (79 runtime exports incl. 3 providers), each with a small entry of its own. One stylesheet per page: `react/button.css`, `react/primitives.css` or `react/desktop.css`. Remaining 174 cataloged components are documented specifications.
+- **React primitives:** 15 exported families (81 runtime exports incl. 3 providers), each with a small entry of its own. One stylesheet per page: `react/button.css`, `react/primitives.css` or `react/desktop.css`. Remaining 174 cataloged components are documented specifications.
 - **Long work, panels and tools:** `react/task` and `task-store` for many jobs with phases, `LayoutScope` for overlays inside a panel, `registry` with `registry/validate` for generated screens, and `tokens` for JavaScript.
-- **Framework-free assets:** 15 CSS files under `css/`, 2 vanilla JS helpers under `js/`, `tokens/tokens.json`, `tokens/tokens.ts`, `tokens/DesignTokens.swift`, DTCG files under `tokens/dtcg/`, and 2 Figma JSON exports (no `.fig` binary).
+- **Framework-free assets:** 18 CSS files under `css/`, 2 vanilla JS helpers under `js/`, `tokens/tokens.json`, `tokens/tokens.ts`, `tokens/DesignTokens.swift`, DTCG files under `tokens/dtcg/`, and 2 Figma JSON exports (no `.fig` binary).
 - **Linked sibling libraries:** [Open Icon Library](https://phil8-li.github.io/open-icon-library/) (174 pinned icons, MIT + Lucide ISC) and [Open Illustration](https://phil8-li.github.io/open-illustration/) (30 ink SVGs, MIT).
-- **Tests:** 307 tests across 28 files (`npm test`).
+- **Tests:** 352 tests across 32 files (`npm test`).
 
 ## Repository documentation
 

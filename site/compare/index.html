@@ -74,14 +74,14 @@
         "priceCurrency": "USD"
       },
       "url": "https://phil8-li.github.io/open-design-system/",
-      "downloadUrl": "https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0f4884ffd5b347573ae1c07748378b5bc932",
+      "downloadUrl": "https://codeload.github.com/phil8-li/open-design-system/tar.gz/50ded6dddabf8b2ec560e1d753e2d7013aeba6ad",
       "codeRepository": "https://github.com/phil8-li/open-design-system",
       "featureList": [
         "Three-tier CSS token pipeline: 112 base palette rungs, 81 semantic color roles (74 dark overrides), and 242 alias variables",
-        "15 exported React 19 primitive families (79 runtime exports) built with Radix UI, Motion, and class-variance-authority",
+        "15 exported React 19 primitive families (81 runtime exports) built with Radix UI, Motion, and class-variance-authority",
         "One stylesheet per page (react/button.css, react/primitives.css, or react/desktop.css), and a small entry for each component family with TypeScript declarations",
         "Task store and TaskSurface for many loading, streaming, failed, stopped, and resumable jobs, LayoutScope for overlays inside panels, and a JSON component registry with a dependency-free tree validator",
-        "Framework-free portable CSS kit (15 files), optional Tailwind CSS v4 theme bridge, and scoped Tailwind 4.1+ stylesheets for Separator and EmptyState",
+        "Framework-free portable CSS kit (18 files), optional Tailwind CSS v4 theme bridge, and scoped Tailwind 4.1+ stylesheets for Separator and EmptyState",
         "Motion system with 7 named springs across 3 tiers, 6 easing curves, 3 bounded tween durations (150, 250, 320 ms), and 21 interaction recipes",
         "207-route static HTML catalog covering 190 components, 1,203 documented states, 9 foundations, 28 content rules, and 4 study routes",
         "Compact standalone single-page specimen sheet (/preview/) with live chrome tint picker and WCAG contrast readout",
@@ -201,7 +201,7 @@
           "name": "Are all 190 cataloged components exported as React components?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Open Design System exports 15 React 19 primitive families (79 runtime exports, including three providers) and renders 16 live React specimens in the catalog (seven static SSR-only and nine independently hydrated). The remaining 174 cataloged components are documented specifications with state lists, guidance, and reference source."
+            "text": "No. Open Design System exports 15 React 19 primitive families (81 runtime exports, including three providers) and renders 16 live React specimens in the catalog (seven static SSR-only and nine independently hydrated). The remaining 174 cataloged components are documented specifications with state lists, guidance, and reference source."
           }
         },
         {
@@ -209,7 +209,7 @@
           "name": "Can I use Open Design System without React or Tailwind CSS?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. The stylesheets under css/ (15 files, starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind load one stylesheet, react/desktop.css."
+            "text": "Yes. The stylesheets under css/ (18 files, starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind load one stylesheet, react/desktop.css."
           }
         },
         {
@@ -217,7 +217,7 @@
           "name": "How do I install Open Design System and is it on npmjs.org?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "It is not published on npmjs.org. Install it from an immutable GitHub commit tarball using npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0f4884ffd5b347573ae1c07748378b5bc932 and commit your package lockfile so local environments and CI match."
+            "text": "It is not published on npmjs.org. Install it from an immutable GitHub commit tarball using npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/50ded6dddabf8b2ec560e1d753e2d7013aeba6ad and commit your package lockfile so local environments and CI match."
           }
         },
         {
@@ -257,7 +257,7 @@
           "name": "How can I run the catalog locally or contribute changes?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (307 tests across 28 files), and npm run test:compatibility, and commit the generated files with the source."
+            "text": "Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (352 tests across 32 files), and npm run test:compatibility, and commit the generated files with the source."
           }
         }
       ]
@@ -642,13 +642,13 @@
               <th scope="row">Tooltip</th>
               <td><code>./react/tooltip</code></td>
               <td>Hydrated interactive</td>
-              <td>4 exports with 0 ms delay and warm hover</td>
+              <td>6 exports with 0 ms delay, tooltipMotionClassName, and warm hover</td>
             </tr>
         </tbody>
       </table>
     </div>
     <p>Try <a class="link" href="../ds/components/ui/empty-state/">EmptyState</a> on a page or in a list. For a question or a review, import <a class="link" href="../ds/components/chat/approval-card/#choice-card">ChoiceCard</a> from <code>./react</code>. The <a class="link" href="../catalog/phone/">phone examples</a> use <code>MobileTabDock</code> and <code>MobileEditorToolbar</code> from <code>./react/mobile</code>.</p>
-    <p>The full React entry also exports <code>AppMotionProvider</code>, <code>NavSwapStaticProvider</code>, <code>LayoutScope</code>, <code>PortalContainerProvider</code> and <code>usePortalContainer</code> (79 runtime exports total). <code>TaskSurface</code> has its own entry, <code>./react/task</code>. Linked assets come from <a href="https://phil8-li.github.io/open-icon-library/" target="_blank" rel="noopener">Open Icon Library</a> (174 pinned icons) and <a href="https://phil8-li.github.io/open-illustration/" target="_blank" rel="noopener">Open Illustration</a> (30 ink SVGs).</p>
+    <p>The full React entry also exports <code>AppMotionProvider</code>, <code>NavSwapStaticProvider</code>, <code>LayoutScope</code>, <code>PortalContainerProvider</code> and <code>usePortalContainer</code> (81 runtime exports total). <code>TaskSurface</code> has its own entry, <code>./react/task</code>. Linked assets come from <a href="https://phil8-li.github.io/open-icon-library/" target="_blank" rel="noopener">Open Icon Library</a> (174 pinned icons) and <a href="https://phil8-li.github.io/open-illustration/" target="_blank" rel="noopener">Open Illustration</a> (30 ink SVGs).</p>
 
     <h2 id="faq">Questions about Open Design System</h2>
     <p>Direct answers about scope, installation, dependencies, theming, licensing, and local development.</p>
@@ -670,15 +670,15 @@
           </article>
           <article class="qa-item">
             <h3>Are all 190 cataloged components exported as React components?</h3>
-            <p class="qa-a">No. Open Design System exports 15 React 19 primitive families (79 runtime exports, including three providers) and renders 16 live React specimens in the catalog (seven static SSR-only and nine independently hydrated). The remaining 174 cataloged components are documented specifications with state lists, guidance, and reference source.</p>
+            <p class="qa-a">No. Open Design System exports 15 React 19 primitive families (81 runtime exports, including three providers) and renders 16 live React specimens in the catalog (seven static SSR-only and nine independently hydrated). The remaining 174 cataloged components are documented specifications with state lists, guidance, and reference source.</p>
           </article>
           <article class="qa-item">
             <h3>Can I use Open Design System without React or Tailwind CSS?</h3>
-            <p class="qa-a">Yes. The stylesheets under css/ (15 files, starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind load one stylesheet, react/desktop.css.</p>
+            <p class="qa-a">Yes. The stylesheets under css/ (18 files, starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind load one stylesheet, react/desktop.css.</p>
           </article>
           <article class="qa-item">
             <h3>How do I install Open Design System and is it on npmjs.org?</h3>
-            <p class="qa-a">It is not published on npmjs.org. Install it from an immutable GitHub commit tarball using npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0f4884ffd5b347573ae1c07748378b5bc932 and commit your package lockfile so local environments and CI match.</p>
+            <p class="qa-a">It is not published on npmjs.org. Install it from an immutable GitHub commit tarball using npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/50ded6dddabf8b2ec560e1d753e2d7013aeba6ad and commit your package lockfile so local environments and CI match.</p>
           </article>
           <article class="qa-item">
             <h3>What runtime versions and dependencies does it require?</h3>
@@ -698,7 +698,7 @@
           </article>
           <article class="qa-item">
             <h3>How can I run the catalog locally or contribute changes?</h3>
-            <p class="qa-a">Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (307 tests across 28 files), and npm run test:compatibility, and commit the generated files with the source.</p>
+            <p class="qa-a">Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (352 tests across 32 files), and npm run test:compatibility, and commit the generated files with the source.</p>
           </article>
   </article>
 </main>

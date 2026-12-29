@@ -4,7 +4,7 @@ import {
 } from "./chunk-CXMFTCV4.js";
 import {
   Button
-} from "./chunk-HWEBPEI2.js";
+} from "./chunk-RWN5ODHI.js";
 
 // src/components/ui/proposal-block.tsx
 import * as React from "react";

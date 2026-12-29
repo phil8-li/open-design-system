@@ -12,7 +12,7 @@ Runbook for AI coding agents and developers adopting **Open Design System** (`@p
 
 - Website: https://phil8-li.github.io/open-design-system/
 - Repository (MIT): https://github.com/phil8-li/open-design-system
-- Pinned revision: `b04d0f4884ffd5b347573ae1c07748378b5bc932` (v0.2.0)
+- Pinned revision: `50ded6dddabf8b2ec560e1d753e2d7013aeba6ad` (v0.2.0)
 - Last updated: 2026-12-29
 
 ## 1. Check prerequisites
@@ -50,7 +50,7 @@ git --version
 Run inside the host application directory (or skip to step 6 if you are cloning the repository itself to inspect or contribute):
 
 ```sh
-npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0f4884ffd5b347573ae1c07748378b5bc932
+npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/50ded6dddabf8b2ec560e1d753e2d7013aeba6ad
 ```
 
 Commit the updated `package.json` and `package-lock.json` so local development and CI resolve the same commit.
@@ -59,18 +59,24 @@ Commit the updated `package.json` and `package-lock.json` so local development a
 
 ### Option A: React 19 with one stylesheet (no Tailwind build needed)
 
-Import one stylesheet once in your app entry, then wrap your tree in `AppMotionProvider`:
+Import one stylesheet once in your app entry, then import components:
 
 ```tsx
-import "@phil8-li/open-design-system/react/desktop.css"
-import { AppMotionProvider, Button } from "@phil8-li/open-design-system/react"
+import "@phil8-li/open-design-system/react/primitives.css"
+import { Button } from "@phil8-li/open-design-system/react/button"
+import { Input } from "@phil8-li/open-design-system/react/input"
 
 export function Example() {
-  return <AppMotionProvider><Button>New project</Button></AppMotionProvider>
+  return (
+    <>
+      <Input aria-label="Project name" />
+      <Button>New project</Button>
+    </>
+  )
 }
 ```
 
-The older pair `compiled-tailwind.css` and `react.css` still works. Use it when your own markup needs a class that only host pages use.
+For menus, tabs, sheets or the sidebar, use `react/desktop.css`, import from `react`, and wrap your app in `AppMotionProvider`. The older pair `compiled-tailwind.css` and `react.css` still works. Use it when your own markup needs a class that only host pages use.
 
 ### Option B: React 19 with a host Tailwind CSS v4 build
 
@@ -134,7 +140,7 @@ node --input-type=module -e 'import t from "@phil8-li/open-design-system/tokens/
 
 Then run the host project's own typecheck or build command to confirm imports and CSS resolve.
 
-In a cloned `open-design-system` repository (runs 307 tests across 28 files):
+In a cloned `open-design-system` repository (runs 352 tests across 32 files):
 
 ```sh
 npm run typecheck && npm test
@@ -154,7 +160,7 @@ The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `Docume
 | `./tokens/*` | `./tokens/*` | tokens.json, tokens.ts, DesignTokens.swift, and dtcg/ files |
 | `./figma/*` | `./figma/*` | tokens.figma.json and rendered token-rgba.json |
 | `./js/*` | `./js/*` | scroll-autohide.js and warm-hover.js vanilla helpers |
-| `./react` | `./dist/react.js` | Full React entry (15 families, ChoiceCard, LayoutScope, 3 providers, 79 exports) |
+| `./react` | `./dist/react.js` | Full React entry (15 families, ChoiceCard, LayoutScope, 3 providers, 81 exports) |
 | `./react/mobile` | `./dist/react/mobile.js` | All mobile controls and hooks (22 exports) |
 | `./react/mobile-sheet` | `./dist/react/mobile-sheet.js` | MobileSheet and the MobileSheetAction type |
 | `./react/mobile-controls` | `./dist/react/mobile-controls.js` | Segmented control, tab bar, icon dock, header and split view |
@@ -165,6 +171,7 @@ The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `Docume
 | `./react/device-posture` | `./dist/react/device-posture.js` | Phone and foldable posture |
 | `./react/liquid-glass` | `./dist/react/liquid-glass.js` | Liquid Glass bar, pill, and action button |
 | `./react/button` | `./dist/react/button.js` | Standalone Button and buttonVariants |
+| `./react/button-styles` | `./dist/react/button-styles.js` | Button class helpers for Server Components without client code |
 | `./react/cell` | `./dist/react/cell.js` | Standalone Cell composition exports |
 | `./react/empty-state` | `./dist/react/empty-state.js` | Standalone EmptyState for pages and lists |
 | `./react/empty-state.tailwind.css` | `./dist/react/empty-state.tailwind.css` | Scoped Tailwind CSS 4.1+ stylesheet for EmptyState |
@@ -184,11 +191,13 @@ The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `Docume
 | `./react/document-link` | `./dist/react/document-link.js` | DocumentLink |
 | `./react/proposal-block` | `./dist/react/proposal-block.js` | ProposalBlock |
 | `./react/task` | `./dist/react/task.js` | TaskSurface, useTask, and the task store |
+| `./react/large-list` | `./dist/react/large-list.js` | LargeList and useLargeList for windowed long lists |
 | `./task-store` | `./dist/task-store.js` | Task states and store without React |
 | `./list-window` | `./dist/list-window.js` | Rows, anchor and selection of a long list, without React |
 | `./react/button.css` | `./dist/react/button.css` | Stylesheet for a page with only Button |
 | `./react/primitives.css` | `./dist/react/primitives.css` | Stylesheet for the seven small primitives |
 | `./react/desktop.css` | `./dist/react/desktop.css` | Stylesheet for all desktop components |
+| `./react/tooltip-motion.css` | `./dist/react/tooltip-motion.css` | Tooltip entry and exit motion for custom tooltips using tooltipMotionClassName |
 | `./react.css` | `./dist/react.css` | Compiled CSS modules; load with compiled-tailwind.css |
 | `./tailwind.css` | `./src/app/tailwind.css` | Raw Tailwind v4 entry with bundled shadcn stylesheet |
 | `./package.json` | `./package.json` | Package manifest |
@@ -204,7 +213,7 @@ Every public name: [docs/API.md](https://github.com/phil8-li/open-design-system/
 Stop immediately and show the user the exact failing command and its final lines of error output. Do not guess alternative package names, publish flags, or undocumented imports.
 
 - **Unsupported Node version:** Switch to Node.js 24 or later and rerun `npm ci` or `npm install`.
-- **404 or network error on `codeload.github.com`:** Confirm outbound HTTPS access to GitHub and verify the commit hash is verbatim (`b04d0f4884ffd5b347573ae1c07748378b5bc932`). Note that `@phil8-li/open-icon-library` is also fetched from `codeload.github.com`.
+- **404 or network error on `codeload.github.com`:** Confirm outbound HTTPS access to GitHub and verify the commit hash is verbatim (`50ded6dddabf8b2ec560e1d753e2d7013aeba6ad`). Note that `@phil8-li/open-icon-library` is also fetched from `codeload.github.com`.
 - **Peer dependency conflict on React:** React primitives require React 19 (`^19.0.0`). On older React versions or other frameworks, use only the portable `css/`, `tokens`, `tokens/`, `figma/`, and `js/` entries.
 - **Scoped stylesheets** for Separator and EmptyState require Tailwind CSS 4.1 or later (`@source inline`). Use `compiled-tailwind.css` on Tailwind 4.0 or without Tailwind.
 - **Missing icons in `/preview/`:** Run `npm run preview:prepare` (or `npm run preview`) so the ignored `preview/assets/` files are generated before opening `preview/index.html`.

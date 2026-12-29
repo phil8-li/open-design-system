@@ -34,7 +34,7 @@
 .item { --tab-shoulder-left: var(--radius-xl); --tab-shoulder-right: var(--radius-xl); position: relative; display: flex; flex: 0 0 auto; width: var(--tab-seat); height: 100%; touch-action: auto; user-select: none; border: 1px solid transparent; border-bottom: 0; border-radius: var(--radius-3xl) var(--radius-3xl) var(--radius-xl) var(--radius-xl); container-type: inline-size; color: var(--muted-foreground); }
 /* Selected tabs join the content plane; shoulders retain xl while the top corners use 3xl.
    The hairline is the content container's, so tab, shoulder and header rule are one edge. */
-.item[data-active="true"] { color: var(--foreground); border-radius: var(--radius-3xl) var(--radius-3xl) 0 0; z-index: 2 !important; border-color: var(--workspace-card-hairline); }
+.item[data-active="true"] { color: var(--foreground); border-radius: var(--radius-3xl) var(--radius-3xl) 0 0; z-index: 2; border-color: var(--workspace-card-hairline); }
 /* Shoulders inherit the selected tab's canvas color. Only their curved
    silhouette and one-pixel hairline are local; the same texture stays behind
    the edge, never over the tab's label/icon/close control. */
@@ -48,7 +48,7 @@
 }
 .item[data-active="true"]::before { --tab-shoulder-radius: var(--tab-shoulder-left, var(--radius-xl)); --tab-shoulder-center: 0 0; left: calc(-1 * var(--tab-shoulder-radius)); }
 .item[data-active="true"]::after { --tab-shoulder-radius: var(--tab-shoulder-right, var(--radius-xl)); --tab-shoulder-center: 100% 0; right: calc(-1 * var(--tab-shoulder-radius)); }
-.item[data-dragging="true"] { z-index: 3 !important; cursor: grabbing; }
+.item[data-dragging="true"] { z-index: 3; cursor: grabbing; }
 .item[data-dragging="true"]:not([data-active="true"]) { background: var(--sem-background-secondary); color: var(--foreground); }
 .item[data-dragging="true"] .tab::after { display: none; }
 .item[data-dragging="true"] .tab { cursor: grabbing; }
@@ -99,7 +99,7 @@
   .close::before {
     content: "";
     position: absolute;
-    inset: calc(var(--spacing) * 2);
+    inset: var(--close-inset, calc(var(--spacing) * 2));
     border-radius: inherit;
     pointer-events: none;
   }

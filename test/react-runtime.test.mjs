@@ -128,7 +128,7 @@ test("exhaustive Cartesian className parity across Button, Input, Textarea, Side
   }
   assert.ok(buttonChecks >= 264)
 
-  // Input: 6 variants x 4 controlSizes x 4 adornments = 96 (+ undefined/null)
+  // Input: 6 variants x 4 controlSizes x 7 adornments = 168 (+ undefined/null)
   const INLINE_INPUT = "rounded-none border-0 bg-transparent p-0 text-body md:pointer-fine:text-sm text-foreground shadow-none"
   const refInputBase =
     "h-9 w-full min-w-0 rounded-3xl border border-transparent bg-input/50 px-3 py-1 text-base transition-[color,box-shadow,border-color,background-color] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:focus-visible:border-ring md:pointer-fine:text-sm dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 dark:aria-invalid:focus-visible:border-ring"
@@ -148,13 +148,13 @@ test("exhaustive Cartesian className parity across Button, Input, Textarea, Side
         comfortable: "h-auto min-h-12 px-4 py-2 text-base leading-normal md:pointer-fine:text-base",
         code: "h-auto min-h-14 rounded-md px-0 text-center text-2xl leading-normal tabular-nums md:pointer-fine:text-2xl",
       },
-      adornment: { none: "", start: "ps-9", end: "pe-9", both: "ps-9 pe-9" },
+      adornment: { none: "", start: "ps-9", end: "pe-9", both: "ps-9 pe-9", left: "pl-9", right: "pr-9", "left-right": "pl-9 pr-9" },
     },
     defaultVariants: { variant: "default", controlSize: "default", adornment: "none" },
   })
   for (const variant of ["default", "outline", "title", "inline", "inline-edit", "sidebar", undefined, null]) {
     for (const controlSize of ["default", "sm", "comfortable", "code", undefined, null]) {
-      for (const adornment of ["none", "start", "end", "both", undefined, null]) {
+      for (const adornment of ["none", "start", "end", "both", "left", "right", "left-right", undefined, null]) {
         const html = renderToStaticMarkup(h(ui.Input, { variant, controlSize, adornment }))
         const actual = extractClass(html, "input")
         const expected = refCn(refInputBase, refInputVariants({ variant, controlSize, adornment }))

@@ -47,7 +47,7 @@ Rules:
 
 Escape closes one layer at a time: the submenu or menu first, then the sheet. The focus goes back to the trigger.
 
-While a modal menu is open, the page behind it is `inert`. It answers again when the menu starts to close. An item that keeps the menu open (`event.preventDefault()` in `onSelect`) keeps the page inert, except while the focus is in a dialog that the item opened. A menu with `modal={false}` leaves the page as it is.
+While a modal menu is open, the page behind it is `inert`. Inside a dialog, sheet or `LayoutScope`, only that container becomes `inert` and the rest of the page stays unchanged. It answers again when the menu starts to close. An item that keeps the menu open (`event.preventDefault()` in `onSelect`) keeps that container inert, except while the focus is in a dialog that the item opened. A menu with `modal={false}` leaves the page as it is.
 
 ## Sidebar
 
@@ -73,7 +73,7 @@ The server and the first client render use the window rule. The provider measure
 
 Outside a `LayoutScope` the overlay fills the window. Put the provider in a `LayoutScope` to keep the overlay in the panel.
 
-With two providers on a page, the one that mounted last answers the shortcut (Option+Command+B, or Alt+Ctrl+B). When it leaves, the other one answers.
+With two providers on a page, the one that mounted last (or the inner one when nested) answers the shortcut (Option+Command+B, or Alt+Ctrl+B) once. When it leaves, the other one answers. The shortcut calls `preventDefault()` only when a sidebar answers. Pass `registerShortcut` to connect the toggle to your own shortcut registry, or `registerShortcut={false}` to turn off the built-in key.
 
 ## Tab strips
 
@@ -95,8 +95,8 @@ With two providers on a page, the one that mounted last answers the shortcut (Op
 
 ## Narrow windows and large text
 
-- Menu items wrap. Add `className="whitespace-nowrap"` to an item to keep one line.
-- A submenu opens beside its menu when 9rem fit there. With less room on both sides it overlaps its menu, up to the width of the window.
+- Menu items wrap. Pass `nowrap` on an item (or `className="whitespace-nowrap"`) to keep one line.
+- A submenu opens beside its menu when its minimum width (9rem by default, or `minWidth`) fits there. With less room on both sides it overlaps its menu, up to the width of the window.
 - A tooltip is never wider than the space beside its trigger.
 - `MobileList` keeps its rows while `loading` or `error` is set. The message comes after the list. Pass no children to show only the message.
 

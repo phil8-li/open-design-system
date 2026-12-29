@@ -1,0 +1,110 @@
+{
+  "module": "src/components/ui/large-list.tsx",
+  "import": "@phil8-li/open-design-system/react/large-list",
+  "styles": [
+    "@phil8-li/open-design-system/react/desktop.css"
+  ],
+  "purpose": "Windowed list or listbox for very long collections (up to 100,000+ rows). Mounts only visible and pinned rows, keeps scroll position and active focus by id across updates, and announces count and selection changes once.",
+  "parts": [],
+  "capabilities": [
+    "Draws only visible, overscanned, and pinned rows",
+    "Measures variable row heights with read-then-write batching",
+    "Preserves scroll anchor, active row neighbor, and selection by id",
+    "Supports list (roving tabIndex) and listbox (aria-activedescendant) keyboard traversal",
+    "Shows host-owned ready, loading, empty, and inaccessible states with a single live region"
+  ],
+  "nativeProps": [
+    "id",
+    "className",
+    "dir",
+    "lang",
+    "aria-describedby",
+    "data-testid"
+  ],
+  "actions": [
+    {
+      "name": "change-selection",
+      "prop": "onSelectionChange",
+      "keys": [
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End",
+        "PageUp",
+        "PageDown",
+        "Space"
+      ]
+    },
+    {
+      "name": "activate",
+      "prop": "onActivate",
+      "keys": [
+        "Enter"
+      ]
+    }
+  ],
+  "accessibility": {
+    "role": [
+      "list",
+      "listbox"
+    ],
+    "name": "required",
+    "required": [
+      "label"
+    ],
+    "targetMin": 24,
+    "wcag": [
+      "1.4.3",
+      "1.4.4",
+      "1.4.10",
+      "1.4.11",
+      "2.1.1",
+      "2.4.3",
+      "2.4.7",
+      "4.1.2",
+      "4.1.3"
+    ],
+    "automated": [
+      "100,000 rows keep at most 100 mounted DOM rows with zero viewport gaps across 240 scroll frames",
+      "10,000 randomized mutations preserve active neighbor, selection, DOM order, and focus for both roles",
+      "CDP accessibility tree posinset, setsize, role, and selected checks plus axe in all four states",
+      "No horizontal overflow or row overlap at 320 px, 200% text, and RTL; distinct active and selected pixels in forced colors"
+    ],
+    "manual": [
+      "Verify live-region announcements and aria-activedescendant readout with VoiceOver, NVDA, and TalkBack",
+      "Do not place interactive children inside rows when selectionMode is single or multiple"
+    ]
+  },
+  "composition": {
+    "parents": [],
+    "children": [],
+    "notInside": [
+      "Button",
+      "DropdownMenuContent",
+      "TabStrip"
+    ]
+  },
+  "layout": {
+    "minInlineSize": 200,
+    "responds": "container"
+  },
+  "states": [
+    "ready",
+    "loading",
+    "empty",
+    "inaccessible"
+  ],
+  "transitions": [
+    { "from": "ready", "to": "loading", "trigger": "prop:status" },
+    { "from": "ready", "to": "empty", "trigger": "prop:status" },
+    { "from": "ready", "to": "inaccessible", "trigger": "prop:status" },
+    { "from": "loading", "to": "ready", "trigger": "prop:status" },
+    { "from": "loading", "to": "empty", "trigger": "prop:status" },
+    { "from": "loading", "to": "inaccessible", "trigger": "prop:status" },
+    { "from": "empty", "to": "ready", "trigger": "prop:status" },
+    { "from": "empty", "to": "loading", "trigger": "prop:status" },
+    { "from": "inaccessible", "to": "ready", "trigger": "prop:status" },
+    { "from": "inaccessible", "to": "loading", "trigger": "prop:status" }
+  ],
+  "example": "<LargeList\n  label=\"Reading notes\"\n  items={[{ id: \"note-1\", title: \"Reading note 1\" }]}\n  getId={item => item.id}\n  estimate={56}\n  renderRow={item => <span>{item.title}</span>}\n/>"
+}

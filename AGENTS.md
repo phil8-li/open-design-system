@@ -52,7 +52,7 @@ All commands: [docs/TESTING.md](docs/TESTING.md).
 - Names in `exports`, exported names, props and their defaults, `data-slot` and `data-variant`, the cookie `sidebar_state`, the class `dark`, and token names.
 - The meaning of a task snapshot or registry with `version: 1`. A new meaning needs version 2, and a reader for both.
 - Class names in `dist/tailwind.css`. When a component stops using one, add it to `KEEP_CLASSES` in `scripts/build-css.mjs`.
-- `react` never imports `react/mobile`, and `task-store` and `list-window` never import React. No component imports `list-window`.
+- `react` never imports `react/mobile`, and `task-store` and `list-window` never import React. No component imports `list-window`, except the optional entry `react/large-list`. It is a composition like `react/task`: it is in no barrel and no shared chunk, so an app that does not import it loads 0 B of it.
 - No network request, no usage data, no storage except that cookie.
 - License notices in `licenses/`. The file `src/app/shadcn-tailwind.css` stays a true copy.
 - Never print `npm install @phil8-li/open-design-system`: the name is not registered.
@@ -67,6 +67,7 @@ After gzip, checked by `test/perf-budgets.test.mjs` and `test/styles.test.mjs`.
 | `task-store` | 3,270 B |
 | `list-window` | 1,925 B |
 | `react/task` | 13,300 B |
+| `react/large-list` | 8,000 B |
 | All desktop JavaScript | 116,600 B |
 | Two mobile controls with their CSS | 6,240 B |
 | `react/button.css`, `primitives.css`, `desktop.css` | 5,200 B, 7,200 B, 15,000 B |

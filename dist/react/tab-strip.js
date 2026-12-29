@@ -3,7 +3,7 @@
 import {
   TabStrip,
   defaultTabStripColors
-} from "./chunks/chunk-4TMF4RUH.js";
+} from "./chunks/chunk-GSQV32XI.js";
 import "./chunks/chunk-OMRASEKP.js";
 import "./chunks/chunk-XD4U5VGU.js";
 import "./chunks/chunk-42VIIGBL.js";

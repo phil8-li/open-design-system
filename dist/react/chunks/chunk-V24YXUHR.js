@@ -12,6 +12,25 @@ import {
 // src/components/mobile/voice-recorder.tsx
 import * as React from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
+function normalizeEditCount(value) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return 0;
+  return Math.floor(value);
+}
+function resolvePostCheck(postCheck, active, dirty, undoneKey) {
+  if (!active || !postCheck) return null;
+  if (postCheck.state === "checking") {
+    return { state: "checking", text: "Checking\u2026", count: 0, key: null };
+  }
+  if (postCheck.state === "checked" && typeof postCheck.transcript === "string") {
+    if (dirty) return null;
+    const count = normalizeEditCount(postCheck.editCount);
+    const key = `${postCheck.transcript}\0${count}`;
+    if (undoneKey === key) return null;
+    const text = count === 0 ? "No edits made" : count === 1 ? "1 edit made" : `${count} edits made`;
+    return { state: "checked", text, count, key, transcript: postCheck.transcript, onUndo: postCheck.onUndo };
+  }
+  return null;
+}
 var messages = {
   "permission-denied": "Microphone permission denied.",
   "no-speech": "No speech detected.",
@@ -85,6 +104,7 @@ function ConfirmationPanelBody({
   submitting,
   transcribing,
   progress,
+  postCheck,
   resetKey,
   onTranscriptChange,
   onConfirm,
@@ -93,16 +113,30 @@ function ConfirmationPanelBody({
   onRetry,
   onRetryTranscription,
   onTypeInstead,
-  externalLiveRegions = false
+  externalLiveRegions = false,
+  onReviewDirty,
+  onPostCheckUndo
 }) {
-  const [draft, setDraft] = React.useState(transcript);
+  const initialChecked = !transcribing && !submitting && !error && postCheck?.state === "checked" && typeof postCheck.transcript === "string";
+  const [draft, setDraft] = React.useState(initialChecked ? postCheck.transcript : transcript);
   const [dirty, setDirty] = React.useState(false);
   const [typing, setTyping] = React.useState(false);
+  const [beforeCheck, setBeforeCheck] = React.useState(transcript);
+  const [appliedKey, setAppliedKey] = React.useState(
+    initialChecked ? `${postCheck.transcript}\0${normalizeEditCount(postCheck.editCount)}` : null
+  );
+  const [undoneKey, setUndoneKey] = React.useState(null);
   const [prev, setPrev] = React.useState([
     transcript,
     error,
     resetKey
   ]);
+  let nextDraft = draft;
+  let nextDirty = dirty;
+  let nextTyping = typing;
+  let nextBefore = beforeCheck;
+  let nextApplied = appliedKey;
+  let nextUndone = undoneKey;
   if (prev[0] !== transcript || prev[1] !== error || prev[2] !== resetKey) {
     const resetChanged = prev[2] !== resetKey;
     const transcriptChanged = prev[0] !== transcript;
@@ -110,14 +144,62 @@ function ConfirmationPanelBody({
     const hadError = prev[1] !== void 0;
     setPrev([transcript, error, resetKey]);
     if (resetChanged) {
+      nextDraft = transcript;
+      nextDirty = false;
+      nextTyping = false;
+      nextBefore = transcript;
+      nextApplied = null;
+      nextUndone = null;
       setDraft(transcript);
       setDirty(false);
       setTyping(false);
+      setBeforeCheck(transcript);
+      setAppliedKey(null);
+      setUndoneKey(null);
     } else {
-      if (transcriptChanged && !dirty) setDraft(transcript);
-      if (errorChanged && (!error || !hadError)) setTyping(false);
+      if (transcriptChanged && !dirty) {
+        nextDraft = transcript;
+        nextBefore = transcript;
+        nextApplied = null;
+        nextUndone = null;
+        setDraft(transcript);
+        setBeforeCheck(transcript);
+        setAppliedKey(null);
+        setUndoneKey(null);
+      }
+      if (errorChanged && (!error || !hadError)) {
+        nextTyping = false;
+        setTyping(false);
+      }
     }
   }
+  const problem = !transcribing && !nextTyping && error;
+  const inReview = !transcribing && !submitting && !problem;
+  if (inReview) {
+    if (!postCheck || postCheck.state === "checking") {
+      if (nextApplied !== null) {
+        nextApplied = null;
+        setAppliedKey(null);
+      }
+      if (nextUndone !== null) {
+        nextUndone = null;
+        setUndoneKey(null);
+      }
+    } else if (postCheck.state === "checked" && typeof postCheck.transcript === "string" && !nextDirty) {
+      const count = normalizeEditCount(postCheck.editCount);
+      const key = `${postCheck.transcript}\0${count}`;
+      if (nextApplied !== key && nextUndone !== key) {
+        const baseline = nextApplied ? nextBefore : nextDraft;
+        nextBefore = baseline;
+        nextDraft = postCheck.transcript;
+        nextApplied = key;
+        setBeforeCheck(baseline);
+        setDraft(postCheck.transcript);
+        setAppliedKey(key);
+      }
+    }
+  }
+  const activePostCheck = resolvePostCheck(postCheck, inReview, nextDirty, nextUndone);
   const input = React.useRef(null);
   const retry = React.useRef(null);
   const cancel = React.useRef(null);
@@ -165,7 +247,6 @@ function ConfirmationPanelBody({
       });
     }
   }
-  const problem = !transcribing && !typing && error;
   const displayDurationMs = durationMs ?? progress?.elapsedMs;
   const seconds = toFiniteSeconds(displayDurationMs);
   const ratio = computeProgressRatio(progress);
@@ -174,6 +255,26 @@ function ConfirmationPanelBody({
   const livePreview = formatLivePreview(progress);
   const alertText = problem ? resolveErrorMessage(problem) : "";
   const statusText = transcribing ? progressMeta ? `Transcribing\u2026 ${progressMeta}` : "Transcribing\u2026" : submitting ? "Submitting\u2026" : "";
+  const politeText = statusText || activePostCheck?.text || "";
+  function resetReview() {
+    setDraft(transcript);
+    setDirty(false);
+    setTyping(false);
+    setBeforeCheck(transcript);
+    setAppliedKey(null);
+    setUndoneKey(null);
+  }
+  function handleUndo() {
+    if (busyRef.current || !activePostCheck || activePostCheck.state !== "checked") return;
+    const key = activePostCheck.key;
+    const undoCb = activePostCheck.onUndo;
+    setDraft(nextBefore);
+    setUndoneKey(key);
+    setAppliedKey(null);
+    onPostCheckUndo?.(key);
+    input.current?.focus();
+    undoCb?.();
+  }
   React.useLayoutEffect(() => {
     const target = busy ? cancel : problem ? retry : input;
     target.current?.focus();
@@ -203,9 +304,7 @@ function ConfirmationPanelBody({
           disabled: busy,
           ref: retry,
           onClick: () => runGuarded(onRetryTranscription ?? onRetry ?? (() => {
-            setDraft(transcript);
-            setDirty(false);
-            setTyping(false);
+            resetReview();
             onReRecord();
           })),
           children: "Retry"
@@ -221,9 +320,7 @@ function ConfirmationPanelBody({
           type: "button",
           disabled: busy,
           onClick: () => runGuarded(() => {
-            setDraft(transcript);
-            setDirty(false);
-            setTyping(false);
+            resetReview();
             onReRecord();
           }),
           children: "Re-record"
@@ -238,10 +335,12 @@ function ConfirmationPanelBody({
           multiline: true,
           label: "Transcript",
           inputRef: input,
-          value: draft,
+          value: nextDraft,
           disabled: busy,
           onValueChange: (next) => {
             setDirty(true);
+            setAppliedKey(null);
+            onReviewDirty?.();
             if (!asyncAction.current && !busyRef.current) activeToken.current = null;
             setDraft(next);
             onTranscriptChange?.(next);
@@ -251,15 +350,46 @@ function ConfirmationPanelBody({
           }
         }
       ),
+      activePostCheck && /* @__PURE__ */ jsxs(
+        "div",
+        {
+          "data-postcheck": activePostCheck.state,
+          style: {
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 8,
+            width: "100%",
+            boxSizing: "border-box",
+            padding: "6px 12px",
+            border: "1px solid var(--border, currentColor)",
+            borderRadius: "var(--radius-lg, 12px)",
+            background: "var(--muted, transparent)",
+            color: "var(--foreground, inherit)"
+          },
+          children: [
+            /* @__PURE__ */ jsx("span", { style: { minWidth: 0, overflowWrap: "anywhere" }, children: activePostCheck.text }),
+            activePostCheck.state === "checked" && activePostCheck.count > 0 && /* @__PURE__ */ jsx(
+              "button",
+              {
+                type: "button",
+                disabled: busy,
+                style: { paddingInline: 12, borderColor: "var(--border, currentColor)" },
+                onClick: handleUndo,
+                children: "Undo"
+              }
+            )
+          ]
+        }
+      ),
       /* @__PURE__ */ jsx(
         "button",
         {
           type: "button",
           disabled: busy,
           onClick: () => runGuarded(() => {
-            setDraft(transcript);
-            setDirty(false);
-            setTyping(false);
+            resetReview();
             onReRecord();
           }),
           children: "Re-record"
@@ -267,8 +397,8 @@ function ConfirmationPanelBody({
       )
     ] }),
     /* @__PURE__ */ jsx("button", { type: "button", ref: cancel, onClick: onCancel, children: "Cancel" }),
-    !transcribing && !problem && /* @__PURE__ */ jsx("button", { type: "button", disabled: busy || !draft.trim(), onClick: () => runGuarded(() => onConfirm(draft)), children: "Confirm" }),
-    !externalLiveRegions && /* @__PURE__ */ jsx("div", { className: statusText ? "ods-mobile-live" : "ods-sr-only", "aria-live": "polite", "aria-atomic": "true", children: statusText && /* @__PURE__ */ jsx("span", { role: "status", children: statusText }) })
+    !transcribing && !problem && /* @__PURE__ */ jsx("button", { type: "button", disabled: busy || !nextDraft.trim(), onClick: () => runGuarded(() => onConfirm(nextDraft)), children: "Confirm" }),
+    !externalLiveRegions && /* @__PURE__ */ jsx("div", { className: statusText ? "ods-mobile-live" : "ods-sr-only", "aria-live": "polite", "aria-atomic": "true", children: politeText && /* @__PURE__ */ jsx("span", { role: "status", children: politeText }) })
   ] });
   if (externalLiveRegions) return content;
   return /* @__PURE__ */ jsx("div", { className: "ods-mobile-voice", "aria-busy": busy || void 0, children: content });
@@ -283,6 +413,7 @@ function MobileVoiceRecorder({
   allowLock = false,
   maxDurationMs,
   progress,
+  postCheck,
   onShortPress,
   onStart,
   onStop,
@@ -300,6 +431,9 @@ function MobileVoiceRecorder({
   const [locked, setLocked] = React.useState(false);
   const [elapsedMs, setElapsedMs] = React.useState(0);
   const [sessionKey, setSessionKey] = React.useState(0);
+  const [reviewDirty, setReviewDirty] = React.useState(false);
+  const [reviewUndoneKey, setReviewUndoneKey] = React.useState(null);
+  const [stalePostCheckKey, setStalePostCheckKey] = React.useState(null);
   const sliding = React.useRef(false);
   const held = React.useRef(false);
   const lockedRef = React.useRef(false);
@@ -368,6 +502,8 @@ function MobileVoiceRecorder({
     startTime.current = performance.now();
     setElapsedMs(0);
     setSessionKey((k) => k + 1);
+    setReviewDirty(false);
+    setReviewUndoneKey(null);
     setTranscribing(false);
     setResult({ transcript: "" });
     setHint("");
@@ -390,6 +526,8 @@ function MobileVoiceRecorder({
     lastFailureStage.current = null;
     session.current?.abort();
     setSessionKey((k) => k + 1);
+    setReviewDirty(false);
+    setReviewUndoneKey(null);
     setTranscribing(false);
     setResult({ transcript: "" });
     setError(void 0);
@@ -439,6 +577,8 @@ function MobileVoiceRecorder({
         return fail("no-speech", signal, "stop");
       }
       setResult({ ...next, durationMs: finalDuration });
+      setReviewDirty(false);
+      setReviewUndoneKey(null);
       transition("review");
     } catch (reason) {
       if (signal.aborted) return;
@@ -473,6 +613,8 @@ function MobileVoiceRecorder({
         return fail("no-speech", signal, "stop");
       }
       setResult({ ...next, durationMs: finalDuration });
+      setReviewDirty(false);
+      setReviewUndoneKey(null);
       transition("review");
     } catch (reason) {
       fail(reason, signal, "stop");
@@ -500,6 +642,8 @@ function MobileVoiceRecorder({
       capturedDurationMs.current = void 0;
       lastFailureStage.current = null;
       setResult({ transcript: "" });
+      setReviewDirty(false);
+      setReviewUndoneKey(null);
       setError(void 0);
       setHint("Confirmed.");
       transition("idle");
@@ -588,9 +732,23 @@ function MobileVoiceRecorder({
   const progressMeta = formatProgressMeta(progress, ratio);
   const recordingWarning = computeProgressWarning(progress, displayedElapsedMs, maxDurationMs);
   const livePreview = formatLivePreview(progress);
+  const checkedKey = postCheck?.state === "checked" && typeof postCheck.transcript === "string" ? `${postCheck.transcript}\0${normalizeEditCount(postCheck.editCount)}` : null;
+  const isPreReview = state !== "review" && state !== "submitting";
+  let nextStaleKey = stalePostCheckKey;
+  if (isPreReview) {
+    nextStaleKey = checkedKey;
+  } else if (checkedKey !== stalePostCheckKey) {
+    nextStaleKey = null;
+  }
+  if (nextStaleKey !== stalePostCheckKey) setStalePostCheckKey(nextStaleKey);
+  const effectivePostCheck = state === "review" && !error && (checkedKey === null || checkedKey !== nextStaleKey) ? postCheck : void 0;
+  const effectiveUndoneKey = !effectivePostCheck || effectivePostCheck.state === "checking" ? null : reviewUndoneKey;
+  if (effectiveUndoneKey !== reviewUndoneKey) setReviewUndoneKey(null);
+  const activePostCheck = resolvePostCheck(effectivePostCheck, state === "review" && !error, reviewDirty, effectiveUndoneKey);
   const showRecorderAlert = state === "error" && Boolean(error);
   const recorderAlertText = showRecorderAlert && error ? resolveErrorMessage(error) : "";
   const liveStatusText = reviewing ? state === "submitting" ? transcribing ? progressMeta ? `Transcribing\u2026 ${progressMeta}` : "Transcribing\u2026" : "Submitting\u2026" : "" : state === "canceling" ? "Release to cancel." : recording ? locked ? "Recording locked." : "Recording\u2026" : hint;
+  const politeAnnouncement = liveStatusText || activePostCheck?.text || "";
   return /* @__PURE__ */ jsxs(
     "div",
     {
@@ -617,8 +775,11 @@ function MobileVoiceRecorder({
             submitting: state === "submitting",
             transcribing: state === "submitting" && transcribing,
             progress,
+            postCheck: effectivePostCheck,
             resetKey: sessionKey,
             externalLiveRegions: true,
+            onReviewDirty: () => setReviewDirty(true),
+            onPostCheckUndo: (key) => setReviewUndoneKey(key),
             onRetry: canRetryAudio ? void 0 : retryHandler,
             onRetryTranscription: canRetryAudio ? () => {
               void retryTranscription();
@@ -679,7 +840,7 @@ function MobileVoiceRecorder({
             livePreview && /* @__PURE__ */ jsx("p", { className: "ods-mobile-voice-preview", children: livePreview })
           ] })
         ] }),
-        /* @__PURE__ */ jsx("div", { className: liveStatusText ? "ods-mobile-live" : "ods-sr-only", "aria-live": "polite", "aria-atomic": "true", children: liveStatusText && /* @__PURE__ */ jsx("span", { role: "status", children: liveStatusText }) })
+        /* @__PURE__ */ jsx("div", { className: liveStatusText ? "ods-mobile-live" : "ods-sr-only", "aria-live": "polite", "aria-atomic": "true", children: politeAnnouncement && /* @__PURE__ */ jsx("span", { role: "status", children: politeAnnouncement }) })
       ]
     }
   );

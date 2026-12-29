@@ -24,10 +24,10 @@ It is for people and coding agents who build dense, keyboard-first web apps.
 You need Node.js 24 or later and React 19. Tailwind is optional.
 
 ```sh
-npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0f4884ffd5b347573ae1c07748378b5bc932 react@19 react-dom@19
+npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/50ded6dddabf8b2ec560e1d753e2d7013aeba6ad react@19 react-dom@19
 ```
 
-The address names one commit, so your app and your CI get the same files. Commit your lockfile. The source previews of `EmptyState`, `ChoiceCard`, `ProposalBlock`, `DocumentLink` and the [phone patterns](docs/mobile.md#phone-patterns) require a newer revision than this install command.
+The address names one commit, so your app and your CI get the same files. Commit your lockfile.
 
 ## Quick start
 
@@ -36,20 +36,21 @@ Load one stylesheet per page, then import components.
 `app.tsx`
 
 ```tsx
-import "@phil8-li/open-design-system/react/desktop.css"
+import "@phil8-li/open-design-system/react/primitives.css"
 import { useState } from "react"
 import { createRoot } from "react-dom/client"
-import { AppMotionProvider, Button, Input } from "@phil8-li/open-design-system/react"
+import { Button } from "@phil8-li/open-design-system/react/button"
+import { Input } from "@phil8-li/open-design-system/react/input"
 
 function App() {
   const [name, setName] = useState("")
   const [created, setCreated] = useState("")
   return (
-    <AppMotionProvider>
+    <>
       <Input aria-label="Project name" value={name} onChange={event => setName(event.target.value)} />
       <Button onClick={() => setCreated(name)} disabled={!name}>Create project</Button>
       <p role="status">{created && `${created} was created`}</p>
-    </AppMotionProvider>
+    </>
   )
 }
 
@@ -74,6 +75,8 @@ npm install --save-dev esbuild
 npx esbuild app.tsx --bundle --jsx=automatic --outdir=.
 ```
 
+This page loads 15.5 KB of JavaScript and CSS after gzip, without React. For menus, tabs, sheets or the sidebar, use `react/desktop.css`, import from `react`, and wrap your app in `AppMotionProvider`.
+
 Add the class `dark` to `<html>` for the dark appearance.
 
 ## The main ideas
@@ -96,7 +99,7 @@ With Swift 6 and iOS 18 or later, add the repository root as a Swift package. Ch
 ## Limits
 
 - One Button is 13,138 B of JavaScript and CSS after gzip, without React, when the page loads `react/button.css`. All desktop components are 128,576 B with `react/desktop.css`. See [Performance](docs/PERFORMANCE.md).
-- `BrowserTabStrip` with 1,000 tabs takes about 0.3 s to mount on a fast laptop. No list is virtualized.
+- `BrowserTabStrip` with 1,000 tabs takes about 0.14 s to mount on a fast laptop, and 9 ms to change the active tab. Only `react/large-list` draws just the rows in view.
 - Tested in headless Chromium, and one component in WebKit on macOS. Not tested with a screen reader, in Safari or Firefox, or on a phone. Automated accessibility checks are not a WCAG conformance claim. See [Compatibility](docs/COMPATIBILITY.md).
 - All limits and error codes, with what to do: [Limits](docs/LIMITS.md).
 

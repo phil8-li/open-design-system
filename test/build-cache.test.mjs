@@ -108,7 +108,7 @@ async function cloneGolden(t, { ownDirs = [], ownIconPkg = false, copyCatalog = 
   return { dir, golden }
 }
 
-describe("build-cache", { concurrency: true }, () => {
+describe("build-cache", { concurrency: 2 }, () => {
 test("catalog index covers every source file, state and composition link", async () => {
   const { groups, voice } = await loadCatalogSource()
   const files = await readdir(join(ROOT, "catalog/source"))
@@ -596,18 +596,22 @@ test("build-ds: incremental output is byte-identical to a clean rebuild after ea
     },
   ]
 
-  await Promise.all(cases.map(async spec => {
-    const { dir, golden } = await cloneGolden(t, { ownDirs: spec.ownDirs, ownIconPkg: spec.ownIconPkg })
-    const out = join(dir, ".catalog-build")
-    await spec.mutate(dir)
-    await buildDs({ root: dir, skipUpstream: spec.skipUpstream })
-    const incremental = await outputTreeHashes(out)
-    let expected = golden.cleanHashes
-    if (!spec.reuseCleanHashes) {
-      await buildDs({ root: dir, force: true, skipUpstream: spec.skipUpstream })
-      expected = await outputTreeHashes(out)
+  let nextCase = 0
+  await Promise.all(Array.from({ length: Math.min(2, cases.length) }, async () => {
+    while (nextCase < cases.length) {
+      const spec = cases[nextCase++]
+      const { dir, golden } = await cloneGolden(t, { ownDirs: spec.ownDirs, ownIconPkg: spec.ownIconPkg })
+      const out = join(dir, ".catalog-build")
+      await spec.mutate(dir)
+      await buildDs({ root: dir, skipUpstream: spec.skipUpstream })
+      const incremental = await outputTreeHashes(out)
+      let expected = golden.cleanHashes
+      if (!spec.reuseCleanHashes) {
+        await buildDs({ root: dir, force: true, skipUpstream: spec.skipUpstream })
+        expected = await outputTreeHashes(out)
+      }
+      assert.deepEqual(incremental, expected, `incremental != clean after ${spec.name}`)
     }
-    assert.deepEqual(incremental, expected, `incremental != clean after ${spec.name}`)
   }))
 })
 })

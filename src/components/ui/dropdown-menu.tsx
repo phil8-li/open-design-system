@@ -10,7 +10,7 @@ import surfaceMotion from "./surface-motion.module.css"
 
 import { cn } from "../../lib/utils.js"
 import { SUBMENU_SIDE_OFFSET } from "../../lib/overlay-gap.js"
-import { useInertBackground } from "../../lib/inert-background.js"
+import { useInertBackground, type InertScope } from "../../lib/inert-background.js"
 import { usePortalContainer } from "../../lib/portal-container.js"
 import { useSharedRef } from "../../lib/shared-ref.js"
 import { iconSize } from "../../lib/icon-tokens.js"
@@ -33,14 +33,66 @@ const DROPDOWN_MENU_SHORTCUT_CLASS =
   "ml-auto shrink-0 text-xs tracking-widest text-muted-foreground group-focus/dropdown-menu-item:text-accent-foreground"
 const DROPDOWN_MENU_SUB_TRIGGER_CLASS =
   "flex cursor-default items-center gap-2 rounded-[var(--dropdown-menu-inner-radius,var(--radius-2xl))] px-3 py-2 text-sm font-medium whitespace-normal wrap-anywhere outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-inset:pl-9.5 data-open:bg-accent data-open:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
-const DROPDOWN_MENU_SUB_CONTENT_PREFIX =
-  "z-[150] max-h-(--radix-dropdown-menu-content-available-height) w-max min-w-[min(9rem,var(--radix-dropdown-menu-content-available-width))] max-w-(--radix-dropdown-menu-content-available-width) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto data-[state=closed]:overflow-hidden border border-border/55 p-1.5 text-popover-foreground shadow-[0_14px_44px_rgb(0_0_0_/_0.12)]"
+const DROPDOWN_MENU_SUB_CONTENT_PREFIX = DROPDOWN_MENU_SURFACE_PREFIX.replace(
+  "min-w-[min(12rem,var(--radix-dropdown-menu-content-available-width))]",
+  "min-w-[min(9rem,var(--radix-dropdown-menu-content-available-width))]"
+)
 const DROPDOWN_MENU_SUB_TRIGGER_CHEVRON_CLASS = `ml-auto ${iconSize.inline.class}`
 
+const MenuContext = React.createContext<InertScope | null>(null)
+
+const rowClass = (base: string, nowrap?: boolean, className?: string) =>
+  nowrap || className ? cn(base, nowrap && "whitespace-nowrap", className) : base
+
+const surfaceClass = (prefix: string, className?: string) =>
+  className
+    ? cn(prefix, className, surfaceMotion.menu, MENU_SURFACE_CLASS, CONTEXT_SURFACE_RADIUS_CLASS)
+    : `${prefix}${surfaceMotion.menu ? ` ${surfaceMotion.menu}` : ""} ${MENU_SURFACE_CLASS} ${CONTEXT_SURFACE_RADIUS_CLASS}`
+
+function menuStyle(style?: React.CSSProperties, minWidth?: number | string): React.CSSProperties {
+  return {
+    ...surfaceMotionStyle,
+    ...(minWidth !== undefined && {
+      minWidth: `min(${typeof minWidth === "number" ? `${minWidth}px` : minWidth}, var(${AVAILABLE_WIDTH}))`,
+    }),
+    ...style,
+    borderRadius: CONTEXT_SURFACE_RADIUS,
+    "--dropdown-menu-inner-radius": CONTEXT_SURFACE_INNER_RADIUS,
+  } as React.CSSProperties
+}
+
+function useAssignRef<T extends HTMLElement>(
+  ctx: React.Context<{ current: T | null } | null>,
+  forwarded: React.Ref<T> | undefined
+) {
+  const box = React.useContext(ctx)
+  return useSharedRef<T>(React.useCallback(node => { if (box) box.current = node }, [box]), forwarded)
+}
+
+function choiceIndicator(slot: string) {
+  return (
+    <span
+      className="pointer-events-none absolute right-2 flex items-center justify-center"
+      data-slot={slot}
+    >
+      <DropdownMenuPrimitive.ItemIndicator>
+        <CheckIcon />
+      </DropdownMenuPrimitive.ItemIndicator>
+    </span>
+  )
+}
+
 function DropdownMenu({
+  modal = true,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
-  return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />
+  const scope = React.useRef<InertScope>({ current: null, modal }).current
+  scope.modal = modal
+  return (
+    <MenuContext.Provider value={scope}>
+      <DropdownMenuPrimitive.Root data-slot="dropdown-menu" modal={modal} {...props} />
+    </MenuContext.Provider>
+  )
 }
 
 function DropdownMenuPortal({
@@ -59,9 +111,11 @@ function DropdownMenuPortal({
   )
 }
 
-function DropdownMenuTrigger(
-  props: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>
-) {
+function DropdownMenuTrigger({
+  ref: forwardedRef,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
+  const ref = useAssignRef<HTMLButtonElement>(MenuContext as React.Context<{ current: HTMLButtonElement | null } | null>, forwardedRef)
   // A trigger nested inside `<TooltipTrigger asChild>` arrives here already
   // carrying the TOOLTIP's `data-state`: Slot merges the outer element's props
   // onto this one, and Radix's Trigger spreads incoming props AFTER writing its
@@ -83,7 +137,7 @@ function DropdownMenuTrigger(
     "data-state"?: string
   }
   return (
-    <DropdownMenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...rest} />
+    <DropdownMenuPrimitive.Trigger ref={ref} data-slot="dropdown-menu-trigger" {...rest} />
   )
 }
 
@@ -93,14 +147,18 @@ function DropdownMenuSurface({
   align = "start",
   sideOffset = 4,
   warmHover = false,
+  minWidth,
   ref: forwardedRef,
   ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & { warmHover?: boolean }) {
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
+  warmHover?: boolean
+  minWidth?: number | string
+}) {
   // Hover menus appear at their own Radix anchor. Inheriting a rail preview's
   // rectangle makes bottom-aligned Profile and top-aligned Workspace fly up.
   // warmHover preserves immediate dismissal only; travel belongs to tooltips
   // and destination previews, never interactive dropdown menus.
-  const ref = useSharedRef<HTMLDivElement>(useInertBackground(), forwardedRef)
+  const ref = useSharedRef<HTMLDivElement>(useInertBackground(React.useContext(MenuContext)), forwardedRef)
   return (
     <DropdownMenuPrimitive.Content
       ref={ref}
@@ -109,19 +167,8 @@ function DropdownMenuSurface({
       data-squircle=""
       sideOffset={sideOffset}
       align={align}
-      className={
-        className
-          ? cn(DROPDOWN_MENU_SURFACE_PREFIX, className, surfaceMotion.menu, MENU_SURFACE_CLASS, CONTEXT_SURFACE_RADIUS_CLASS)
-          : `${DROPDOWN_MENU_SURFACE_PREFIX}${surfaceMotion.menu ? ` ${surfaceMotion.menu}` : ""} ${MENU_SURFACE_CLASS} ${CONTEXT_SURFACE_RADIUS_CLASS}`
-      }
-      style={
-        {
-          ...surfaceMotionStyle,
-          ...style,
-          borderRadius: CONTEXT_SURFACE_RADIUS,
-          "--dropdown-menu-inner-radius": CONTEXT_SURFACE_INNER_RADIUS,
-        } as React.CSSProperties
-      }
+      className={surfaceClass(DROPDOWN_MENU_SURFACE_PREFIX, className)}
+      style={menuStyle(style, minWidth)}
       {...props}
     />
   )
@@ -142,10 +189,12 @@ function DropdownMenuGroup({
 function DropdownMenuItem({
   className,
   inset,
+  nowrap = false,
   variant = "default",
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Item> & {
   inset?: boolean
+  nowrap?: boolean
   variant?: "default" | "destructive"
 }) {
   return (
@@ -153,7 +202,7 @@ function DropdownMenuItem({
       data-slot="dropdown-menu-item"
       data-inset={inset}
       data-variant={variant}
-      className={className ? cn(DROPDOWN_MENU_ITEM_CLASS, className) : DROPDOWN_MENU_ITEM_CLASS}
+      className={rowClass(DROPDOWN_MENU_ITEM_CLASS, nowrap, className)}
       {...props}
     />
   )
@@ -164,27 +213,21 @@ function DropdownMenuCheckboxItem({
   children,
   checked,
   inset,
+  nowrap = false,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.CheckboxItem> & {
   inset?: boolean
+  nowrap?: boolean
 }) {
   return (
     <DropdownMenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
       data-inset={inset}
-      className={className ? cn(DROPDOWN_MENU_CHOICE_ITEM_CLASS, className) : DROPDOWN_MENU_CHOICE_ITEM_CLASS}
+      className={rowClass(DROPDOWN_MENU_CHOICE_ITEM_CLASS, nowrap, className)}
       checked={checked}
       {...props}
     >
-      <span
-        className="pointer-events-none absolute right-2 flex items-center justify-center"
-        data-slot="dropdown-menu-checkbox-item-indicator"
-      >
-        <DropdownMenuPrimitive.ItemIndicator>
-          <CheckIcon
-          />
-        </DropdownMenuPrimitive.ItemIndicator>
-      </span>
+      {choiceIndicator("dropdown-menu-checkbox-item-indicator")}
       {children}
     </DropdownMenuPrimitive.CheckboxItem>
   )
@@ -205,26 +248,20 @@ function DropdownMenuRadioItem({
   className,
   children,
   inset,
+  nowrap = false,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.RadioItem> & {
   inset?: boolean
+  nowrap?: boolean
 }) {
   return (
     <DropdownMenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
       data-inset={inset}
-      className={className ? cn(DROPDOWN_MENU_CHOICE_ITEM_CLASS, className) : DROPDOWN_MENU_CHOICE_ITEM_CLASS}
+      className={rowClass(DROPDOWN_MENU_CHOICE_ITEM_CLASS, nowrap, className)}
       {...props}
     >
-      <span
-        className="pointer-events-none absolute right-2 flex items-center justify-center"
-        data-slot="dropdown-menu-radio-item-indicator"
-      >
-        <DropdownMenuPrimitive.ItemIndicator>
-          <CheckIcon
-          />
-        </DropdownMenuPrimitive.ItemIndicator>
-      </span>
+      {choiceIndicator("dropdown-menu-radio-item-indicator")}
       {children}
     </DropdownMenuPrimitive.RadioItem>
   )
@@ -241,7 +278,7 @@ function DropdownMenuLabel({
     <DropdownMenuPrimitive.Label
       data-slot="dropdown-menu-label"
       data-inset={inset}
-      className={className ? cn(DROPDOWN_MENU_LABEL_CLASS, className) : DROPDOWN_MENU_LABEL_CLASS}
+      className={rowClass(DROPDOWN_MENU_LABEL_CLASS, false, className)}
       {...props}
     />
   )
@@ -254,7 +291,7 @@ function DropdownMenuSeparator({
   return (
     <DropdownMenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={className ? cn(DROPDOWN_MENU_SEPARATOR_CLASS, className) : DROPDOWN_MENU_SEPARATOR_CLASS}
+      className={rowClass(DROPDOWN_MENU_SEPARATOR_CLASS, false, className)}
       {...props}
     />
   )
@@ -262,12 +299,16 @@ function DropdownMenuSeparator({
 
 function DropdownMenuShortcut({
   className,
+  shrinkable = false,
   ...props
-}: React.ComponentProps<"span">) {
+}: React.ComponentProps<"span"> & {
+  shrinkable?: boolean
+}) {
+  const base = shrinkable ? DROPDOWN_MENU_SHORTCUT_CLASS.replace("shrink-0", "min-w-0 truncate") : DROPDOWN_MENU_SHORTCUT_CLASS
   return (
     <span
       data-slot="dropdown-menu-shortcut"
-      className={className ? cn(DROPDOWN_MENU_SHORTCUT_CLASS, className) : DROPDOWN_MENU_SHORTCUT_CLASS}
+      className={rowClass(base, false, className)}
       {...props}
     />
   )
@@ -291,21 +332,21 @@ function DropdownMenuSub({
 function DropdownMenuSubTrigger({
   className,
   inset,
+  nowrap = false,
   children,
   ref: forwardedRef,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubTrigger> & {
   inset?: boolean
+  nowrap?: boolean
 }) {
-  const trigger = React.useContext(SubTriggerContext)
-  const setTrigger = React.useCallback((node: HTMLDivElement | null) => { if (trigger) trigger.current = node }, [trigger])
-  const ref = useSharedRef<HTMLDivElement>(setTrigger, forwardedRef)
+  const ref = useAssignRef<HTMLDivElement>(SubTriggerContext, forwardedRef)
   return (
     <DropdownMenuPrimitive.SubTrigger
       ref={ref}
       data-slot="dropdown-menu-sub-trigger"
       data-inset={inset}
-      className={className ? cn(DROPDOWN_MENU_SUB_TRIGGER_CLASS, className) : DROPDOWN_MENU_SUB_TRIGGER_CLASS}
+      className={rowClass(DROPDOWN_MENU_SUB_TRIGGER_CLASS, nowrap, className)}
       {...props}
     >
       {children}
@@ -320,46 +361,18 @@ function DropdownMenuSubTrigger({
   )
 }
 
-// The narrowest readable submenu: the 9rem of `min-w` in its class string.
-const SUBMENU_MIN_REM = 9
 const AVAILABLE_WIDTH = "--radix-dropdown-menu-content-available-width"
 
-/** The width a submenu wants in this window. Radix limits it to the space beside
- * its menu, so the panel's own width says nothing about the space it needs. */
-function submenuWidth(panel: HTMLElement, windowWidth: number) {
-  const limit = panel.style.getPropertyValue(AVAILABLE_WIDTH)
-  panel.style.setProperty(AVAILABLE_WIDTH, `${windowWidth}px`)
-  // `offsetWidth` rounds down. One pixel more keeps the last word on its line.
-  const width = Math.min(panel.offsetWidth + 1, windowWidth)
-  panel.style.setProperty(AVAILABLE_WIDTH, limit)
-  return width
-}
-
-/**
- * A submenu's panel — same treatment as the menu's own, including its HEIGHT.
- *
- * Cap the submenu height and allow scrolling so long lists remain reachable.
- *
- * `data-[state=closed]:overflow-hidden` restores the clip for the closing
- * zoom-out, so a scrollbar cannot flash over the animation.
- */
-// A submenu's air against its parent menu is the product's ONE overlay gap, and
-// it belongs here rather than at a call site: six of the app's seven submenus
-// took Radix's default of 0 and sat flush against the menu they opened from,
-// while the account menu's Theme panel passed 8 and still landed 3px OVER its
-// parent's edge. Radix anchors a submenu to the trigger ROW, which sits inside
-// the `p-1.5` and the 1px border below, so the offset has to clear that inset
-// before it can spend the gap — `SUBMENU_SIDE_OFFSET` does exactly that, and a
-// caller overriding `sideOffset` is re-deciding it for one menu. Change the air
-// in `lib/overlay-gap.ts`; if this surface's padding or border changes, change
-// `MENU_SURFACE_INSET` beside it.
 function DropdownMenuSubContent({
   className,
   style,
   sideOffset = SUBMENU_SIDE_OFFSET,
+  minWidth,
   ref: forwardedRef,
   ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent>) {
+}: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent> & {
+  minWidth?: number | string
+}) {
   // On a phone, or with large text, neither side of the menu has room for a
   // readable submenu. It then overlaps its menu by the missing width.
   const [panel, setPanel] = React.useState<HTMLDivElement | null>(null)
@@ -373,8 +386,12 @@ function DropdownMenuSubContent({
       const { left, right } = trigger.getBoundingClientRect()
       const windowWidth = document.documentElement.clientWidth
       const spaceRight = windowWidth - right
-      const width = submenuWidth(panel, windowWidth)
-      const readable = Math.min(width, SUBMENU_MIN_REM * Number.parseFloat(getComputedStyle(document.documentElement).fontSize))
+      const limit = panel.style.getPropertyValue(AVAILABLE_WIDTH)
+      panel.style.setProperty(AVAILABLE_WIDTH, `${windowWidth}px`)
+      const width = Math.min(panel.offsetWidth + 1, windowWidth)
+      const min = parseFloat(getComputedStyle(panel).minWidth)
+      panel.style.setProperty(AVAILABLE_WIDTH, limit)
+      const readable = Math.min(width, min || (minWidth === undefined ? 144 : 0))
       // Radix opens to the reading side, and to the other one when that has room.
       // An overlap counts from the reading side, where the panel then always fits.
       const reading = panel.dir === "rtl" ? left : spaceRight
@@ -390,26 +407,15 @@ function DropdownMenuSubContent({
       window.removeEventListener("resize", measure)
       moved.disconnect()
     }
-  }, [panel, sideOffset, triggerRef])
+  }, [panel, sideOffset, triggerRef, minWidth])
   const ref = useSharedRef<HTMLDivElement>(setPanel, forwardedRef)
   return (
     <DropdownMenuPrimitive.SubContent
       ref={ref}
       data-slot="dropdown-menu-sub-content"
       sideOffset={Math.min(sideOffset, room)}
-      className={
-        className
-          ? cn(DROPDOWN_MENU_SUB_CONTENT_PREFIX, className, surfaceMotion.menu, MENU_SURFACE_CLASS, CONTEXT_SURFACE_RADIUS_CLASS)
-          : `${DROPDOWN_MENU_SUB_CONTENT_PREFIX}${surfaceMotion.menu ? ` ${surfaceMotion.menu}` : ""} ${MENU_SURFACE_CLASS} ${CONTEXT_SURFACE_RADIUS_CLASS}`
-      }
-      style={
-        {
-          ...surfaceMotionStyle,
-          ...style,
-          borderRadius: CONTEXT_SURFACE_RADIUS,
-          "--dropdown-menu-inner-radius": CONTEXT_SURFACE_INNER_RADIUS,
-        } as React.CSSProperties
-      }
+      className={surfaceClass(DROPDOWN_MENU_SUB_CONTENT_PREFIX, className)}
+      style={menuStyle(style, minWidth)}
       {...props}
     />
   )

@@ -5,10 +5,11 @@ import { Tooltip as TooltipPrimitive } from "radix-ui"
 
 import { surfaceMotionStyle } from "../../lib/motion-tokens.js"
 import surfaceMotion from "./surface-motion.module.css"
-import { useWarmHover } from "./use-warm-hover.js"
+import { useWarmHover, type WarmHoverOptions } from "./use-warm-hover.js"
 
 import { cn } from "../../lib/utils.js"
 import { usePortalContainer } from "../../lib/portal-container.js"
+import { useSharedRef } from "../../lib/shared-ref.js"
 
 function TooltipProvider({
   disableHoverableContent = true,
@@ -51,14 +52,7 @@ function TooltipSurface({
 }: React.ComponentProps<typeof TooltipPrimitive.Content> & {
   hideArrow?: boolean
 }) {
-  const warmRef = useWarmHover("tooltip")
-  const ref = React.useCallback((node: HTMLDivElement | null) => {
-    warmRef(node)
-    if (typeof forwardedRef === "function") {
-      const cleanup = forwardedRef(node)
-      if (cleanup) return () => { warmRef(null); cleanup() }
-    } else if (forwardedRef) forwardedRef.current = node
-  }, [warmRef, forwardedRef])
+  const ref = useSharedRef<HTMLDivElement>(useWarmHover("tooltip"), forwardedRef)
   return (
     <TooltipPrimitive.Content
       ref={ref}
@@ -86,4 +80,14 @@ function TooltipContent(props: React.ComponentProps<typeof TooltipSurface>) {
   return <TooltipPrimitive.Portal container={container}><TooltipSurface {...props} /></TooltipPrimitive.Portal>
 }
 
-export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger }
+const tooltipMotionClassName = surfaceMotion.tooltip
+
+export {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+  tooltipMotionClassName,
+  useWarmHover,
+  type WarmHoverOptions,
+}

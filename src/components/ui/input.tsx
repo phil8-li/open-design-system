@@ -7,6 +7,16 @@ import { cn } from "../../lib/utils.js"
 // Compact text is reserved for wide, fine-pointer screens. Coarse pointers keep
 // the 16px rung in landscape too, so focusing a field does not zoom iOS Safari.
 const INLINE_INPUT = "rounded-none border-0 bg-transparent p-0 text-body md:pointer-fine:text-sm text-foreground shadow-none"
+const ADORNMENT_CLASS = {
+  none: "",
+  start: "ps-9",
+  end: "pe-9",
+  both: "ps-9 pe-9",
+  left: "pl-9",
+  right: "pr-9",
+  "left-right": "pl-9 pr-9",
+} as const
+
 const inputVariants = /* @__PURE__ */ cva("", {
   variants: {
     variant: {
@@ -23,12 +33,7 @@ const inputVariants = /* @__PURE__ */ cva("", {
       comfortable: "h-auto min-h-12 px-4 py-2 text-base leading-normal md:pointer-fine:text-base",
       code: "h-auto min-h-14 rounded-md px-0 text-center text-2xl leading-normal tabular-nums md:pointer-fine:text-2xl",
     },
-    adornment: {
-      none: "",
-      start: "ps-9",
-      end: "pe-9",
-      both: "ps-9 pe-9",
-    },
+    adornment: ADORNMENT_CLASS,
   },
   defaultVariants: { variant: "default", controlSize: "default", adornment: "none" },
 })
@@ -44,20 +49,12 @@ function getInputBaseClass(
   controlSize: VariantProps<typeof inputVariants>["controlSize"],
   adornment: VariantProps<typeof inputVariants>["adornment"]
 ) {
-  if (
-    (variant === undefined || variant === null || variant === "default") &&
-    (controlSize === undefined || controlSize === null || controlSize === "default")
-  ) {
-    if (adornment === undefined || adornment === null || adornment === "none") {
-      return INPUT_BASE_CLASS
+  if ((variant == null || variant === "default") && (controlSize == null || controlSize === "default")) {
+    if (adornment == null || adornment === "none") return INPUT_BASE_CLASS
+    if (Object.hasOwn(ADORNMENT_CLASS, adornment)) {
+      return `${INPUT_BASE_CLASS} ${ADORNMENT_CLASS[adornment]}`
     }
-    return adornment === "start"
-      ? `${INPUT_BASE_CLASS} ps-9`
-      : adornment === "end"
-        ? `${INPUT_BASE_CLASS} pe-9`
-        : adornment === "both"
-          ? `${INPUT_BASE_CLASS} ps-9 pe-9`
-          : cn(INPUT_BASE_CLASS, inputVariants({ variant, controlSize, adornment }))
+    return cn(INPUT_BASE_CLASS, inputVariants({ variant, controlSize, adornment }))
   }
   const key = `${variant === null ? "\x01" : (variant ?? "default")}\0${controlSize === null ? "\x01" : (controlSize ?? "default")}\0${adornment === null ? "\x01" : (adornment ?? "none")}`
   let cached = inputBaseClassCache.get(key)

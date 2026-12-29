@@ -31,10 +31,10 @@ Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive f
 - **190** cataloged components across **6** surfaces
 - **1,203** documented states with usage guidance
 - **207** static HTML catalog routes (4 overview, 9 foundations, 190 components, 4 studies)
-- **15** exported React 19 primitive families (**79** runtime exports, including **3** providers) each with its own entry
+- **15** exported React 19 primitive families (**81** runtime exports, including **3** providers) each with its own entry
 - **112** base palette rungs, **81** semantic color roles (**74** dark overrides, **68** change value), and **242** alias CSS variables (**14** dark overrides)
-- **307** tests across **28** files (`node --test`)
-- Package made with `npm pack`: **336** files, **521 KiB** packed, **2393 KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB
+- **352** tests across **32** files (`node --test`)
+- Package made with `npm pack`: **354** files, **567 KiB** packed, **2571 KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB
 
 ## Three-tier token architecture
 
@@ -80,7 +80,7 @@ Only 15 families are exported as live React 19 primitives (plus `ChoiceCard`, `L
 | Skeleton | `./react/skeleton` | Static SSR specimen | Skeleton, SKELETON_SHAPE_CLASS |
 | TabStrip | `./react/tab-strip` | Hydrated interactive | TabStrip, defaultTabStripColors (underline, pill; browser from ./react) |
 | Textarea | `./react/textarea` | Static SSR specimen | Textarea |
-| Tooltip | `./react/tooltip` | Hydrated interactive | 4 exports with 0 ms delay and warm hover |
+| Tooltip | `./react/tooltip` | Hydrated interactive | 6 exports with 0 ms delay, tooltipMotionClassName, and warm hover |
 
 ## Static catalog and specimen routes
 
@@ -103,19 +103,27 @@ Open Design System is installed from an immutable GitHub commit tarball (not pub
 ### Install the pinned tarball
 
 ```sh
-npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0f4884ffd5b347573ae1c07748378b5bc932
+npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/50ded6dddabf8b2ec560e1d753e2d7013aeba6ad
 ```
 
 ### React 19 usage
 
 ```tsx
-import "@phil8-li/open-design-system/react/desktop.css"
-import { AppMotionProvider, Button } from "@phil8-li/open-design-system/react"
+import "@phil8-li/open-design-system/react/primitives.css"
+import { Button } from "@phil8-li/open-design-system/react/button"
+import { Input } from "@phil8-li/open-design-system/react/input"
 
 export function Example() {
-  return <AppMotionProvider><Button>New project</Button></AppMotionProvider>
+  return (
+    <>
+      <Input aria-label="Project name" />
+      <Button>New project</Button>
+    </>
+  )
 }
 ```
+
+For menus, tabs, sheets or the sidebar, use `react/desktop.css`, import from `react`, and wrap your app in `AppMotionProvider`.
 
 ### Clone and run the static catalog locally
 
@@ -153,7 +161,7 @@ Runbook for AI coding agents and developers adopting **Open Design System** (`@p
 
 - Website: https://phil8-li.github.io/open-design-system/
 - Repository (MIT): https://github.com/phil8-li/open-design-system
-- Pinned revision: `b04d0f4884ffd5b347573ae1c07748378b5bc932` (v0.2.0)
+- Pinned revision: `50ded6dddabf8b2ec560e1d753e2d7013aeba6ad` (v0.2.0)
 - Last updated: 2026-12-29
 
 ## 1. Check prerequisites
@@ -191,7 +199,7 @@ git --version
 Run inside the host application directory (or skip to step 6 if you are cloning the repository itself to inspect or contribute):
 
 ```sh
-npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0f4884ffd5b347573ae1c07748378b5bc932
+npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/50ded6dddabf8b2ec560e1d753e2d7013aeba6ad
 ```
 
 Commit the updated `package.json` and `package-lock.json` so local development and CI resolve the same commit.
@@ -200,18 +208,24 @@ Commit the updated `package.json` and `package-lock.json` so local development a
 
 ### Option A: React 19 with one stylesheet (no Tailwind build needed)
 
-Import one stylesheet once in your app entry, then wrap your tree in `AppMotionProvider`:
+Import one stylesheet once in your app entry, then import components:
 
 ```tsx
-import "@phil8-li/open-design-system/react/desktop.css"
-import { AppMotionProvider, Button } from "@phil8-li/open-design-system/react"
+import "@phil8-li/open-design-system/react/primitives.css"
+import { Button } from "@phil8-li/open-design-system/react/button"
+import { Input } from "@phil8-li/open-design-system/react/input"
 
 export function Example() {
-  return <AppMotionProvider><Button>New project</Button></AppMotionProvider>
+  return (
+    <>
+      <Input aria-label="Project name" />
+      <Button>New project</Button>
+    </>
+  )
 }
 ```
 
-The older pair `compiled-tailwind.css` and `react.css` still works. Use it when your own markup needs a class that only host pages use.
+For menus, tabs, sheets or the sidebar, use `react/desktop.css`, import from `react`, and wrap your app in `AppMotionProvider`. The older pair `compiled-tailwind.css` and `react.css` still works. Use it when your own markup needs a class that only host pages use.
 
 ### Option B: React 19 with a host Tailwind CSS v4 build
 
@@ -275,7 +289,7 @@ node --input-type=module -e 'import t from "@phil8-li/open-design-system/tokens/
 
 Then run the host project's own typecheck or build command to confirm imports and CSS resolve.
 
-In a cloned `open-design-system` repository (runs 307 tests across 28 files):
+In a cloned `open-design-system` repository (runs 352 tests across 32 files):
 
 ```sh
 npm run typecheck && npm test
@@ -295,7 +309,7 @@ The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `Docume
 | `./tokens/*` | `./tokens/*` | tokens.json, tokens.ts, DesignTokens.swift, and dtcg/ files |
 | `./figma/*` | `./figma/*` | tokens.figma.json and rendered token-rgba.json |
 | `./js/*` | `./js/*` | scroll-autohide.js and warm-hover.js vanilla helpers |
-| `./react` | `./dist/react.js` | Full React entry (15 families, ChoiceCard, LayoutScope, 3 providers, 79 exports) |
+| `./react` | `./dist/react.js` | Full React entry (15 families, ChoiceCard, LayoutScope, 3 providers, 81 exports) |
 | `./react/mobile` | `./dist/react/mobile.js` | All mobile controls and hooks (22 exports) |
 | `./react/mobile-sheet` | `./dist/react/mobile-sheet.js` | MobileSheet and the MobileSheetAction type |
 | `./react/mobile-controls` | `./dist/react/mobile-controls.js` | Segmented control, tab bar, icon dock, header and split view |
@@ -306,6 +320,7 @@ The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `Docume
 | `./react/device-posture` | `./dist/react/device-posture.js` | Phone and foldable posture |
 | `./react/liquid-glass` | `./dist/react/liquid-glass.js` | Liquid Glass bar, pill, and action button |
 | `./react/button` | `./dist/react/button.js` | Standalone Button and buttonVariants |
+| `./react/button-styles` | `./dist/react/button-styles.js` | Button class helpers for Server Components without client code |
 | `./react/cell` | `./dist/react/cell.js` | Standalone Cell composition exports |
 | `./react/empty-state` | `./dist/react/empty-state.js` | Standalone EmptyState for pages and lists |
 | `./react/empty-state.tailwind.css` | `./dist/react/empty-state.tailwind.css` | Scoped Tailwind CSS 4.1+ stylesheet for EmptyState |
@@ -325,11 +340,13 @@ The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `Docume
 | `./react/document-link` | `./dist/react/document-link.js` | DocumentLink |
 | `./react/proposal-block` | `./dist/react/proposal-block.js` | ProposalBlock |
 | `./react/task` | `./dist/react/task.js` | TaskSurface, useTask, and the task store |
+| `./react/large-list` | `./dist/react/large-list.js` | LargeList and useLargeList for windowed long lists |
 | `./task-store` | `./dist/task-store.js` | Task states and store without React |
 | `./list-window` | `./dist/list-window.js` | Rows, anchor and selection of a long list, without React |
 | `./react/button.css` | `./dist/react/button.css` | Stylesheet for a page with only Button |
 | `./react/primitives.css` | `./dist/react/primitives.css` | Stylesheet for the seven small primitives |
 | `./react/desktop.css` | `./dist/react/desktop.css` | Stylesheet for all desktop components |
+| `./react/tooltip-motion.css` | `./dist/react/tooltip-motion.css` | Tooltip entry and exit motion for custom tooltips using tooltipMotionClassName |
 | `./react.css` | `./dist/react.css` | Compiled CSS modules; load with compiled-tailwind.css |
 | `./tailwind.css` | `./src/app/tailwind.css` | Raw Tailwind v4 entry with bundled shadcn stylesheet |
 | `./package.json` | `./package.json` | Package manifest |
@@ -345,7 +362,7 @@ Every public name: [docs/API.md](https://github.com/phil8-li/open-design-system/
 Stop immediately and show the user the exact failing command and its final lines of error output. Do not guess alternative package names, publish flags, or undocumented imports.
 
 - **Unsupported Node version:** Switch to Node.js 24 or later and rerun `npm ci` or `npm install`.
-- **404 or network error on `codeload.github.com`:** Confirm outbound HTTPS access to GitHub and verify the commit hash is verbatim (`b04d0f4884ffd5b347573ae1c07748378b5bc932`). Note that `@phil8-li/open-icon-library` is also fetched from `codeload.github.com`.
+- **404 or network error on `codeload.github.com`:** Confirm outbound HTTPS access to GitHub and verify the commit hash is verbatim (`50ded6dddabf8b2ec560e1d753e2d7013aeba6ad`). Note that `@phil8-li/open-icon-library` is also fetched from `codeload.github.com`.
 - **Peer dependency conflict on React:** React primitives require React 19 (`^19.0.0`). On older React versions or other frameworks, use only the portable `css/`, `tokens`, `tokens/`, `figma/`, and `js/` entries.
 - **Scoped stylesheets** for Separator and EmptyState require Tailwind CSS 4.1 or later (`@source inline`). Use `compiled-tailwind.css` on Tailwind 4.0 or without Tailwind.
 - **Missing icons in `/preview/`:** Run `npm run preview:prepare` (or `npm run preview`) so the ignored `preview/assets/` files are generated before opening `preview/index.html`.
@@ -446,7 +463,7 @@ The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `Docume
 | Skeleton | `./react/skeleton` | Static SSR specimen | Skeleton, SKELETON_SHAPE_CLASS |
 | TabStrip | `./react/tab-strip` | Hydrated interactive | TabStrip, defaultTabStripColors (underline, pill; browser from ./react) |
 | Textarea | `./react/textarea` | Static SSR specimen | Textarea |
-| Tooltip | `./react/tooltip` | Hydrated interactive | 4 exports with 0 ms delay and warm hover |
+| Tooltip | `./react/tooltip` | Hydrated interactive | 6 exports with 0 ms delay, tooltipMotionClassName, and warm hover |
 
 Try [EmptyState](https://phil8-li.github.io/open-design-system/ds/components/ui/empty-state/), [ChoiceCard](https://phil8-li.github.io/open-design-system/ds/components/chat/approval-card/#choice-card) and the [phone controls](https://phil8-li.github.io/open-design-system/catalog/phone/).
 
@@ -470,15 +487,15 @@ It is built for frontend engineers, design engineers, product designers, and cod
 
 ### Are all 190 cataloged components exported as React components?
 
-No. Open Design System exports 15 React 19 primitive families (79 runtime exports, including three providers) and renders 16 live React specimens in the catalog (seven static SSR-only and nine independently hydrated). The remaining 174 cataloged components are documented specifications with state lists, guidance, and reference source.
+No. Open Design System exports 15 React 19 primitive families (81 runtime exports, including three providers) and renders 16 live React specimens in the catalog (seven static SSR-only and nine independently hydrated). The remaining 174 cataloged components are documented specifications with state lists, guidance, and reference source.
 
 ### Can I use Open Design System without React or Tailwind CSS?
 
-Yes. The stylesheets under css/ (15 files, starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind load one stylesheet, react/desktop.css.
+Yes. The stylesheets under css/ (18 files, starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind load one stylesheet, react/desktop.css.
 
 ### How do I install Open Design System and is it on npmjs.org?
 
-It is not published on npmjs.org. Install it from an immutable GitHub commit tarball using npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0f4884ffd5b347573ae1c07748378b5bc932 and commit your package lockfile so local environments and CI match.
+It is not published on npmjs.org. Install it from an immutable GitHub commit tarball using npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/50ded6dddabf8b2ec560e1d753e2d7013aeba6ad and commit your package lockfile so local environments and CI match.
 
 ### What runtime versions and dependencies does it require?
 
@@ -498,4 +515,4 @@ Original code and documentation are licensed under the MIT License. Bundled noti
 
 ### How can I run the catalog locally or contribute changes?
 
-Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (307 tests across 28 files), and npm run test:compatibility, and commit the generated files with the source.
+Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (352 tests across 32 files), and npm run test:compatibility, and commit the generated files with the source.

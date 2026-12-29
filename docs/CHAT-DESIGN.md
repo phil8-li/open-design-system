@@ -21,6 +21,16 @@ Load `css/chat.css` after the four core kit stylesheets. It relies on zero raw c
 
 Keep `css/chat.css` scoped to chat routes and chat component specimens rather than bundling it into `catalog/core.css`, so non-chat pages incur zero extra CSS bytes.
 
+### Standalone part stylesheets
+
+`css/chat.css` imports three standalone part files that can also be loaded individually after the four core kit stylesheets when a surface needs only one family:
+
+| Stylesheet | Covers |
+| --- | --- |
+| `css/chat-bubbles.css` | User and assistant message bubbles, activity disclosures, editorial prose, and reference pills |
+| `css/chat-cards.css` | Inline insight grids, option/decision cards, approval cards, and inline buttons |
+| `css/chat-composer.css` | Docked and floating composer shells, chips, send controls, and live voice dictation bar |
+
 ---
 
 ## 2. Shell modes & state attributes

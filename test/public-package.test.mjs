@@ -7,6 +7,8 @@ import { dirname, join, relative } from "node:path"
 import test from "node:test"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
+import { verifyReadmeQuickStart } from "../scripts/check-consumer.mjs"
+import { findChrome } from "../test-support/chromium.mjs"
 import React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import * as ui from "@phil8-li/open-design-system/react"
@@ -85,7 +87,7 @@ test("source CSS can resolve the host's Tailwind v4 as an optional peer", async 
   assert.equal(peerDependenciesMeta.tailwindcss.optional, true)
 })
 
-for (const [name, sources] of [["separator", ["separator"]], ["empty-state", ["empty-state", "button"]]]) test(`the public ${name} stylesheet emits only its utilities with the host theme`, async t => {
+for (const [name, sources] of [["separator", ["separator.tsx"]], ["empty-state", ["empty-state.tsx", "button.tsx", "button-styles.ts"]]]) test(`the public ${name} stylesheet emits only its utilities with the host theme`, async t => {
   const repoRoot = await realpath(fileURLToPath(new URL("../", import.meta.url)))
   const fixture = await realpath(await mkdtemp(join(tmpdir(), `.${name}-tailwind-`)))
   t.after(() => rm(fixture, { recursive: true, force: true }))
@@ -100,7 +102,7 @@ for (const [name, sources] of [["separator", ["separator"]], ["empty-state", ["e
   const cli = fileURLToPath(new URL(bin.tailwindcss, cliManifest))
   const reference = '@reference "./host-theme.css";'
   const directSources = sources.map(source => {
-    const path = relative(fixture, join(repoRoot, `src/components/ui/${source}.tsx`)).replaceAll("\\", "/")
+    const path = relative(fixture, join(repoRoot, `src/components/ui/${source}`)).replaceAll("\\", "/")
     return `@source ${JSON.stringify(path)};`
   }).join("\n")
   const themeColors = { border: "ink", muted: "band" }
@@ -133,4 +135,48 @@ ${directSources}
     assert.match(scoped, /white-space: normal/u)
   }
   assert.doesNotMatch(scoped, /\.bg-red-500|@layer (theme|base)/u)
+})
+
+test("README Quick start verification catches bad imports, dev dependencies, missing styles, and missing code", async t => {
+  const root = await realpath(fileURLToPath(new URL("../", import.meta.url)))
+  const readme = await readFile(join(root, "README.md"), "utf8")
+  const packDir = await realpath(await mkdtemp(join(tmpdir(), "ods-readme-controls-")))
+  t.after(() => rm(packDir, { recursive: true, force: true }))
+
+  const run = promisify(execFile)
+  const { stdout } = await run("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", packDir], {
+    cwd: root,
+    maxBuffer: 2 ** 24,
+  })
+  const tarballPath = join(packDir, JSON.parse(stdout)[0].filename)
+
+  // 1. Misspelled subpath import fails bundling.
+  const badSubpath = readme.replace("@phil8-li/open-design-system/react/button", "@phil8-li/open-design-system/react/buton")
+  assert.notEqual(badSubpath, readme)
+  await assert.rejects(() => verifyReadmeQuickStart({ root, tarballPath, readme: badSubpath }))
+
+  // 2. Importing a dev-only dependency fails bundling because devDependencies are not linked.
+  const devDep = readme.replace(
+    'import { useState } from "react"',
+    'import "axe-core"\nimport { useState } from "react"',
+  )
+  assert.notEqual(devDep, readme)
+  await assert.rejects(() => verifyReadmeQuickStart({ root, tarballPath, readme: devDep }))
+
+  // 3. Removing the tsx block fails parsing.
+  const noTsx = readme.replace(/```tsx\r?\n[\s\S]*?```/, "")
+  assert.notEqual(noTsx, readme)
+  await assert.rejects(() => verifyReadmeQuickStart({ root, tarballPath, readme: noTsx }), /missing a ```tsx code block/)
+
+  // 4. Missing stylesheet import fails build/CSS check.
+  const noCssImport = readme.replace('import "@phil8-li/open-design-system/react/primitives.css"\n', "")
+  assert.notEqual(noCssImport, readme)
+  await assert.rejects(() => verifyReadmeQuickStart({ root, tarballPath, readme: noCssImport }), /did not produce app\.css/)
+
+  // 5. Missing stylesheet <link> fails browser step 6 (unstyled button height != 36 px).
+  if (findChrome()) {
+    const noStylesheetLink = readme.replace('  <link rel="stylesheet" href="app.css">\n', "")
+    assert.notEqual(noStylesheetLink, readme)
+    await assert.rejects(() => verifyReadmeQuickStart({ root, tarballPath, readme: noStylesheetLink }), /expected 36px|no themed background/)
+  }
 })

@@ -1,0 +1,2 @@
+/* ODS tooltip motion | source: dist/react.css */
+.surface_motion_tooltip[data-state=delayed-open],.surface_motion_tooltip[data-state=instant-open],.surface_motion_tooltip[data-state=open]{animation:none}@media (prefers-reduced-motion:reduce){.surface_motion_tooltip[data-state]{animation:none}}

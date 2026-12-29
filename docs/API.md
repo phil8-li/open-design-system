@@ -12,6 +12,7 @@ Every public name, by entry. Put `@phil8-li/open-design-system/` before an entry
 | --- | --- | --- |
 | `react` | All in this section, except where noted | |
 | `react/button` | `Button`, `buttonVariants` | |
+| `react/button-styles` | `buttonVariants`, `buttonClassName` | `ButtonStyleOptions` |
 | `react/cell` | `Cell`, `CellLeading`, `CellText`, `CellTrailing` | `CellType`, `CellSize` |
 | `react/collapsible` | `Collapsible`, `CollapsibleTrigger`, `CollapsibleContent` | |
 | `react/document-link` | `DocumentLink` | `DocumentLinkProps`, `LinkedDocument` |
@@ -27,7 +28,9 @@ Every public name, by entry. Put `@phil8-li/open-design-system/` before an entry
 | `react/tab-strip` | `TabStrip` without the browser look, `defaultTabStripColors` | `TabStripItem`, `TabStripLabels`, `TabStripColors`, `TabStripSize`, `TabStripIndicator`, `TabStripProps`, and `TabStripCoreProps` (only here) |
 | `react/browser-tab-strip` | `BrowserTabStrip`, `tabAfterClose`, `tabCornerRadius` (not in `react`) | |
 | `react/textarea` | `Textarea` | |
-| `react/tooltip` | `Tooltip`, `TooltipTrigger`, `TooltipContent`, `TooltipProvider` | |
+| `react/tooltip` | `Tooltip`, `TooltipTrigger`, `TooltipContent`, `TooltipProvider`, `tooltipMotionClassName`, `useWarmHover` | `WarmHoverOptions` |
+
+In a Server Component, `react/input`, `react/textarea`, `react/skeleton` and `react/button-styles` load no client code. `Button` is a client component. For a server form, put `buttonClassName()` on a native `<button>`.
 
 ### Suggestions and related documents
 
@@ -70,12 +73,12 @@ export function Checklist() {
 | `buttonVariants(options)` | Returns the class names of a Button for your own element |
 | `Cell` | `cellSize` (required): `"44"`, `"50"`, `"52"`, `"56"`, `"68"`. `cellType`: `"List cell"`, `"People cell"`. `selected`, `as`. The parts `CellLeading`, `CellText` and `CellTrailing` take `as` |
 | `Collapsible` | `open`, `defaultOpen`, `onOpenChange`, `disabled` |
-| `Input` | `variant`: `default`, `outline`, `inline`, `inline-edit`, `sidebar`, `title`. `controlSize`: `default`, `sm`, `code`, `comfortable`. `adornment`: `none`, `start`, `end`, `both` reserves room for an icon that you place |
+| `Input` | `variant`: `default`, `outline`, `inline`, `inline-edit`, `sidebar`, `title`. `controlSize`: `default`, `sm`, `code`, `comfortable`. `adornment`: `none`, `start`, `end`, `both` (flips in right-to-left text), `left`, `right`, `left-right` (stays on the physical side) reserves room for an icon that you place |
 | `EmptyState` | Required `heading`, optional `body` and one `action` with `label`, `onAction`, `disabled` and `busy`. Choose `as` from `h2`, `h3` (default) or `p`. The default `compact` layout omits the drawing. Its outline action uses the local sidebar foreground, surface and hover colors inside `Sidebar`. Set `layout="page"` for a primary button and an optional decorative `drawing` sized to fill 160 × 120 px. Use `fill` for a page without a sized parent. Keep the body and action supplied while `pending` hides both. Accepts `className`, no other native props. |
 | `Separator` | `orientation`: `horizontal`, `vertical`. `weight`: `hairline`, `thick`. `inset`. `decorative` is `true` |
 | `Skeleton` | `shape`: `content`, `surface`, `button`, `circle`, `device`, `flush`. `shimmer`. `as`: `div`, `span`. `SKELETON_SHAPE_CLASS` maps a shape to its class |
 | `Textarea` | `variant`: `default`, `code`, `table`, `title`. `size`: `default`, `sm`, `sm-reading` |
-| `Tooltip` | `open`, `defaultOpen`, `onOpenChange`. Put it in a `TooltipProvider`. `TooltipContent`: `hideArrow`, `side`, `align`, `sideOffset` |
+| `Tooltip` | `open`, `defaultOpen`, `onOpenChange`. Put it in a `TooltipProvider`. `TooltipContent`: `hideArrow`, `side`, `align`, `sideOffset`. `tooltipMotionClassName` pairs with `react/tooltip-motion.css`; `useWarmHover(family, options?)` animates replacement tooltips across triggers (`WarmHoverOptions`: `placed`, `reduced`, `enabled`) |
 
 `iconTone` is the ink of an icon-only Button: `primary` for the page, `chrome` for the sidebar and its dark surfaces, `inverse` for a filled button, `media` for a picture. Without it the `variant` decides.
 
@@ -107,7 +110,7 @@ See [Task lines](ADOPTION-GUIDE.md#task-lines) for attaching the card to a check
 
 `DropdownMenu`, `DropdownMenuTrigger`, `DropdownMenuContent`, `DropdownMenuItem`, `DropdownMenuGroup`, `DropdownMenuLabel`, `DropdownMenuSeparator`, `DropdownMenuShortcut`, `DropdownMenuCheckboxItem`, `DropdownMenuRadioGroup`, `DropdownMenuRadioItem`, `DropdownMenuSub`, `DropdownMenuSubTrigger`, `DropdownMenuSubContent`, `DropdownMenuPortal`.
 
-They follow Radix. Added: `variant="destructive"` on an item, `inset` on items and labels, and `warmHover` on the content. The menu mounts itself, so you rarely need `DropdownMenuPortal`.
+They follow Radix. Added: `variant="destructive"` on an item, `inset` on items and labels, `warmHover` on the content, `minWidth` on `DropdownMenuContent` and `DropdownMenuSubContent`, `nowrap` on items, checkbox/radio items and `DropdownMenuSubTrigger`, and `shrinkable` on `DropdownMenuShortcut`. The menu mounts itself, so you rarely need `DropdownMenuPortal`.
 
 ### Sheet
 
@@ -121,7 +124,7 @@ They follow Radix. Added: `variant="destructive"` on an item, `inset` on items a
 
 | Component | Own props |
 | --- | --- |
-| `SidebarProvider` | `open`, `defaultOpen` (`true`), `onOpenChange`, `compactBelow` (`600`), `persistState` (`true`), `panelAvailable` (`true`), `navigationKey`, `collapseSpring` |
+| `SidebarProvider` | `open`, `defaultOpen` (`true`), `onOpenChange`, `compactBelow` (`600`), `persistState` (`true`), `panelAvailable` (`true`), `navigationKey`, `collapseSpring`, `registerShortcut` (`false` or `(toggle) => void \| (() => void)`) |
 | `Sidebar` | `side`, `variant` (`sidebar`, `floating`, `inset`, `panel`), `collapsible` (`offcanvas`, `icon`, `none`), `edgeOverlay`, `mobileTitle`, `mobileDescription` |
 | `SidebarTrigger`, `SidebarRail` | `label` (`"Toggle sidebar"`). `SidebarTrigger` also takes the props of `Button`. In a `SidebarInset` its icon and focus ring take the text color around it. Anywhere else they have the light ink of the sidebar, so pass `iconTone="primary"` when it is on the page |
 | `SidebarResizeHandle` | `min`, `max`, `onCommit(width)` |
@@ -139,9 +142,9 @@ They follow Radix. Added: `variant="destructive"` on an item, `inset` on items a
 | `indicator` | `underline`, `pill`, and `browser` when you import from `react` |
 | `browserSizing` | `fill`, `end`. Only from `react` |
 | `ariaLabel`, `labels` | The name of the strip, and the words it adds |
-| `size`, `colors`, `className`, `closeVisibility`, `focusActiveTab`, `keepFocusOnMouseDown` | Look and focus |
+| `size`, `colors`, `className`, `closeVisibility`, `closeButtonSize`, `focusActiveTab`, `keepFocusOnMouseDown` | Look and focus. `closeButtonSize` accepts `"default"` or `"compact"` (16 px visual button; 44 px target at narrow widths or coarse pointers) |
 
-`BrowserTabStrip` takes `items`, `activeIndex`, `onSelect`, `ariaLabel`, `className`, `focusActiveTab`, `sizing` and `labels`. `tabAfterClose(items, active, closing)` returns the id to select after a close. `tabCornerRadius(distance, radius)` returns the corner that fits a gap. Keys and focus: [Layout](LAYOUT.md#tab-strips).
+`BrowserTabStrip` takes `items`, `activeIndex`, `onSelect`, `ariaLabel`, `className`, `focusActiveTab`, `sizing`, `labels` and `closeButtonSize`. `tabAfterClose(items, active, closing)` returns the id to select after a close. `tabCornerRadius(distance, radius)` returns the corner that fits a gap. Keys and focus: [Layout](LAYOUT.md#tab-strips).
 
 ### Providers
 
@@ -165,6 +168,31 @@ These names are not in `react`. The guide with three complete examples is [Tasks
 | Entry | Values | Types |
 | --- | --- | --- |
 | `list-window` (no React) | `createListWindow`, `reduceSelection`, `resolveActive`, `emptySelection`, `ListWindowError` | `ListWindow`, `ListRow`, `ListAnchor`, `ListSelection`, `ListSelectionEvent` |
+| `react/large-list` | `LargeList`, `useLargeList`, `emptySelection`, `reduceSelection` | `LargeListProps`, `LargeListOptions`, `LargeListRow`, `LargeListHandle`, `LargeListStatus`, `LargeListLabels`, `LargeListSelectionMode`, `ListAnchor`, `ListSelection`, `ListSelectionEvent` |
+
+`LargeList` (and its headless hook `useLargeList`) builds on `list-window` with variable-height measurement, scroll-anchor restoration (`getAnchor` and `defaultAnchor`), keyboard navigation, active-row neighbor resolution, pinned rows, host-owned `status` states (`ready`, `loading`, `empty`, `inaccessible`), and a single `role="status"` live region. It is not in `react`, so apps that do not import it pay 0 B of `list-window`.
+
+- `selectionMode="none"` (default) renders `role="list"` on the spacer and `role="listitem"` rows with roving `tabIndex`; interactive children inside a row are allowed. `selectionMode="single"` and `"multiple"` render `role="listbox"` with `aria-activedescendant` and `role="option"` rows; interactive children inside a row are not allowed in those modes.
+- Filtering, sorting, loading, drag reorder, columns, sticky headers, and horizontal windowing stay with the host. Drop permanently deleted ids from controlled selection with `reduceSelection(selection, { type: "remove", ids }, ids)`.
+- A duplicate or empty id throws an error with the code `ODS_LIST_ID`. Test `error.code === "ODS_LIST_ID"` rather than `instanceof ListWindowError`.
+- Moving from `list-window` to `react/large-list` lets a caller delete `use-list-window.ts` (235 lines: measuring, scroll anchor, pinning, kept focus) and, from the queue example, the option ids, key handler, `aria-activedescendant` and row positioning (about 60 lines).
+
+```tsx
+import { LargeList } from "@phil8-li/open-design-system/react/large-list"
+
+export function Notes({ notes }: { notes: readonly { id: string; title: string }[] }) {
+  return (
+    <LargeList
+      label="Reading notes"
+      items={notes}
+      getId={note => note.id}
+      estimate={56}
+      style={{ height: 480 }}
+      renderRow={note => <div>{note.title}</div>}
+    />
+  )
+}
+```
 
 `createListWindow({ estimate, overscan })` says which rows to draw and where. Your app measures, scrolls and focuses. It knows each row by id, never by its place.
 
@@ -179,7 +207,7 @@ These names are not in `react`. The guide with three complete examples is [Tasks
 
 `reduceSelection(state, event, ids)` returns the next selection. A filter is not an event and never changes it. `resolveActive(active, before, ids)` names the neighbor that has the keyboard while the active row is away.
 
-Two complete examples are in the repository, not in the package: `examples/long-catalog` and `examples/playback-queue`. Both use the hook in `examples/shared`.
+Three complete examples are in the repository, not in the package: `examples/large-list` (100,000 reading notes with `react/large-list`), plus `examples/long-catalog` and `examples/playback-queue` (using `list-window` alone with the hook in `examples/shared`).
 
 ## Which component shows which state
 
@@ -229,7 +257,7 @@ See [Registry](REGISTRY.md).
 | `react/mobile-sheet` | `MobileSheet` | `MobileSheetAction`, `MobileSheetProps` |
 | `react/mobile-list` | `MobileList`, `MobileListItem` | `MobileListProps`, `MobileListItemProps` |
 | `react/mobile-text-field` | `MobileTextField`, `MobileEditorToolbar` | `MobileTextFieldProps`, `MobileEditorToolbarProps`, `MobileEditorCommand` |
-| `react/mobile-voice` | `MobileVoiceRecorder`, `MobileVoiceConfirmationPanel`, `useLongPress` | `MobileVoiceRecorderProps`, `MobileVoiceConfirmationPanelProps`, `MobileVoiceState`, `MobileVoiceError`, `MobileVoiceResult`, `MobileVoiceCaptureMode`, `MobileVoiceProgress`, `MobileVoiceSampleRange`, `MobileVoiceGap`, `MobileVoiceRetryContext`, `LongPressOptions` |
+| `react/mobile-voice` | `MobileVoiceRecorder`, `MobileVoiceConfirmationPanel`, `useLongPress` | `MobileVoiceRecorderProps`, `MobileVoiceConfirmationPanelProps`, `MobileVoiceState`, `MobileVoiceError`, `MobileVoiceResult`, `MobileVoiceCaptureMode`, `MobileVoiceProgress`, `MobileVoiceSampleRange`, `MobileVoiceGap`, `MobileVoiceRetryContext`, `MobileVoicePostCheck`, `LongPressOptions` |
 | `react/mobile-host` | `MobileHostProvider`, `useMobileHost` | `MobileHostConfig`, `MobileNavigationHostMode` |
 | `react/device-posture` | `getDevicePosture`, `useDevicePosture` | `DevicePosture` |
 | `react/liquid-glass` | `LiquidGlassBar`, `LiquidGlassPill`, `LiquidGlassActionButton` | `LiquidGlassBarProps` |
@@ -266,6 +294,7 @@ They need no framework. Import them with the file name.
 | Entry | What |
 | --- | --- |
 | `react/button.css`, `react/primitives.css`, `react/desktop.css` | One per page. See [Styles](STYLES.md) |
+| `react/tooltip-motion.css` | Tooltip entry and exit motion for pages applying `tooltipMotionClassName` to custom tooltips |
 | `compiled-tailwind.css` with `react.css` | The complete old pair |
 | `tailwind.css` | Source for your own Tailwind v4 build |
 | `react/empty-state.tailwind.css` | EmptyState and Button utilities for Tailwind 4.1 or later. Supply the theme and `css/tokens.css` aliases. |
@@ -274,7 +303,7 @@ They need no framework. Import them with the file name.
 | `css/tailwind-theme.css` | Token names as Tailwind utilities |
 | `css/fonts.css` | Inter and Geist Mono |
 | `css/task-line.css` | Checkbox rows with an optional [ChoiceCard](#choicecard) |
-| `css/chat.css` | Chat screens. See [Chat styles](CHAT-DESIGN.md) |
+| `css/chat.css`, `css/chat-bubbles.css`, `css/chat-cards.css`, `css/chat-composer.css` | Chat screens, or standalone message bubbles, inline cards, and composer parts. See [Chat styles](CHAT-DESIGN.md) |
 | `css/liquid-glass.css`, `css/mobile-first.css`, `css/mobile-tokens.css`, `css/mobile-controls.css`, `css/mobile-primitives.css`, `css/mobile-patterns.css` | Mobile. See [Mobile](mobile.md) |
 
 ## Files

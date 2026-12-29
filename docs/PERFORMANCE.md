@@ -26,6 +26,8 @@ The JavaScript of all desktop components grew by 3,514 B: keyboard tabs, overlay
 | `task-store` | 3,206 B | 2,500 B, **missed** |
 | `react/task` | 13,001 B, of which Button is about 8,100 B | 12,000 B, **missed** |
 | `list-window` | 1,900 B | none |
+| `react/large-list` | 6,721 B (100,000 rows: 17–25 DOM rows, scroll frame p95 16.7 ms) | 8,000 B, met |
+| `react/button-styles` (server) | 2,024 B (0 client references under `react-server`) | none |
 | `react/layout-scope` | 5,782 B | none |
 | `tokens`, all / only `spacing` | 3,329 B / 113 B | none |
 | `registry/validate` with `registry`, which it needs | 21,542 B, of which the function is 5,139 B | none |
@@ -55,6 +57,15 @@ Median in ms, before and after in alternating rounds, n = 100 per cell. Every sa
 | `DropdownMenu` | 8.8 to 8.7 | 3.4 to 3.4 | 58.6 to 58.1 | 25.5 to 26.8 |
 
 `TabStrip` mounts 4 to 5% slower, because each tab now has a tab stop, an id and a panel link.
+
+**`BrowserTabStrip` update rewrite** (`npm run bench:react -- --only lists --rounds 15`, Linux x64 64-core AMD EPYC 7B13, Node 24.23.0, headless Chromium, median and max, n = 15 per cell; paired baseline `ee0f5a3` vs merged `main` on the same host):
+
+| Metric | Before (median / max) | After (median / max) |
+| --- | --- | --- |
+| `browser-tab-strip-mount-100` | 39.0 ms / 50.0 ms | 17.0 ms / 24.9 ms |
+| `browser-tab-strip-update-100` | 15.6 ms / 24.6 ms | 1.7 ms / 2.4 ms |
+| `browser-tab-strip-mount-1000` | 436.8 ms / 487.3 ms | 144.2 ms / 177.9 ms |
+| `browser-tab-strip-update-1000` | 194.4 ms / 223.9 ms | 9.0 ms / 12.2 ms |
 
 The next table is from `benchmarks/tasks-interactions-memory.json`, except the token build.
 

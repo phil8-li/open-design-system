@@ -20,10 +20,10 @@ Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive f
 - **190** cataloged components across **6** surfaces
 - **1,203** documented states with usage guidance
 - **207** static HTML catalog routes (4 overview, 9 foundations, 190 components, 4 studies)
-- **15** exported React 19 primitive families (**79** runtime exports, including **3** providers) each with its own entry
+- **15** exported React 19 primitive families (**81** runtime exports, including **3** providers) each with its own entry
 - **112** base palette rungs, **81** semantic color roles (**74** dark overrides, **68** change value), and **242** alias CSS variables (**14** dark overrides)
-- **307** tests across **28** files (`node --test`)
-- Package made with `npm pack`: **336** files, **521 KiB** packed, **2393 KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB
+- **352** tests across **32** files (`node --test`)
+- Package made with `npm pack`: **354** files, **567 KiB** packed, **2571 KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB
 
 ## Three-tier token architecture
 
@@ -69,7 +69,7 @@ Only 15 families are exported as live React 19 primitives (plus `ChoiceCard`, `L
 | Skeleton | `./react/skeleton` | Static SSR specimen | Skeleton, SKELETON_SHAPE_CLASS |
 | TabStrip | `./react/tab-strip` | Hydrated interactive | TabStrip, defaultTabStripColors (underline, pill; browser from ./react) |
 | Textarea | `./react/textarea` | Static SSR specimen | Textarea |
-| Tooltip | `./react/tooltip` | Hydrated interactive | 4 exports with 0 ms delay and warm hover |
+| Tooltip | `./react/tooltip` | Hydrated interactive | 6 exports with 0 ms delay, tooltipMotionClassName, and warm hover |
 
 ## Static catalog and specimen routes
 
@@ -92,19 +92,27 @@ Open Design System is installed from an immutable GitHub commit tarball (not pub
 ### Install the pinned tarball
 
 ```sh
-npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0f4884ffd5b347573ae1c07748378b5bc932
+npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/50ded6dddabf8b2ec560e1d753e2d7013aeba6ad
 ```
 
 ### React 19 usage
 
 ```tsx
-import "@phil8-li/open-design-system/react/desktop.css"
-import { AppMotionProvider, Button } from "@phil8-li/open-design-system/react"
+import "@phil8-li/open-design-system/react/primitives.css"
+import { Button } from "@phil8-li/open-design-system/react/button"
+import { Input } from "@phil8-li/open-design-system/react/input"
 
 export function Example() {
-  return <AppMotionProvider><Button>New project</Button></AppMotionProvider>
+  return (
+    <>
+      <Input aria-label="Project name" />
+      <Button>New project</Button>
+    </>
+  )
 }
 ```
+
+For menus, tabs, sheets or the sidebar, use `react/desktop.css`, import from `react`, and wrap your app in `AppMotionProvider`.
 
 ### Clone and run the static catalog locally
 

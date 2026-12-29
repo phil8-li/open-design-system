@@ -7,11 +7,11 @@ import {
   iconSize
 } from "./chunk-CXMFTCV4.js";
 import {
-  useSharedRef
-} from "./chunk-KEIY7PP5.js";
-import {
   surface_motion_default
 } from "./chunk-I3N3M3JN.js";
+import {
+  useSharedRef
+} from "./chunk-KEIY7PP5.js";
 import {
   surfaceMotionStyle
 } from "./chunk-S6HU3BIG.js";
@@ -42,21 +42,35 @@ var SUBMENU_SIDE_OFFSET = MENU_SURFACE_INSET + OVERLAY_GAP;
 // src/lib/inert-background.ts
 import * as React from "react";
 var ITEM_SELECT = "menu.itemSelect";
-function useInertBackground() {
+var BOUNDARY = "dialog,[role=dialog],[role=alertdialog],[data-slot=layout-scope]";
+function useInertBackground(scope) {
+  const modal = scope?.modal ?? true;
   const menu = React.useRef(null);
+  const before = React.useRef(null);
   React.useEffect(() => {
     const content = menu.current;
-    if (!content) return;
+    if (!content || !modal) return;
+    const boundary = scope?.current?.closest(BOUNDARY) ?? null;
+    const targets = /* @__PURE__ */ new Set();
+    for (const node of document.querySelectorAll("[data-aria-hidden=true]")) {
+      if (!boundary || node === boundary || boundary.contains(node)) {
+        targets.add(node);
+      } else {
+        if (node.contains(boundary)) targets.add(boundary);
+        if (!before.current?.has(node)) node.removeAttribute("aria-hidden");
+      }
+    }
     const locked = [];
     const isOpen = () => content.dataset.state === "open";
     const release = () => {
       for (const node of locked.splice(0)) node.removeAttribute("inert");
     };
     const lock = () => {
-      if (locked.length) return;
-      for (const node of document.querySelectorAll('[data-aria-hidden="true"]:not([inert])')) {
-        node.setAttribute("inert", "");
-        locked.push(node);
+      if (!locked.length) {
+        for (const node of targets) if (!node.hasAttribute("inert")) {
+          node.setAttribute("inert", "");
+          locked.push(node);
+        }
       }
     };
     const follow = () => {
@@ -66,8 +80,7 @@ function useInertBackground() {
     follow();
     const observer = new MutationObserver(follow);
     observer.observe(content, { attributes: true, attributeFilter: ["data-state"] });
-    let answering = false;
-    let check = 0;
+    let answering = false, check = 0;
     const beforeItem = () => {
       release();
       answering = true;
@@ -77,26 +90,28 @@ function useInertBackground() {
       clearTimeout(check);
       check = window.setTimeout(() => {
         const focus = document.activeElement;
-        if (!isOpen() || focus && focus !== document.body && !focus.closest('[role="menu"]')) return;
+        if (!isOpen() || focus && focus !== document.body && !focus.closest("[role=menu]")) return;
         answering = false;
         lock();
       });
     };
-    content.addEventListener(ITEM_SELECT, beforeItem, true);
-    content.addEventListener(ITEM_SELECT, resume);
-    content.addEventListener("focusin", resume);
+    const ac = new AbortController();
+    const { signal } = ac;
+    content.addEventListener(ITEM_SELECT, beforeItem, { capture: true, signal });
+    content.addEventListener(ITEM_SELECT, resume, { signal });
+    content.addEventListener("focusin", resume, { signal });
     return () => {
       clearTimeout(check);
       observer.disconnect();
-      content.removeEventListener(ITEM_SELECT, beforeItem, true);
-      content.removeEventListener(ITEM_SELECT, resume);
-      content.removeEventListener("focusin", resume);
+      ac.abort();
       release();
     };
-  }, []);
+  }, [modal, scope]);
   return React.useCallback((node) => {
+    if (node === menu.current) return;
+    before.current = node && modal ? new Set(document.querySelectorAll("[aria-hidden]:not([aria-hidden=false])")) : null;
     menu.current = node;
-  }, []);
+  }, [modal]);
 }
 
 // src/components/ui/dropdown-menu.tsx
@@ -110,12 +125,48 @@ var DROPDOWN_MENU_LABEL_CLASS = "px-3 py-3 text-xs text-muted-foreground data-in
 var DROPDOWN_MENU_SEPARATOR_CLASS = "-mx-1.5 my-1.5 h-px bg-border/50";
 var DROPDOWN_MENU_SHORTCUT_CLASS = "ml-auto shrink-0 text-xs tracking-widest text-muted-foreground group-focus/dropdown-menu-item:text-accent-foreground";
 var DROPDOWN_MENU_SUB_TRIGGER_CLASS = "flex cursor-default items-center gap-2 rounded-[var(--dropdown-menu-inner-radius,var(--radius-2xl))] px-3 py-2 text-sm font-medium whitespace-normal wrap-anywhere outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-inset:pl-9.5 data-open:bg-accent data-open:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
-var DROPDOWN_MENU_SUB_CONTENT_PREFIX = "z-[150] max-h-(--radix-dropdown-menu-content-available-height) w-max min-w-[min(9rem,var(--radix-dropdown-menu-content-available-width))] max-w-(--radix-dropdown-menu-content-available-width) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto data-[state=closed]:overflow-hidden border border-border/55 p-1.5 text-popover-foreground shadow-[0_14px_44px_rgb(0_0_0_/_0.12)]";
+var DROPDOWN_MENU_SUB_CONTENT_PREFIX = DROPDOWN_MENU_SURFACE_PREFIX.replace(
+  "min-w-[min(12rem,var(--radix-dropdown-menu-content-available-width))]",
+  "min-w-[min(9rem,var(--radix-dropdown-menu-content-available-width))]"
+);
 var DROPDOWN_MENU_SUB_TRIGGER_CHEVRON_CLASS = `ml-auto ${iconSize.inline.class}`;
+var MenuContext = React2.createContext(null);
+var rowClass = (base, nowrap, className) => nowrap || className ? cn(base, nowrap && "whitespace-nowrap", className) : base;
+var surfaceClass = (prefix, className) => className ? cn(prefix, className, surface_motion_default.menu, MENU_SURFACE_CLASS, CONTEXT_SURFACE_RADIUS_CLASS) : `${prefix}${surface_motion_default.menu ? ` ${surface_motion_default.menu}` : ""} ${MENU_SURFACE_CLASS} ${CONTEXT_SURFACE_RADIUS_CLASS}`;
+function menuStyle(style, minWidth) {
+  return {
+    ...surfaceMotionStyle,
+    ...minWidth !== void 0 && {
+      minWidth: `min(${typeof minWidth === "number" ? `${minWidth}px` : minWidth}, var(${AVAILABLE_WIDTH}))`
+    },
+    ...style,
+    borderRadius: CONTEXT_SURFACE_RADIUS,
+    "--dropdown-menu-inner-radius": CONTEXT_SURFACE_INNER_RADIUS
+  };
+}
+function useAssignRef(ctx, forwarded) {
+  const box = React2.useContext(ctx);
+  return useSharedRef(React2.useCallback((node) => {
+    if (box) box.current = node;
+  }, [box]), forwarded);
+}
+function choiceIndicator(slot) {
+  return /* @__PURE__ */ jsx(
+    "span",
+    {
+      className: "pointer-events-none absolute right-2 flex items-center justify-center",
+      "data-slot": slot,
+      children: /* @__PURE__ */ jsx(DropdownMenuPrimitive.ItemIndicator, { children: /* @__PURE__ */ jsx(CheckIcon, {}) })
+    }
+  );
+}
 function DropdownMenu({
+  modal = true,
   ...props
 }) {
-  return /* @__PURE__ */ jsx(DropdownMenuPrimitive.Root, { "data-slot": "dropdown-menu", ...props });
+  const scope = React2.useRef({ current: null, modal }).current;
+  scope.modal = modal;
+  return /* @__PURE__ */ jsx(MenuContext.Provider, { value: scope, children: /* @__PURE__ */ jsx(DropdownMenuPrimitive.Root, { "data-slot": "dropdown-menu", modal, ...props }) });
 }
 function DropdownMenuPortal({
   container,
@@ -131,9 +182,13 @@ function DropdownMenuPortal({
     }
   );
 }
-function DropdownMenuTrigger(props) {
+function DropdownMenuTrigger({
+  ref: forwardedRef,
+  ...props
+}) {
+  const ref = useAssignRef(MenuContext, forwardedRef);
   const { "data-state": _tooltipState, ...rest } = props;
-  return /* @__PURE__ */ jsx(DropdownMenuPrimitive.Trigger, { "data-slot": "dropdown-menu-trigger", ...rest });
+  return /* @__PURE__ */ jsx(DropdownMenuPrimitive.Trigger, { ref, "data-slot": "dropdown-menu-trigger", ...rest });
 }
 function DropdownMenuSurface({
   className,
@@ -141,10 +196,11 @@ function DropdownMenuSurface({
   align = "start",
   sideOffset = 4,
   warmHover = false,
+  minWidth,
   ref: forwardedRef,
   ...props
 }) {
-  const ref = useSharedRef(useInertBackground(), forwardedRef);
+  const ref = useSharedRef(useInertBackground(React2.useContext(MenuContext)), forwardedRef);
   return /* @__PURE__ */ jsx(
     DropdownMenuPrimitive.Content,
     {
@@ -154,13 +210,8 @@ function DropdownMenuSurface({
       "data-squircle": "",
       sideOffset,
       align,
-      className: className ? cn(DROPDOWN_MENU_SURFACE_PREFIX, className, surface_motion_default.menu, MENU_SURFACE_CLASS, CONTEXT_SURFACE_RADIUS_CLASS) : `${DROPDOWN_MENU_SURFACE_PREFIX}${surface_motion_default.menu ? ` ${surface_motion_default.menu}` : ""} ${MENU_SURFACE_CLASS} ${CONTEXT_SURFACE_RADIUS_CLASS}`,
-      style: {
-        ...surfaceMotionStyle,
-        ...style,
-        borderRadius: CONTEXT_SURFACE_RADIUS,
-        "--dropdown-menu-inner-radius": CONTEXT_SURFACE_INNER_RADIUS
-      },
+      className: surfaceClass(DROPDOWN_MENU_SURFACE_PREFIX, className),
+      style: menuStyle(style, minWidth),
       ...props
     }
   );
@@ -176,6 +227,7 @@ function DropdownMenuGroup({
 function DropdownMenuItem({
   className,
   inset,
+  nowrap = false,
   variant = "default",
   ...props
 }) {
@@ -185,7 +237,7 @@ function DropdownMenuItem({
       "data-slot": "dropdown-menu-item",
       "data-inset": inset,
       "data-variant": variant,
-      className: className ? cn(DROPDOWN_MENU_ITEM_CLASS, className) : DROPDOWN_MENU_ITEM_CLASS,
+      className: rowClass(DROPDOWN_MENU_ITEM_CLASS, nowrap, className),
       ...props
     }
   );
@@ -195,6 +247,7 @@ function DropdownMenuCheckboxItem({
   children,
   checked,
   inset,
+  nowrap = false,
   ...props
 }) {
   return /* @__PURE__ */ jsxs(
@@ -202,21 +255,11 @@ function DropdownMenuCheckboxItem({
     {
       "data-slot": "dropdown-menu-checkbox-item",
       "data-inset": inset,
-      className: className ? cn(DROPDOWN_MENU_CHOICE_ITEM_CLASS, className) : DROPDOWN_MENU_CHOICE_ITEM_CLASS,
+      className: rowClass(DROPDOWN_MENU_CHOICE_ITEM_CLASS, nowrap, className),
       checked,
       ...props,
       children: [
-        /* @__PURE__ */ jsx(
-          "span",
-          {
-            className: "pointer-events-none absolute right-2 flex items-center justify-center",
-            "data-slot": "dropdown-menu-checkbox-item-indicator",
-            children: /* @__PURE__ */ jsx(DropdownMenuPrimitive.ItemIndicator, { children: /* @__PURE__ */ jsx(
-              CheckIcon,
-              {}
-            ) })
-          }
-        ),
+        choiceIndicator("dropdown-menu-checkbox-item-indicator"),
         children
       ]
     }
@@ -237,6 +280,7 @@ function DropdownMenuRadioItem({
   className,
   children,
   inset,
+  nowrap = false,
   ...props
 }) {
   return /* @__PURE__ */ jsxs(
@@ -244,20 +288,10 @@ function DropdownMenuRadioItem({
     {
       "data-slot": "dropdown-menu-radio-item",
       "data-inset": inset,
-      className: className ? cn(DROPDOWN_MENU_CHOICE_ITEM_CLASS, className) : DROPDOWN_MENU_CHOICE_ITEM_CLASS,
+      className: rowClass(DROPDOWN_MENU_CHOICE_ITEM_CLASS, nowrap, className),
       ...props,
       children: [
-        /* @__PURE__ */ jsx(
-          "span",
-          {
-            className: "pointer-events-none absolute right-2 flex items-center justify-center",
-            "data-slot": "dropdown-menu-radio-item-indicator",
-            children: /* @__PURE__ */ jsx(DropdownMenuPrimitive.ItemIndicator, { children: /* @__PURE__ */ jsx(
-              CheckIcon,
-              {}
-            ) })
-          }
-        ),
+        choiceIndicator("dropdown-menu-radio-item-indicator"),
         children
       ]
     }
@@ -273,7 +307,7 @@ function DropdownMenuLabel({
     {
       "data-slot": "dropdown-menu-label",
       "data-inset": inset,
-      className: className ? cn(DROPDOWN_MENU_LABEL_CLASS, className) : DROPDOWN_MENU_LABEL_CLASS,
+      className: rowClass(DROPDOWN_MENU_LABEL_CLASS, false, className),
       ...props
     }
   );
@@ -286,20 +320,22 @@ function DropdownMenuSeparator({
     DropdownMenuPrimitive.Separator,
     {
       "data-slot": "dropdown-menu-separator",
-      className: className ? cn(DROPDOWN_MENU_SEPARATOR_CLASS, className) : DROPDOWN_MENU_SEPARATOR_CLASS,
+      className: rowClass(DROPDOWN_MENU_SEPARATOR_CLASS, false, className),
       ...props
     }
   );
 }
 function DropdownMenuShortcut({
   className,
+  shrinkable = false,
   ...props
 }) {
+  const base = shrinkable ? DROPDOWN_MENU_SHORTCUT_CLASS.replace("shrink-0", "min-w-0 truncate") : DROPDOWN_MENU_SHORTCUT_CLASS;
   return /* @__PURE__ */ jsx(
     "span",
     {
       "data-slot": "dropdown-menu-shortcut",
-      className: className ? cn(DROPDOWN_MENU_SHORTCUT_CLASS, className) : DROPDOWN_MENU_SHORTCUT_CLASS,
+      className: rowClass(base, false, className),
       ...props
     }
   );
@@ -314,22 +350,19 @@ function DropdownMenuSub({
 function DropdownMenuSubTrigger({
   className,
   inset,
+  nowrap = false,
   children,
   ref: forwardedRef,
   ...props
 }) {
-  const trigger = React2.useContext(SubTriggerContext);
-  const setTrigger = React2.useCallback((node) => {
-    if (trigger) trigger.current = node;
-  }, [trigger]);
-  const ref = useSharedRef(setTrigger, forwardedRef);
+  const ref = useAssignRef(SubTriggerContext, forwardedRef);
   return /* @__PURE__ */ jsxs(
     DropdownMenuPrimitive.SubTrigger,
     {
       ref,
       "data-slot": "dropdown-menu-sub-trigger",
       "data-inset": inset,
-      className: className ? cn(DROPDOWN_MENU_SUB_TRIGGER_CLASS, className) : DROPDOWN_MENU_SUB_TRIGGER_CLASS,
+      className: rowClass(DROPDOWN_MENU_SUB_TRIGGER_CLASS, nowrap, className),
       ...props,
       children: [
         children,
@@ -338,19 +371,12 @@ function DropdownMenuSubTrigger({
     }
   );
 }
-var SUBMENU_MIN_REM = 9;
 var AVAILABLE_WIDTH = "--radix-dropdown-menu-content-available-width";
-function submenuWidth(panel, windowWidth) {
-  const limit = panel.style.getPropertyValue(AVAILABLE_WIDTH);
-  panel.style.setProperty(AVAILABLE_WIDTH, `${windowWidth}px`);
-  const width = Math.min(panel.offsetWidth + 1, windowWidth);
-  panel.style.setProperty(AVAILABLE_WIDTH, limit);
-  return width;
-}
 function DropdownMenuSubContent({
   className,
   style,
   sideOffset = SUBMENU_SIDE_OFFSET,
+  minWidth,
   ref: forwardedRef,
   ...props
 }) {
@@ -365,8 +391,12 @@ function DropdownMenuSubContent({
       const { left, right } = trigger.getBoundingClientRect();
       const windowWidth = document.documentElement.clientWidth;
       const spaceRight = windowWidth - right;
-      const width = submenuWidth(panel, windowWidth);
-      const readable = Math.min(width, SUBMENU_MIN_REM * Number.parseFloat(getComputedStyle(document.documentElement).fontSize));
+      const limit = panel.style.getPropertyValue(AVAILABLE_WIDTH);
+      panel.style.setProperty(AVAILABLE_WIDTH, `${windowWidth}px`);
+      const width = Math.min(panel.offsetWidth + 1, windowWidth);
+      const min = parseFloat(getComputedStyle(panel).minWidth);
+      panel.style.setProperty(AVAILABLE_WIDTH, limit);
+      const readable = Math.min(width, min || (minWidth === void 0 ? 144 : 0));
       const reading = panel.dir === "rtl" ? left : spaceRight;
       setRoom(Math.max(left, spaceRight) - sideOffset >= readable ? Infinity : reading - width);
     };
@@ -379,7 +409,7 @@ function DropdownMenuSubContent({
       window.removeEventListener("resize", measure);
       moved.disconnect();
     };
-  }, [panel, sideOffset, triggerRef]);
+  }, [panel, sideOffset, triggerRef, minWidth]);
   const ref = useSharedRef(setPanel, forwardedRef);
   return /* @__PURE__ */ jsx(
     DropdownMenuPrimitive.SubContent,
@@ -387,13 +417,8 @@ function DropdownMenuSubContent({
       ref,
       "data-slot": "dropdown-menu-sub-content",
       sideOffset: Math.min(sideOffset, room),
-      className: className ? cn(DROPDOWN_MENU_SUB_CONTENT_PREFIX, className, surface_motion_default.menu, MENU_SURFACE_CLASS, CONTEXT_SURFACE_RADIUS_CLASS) : `${DROPDOWN_MENU_SUB_CONTENT_PREFIX}${surface_motion_default.menu ? ` ${surface_motion_default.menu}` : ""} ${MENU_SURFACE_CLASS} ${CONTEXT_SURFACE_RADIUS_CLASS}`,
-      style: {
-        ...surfaceMotionStyle,
-        ...style,
-        borderRadius: CONTEXT_SURFACE_RADIUS,
-        "--dropdown-menu-inner-radius": CONTEXT_SURFACE_INNER_RADIUS
-      },
+      className: surfaceClass(DROPDOWN_MENU_SUB_CONTENT_PREFIX, className),
+      style: menuStyle(style, minWidth),
       ...props
     }
   );

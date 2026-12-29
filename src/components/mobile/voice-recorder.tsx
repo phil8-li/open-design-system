@@ -41,6 +41,41 @@ export type MobileVoiceRetryContext = {
   error?: MobileVoiceError
 }
 
+/** The host checks the transcript, for example its spelling, and reports here. */
+export type MobileVoicePostCheck =
+  | { state: "checking" }
+  | { state: "checked"; transcript: string; editCount: number; onUndo?: () => void }
+
+function normalizeEditCount(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return 0
+  return Math.floor(value)
+}
+
+type ResolvedPostCheck =
+  | { state: "checking"; text: string; count: 0; key: null }
+  | { state: "checked"; text: string; count: number; key: string; transcript: string; onUndo?: () => void }
+
+function resolvePostCheck(
+  postCheck: MobileVoicePostCheck | undefined,
+  active: boolean,
+  dirty: boolean,
+  undoneKey: string | null,
+): ResolvedPostCheck | null {
+  if (!active || !postCheck) return null
+  if (postCheck.state === "checking") {
+    return { state: "checking", text: "Checking…", count: 0, key: null }
+  }
+  if (postCheck.state === "checked" && typeof postCheck.transcript === "string") {
+    if (dirty) return null
+    const count = normalizeEditCount(postCheck.editCount)
+    const key = `${postCheck.transcript}\0${count}`
+    if (undoneKey === key) return null
+    const text = count === 0 ? "No edits made" : count === 1 ? "1 edit made" : `${count} edits made`
+    return { state: "checked", text, count, key, transcript: postCheck.transcript, onUndo: postCheck.onUndo }
+  }
+  return null
+}
+
 const messages: Record<MobileVoiceError, string> = {
   "permission-denied": "Microphone permission denied.",
   "no-speech": "No speech detected.",
@@ -129,6 +164,7 @@ export type MobileVoiceConfirmationPanelProps = {
   submitting?: boolean
   transcribing?: boolean
   progress?: MobileVoiceProgress
+  postCheck?: MobileVoicePostCheck
   resetKey?: string | number
   onTranscriptChange?: (value: string) => void
   onConfirm: (transcript: string) => void | Promise<void>
@@ -141,19 +177,34 @@ export type MobileVoiceConfirmationPanelProps = {
 
 type InternalPanelProps = MobileVoiceConfirmationPanelProps & {
   externalLiveRegions?: boolean
+  onReviewDirty?: () => void
+  onPostCheckUndo?: (key: string) => void
 }
 
 function ConfirmationPanelBody({
-  transcript = "", durationMs, error, submitting, transcribing, progress, resetKey,
+  transcript = "", durationMs, error, submitting, transcribing, progress, postCheck, resetKey,
   onTranscriptChange, onConfirm, onReRecord, onCancel, onRetry, onRetryTranscription, onTypeInstead,
-  externalLiveRegions = false,
+  externalLiveRegions = false, onReviewDirty, onPostCheckUndo,
 }: InternalPanelProps) {
-  const [draft, setDraft] = React.useState(transcript)
+  const initialChecked = !transcribing && !submitting && !error && postCheck?.state === "checked" && typeof postCheck.transcript === "string"
+  const [draft, setDraft] = React.useState(initialChecked ? postCheck.transcript : transcript)
   const [dirty, setDirty] = React.useState(false)
   const [typing, setTyping] = React.useState(false)
+  const [beforeCheck, setBeforeCheck] = React.useState(transcript)
+  const [appliedKey, setAppliedKey] = React.useState<string | null>(
+    initialChecked ? `${postCheck.transcript}\0${normalizeEditCount(postCheck.editCount)}` : null,
+  )
+  const [undoneKey, setUndoneKey] = React.useState<string | null>(null)
   const [prev, setPrev] = React.useState<readonly [string, MobileVoiceError | undefined, string | number | undefined]>([
     transcript, error, resetKey,
   ])
+
+  let nextDraft = draft
+  let nextDirty = dirty
+  let nextTyping = typing
+  let nextBefore = beforeCheck
+  let nextApplied = appliedKey
+  let nextUndone = undoneKey
 
   if (prev[0] !== transcript || prev[1] !== error || prev[2] !== resetKey) {
     const resetChanged = prev[2] !== resetKey
@@ -162,14 +213,59 @@ function ConfirmationPanelBody({
     const hadError = prev[1] !== undefined
     setPrev([transcript, error, resetKey])
     if (resetChanged) {
+      nextDraft = transcript
+      nextDirty = false
+      nextTyping = false
+      nextBefore = transcript
+      nextApplied = null
+      nextUndone = null
       setDraft(transcript)
       setDirty(false)
       setTyping(false)
+      setBeforeCheck(transcript)
+      setAppliedKey(null)
+      setUndoneKey(null)
     } else {
-      if (transcriptChanged && !dirty) setDraft(transcript)
-      if (errorChanged && (!error || !hadError)) setTyping(false)
+      if (transcriptChanged && !dirty) {
+        nextDraft = transcript
+        nextBefore = transcript
+        nextApplied = null
+        nextUndone = null
+        setDraft(transcript)
+        setBeforeCheck(transcript)
+        setAppliedKey(null)
+        setUndoneKey(null)
+      }
+      if (errorChanged && (!error || !hadError)) {
+        nextTyping = false
+        setTyping(false)
+      }
     }
   }
+
+  const problem = !transcribing && !nextTyping && error
+  const inReview = !transcribing && !submitting && !problem
+
+  if (inReview) {
+    if (!postCheck || postCheck.state === "checking") {
+      if (nextApplied !== null) { nextApplied = null; setAppliedKey(null) }
+      if (nextUndone !== null) { nextUndone = null; setUndoneKey(null) }
+    } else if (postCheck.state === "checked" && typeof postCheck.transcript === "string" && !nextDirty) {
+      const count = normalizeEditCount(postCheck.editCount)
+      const key = `${postCheck.transcript}\0${count}`
+      if (nextApplied !== key && nextUndone !== key) {
+        const baseline = nextApplied ? nextBefore : nextDraft
+        nextBefore = baseline
+        nextDraft = postCheck.transcript
+        nextApplied = key
+        setBeforeCheck(baseline)
+        setDraft(postCheck.transcript)
+        setAppliedKey(key)
+      }
+    }
+  }
+
+  const activePostCheck = resolvePostCheck(postCheck, inReview, nextDirty, nextUndone)
 
   const input = React.useRef<HTMLInputElement | HTMLTextAreaElement>(null)
   const retry = React.useRef<HTMLButtonElement>(null)
@@ -220,7 +316,6 @@ function ConfirmationPanelBody({
     }
   }
 
-  const problem = !transcribing && !typing && error
   const displayDurationMs = durationMs ?? progress?.elapsedMs
   const seconds = toFiniteSeconds(displayDurationMs)
   const ratio = computeProgressRatio(progress)
@@ -231,6 +326,28 @@ function ConfirmationPanelBody({
   const statusText = transcribing
     ? (progressMeta ? `Transcribing… ${progressMeta}` : "Transcribing…")
     : submitting ? "Submitting…" : ""
+  const politeText = statusText || activePostCheck?.text || ""
+
+  function resetReview() {
+    setDraft(transcript)
+    setDirty(false)
+    setTyping(false)
+    setBeforeCheck(transcript)
+    setAppliedKey(null)
+    setUndoneKey(null)
+  }
+
+  function handleUndo() {
+    if (busyRef.current || !activePostCheck || activePostCheck.state !== "checked") return
+    const key = activePostCheck.key
+    const undoCb = activePostCheck.onUndo
+    setDraft(nextBefore)
+    setUndoneKey(key)
+    setAppliedKey(null)
+    onPostCheckUndo?.(key)
+    input.current?.focus()
+    undoCb?.()
+  }
 
   React.useLayoutEffect(() => {
     const target = busy ? cancel : problem ? retry : input
@@ -261,13 +378,13 @@ function ConfirmationPanelBody({
         <>
           {progressWarning && <small>{progressWarning}</small>}
           <button type="button" disabled={busy} ref={retry}
-            onClick={() => runGuarded(onRetryTranscription ?? onRetry ?? (() => { setDraft(transcript); setDirty(false); setTyping(false); onReRecord() }))}>
+            onClick={() => runGuarded(onRetryTranscription ?? onRetry ?? (() => { resetReview(); onReRecord() }))}>
             Retry
           </button>
           <button type="button" disabled={busy} onClick={() => { setTyping(true); onTypeInstead?.() }}>Type instead</button>
           {onRetryTranscription && (
             <button type="button" disabled={busy}
-              onClick={() => runGuarded(() => { setDraft(transcript); setDirty(false); setTyping(false); onReRecord() })}>
+              onClick={() => runGuarded(() => { resetReview(); onReRecord() })}>
               Re-record
             </button>
           )}
@@ -276,29 +393,62 @@ function ConfirmationPanelBody({
         <>
           {seconds != null && <time dateTime={`PT${seconds}S`}>{formatSeconds(seconds)}</time>}
           {progressWarning && <small>{progressWarning}</small>}
-          <MobileTextField multiline label="Transcript" inputRef={input} value={draft} disabled={busy}
+          <MobileTextField multiline label="Transcript" inputRef={input} value={nextDraft} disabled={busy}
             onValueChange={next => {
               setDirty(true)
+              setAppliedKey(null)
+              onReviewDirty?.()
               if (!asyncAction.current && !busyRef.current) activeToken.current = null
               setDraft(next)
               onTranscriptChange?.(next)
             }}
             onSubmit={text => { if (text.trim()) runGuarded(() => onConfirm(text)) }} />
+          {activePostCheck && (
+            <div
+              data-postcheck={activePostCheck.state}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: 8,
+                width: "100%",
+                boxSizing: "border-box",
+                padding: "6px 12px",
+                border: "1px solid var(--border, currentColor)",
+                borderRadius: "var(--radius-lg, 12px)",
+                background: "var(--muted, transparent)",
+                color: "var(--foreground, inherit)",
+              }}
+            >
+              <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{activePostCheck.text}</span>
+              {activePostCheck.state === "checked" && activePostCheck.count > 0 && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  style={{ paddingInline: 12, borderColor: "var(--border, currentColor)" }}
+                  onClick={handleUndo}
+                >
+                  Undo
+                </button>
+              )}
+            </div>
+          )}
           <button type="button" disabled={busy}
-            onClick={() => runGuarded(() => { setDraft(transcript); setDirty(false); setTyping(false); onReRecord() })}>
+            onClick={() => runGuarded(() => { resetReview(); onReRecord() })}>
             Re-record
           </button>
         </>
       )}
       <button type="button" ref={cancel} onClick={onCancel}>Cancel</button>
       {!transcribing && !problem && (
-        <button type="button" disabled={busy || !draft.trim()} onClick={() => runGuarded(() => onConfirm(draft))}>
+        <button type="button" disabled={busy || !nextDraft.trim()} onClick={() => runGuarded(() => onConfirm(nextDraft))}>
           Confirm
         </button>
       )}
       {!externalLiveRegions && (
         <div className={statusText ? "ods-mobile-live" : "ods-sr-only"} aria-live="polite" aria-atomic="true">
-          {statusText && <span role="status">{statusText}</span>}
+          {politeText && <span role="status">{politeText}</span>}
         </div>
       )}
     </>
@@ -327,6 +477,8 @@ export type MobileVoiceRecorderProps = {
   maxDurationMs?: number
   /** Optional live long-audio progress metadata (structurally compatible with LongAudioProgress). */
   progress?: MobileVoiceProgress
+  /** The host checks the transcript, for example its spelling, and reports here. */
+  postCheck?: MobileVoicePostCheck
   onShortPress?: () => void
   onStart?: (signal: AbortSignal) => void | Promise<void>
   onStop?: (signal: AbortSignal) => MobileVoiceResult | Promise<MobileVoiceResult>
@@ -339,7 +491,7 @@ export type MobileVoiceRecorderProps = {
 
 /** The host owns audio and transcription. Abort releases a pending permission request or active recording. */
 export function MobileVoiceRecorder({
-  holdDelayMs, cancelDistancePx = 64, captureMode = "hold", allowLock = false, maxDurationMs, progress,
+  holdDelayMs, cancelDistancePx = 64, captureMode = "hold", allowLock = false, maxDurationMs, progress, postCheck,
   onShortPress, onStart, onStop, onRetryTranscription, onCancel, onConfirm, onStateChange,
 }: MobileVoiceRecorderProps) {
   const [state, setState] = React.useState<MobileVoiceState>("idle")
@@ -351,6 +503,9 @@ export function MobileVoiceRecorder({
   const [locked, setLocked] = React.useState(false)
   const [elapsedMs, setElapsedMs] = React.useState(0)
   const [sessionKey, setSessionKey] = React.useState(0)
+  const [reviewDirty, setReviewDirty] = React.useState(false)
+  const [reviewUndoneKey, setReviewUndoneKey] = React.useState<string | null>(null)
+  const [stalePostCheckKey, setStalePostCheckKey] = React.useState<string | null>(null)
 
   const sliding = React.useRef(false)
   const held = React.useRef(false)
@@ -429,6 +584,8 @@ export function MobileVoiceRecorder({
     startTime.current = performance.now()
     setElapsedMs(0)
     setSessionKey(k => k + 1)
+    setReviewDirty(false)
+    setReviewUndoneKey(null)
     setTranscribing(false)
     setResult({ transcript: "" })
     setHint("")
@@ -450,6 +607,8 @@ export function MobileVoiceRecorder({
     lastFailureStage.current = null
     session.current?.abort()
     setSessionKey(k => k + 1)
+    setReviewDirty(false)
+    setReviewUndoneKey(null)
     setTranscribing(false)
     setResult({ transcript: "" })
     setError(undefined)
@@ -506,6 +665,8 @@ export function MobileVoiceRecorder({
         return fail("no-speech", signal, "stop")
       }
       setResult({ ...next, durationMs: finalDuration })
+      setReviewDirty(false)
+      setReviewUndoneKey(null)
       transition("review")
     } catch (reason) {
       if (signal.aborted) return
@@ -548,6 +709,8 @@ export function MobileVoiceRecorder({
         return fail("no-speech", signal, "stop")
       }
       setResult({ ...next, durationMs: finalDuration })
+      setReviewDirty(false)
+      setReviewUndoneKey(null)
       transition("review")
     } catch (reason) { fail(reason, signal, "stop") }
   }
@@ -578,6 +741,8 @@ export function MobileVoiceRecorder({
       capturedDurationMs.current = undefined
       lastFailureStage.current = null
       setResult({ transcript: "" })
+      setReviewDirty(false)
+      setReviewUndoneKey(null)
       setError(undefined)
       setHint("Confirmed.")
       transition("idle")
@@ -673,6 +838,24 @@ export function MobileVoiceRecorder({
   const recordingWarning = computeProgressWarning(progress, displayedElapsedMs, maxDurationMs)
   const livePreview = formatLivePreview(progress)
 
+  const checkedKey = postCheck?.state === "checked" && typeof postCheck.transcript === "string"
+    ? `${postCheck.transcript}\0${normalizeEditCount(postCheck.editCount)}`
+    : null
+  const isPreReview = state !== "review" && state !== "submitting"
+  let nextStaleKey = stalePostCheckKey
+  if (isPreReview) {
+    nextStaleKey = checkedKey
+  } else if (checkedKey !== stalePostCheckKey) {
+    nextStaleKey = null
+  }
+  if (nextStaleKey !== stalePostCheckKey) setStalePostCheckKey(nextStaleKey)
+  const effectivePostCheck = state === "review" && !error && (checkedKey === null || checkedKey !== nextStaleKey)
+    ? postCheck
+    : undefined
+  const effectiveUndoneKey = !effectivePostCheck || effectivePostCheck.state === "checking" ? null : reviewUndoneKey
+  if (effectiveUndoneKey !== reviewUndoneKey) setReviewUndoneKey(null)
+  const activePostCheck = resolvePostCheck(effectivePostCheck, state === "review" && !error, reviewDirty, effectiveUndoneKey)
+
   const showRecorderAlert = state === "error" && Boolean(error)
   const recorderAlertText = showRecorderAlert && error ? resolveErrorMessage(error) : ""
   const liveStatusText = reviewing
@@ -684,6 +867,7 @@ export function MobileVoiceRecorder({
       : recording
         ? (locked ? "Recording locked." : "Recording…")
         : hint)
+  const politeAnnouncement = liveStatusText || activePostCheck?.text || ""
 
   return (
     <div
@@ -711,8 +895,11 @@ export function MobileVoiceRecorder({
           submitting={state === "submitting"}
           transcribing={state === "submitting" && transcribing}
           progress={progress}
+          postCheck={effectivePostCheck}
           resetKey={sessionKey}
           externalLiveRegions
+          onReviewDirty={() => setReviewDirty(true)}
+          onPostCheckUndo={key => setReviewUndoneKey(key)}
           onRetry={canRetryAudio ? undefined : retryHandler}
           onRetryTranscription={canRetryAudio ? () => { void retryTranscription() } : undefined}
           onReRecord={start}
@@ -767,7 +954,7 @@ export function MobileVoiceRecorder({
         </>
       )}
       <div className={liveStatusText ? "ods-mobile-live" : "ods-sr-only"} aria-live="polite" aria-atomic="true">
-        {liveStatusText && <span role="status">{liveStatusText}</span>}
+        {politeAnnouncement && <span role="status">{politeAnnouncement}</span>}
       </div>
     </div>
   )

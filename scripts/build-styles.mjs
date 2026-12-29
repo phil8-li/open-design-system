@@ -1016,6 +1016,19 @@ export async function buildStyles({ root = ROOT, check = false } = {}) {
     })
   }
 
+  const tooltipMotionPicked = pickStyles(reactCss, {
+    classes: ["surface_motion_tooltip"],
+    attributes: ["data-state"],
+    strings: [],
+  })
+  const tooltipMotionOutRel = "dist/react/tooltip-motion.css"
+  const tooltipMotionCss = `/* ODS tooltip motion | source: dist/react.css */\n${tooltipMotionPicked.css}`
+  verifySubsequence(tooltipMotionCss, reactCss, {
+    code: "ODS_STYLE_ORDER",
+    path: tooltipMotionOutRel,
+    label: "tooltip-motion",
+  })
+
   if (check) {
     for (const tier of TIER_ORDER) {
       const outRel = `dist/react/${tier}.css`
@@ -1046,12 +1059,32 @@ export async function buildStyles({ root = ROOT, check = false } = {}) {
         )
       }
     }
+    let tooltipOnDisk
+    try {
+      tooltipOnDisk = await readFile(join(root, tooltipMotionOutRel), "utf8")
+    } catch {
+      throw makeStyleError(
+        "ODS_STYLE_TIER",
+        tooltipMotionOutRel,
+        `missing generated stylesheet ${tooltipMotionOutRel}`,
+        "Run node scripts/build-styles.mjs",
+      )
+    }
+    if (tooltipOnDisk !== tooltipMotionCss) {
+      throw makeStyleError(
+        "ODS_STYLE_TIER",
+        tooltipMotionOutRel,
+        `on-disk ${tooltipMotionOutRel} differs from the generated tooltip motion stylesheet`,
+        "Run node scripts/build-styles.mjs to regenerate dist/react/*.css",
+      )
+    }
     return { checked: true, tiers: stats }
   }
 
-  await Promise.all(
-    TIER_ORDER.map(tier => atomicWriteFile(join(root, `dist/react/${tier}.css`), outputs[tier])),
-  )
+  await Promise.all([
+    ...TIER_ORDER.map(tier => atomicWriteFile(join(root, `dist/react/${tier}.css`), outputs[tier])),
+    atomicWriteFile(join(root, tooltipMotionOutRel), tooltipMotionCss),
+  ])
   return { checked: false, tiers: stats }
 }
 

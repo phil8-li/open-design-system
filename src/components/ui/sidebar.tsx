@@ -25,9 +25,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "./tooltip.js";
-import { shouldIgnoreShortcut } from "../../lib/keyboard-shortcuts.js"
-import { matchesRightPanelShortcut, runRightPanelToggle } from "../../lib/right-panel-shortcut.js";
-import { registerAppCommand, runAppCommand } from "../../lib/app-commands.js";
+import { mountSidebarShortcut } from "../../lib/app-commands.js";
 import { useSharedRef } from "../../lib/shared-ref.js";
 import { PanelLeftGlyph } from "../icons/panel-glyph.js";
 
@@ -45,7 +43,6 @@ const SIDEBAR_WIDTH_ICON = "3rem";
 // the same 5rem resting width as before, but larger padding can no longer squeeze
 // the rail into a negative content box.
 const SIDEBAR_WIDTH_RAIL = "calc(3rem + var(--sidebar-pad-x, 2rem))";
-const SIDEBAR_KEYBOARD_SHORTCUT = "b";
 const SIDEBAR_GLASS_RADIUS = 18;
 
 const useIsomorphicLayoutEffect =
@@ -89,7 +86,7 @@ function SidebarGlassSurface({
   // Share the same material across panel sizes.
   const glassMaterial = useLiquidGlassMaterial();
   const isClient = useIsClient();
-  const shellClass = className ? cn(styles.glassShell, className) : styles.glassShell;
+  const shellClass = cx(styles.glassShell, className);
   return (
     <div data-squircle="" className={shellClass}>
       <div className={styles.glassClip} aria-hidden>
@@ -171,23 +168,16 @@ const SidebarContext = React.createContext<SidebarContextProps | null>(null);
 const SidebarActionsContext =
   React.createContext<SidebarActionsContextProps | null>(null);
 
-function useSidebar() {
-  const context = React.useContext(SidebarContext);
+function requireSidebar<T>(ctx: React.Context<T | null>) {
+  const context = React.useContext(ctx);
   if (!context) {
     throw new Error("useSidebar must be used within a SidebarProvider.");
   }
-
   return context;
 }
 
-function useSidebarActions() {
-  const context = React.useContext(SidebarActionsContext);
-  if (!context) {
-    throw new Error("useSidebar must be used within a SidebarProvider.");
-  }
-
-  return context;
-}
+const useSidebar = () => requireSidebar(SidebarContext);
+const useSidebarActions = () => requireSidebar(SidebarActionsContext);
 
 // Optional controls can render outside a sidebar provider.
 function useOptionalSidebar() {
@@ -244,6 +234,7 @@ function SidebarProvider({
   collapseSpring = SIDEBAR_COLLAPSE_SPRING,
   compactBelow = 600,
   persistState = true,
+  registerShortcut,
   className,
   style,
   children,
@@ -261,6 +252,8 @@ function SidebarProvider({
   compactBelow?: number;
   /** Write the open state to the `sidebar_state` cookie. */
   persistState?: boolean;
+  /** Give the shortcut to your own key handling. Gets the toggle, returns how to unregister. `false`: no shortcut. */
+  registerShortcut?: false | ((toggle: () => void) => void | (() => void));
 }) {
   const wrapperRef = React.useRef<HTMLDivElement | null>(null);
   const setWrapper = React.useCallback((node: HTMLDivElement | null) => {
@@ -303,11 +296,7 @@ function SidebarProvider({
       if (!panelAvailable) return;
       const openState =
         typeof value === "function" ? value(openRef.current) : value;
-      if (setOpenProp) {
-        setOpenProp(openState);
-      } else {
-        _setOpen(openState);
-      }
+      (setOpenProp ?? _setOpen)(openState);
 
       // This sets the cookie to keep the sidebar state.
       if (persistState) {
@@ -331,14 +320,14 @@ function SidebarProvider({
   );
   const progress = useSpring(collapseTarget, springConfig);
   const snapNextDesktopToggleRef = React.useRef(false);
-  const previousNavigation = React.useRef({ navigationKey, panelAvailable });
+  const prevNav = React.useRef<[string | null | undefined, boolean]>([navigationKey, panelAvailable]);
 
   React.useLayoutEffect(() => {
     const target = state === "expanded" ? 1 : 0;
     const routeChanged =
-      previousNavigation.current.navigationKey !== navigationKey ||
-      previousNavigation.current.panelAvailable !== panelAvailable;
-    previousNavigation.current = { navigationKey, panelAvailable };
+      prevNav.current[0] !== navigationKey ||
+      prevNav.current[1] !== panelAvailable;
+    prevNav.current = [navigationKey, panelAvailable];
     collapseTarget.set(target);
     // Navigation replaces a destination; only an explicit panel toggle morphs.
     // Jump the shared value before paint so both edges land on the same frame.
@@ -351,84 +340,52 @@ function SidebarProvider({
   // One implementation for both the web shortcut and the native Mac View menu.
   // The claim is made once per mount: a provider that re-renders must not move
   // in front of one that opened above it.
-  const commandRef = React.useRef({ isMobile, panelAvailable, toggleSidebar });
+  const cmdRef = React.useRef<[boolean, boolean, () => void]>([isMobile, panelAvailable, toggleSidebar]);
   useIsomorphicLayoutEffect(() => {
-    commandRef.current = { isMobile, panelAvailable, toggleSidebar };
+    cmdRef.current = [isMobile, panelAvailable, toggleSidebar];
   });
-  React.useEffect(
-    () =>
-      registerAppCommand(
-        "toggle-sidebar",
-        () => {
-          const { isMobile, toggleSidebar } = commandRef.current;
-          if (!isMobile) snapNextDesktopToggleRef.current = true;
-          toggleSidebar();
-        },
-        () => commandRef.current.panelAvailable
-      ),
-    []
-  );
+  React.useEffect(() => mountSidebarShortcut(
+    registerShortcut,
+    () => {
+      if (!cmdRef.current[0]) snapNextDesktopToggleRef.current = true;
+      cmdRef.current[2]();
+    },
+    () => cmdRef.current[1],
+    wrapperRef.current
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- claim once per mount
+  ), []);
 
-  // Both panels share one shortcut listener. The frontmost panel takes precedence.
-  React.useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (shouldIgnoreShortcut(event)) return;
-      if (matchesRightPanelShortcut(event)) {
-        if (runRightPanelToggle()) event.preventDefault();
-        return;
-      }
-      if (
-        event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
-        event.altKey &&
-        !event.shiftKey &&
-        (event.metaKey || event.ctrlKey)
-      ) {
-        event.preventDefault();
-        runAppCommand("toggle-sidebar");
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
-
+  const setPanelOpen = isMobile ? setOpenMobile : setOpen;
   const actionsValue = React.useMemo<SidebarActionsContextProps>(
     () => ({
       setOpen,
       setOpenMobile,
-      setPanelOpen: isMobile ? setOpenMobile : setOpen,
+      setPanelOpen,
       toggleSidebar,
       progress,
     }),
-    [setOpen, isMobile, toggleSidebar, progress]
+    [setOpen, setPanelOpen, toggleSidebar, progress]
   );
 
   const contextValue = React.useMemo<SidebarContextProps>(
     () => ({
+      ...actionsValue,
       panelAvailable,
       state,
       open,
-      setOpen,
       isMobile,
       openMobile,
-      setOpenMobile,
       panelOpen: panelAvailable && (isMobile ? openMobile : open),
-      setPanelOpen: actionsValue.setPanelOpen,
-      toggleSidebar,
       collapseSpring,
-      progress,
     }),
     [
+      actionsValue,
       panelAvailable,
       state,
       open,
-      setOpen,
       isMobile,
       openMobile,
-      actionsValue.setPanelOpen,
-      toggleSidebar,
       collapseSpring,
-      progress,
     ]
   );
 
@@ -451,7 +408,7 @@ function SidebarProvider({
               ...style,
             } as React.CSSProperties
           }
-          className={className ? cn(wrapperBase, className) : wrapperBase}
+          className={cx(wrapperBase, className)}
           {...props}
         >
           {children}
@@ -566,18 +523,13 @@ function Sidebar({
 
   useIsomorphicLayoutEffect(() => {
     if (!useMotionCollapse || isMobile) return;
-    if (gapRef.current) gapRef.current.style.width = gapWidth.get();
-    if (containerRef.current) containerRef.current.style.width = containerWidth.get();
-    const unsubGap = gapWidth.on("change", (v) => {
-      if (gapRef.current) gapRef.current.style.width = v;
-    });
-    const unsubContainer = containerWidth.on("change", (v) => {
-      if (containerRef.current) containerRef.current.style.width = v;
-    });
-    return () => {
-      unsubGap();
-      unsubContainer();
+    const bind = (el: HTMLDivElement | null, val: MotionValue<string>) => {
+      if (el) el.style.width = val.get();
+      return val.on("change", (v) => { if (el) el.style.width = v; });
     };
+    const unsubGap = bind(gapRef.current, gapWidth);
+    const unsubContainer = bind(containerRef.current, containerWidth);
+    return () => { unsubGap(); unsubContainer(); };
   }, [useMotionCollapse, collapsible, isMobile, gapWidth, containerWidth]);
 
   React.useEffect(() => {
@@ -599,7 +551,7 @@ function Sidebar({
     return (
       <div
         data-slot="sidebar"
-        className={className ? cn(noneBase, className) : noneBase}
+        className={cx(noneBase, className)}
         style={style}
         {...props}
       >
@@ -631,12 +583,13 @@ function Sidebar({
     );
   }
 
+  const padded = variant === "floating" || variant === "inset";
   const gapClass = `relative w-(--sidebar-width) bg-transparent${
     !useMotionCollapse
       ? " transition-[width] duration-300 ease-[var(--ease-emphasized)] group-data-[collapsible=offcanvas]:w-0"
       : ""
   } group-data-[side=right]:rotate-180 ${
-    variant === "floating" || variant === "inset"
+    padded
       ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]"
       : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)"
   }`;
@@ -647,7 +600,7 @@ function Sidebar({
       ? " transition-[left,right,width] duration-300 ease-[var(--ease-emphasized)] data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]"
       : ""
   } ${
-    variant === "floating" || variant === "inset"
+    padded
       ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
       : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l"
   }`;
@@ -677,7 +630,7 @@ function Sidebar({
         ref={containerRef}
         data-slot="sidebar-container"
         data-side={side}
-        className={className ? cn(containerBase, className) : containerBase}
+        className={cx(containerBase, className)}
         style={
           useMotionCollapse
             ? { ...style, width: containerWidth.get(), left: 0 }
@@ -734,7 +687,7 @@ function SidebarTrigger({
       size="icon-sm"
       iconTone="chrome"
       data-auto-tone={props.iconTone ? "off" : "on"}
-      className={className ? cn(SIDEBAR_TRIGGER_CLASS, className) : SIDEBAR_TRIGGER_CLASS}
+      className={cx(SIDEBAR_TRIGGER_CLASS, className)}
       onClick={(event) => {
         onClick?.(event);
         toggleSidebar();
@@ -762,7 +715,7 @@ function SidebarRail({
       tabIndex={-1}
       onClick={toggleSidebar}
       title={label}
-      className={className ? cn(SIDEBAR_RAIL_CLASS, className) : SIDEBAR_RAIL_CLASS}
+      className={cx(SIDEBAR_RAIL_CLASS, className)}
       {...props}
     />
   );
@@ -770,16 +723,11 @@ function SidebarRail({
 
 // Computed custom properties retain units. Convert rem to pixels before clamping.
 const sidebarWidthPx = (wrapper: HTMLElement) => {
-  const raw = getComputedStyle(wrapper)
-    .getPropertyValue("--sidebar-width")
-    .trim();
+  const raw = getComputedStyle(wrapper).getPropertyValue("--sidebar-width").trim();
   const value = parseFloat(raw);
   if (Number.isNaN(value)) return 256;
   if (!raw.endsWith("rem")) return value;
-  const rootSize = parseFloat(
-    getComputedStyle(document.documentElement).fontSize
-  );
-  return value * (Number.isNaN(rootSize) ? 16 : rootSize);
+  return value * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
 };
 
 // Drag the sidebar's right edge to resize it; a click without a drag toggles
@@ -787,6 +735,9 @@ const sidebarWidthPx = (wrapper: HTMLElement) => {
 // --sidebar-width straight onto the wrapper element so the resize tracks the
 // cursor at 60fps without re-rendering React on every frame; the final value is
 // committed to state on release for persistence.
+const findSidebarWrapper = (el: Element | null | undefined) =>
+  el?.closest<HTMLElement>('[data-slot="sidebar-wrapper"]') ?? null;
+
 function SidebarResizeHandle({
   min,
   max,
@@ -800,18 +751,10 @@ function SidebarResizeHandle({
 }) {
   const { state, isMobile, toggleSidebar } = useSidebar();
   const ref = React.useRef<HTMLButtonElement>(null);
-  // Mirrors --sidebar-width purely so the separator can REPORT its value. The
-  // var on the wrapper stays the source of truth — the drag writes there at
-  // 60fps without a React commit — and this only has to be right at the moment
-  // a screen reader reads it, so it is seeded on mount and refreshed whenever
-  // this handle changes the width itself.
   const [reportedWidth, setReportedWidth] = React.useState<number | null>(null);
   React.useEffect(() => {
-    const wrapper = ref.current?.closest<HTMLElement>(
-      '[data-slot="sidebar-wrapper"]'
-    );
-    if (!wrapper) return;
-    setReportedWidth(sidebarWidthPx(wrapper));
+    const wrapper = findSidebarWrapper(ref.current);
+    if (wrapper) setReportedWidth(sidebarWidthPx(wrapper));
   }, [state]);
 
   const activateResize = useDragActivation()
@@ -822,6 +765,7 @@ function SidebarResizeHandle({
   if (isMobile) return null;
 
   const expanded = state === "expanded";
+  const clamp = (n: number) => Math.min(max, Math.max(min, n));
 
   const handlePointerDown = (press: React.PointerEvent<HTMLButtonElement>) => {
     touchPress.current = press.pointerType === "touch"
@@ -830,9 +774,7 @@ function SidebarResizeHandle({
       if (event.button !== 0 || endDrag.current) return;
       if (event.pointerType !== "touch") event.preventDefault();
 
-      const wrapper = target.closest<HTMLElement>(
-        '[data-slot="sidebar-wrapper"]'
-      );
+      const wrapper = findSidebarWrapper(target);
       if (!wrapper) return;
 
       const startX = event.clientX;
@@ -844,52 +786,37 @@ function SidebarResizeHandle({
         const delta = moveEvent.clientX - startX;
         if (Math.abs(delta) > 4) moved = true;
         if (!expanded) return;
-        latest = Math.min(max, Math.max(min, startWidth + delta));
+        latest = clamp(startWidth + delta);
         wrapper.style.setProperty("--sidebar-width", `${latest}px`);
       };
 
       endDrag.current = beginPanelResize({ pointerId: event.pointerId, currentTarget: target }, onMove, (released) => {
         endDrag.current = null;
-        if (!moved && released) {
-          toggleSidebar();
-        } else if (moved && expanded) {
+        if (moved && expanded) {
           setReportedWidth(latest);
           onCommit(latest);
-        } else if (moved && released) {
+        } else if (released) {
           toggleSidebar();
         }
       });
     });
   };
 
-  // The width, reachable without a pointer. The collapse this handle also
-  // performs already has a keyboard route (the b16 trigger), but the WIDTH had
-  // none — drag was the only way to set it. Window-splitter keys: arrows point
-  // the way the panel grows (right widens, since the panel is on the left),
-  // Home/End jump to the clamps, and Enter/Space does what a click without a
-  // drag does. From collapsed there is no width to change, so every key that
-  // would resize expands instead — the same answer the drag gives.
-  const RESIZE_STEP = 16;
   const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === "Enter" || event.key === " ") {
+    const key = event.key;
+    if (key === "Enter" || key === " ") {
       event.preventDefault();
       toggleSidebar();
       return;
     }
-    const wrapper = event.currentTarget.closest<HTMLElement>(
-      '[data-slot="sidebar-wrapper"]'
-    );
+    const wrapper = findSidebarWrapper(event.currentTarget);
     if (!wrapper) return;
     const current = sidebarWidthPx(wrapper);
     const next =
-      event.key === "ArrowRight"
-        ? current + RESIZE_STEP
-        : event.key === "ArrowLeft"
-          ? current - RESIZE_STEP
-          : event.key === "End"
-            ? max
-            : event.key === "Home"
-              ? min
+      key === "ArrowRight" ? current + 16
+        : key === "ArrowLeft" ? current - 16
+          : key === "End" ? max
+            : key === "Home" ? min
               : null;
     if (next === null) return;
     event.preventDefault();
@@ -897,7 +824,7 @@ function SidebarResizeHandle({
       toggleSidebar();
       return;
     }
-    const clamped = Math.min(max, Math.max(min, next));
+    const clamped = clamp(next);
     wrapper.style.setProperty("--sidebar-width", `${clamped}px`);
     setReportedWidth(clamped);
     onCommit(clamped);
@@ -909,23 +836,12 @@ function SidebarResizeHandle({
       data-sidebar="resize-handle"
       data-slot="sidebar-resize-handle"
       data-panel-edge="right"
-      // Only a separator while there is a width to separate. Collapsed, the one
-      // thing it does is expand, so it stays a plain button and does not claim a
-      // value it has not got.
-      {...(expanded
-        ? {
-            role: "separator" as const,
-            "aria-orientation": "vertical" as const,
-            "aria-label": "Resize sidebar",
-            ...(reportedWidth !== null
-              ? {
-                  "aria-valuenow": Math.round(reportedWidth),
-                  "aria-valuemin": min,
-                  "aria-valuemax": max,
-                }
-              : {}),
-          }
-        : { "aria-label": "Expand sidebar" })}
+      role={expanded ? "separator" : undefined}
+      aria-orientation={expanded ? "vertical" : undefined}
+      aria-label={expanded ? "Resize sidebar" : "Expand sidebar"}
+      aria-valuenow={expanded && reportedWidth !== null ? Math.round(reportedWidth) : undefined}
+      aria-valuemin={expanded && reportedWidth !== null ? min : undefined}
+      aria-valuemax={expanded && reportedWidth !== null ? max : undefined}
       onPointerDown={handlePointerDown}
       onClick={() => { const tap = touchPress.current; touchPress.current = false; if (tap) toggleSidebar() }}
       onKeyDown={handleKeyDown}
@@ -934,18 +850,12 @@ function SidebarResizeHandle({
           ? "Drag to resize · arrow keys to nudge · click to collapse"
           : "Expand sidebar"
       }
-      className={
+      className={cx(
+        `absolute inset-y-0 right-0 z-30 hidden w-2.5 outline-none sm:block ${
+          resizeStyles.handle ? `${resizeStyles.handle} ` : ""
+        }${expanded ? "cursor-col-resize" : "cursor-e-resize"}`,
         className
-          ? cn(
-              "absolute inset-y-0 right-0 z-30 hidden w-2.5 outline-none sm:block",
-              resizeStyles.handle,
-              expanded ? "cursor-col-resize" : "cursor-e-resize",
-              className
-            )
-          : `absolute inset-y-0 right-0 z-30 hidden w-2.5 outline-none sm:block${
-              resizeStyles.handle ? ` ${resizeStyles.handle}` : ""
-            } ${expanded ? "cursor-col-resize" : "cursor-e-resize"}`
-      }
+      )}
       {...props}
     />
   );
@@ -983,11 +893,30 @@ const SIDEBAR_MENU_SUB_ITEM_CLASS = "group/menu-sub-item relative";
 const SIDEBAR_MENU_SUB_BUTTON_CLASS =
   "flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-[var(--nav-radius-item)] px-3 text-sidebar-foreground ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:hidden hover:bg-sidebar-hover hover:text-sidebar-hover-foreground focus-visible:ring-2 active:bg-sidebar-hover active:text-sidebar-hover-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-sm data-[size=sm]:text-xs data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-active:hover:bg-sidebar-accent data-active:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-current";
 
+const cx = (base: string, extra?: string) => (extra ? cn(base, extra) : base);
+
+function sidebarEl(
+  Tag: React.ElementType,
+  slot: string,
+  base: string,
+  className: string | undefined,
+  props: Record<string, unknown>
+) {
+  return (
+    <Tag
+      data-slot={`sidebar-${slot}`}
+      data-sidebar={slot}
+      className={cx(base, className)}
+      {...props}
+    />
+  );
+}
+
 function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
   return (
     <main
       data-slot="sidebar-inset"
-      className={className ? cn(SIDEBAR_INSET_CLASS, className) : SIDEBAR_INSET_CLASS}
+      className={cx(SIDEBAR_INSET_CLASS, className)}
       {...props}
     />
   );
@@ -997,72 +926,30 @@ function SidebarInput({
   className,
   ...props
 }: React.ComponentProps<typeof Input>) {
-  return (
-    <Input
-      data-slot="sidebar-input"
-      data-sidebar="input"
-      className={className ? cn(SIDEBAR_INPUT_CLASS, className) : SIDEBAR_INPUT_CLASS}
-      {...props}
-    />
-  );
+  return sidebarEl(Input, "input", SIDEBAR_INPUT_CLASS, className, props);
 }
 
 function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="sidebar-header"
-      data-sidebar="header"
-      className={className ? cn(SIDEBAR_HEADER_CLASS, className) : SIDEBAR_HEADER_CLASS}
-      {...props}
-    />
-  );
+  return sidebarEl("div", "header", SIDEBAR_HEADER_CLASS, className, props);
 }
 
 function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="sidebar-footer"
-      data-sidebar="footer"
-      className={className ? cn(SIDEBAR_FOOTER_CLASS, className) : SIDEBAR_FOOTER_CLASS}
-      {...props}
-    />
-  );
+  return sidebarEl("div", "footer", SIDEBAR_FOOTER_CLASS, className, props);
 }
 
 function SidebarSeparator({
   className,
   ...props
 }: React.ComponentProps<typeof Separator>) {
-  return (
-    <Separator
-      data-slot="sidebar-separator"
-      data-sidebar="separator"
-      className={className ? cn(SIDEBAR_SEPARATOR_CLASS, className) : SIDEBAR_SEPARATOR_CLASS}
-      {...props}
-    />
-  );
+  return sidebarEl(Separator, "separator", SIDEBAR_SEPARATOR_CLASS, className, props);
 }
 
 function SidebarContent({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="sidebar-content"
-      data-sidebar="content"
-      className={className ? cn(SIDEBAR_CONTENT_CLASS, className) : SIDEBAR_CONTENT_CLASS}
-      {...props}
-    />
-  );
+  return sidebarEl("div", "content", SIDEBAR_CONTENT_CLASS, className, props);
 }
 
 function SidebarGroup({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="sidebar-group"
-      data-sidebar="group"
-      className={className ? cn(SIDEBAR_GROUP_CLASS, className) : SIDEBAR_GROUP_CLASS}
-      {...props}
-    />
-  );
+  return sidebarEl("div", "group", SIDEBAR_GROUP_CLASS, className, props);
 }
 
 function SidebarGroupLabel({
@@ -1070,18 +957,7 @@ function SidebarGroupLabel({
   asChild = false,
   ...props
 }: React.ComponentProps<"div"> & { asChild?: boolean }) {
-  const Comp = asChild ? Slot.Root : "div";
-
-  return (
-    <Comp
-      data-slot="sidebar-group-label"
-      data-sidebar="group-label"
-      className={
-        className ? cn(SIDEBAR_GROUP_LABEL_CLASS, className) : SIDEBAR_GROUP_LABEL_CLASS
-      }
-      {...props}
-    />
-  );
+  return sidebarEl(asChild ? Slot.Root : "div", "group-label", SIDEBAR_GROUP_LABEL_CLASS, className, props);
 }
 
 function SidebarGroupAction({
@@ -1089,58 +965,22 @@ function SidebarGroupAction({
   asChild = false,
   ...props
 }: React.ComponentProps<"button"> & { asChild?: boolean }) {
-  const Comp = asChild ? Slot.Root : "button";
-
-  return (
-    <Comp
-      data-slot="sidebar-group-action"
-      data-sidebar="group-action"
-      className={
-        className ? cn(SIDEBAR_GROUP_ACTION_CLASS, className) : SIDEBAR_GROUP_ACTION_CLASS
-      }
-      {...props}
-    />
-  );
+  return sidebarEl(asChild ? Slot.Root : "button", "group-action", SIDEBAR_GROUP_ACTION_CLASS, className, props);
 }
 
 function SidebarGroupContent({
   className,
   ...props
 }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="sidebar-group-content"
-      data-sidebar="group-content"
-      className={
-        className ? cn(SIDEBAR_GROUP_CONTENT_CLASS, className) : SIDEBAR_GROUP_CONTENT_CLASS
-      }
-      {...props}
-    />
-  );
+  return sidebarEl("div", "group-content", SIDEBAR_GROUP_CONTENT_CLASS, className, props);
 }
 
 function SidebarMenu({ className, ...props }: React.ComponentProps<"ul">) {
-  return (
-    <ul
-      data-slot="sidebar-menu"
-      data-sidebar="menu"
-      className={className ? cn(SIDEBAR_MENU_CLASS, className) : SIDEBAR_MENU_CLASS}
-      {...props}
-    />
-  );
+  return sidebarEl("ul", "menu", SIDEBAR_MENU_CLASS, className, props);
 }
 
 function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
-  return (
-    <li
-      data-slot="sidebar-menu-item"
-      data-sidebar="menu-item"
-      className={
-        className ? cn(SIDEBAR_MENU_ITEM_CLASS, className) : SIDEBAR_MENU_ITEM_CLASS
-      }
-      {...props}
-    />
-  );
+  return sidebarEl("li", "menu-item", SIDEBAR_MENU_ITEM_CLASS, className, props);
 }
 
 const sidebarMenuButtonVariants = /* @__PURE__ */ cva(
@@ -1232,7 +1072,7 @@ function SidebarMenuButton({
       data-sidebar="menu-button"
       data-size={size}
       data-active={isActive}
-      className={className ? cn(baseClass, className) : baseClass}
+      className={cx(baseClass, className)}
       {...props}
     />
   );
@@ -1255,16 +1095,12 @@ function SidebarMenuAction({
   asChild?: boolean;
   showOnHover?: boolean;
 }) {
-  const Comp = asChild ? Slot.Root : "button";
-  const baseClass = showOnHover ? SIDEBAR_MENU_ACTION_HOVER : SIDEBAR_MENU_ACTION_BASE;
-
-  return (
-    <Comp
-      data-slot="sidebar-menu-action"
-      data-sidebar="menu-action"
-      className={className ? cn(baseClass, className) : baseClass}
-      {...props}
-    />
+  return sidebarEl(
+    asChild ? Slot.Root : "button",
+    "menu-action",
+    showOnHover ? SIDEBAR_MENU_ACTION_HOVER : SIDEBAR_MENU_ACTION_BASE,
+    className,
+    props
   );
 }
 
@@ -1272,16 +1108,7 @@ function SidebarMenuBadge({
   className,
   ...props
 }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="sidebar-menu-badge"
-      data-sidebar="menu-badge"
-      className={
-        className ? cn(SIDEBAR_MENU_BADGE_CLASS, className) : SIDEBAR_MENU_BADGE_CLASS
-      }
-      {...props}
-    />
-  );
+  return sidebarEl("div", "menu-badge", SIDEBAR_MENU_BADGE_CLASS, className, props);
 }
 
 function SidebarMenuSkeleton({
@@ -1300,9 +1127,7 @@ function SidebarMenuSkeleton({
     <div
       data-slot="sidebar-menu-skeleton"
       data-sidebar="menu-skeleton"
-      className={
-        className ? cn(SIDEBAR_MENU_SKELETON_CLASS, className) : SIDEBAR_MENU_SKELETON_CLASS
-      }
+      className={cx(SIDEBAR_MENU_SKELETON_CLASS, className)}
       {...props}
     >
       {showIcon && (
@@ -1326,32 +1151,14 @@ function SidebarMenuSkeleton({
 }
 
 function SidebarMenuSub({ className, ...props }: React.ComponentProps<"ul">) {
-  return (
-    <ul
-      data-slot="sidebar-menu-sub"
-      data-sidebar="menu-sub"
-      className={
-        className ? cn(SIDEBAR_MENU_SUB_CLASS, className) : SIDEBAR_MENU_SUB_CLASS
-      }
-      {...props}
-    />
-  );
+  return sidebarEl("ul", "menu-sub", SIDEBAR_MENU_SUB_CLASS, className, props);
 }
 
 function SidebarMenuSubItem({
   className,
   ...props
 }: React.ComponentProps<"li">) {
-  return (
-    <li
-      data-slot="sidebar-menu-sub-item"
-      data-sidebar="menu-sub-item"
-      className={
-        className ? cn(SIDEBAR_MENU_SUB_ITEM_CLASS, className) : SIDEBAR_MENU_SUB_ITEM_CLASS
-      }
-      {...props}
-    />
-  );
+  return sidebarEl("li", "menu-sub-item", SIDEBAR_MENU_SUB_ITEM_CLASS, className, props);
 }
 
 function SidebarMenuSubButton({
@@ -1365,22 +1172,11 @@ function SidebarMenuSubButton({
   size?: "sm" | "md";
   isActive?: boolean;
 }) {
-  const Comp = asChild ? Slot.Root : "a";
-
-  return (
-    <Comp
-      data-slot="sidebar-menu-sub-button"
-      data-sidebar="menu-sub-button"
-      data-size={size}
-      data-active={isActive}
-      className={
-        className
-          ? cn(SIDEBAR_MENU_SUB_BUTTON_CLASS, className)
-          : SIDEBAR_MENU_SUB_BUTTON_CLASS
-      }
-      {...props}
-    />
-  );
+  return sidebarEl(asChild ? Slot.Root : "a", "menu-sub-button", SIDEBAR_MENU_SUB_BUTTON_CLASS, className, {
+    "data-size": size,
+    "data-active": isActive,
+    ...props,
+  });
 }
 
 export {
