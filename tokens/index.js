@@ -454,7 +454,7 @@ function concentricRadius(outerRadius, inset) {
   return Math.max(0, outerRadius - inset);
 }
 function glyphPlateRadius(size, ladder = radius) {
-  const sm = typeof ladder?.sm === "number" ? ladder.sm : radius.sm;
+  const sm = typeof ladder === "object" ? ladder.sm : radius.sm;
   return Math.max(0, sm + Math.max(2, Math.round(size / 6)) - 6);
 }
 const fontFamily = {

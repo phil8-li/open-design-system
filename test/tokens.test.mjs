@@ -1067,7 +1067,7 @@ test("tokens/index.js imports cleanly from node_modules and tokens/index.d.ts ex
     export const spSm: 8 = spacing.sm
     export const rad2xl: 18 = radius["2xl"]
     export const phoneRad2xl: 14 = compactRadius["2xl"]
-    export const plates: number[] = [glyphPlateRadius(36), glyphPlateRadius(36, compactRadius)]
+    export const plates: number[] = [glyphPlateRadius(36), glyphPlateRadius(36, compactRadius), ...[36, 48].map(glyphPlateRadius)]
     export const rowH: 36 = component.rowHeight
     export const touch: 44 = interaction.touchTarget
     export const minT: 24 = accessibility.minTarget
@@ -1460,5 +1460,5 @@ test("in Chromium the compiled sheet has desktop and phone corners, and a radius
 test("glyphPlateRadius ignores the index that Array.map passes", async () => {
   const { glyphPlateRadius, compactRadius } = await import("../tokens/index.js")
   assert.deepEqual([36, 48].map(glyphPlateRadius), [10, 12])
-  assert.equal(glyphPlateRadius(36, compactRadius), 8)
+  assert.deepEqual([36, 48].map(size => glyphPlateRadius(size, compactRadius)), [8, 10])
 })

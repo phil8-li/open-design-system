@@ -463,9 +463,9 @@ export function concentricRadius(outerRadius: number, inset: number): number {
 }
 
 /** Leading glyph plate corner at a given box size: a 36px plate takes the `sm` rung. Pass `compactRadius` for phones. */
-export function glyphPlateRadius(size: number, ladder: { readonly sm: number } = radius): number {
-  // An index from Array.map is not a ladder.
-  const sm = typeof ladder?.sm === "number" ? ladder.sm : radius.sm
+export function glyphPlateRadius(size: number, ladder: { readonly sm: number } | number = radius): number {
+  // Array.map passes an index here, which is not a ladder.
+  const sm = typeof ladder === "object" ? ladder.sm : radius.sm
   return Math.max(0, sm + Math.max(2, Math.round(size / 6)) - 6)
 }
 

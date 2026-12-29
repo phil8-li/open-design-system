@@ -6,6 +6,7 @@ Dates are year-month-day. How to upgrade, and how to go back: [Migration](docs/M
 
 - Rounder corners on desktop. Buttons go from 14 to 18 px, menus and fields from 16 to 22 px, modals from 18 to 30 px, the content area from 12 to 30 px, and the chat overlay from 24 to 30 px. Phones and the Swift tokens keep their values. [How to go back](docs/MIGRATION.md#rounder-desktop-corners).
 - Added `compactRadius` and `compactRadiusQuery` to `tokens`, and `compactPx` to `radiusTokens`.
+- `glyphPlateRadius` returns the desktop corner: 10 for a 36 px plate and 12 for 48 px, before 8 and 10. Pass `compactRadius` as the second argument for the phone values, 8 and 10.
 - Menu items and segmented tabs subtract the real padding from the corner around them.
 - Removed the `./brand/*` package export, bundled marks and tiles. The catalog now uses public JSON data and ink illustrations.
 - Added `mobileDateGroups`, `MobileFilterMenu` and `mobileZoomHeader` for iOS, with a dated card list in Studio.

@@ -98,7 +98,7 @@ test("catalog first-load budgets: site.js, hydration, CSS, sprite and HTML", asy
 
   // One flattened stylesheet on non-specimen pages — baseline 62,264 B raw before ODS-02 trim.
   const coreCss = await read("catalog/core.css")
-  assert.ok(coreCss.length <= 48_100, `core.css ${coreCss.length} B raw`)
+  assert.ok(coreCss.length <= 48_000, `core.css ${coreCss.length} B raw`)
   assert.ok(br(coreCss) <= 11_000, `core.css ${br(coreCss)} B br`)
   assert.ok(!coreCss.toString().includes("@import"))
 

@@ -456,7 +456,7 @@ export declare function concentricRadius(outerRadius: number, inset: number): nu
 /** Leading glyph plate corner at a given box size: a 36px plate takes the `sm` rung. Pass `compactRadius` for phones. */
 export declare function glyphPlateRadius(size: number, ladder?: {
     readonly sm: number;
-}): number;
+} | number): number;
 export declare const fontFamily: {
     readonly sans: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"SF Pro\", ui-sans-serif, system-ui, sans-serif";
     readonly sansAlt: "Inter, ui-sans-serif, system-ui, sans-serif";
