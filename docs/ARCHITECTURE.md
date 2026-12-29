@@ -26,7 +26,8 @@ scripts/entity.json + site/index.html ─aeo-gen.mjs──> the other files in s
 | `css/` | The kit for any page: palette, names, reset, interaction classes, mobile and chat styles. Generated text sits between `@tokens` marks |
 | `src/components/ui/`, `src/components/mobile/` | The React components. Desktop never imports mobile |
 | `src/components/ui/task-state.ts`, `task-store.ts` | Task rules and store, without React |
-| `src/lib/list-window.ts` | Rows, anchor and selection of a long list, by id, without React. No component imports it |
+| `src/lib/list-window.ts` | Rows, anchor and selection of a long list, by id, without React. Only `react/large-list` imports it |
+| `src/components/ui/large-list.tsx` | Long lists: draws the rows in view, keyboard, selection and focus by id. Its own entry, not in react |
 | `src/lib/` | Shared behavior: input-method guard (`ime.ts`), portal container, inert page, tab keys, `cn()` |
 | `scripts/build-styles.mjs` | Cuts each small stylesheet out of the complete one. It removes rules and never moves or writes one |
 | `registry/` | Contracts written by hand, a generated JSON file, and a validator without dependencies |

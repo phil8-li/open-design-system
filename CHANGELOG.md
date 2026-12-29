@@ -26,6 +26,7 @@ Dates are year-month-day. How to upgrade, and how to go back: [Migration](docs/M
 - `BrowserTabStrip` default tab icons now render at 16 px with a numeric `size` prop (down from 20 px; set `--header-icon-size: 20px` to keep the previous size). `TabStrip` also passes numeric `size` (14 / 16) to tab icons and 12 to close icons.
 - Added `closeButtonSize?: "default" | "compact"` to `TabStrip` and `BrowserTabStrip`: `"compact"` draws a 16 px visual close control while keeping a 44 px touch target at `(max-width: 767px)` or coarse pointers.
 - Added `"react-server"` server-safe builds for `react/input`, `react/textarea`, `react/skeleton`, and the new `react/button-styles` entry (`buttonVariants`, `buttonClassName`, `ButtonStyleOptions`) without `"use client"` directives.
+- New optional entry `react/large-list` (`LargeList`, `useLargeList`, `emptySelection`, `reduceSelection`) for windowed lists and listboxes up to 100,000+ rows, with variable-height measurement, id-based selection and focus-neighbor preservation, scroll-anchor restore, a single live region, and 0 B added to `react` or `dist/tailwind.css`.
 
 ## 0.2.0, 2026-12-24
 

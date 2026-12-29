@@ -51,7 +51,7 @@ export function makePropsFor(rng, comp) {
   const props = {}
   for (const p of comp.props) {
     if (p.name === "children") continue
-    const include = p.required || (p.shape !== "element" && rng() < 0.4)
+    const include = p.required || (p.shape !== "element" && p.shape !== "function" && rng() < 0.4)
     if (!include) continue
     props[p.name] = makePropValue(rng, p)
   }
@@ -89,7 +89,7 @@ export function generateValidNode(rng, registry, byName, { depth = 0, maxDepth =
     if (parents.length > 0 && (!parentName || !parents.includes(parentName))) return false
     if (reqAnc.length > 0 && !reqAnc.some(a => ancestors.has(a))) return false
     if (notIn.some(n => ancestors.has(n))) return false
-    if (c.props.some(p => p.required && p.shape === "element")) return false // no tree can hold it
+    if (c.props.some(p => p.required && (p.shape === "element" || p.shape === "function"))) return false // no tree can hold it
     return true
   })
   const comp = pick(rng, candidates)

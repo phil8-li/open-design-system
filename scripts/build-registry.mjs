@@ -445,7 +445,11 @@ function extractComponentProps(checker, program, root, moduleRel, exportName, { 
       // `asChild` gives the markup to the child. A component without children has none to give it to.
       if (omit.includes(p.name) || (p.name === "asChild" && !takesChildren)) continue
       const pType = checker.getTypeOfSymbolAtLocation(p, decl)
-      const classified = classifyPropType(checker, pType)
+      const rawClassified = classifyPropType(checker, pType)
+      // Match describeFields: a tree holds void `on*` actions, not functions that return values (such as getId or renderRow).
+      const classified = rawClassified.type === "action" && !/^on[A-Z]/.test(p.name)
+        ? { type: "object", shape: "function" }
+        : rawClassified
       const optional = Boolean(p.flags & ts.SymbolFlags.Optional)
       const defaultVal = paramDefaults[p.name] !== undefined
         ? paramDefaults[p.name]
