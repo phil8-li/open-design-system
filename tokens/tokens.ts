@@ -462,9 +462,9 @@ export function concentricRadius(outerRadius: number, inset: number): number {
   return Math.max(0, outerRadius - inset)
 }
 
-/** Leading glyph plate corner at a given box size (a 36px plate → 8px). */
-export function glyphPlateRadius(size: number): number {
-  return Math.max(0, radius.sm + Math.max(2, Math.round(size / 6)) - 6)
+/** Leading glyph plate corner at a given box size: a 36px plate takes the `sm` rung. Pass `compactRadius` for phones. */
+export function glyphPlateRadius(size: number, ladder: { readonly sm: number } = radius): number {
+  return Math.max(0, ladder.sm + Math.max(2, Math.round(size / 6)) - 6)
 }
 
 export const fontFamily = {

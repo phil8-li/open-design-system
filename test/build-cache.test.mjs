@@ -267,7 +267,7 @@ test("build-css caches, invalidates on edit, and repairs missing dist/tailwind.c
   const twPath = join(dir, "dist/tailwind.css")
   const css1 = await readFile(twPath, "utf8")
   assert.match(css1, /--sem-background-chrome:/)
-  assert.ok(css1.length <= 122_400, `expected minified dist/tailwind.css <= 122.4KB, got ${css1.length}`)
+  assert.ok(css1.length <= 122_600, `expected minified dist/tailwind.css <= 122.6KB, got ${css1.length}`)
   const st1 = await stat(twPath)
 
   // Warm no-op

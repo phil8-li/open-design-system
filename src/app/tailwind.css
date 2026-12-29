@@ -2439,6 +2439,11 @@ html[data-workspace-theme],
   box-shadow: none;
 }
 
+/* The phone canvas keeps its corner. The query is radius.compact in tokens.json. */
+@media (max-width: 767px), (pointer: coarse) and (max-height: 500px) {
+  .workspace-canvas-surface { --canvas-corner: var(--content-canvas-radius, var(--radius-xl)); }
+}
+
 /* THE SEAM. One owner for "the canvas's start edge is a join with the left
    panel, not an outer edge of the card, so it carries no corner there."
    Rounding it there cuts a notch out of the reading surface and fills it with

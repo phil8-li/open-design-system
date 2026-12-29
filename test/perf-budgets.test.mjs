@@ -189,7 +189,7 @@ test("public package budgets: barrel tree-shaking, compiled CSS and utils chunk"
 
   // dist/tailwind.css is minified — baseline 115,779 B raw.
   const tailwind = await readFile(join(dir, "dist/tailwind.css"))
-  assert.ok(tailwind.length <= 122_400, `dist/tailwind.css ${tailwind.length} B`)
+  assert.ok(tailwind.length <= 122_600, `dist/tailwind.css ${tailwind.length} B`)
   assert.match(tailwind.toString(), /--sem-background-chrome:/)
 
   // The cn() chunk uses a scoped createTailwindMerge config (no full getDefaultConfig table).

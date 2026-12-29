@@ -1056,6 +1056,7 @@ test("tokens/index.js imports cleanly from node_modules and tokens/index.d.ts ex
       layout,
       motionEase,
       concentricRadius,
+      glyphPlateRadius,
     } from "@phil8-li/open-design-system/tokens"
 
     export const bgLight: "#ffffff" = color["background-primary"].light
@@ -1063,6 +1064,7 @@ test("tokens/index.js imports cleanly from node_modules and tokens/index.d.ts ex
     export const spSm: 8 = spacing.sm
     export const rad2xl: 18 = radius["2xl"]
     export const phoneRad2xl: 14 = compactRadius["2xl"]
+    export const plates: number[] = [glyphPlateRadius(36), glyphPlateRadius(36, compactRadius)]
     export const rowH: 36 = component.rowHeight
     export const touch: 44 = interaction.touchTarget
     export const minT: 24 = accessibility.minTarget

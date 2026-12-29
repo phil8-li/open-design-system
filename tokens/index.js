@@ -453,8 +453,8 @@ const compactRadiusQuery = "(max-width: 767px), (pointer: coarse) and (max-heigh
 function concentricRadius(outerRadius, inset) {
   return Math.max(0, outerRadius - inset);
 }
-function glyphPlateRadius(size) {
-  return Math.max(0, radius.sm + Math.max(2, Math.round(size / 6)) - 6);
+function glyphPlateRadius(size, ladder = radius) {
+  return Math.max(0, ladder.sm + Math.max(2, Math.round(size / 6)) - 6);
 }
 const fontFamily = {
   "sans": '-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "SF Pro", ui-sans-serif, system-ui, sans-serif',

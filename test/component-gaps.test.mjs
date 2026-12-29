@@ -768,7 +768,7 @@ test("D21-D24: split chat CSS matches base computed styles, standalone parts wor
 
   // D24: dist/tailwind.css unchanged
   const twNow = await readFile(join(ROOT, "dist/tailwind.css"), "utf8")
-  assert.ok(twNow.length <= 122_400)
+  assert.ok(twNow.length <= 122_600)
   const twBase = gitShowOptional("ee0f5a3:dist/tailwind.css")
   if (twBase !== null) assert.ok(withoutCorners(twNow) === withoutCorners(twBase), "dist/tailwind.css must equal ee0f5a3 apart from corner values")
 
@@ -848,8 +848,13 @@ test("D21-D24: split chat CSS matches base computed styles, standalone parts wor
   }
 
   // D21 & D23 against base commit ee0f5a3 (runs whenever base commit is in git history)
-  // The overlay card has followed the modal corner since 2026-12-29.
-  const baseChatCss = gitShowOptional("ee0f5a3:css/chat.css")?.replaceAll("border-radius: 24px;", "border-radius: max(24px, var(--modal-radius, 24px));") ?? null
+  // Corners moved on 2026-12-29: the overlay card follows the modal, and three rows subtract their container's padding.
+  const cornersMoved = css => css
+    .replaceAll("border-radius: 24px;", "border-radius: max(24px, var(--modal-radius, 24px));")
+    .replace(/(\n\.ods-(?:floating-row|floating-edit-form input) \{[^}]*border-radius: )var\(--radius-md\)/g, "$1calc(var(--radius-3xl) - 6px)")
+    .replace(/(\n\.ods-seg-btn \{[^}]*border-radius: )var\(--radius-sm\)/, "$1calc(var(--radius-xl) - 4px)")
+  const committedChatCss = gitShowOptional("ee0f5a3:css/chat.css")
+  const baseChatCss = committedChatCss === null ? null : cornersMoved(committedChatCss)
   if (baseChatCss !== null) {
     // D23: selector parity (every non-reset selector of base is in new bundle, and no extra non-reset selectors)
     const extractAtomicSelectors = cssText => {

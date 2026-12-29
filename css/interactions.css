@@ -220,7 +220,7 @@
 /* ── Glyph plate ──────────────────────────────────────────────────────────────
    The square behind a row's leading icon. Its own rung (never --muted: that
    is 3/255 from the row hover and would dissolve under the cursor). Radius
-   follows the box: 36px → 8px (see glyphPlateRadius in tokens.ts). No border. */
+   follows the box: 36px → the sm rung (see glyphPlateRadius in tokens.ts). No border. */
 .glyph-plate {
   display: inline-grid;
   place-items: center;
