@@ -26,6 +26,8 @@ The JavaScript of all desktop components grew by 3,514 B: keyboard tabs, overlay
 | `task-store` | 3,206 B | 2,500 B, **missed** |
 | `react/task` | 13,001 B, of which Button is about 8,100 B | 12,000 B, **missed** |
 | `list-window` | 1,900 B | none |
+| `react/large-list` | 6,721 B (100,000 rows: 17–25 DOM rows, scroll frame p95 16.7 ms) | 8,000 B, met |
+| `react/button-styles` (server) | 2,024 B (0 client references under `react-server`) | none |
 | `react/layout-scope` | 5,782 B | none |
 | `tokens`, all / only `spacing` | 3,329 B / 113 B | none |
 | `registry/validate` with `registry`, which it needs | 21,542 B, of which the function is 5,139 B | none |
@@ -56,14 +58,14 @@ Median in ms, before and after in alternating rounds, n = 100 per cell. Every sa
 
 `TabStrip` mounts 4 to 5% slower, because each tab now has a tab stop, an id and a panel link.
 
-**`BrowserTabStrip` update rewrite** (`npm run bench:react -- --only lists --rounds 20`, Linux x64, Node 24.23.0, headless Chromium, median and p95, n = 20 per cell; prior baseline on the same host vs this branch):
+**`BrowserTabStrip` update rewrite** (`npm run bench:react -- --only lists --rounds 15`, Linux x64 64-core AMD EPYC 7B13, Node 24.23.0, headless Chromium, median and max, n = 15 per cell; paired baseline `ee0f5a3` vs merged `main` on the same host):
 
-| Metric | Before (median / p95) | After (median / p95) |
+| Metric | Before (median / max) | After (median / max) |
 | --- | --- | --- |
-| `browser-tab-strip-mount-100` | 42.95 ms / 66.0 ms | 16.4 ms / 25.6 ms |
-| `browser-tab-strip-update-100` | 17.85 ms / 22.5 ms | 1.7 ms / 2.1 ms |
-| `browser-tab-strip-mount-1000` | 509.3 ms / 603.2 ms | 245.1 ms / 334.9 ms |
-| `browser-tab-strip-update-1000` | 255.7 ms / 321.8 ms (194.4 ms quiet baseline) | 14.45 ms / 19.6 ms (under concurrent load; 8.9 ms in `C1`) |
+| `browser-tab-strip-mount-100` | 39.0 ms / 50.0 ms | 17.0 ms / 24.9 ms |
+| `browser-tab-strip-update-100` | 15.6 ms / 24.6 ms | 1.7 ms / 2.4 ms |
+| `browser-tab-strip-mount-1000` | 436.8 ms / 487.3 ms | 144.2 ms / 177.9 ms |
+| `browser-tab-strip-update-1000` | 194.4 ms / 223.9 ms | 9.0 ms / 12.2 ms |
 
 The next table is from `benchmarks/tasks-interactions-memory.json`, except the token build.
 
