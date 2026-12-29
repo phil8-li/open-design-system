@@ -165,6 +165,31 @@ These names are not in `react`. The guide with three complete examples is [Tasks
 | Entry | Values | Types |
 | --- | --- | --- |
 | `list-window` (no React) | `createListWindow`, `reduceSelection`, `resolveActive`, `emptySelection`, `ListWindowError` | `ListWindow`, `ListRow`, `ListAnchor`, `ListSelection`, `ListSelectionEvent` |
+| `react/large-list` | `LargeList`, `useLargeList`, `emptySelection`, `reduceSelection` | `LargeListProps`, `LargeListOptions`, `LargeListRow`, `LargeListHandle`, `LargeListStatus`, `LargeListLabels`, `LargeListSelectionMode`, `ListAnchor`, `ListSelection`, `ListSelectionEvent` |
+
+`LargeList` (and its headless hook `useLargeList`) builds on `list-window` with variable-height measurement, scroll-anchor restoration (`getAnchor` and `defaultAnchor`), keyboard navigation, active-row neighbor resolution, pinned rows, host-owned `status` states (`ready`, `loading`, `empty`, `inaccessible`), and a single `role="status"` live region. It is not in `react`, so apps that do not import it pay 0 B of `list-window`.
+
+- `selectionMode="none"` (default) renders `role="list"` on the spacer and `role="listitem"` rows with roving `tabIndex`; interactive children inside a row are allowed. `selectionMode="single"` and `"multiple"` render `role="listbox"` with `aria-activedescendant` and `role="option"` rows; interactive children inside a row are not allowed in those modes.
+- Filtering, sorting, loading, drag reorder, columns, sticky headers, and horizontal windowing stay with the host. Drop permanently deleted ids from controlled selection with `reduceSelection(selection, { type: "remove", ids }, ids)`.
+- A duplicate or empty id throws an error with the code `ODS_LIST_ID`. Test `error.code === "ODS_LIST_ID"` rather than `instanceof ListWindowError`.
+- Moving from `list-window` to `react/large-list` lets a caller delete `use-list-window.ts` (235 lines: measuring, scroll anchor, pinning, kept focus) and, from the queue example, the option ids, key handler, `aria-activedescendant` and row positioning (about 60 lines).
+
+```tsx
+import { LargeList } from "@phil8-li/open-design-system/react/large-list"
+
+export function Notes({ notes }: { notes: readonly { id: string; title: string }[] }) {
+  return (
+    <LargeList
+      label="Reading notes"
+      items={notes}
+      getId={note => note.id}
+      estimate={56}
+      style={{ height: 480 }}
+      renderRow={note => <div>{note.title}</div>}
+    />
+  )
+}
+```
 
 `createListWindow({ estimate, overscan })` says which rows to draw and where. Your app measures, scrolls and focuses. It knows each row by id, never by its place.
 
@@ -179,7 +204,7 @@ These names are not in `react`. The guide with three complete examples is [Tasks
 
 `reduceSelection(state, event, ids)` returns the next selection. A filter is not an event and never changes it. `resolveActive(active, before, ids)` names the neighbor that has the keyboard while the active row is away.
 
-Two complete examples are in the repository, not in the package: `examples/long-catalog` and `examples/playback-queue`. Both use the hook in `examples/shared`.
+Three complete examples are in the repository, not in the package: `examples/large-list` (100,000 reading notes with `react/large-list`), plus `examples/long-catalog` and `examples/playback-queue` (using `list-window` alone with the hook in `examples/shared`).
 
 ## Which component shows which state
 

@@ -134,7 +134,7 @@ node --input-type=module -e 'import t from "@phil8-li/open-design-system/tokens/
 
 Then run the host project's own typecheck or build command to confirm imports and CSS resolve.
 
-In a cloned `open-design-system` repository (runs 305 tests across 27 files):
+In a cloned `open-design-system` repository (runs 321 tests across 28 files):
 
 ```sh
 npm run typecheck && npm test
@@ -185,6 +185,7 @@ The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `Docume
 | `./react/document-link` | `./dist/react/document-link.js` | DocumentLink |
 | `./react/proposal-block` | `./dist/react/proposal-block.js` | ProposalBlock |
 | `./react/task` | `./dist/react/task.js` | TaskSurface, useTask, and the task store |
+| `./react/large-list` | `./dist/react/large-list.js` | LargeList and useLargeList for windowed long lists |
 | `./task-store` | `./dist/task-store.js` | Task states and store without React |
 | `./list-window` | `./dist/list-window.js` | Rows, anchor and selection of a long list, without React |
 | `./react/button.css` | `./dist/react/button.css` | Stylesheet for a page with only Button |

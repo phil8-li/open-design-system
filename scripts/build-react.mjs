@@ -29,6 +29,7 @@ const INTERACTIVE_ENTRIES = {
   "react/document-link": "src/components/ui/document-link.tsx",
   "react/proposal-block": "src/components/ui/proposal-block.tsx",
   "react/task": "src/components/ui/task-surface.tsx",
+  "react/large-list": "src/components/ui/large-list.tsx",
 }
 const INTERNAL_SPLIT_ENTRIES = {
   "react/liquid-glass": "src/components/mobile/liquid-glass.tsx",

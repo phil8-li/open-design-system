@@ -147,6 +147,7 @@ const CURRENT_FIXTURE_TSX = `import * as React from "react"
 import { Button, LayoutScope, PortalContainerProvider, Sheet, SheetContent, SheetTitle, Sidebar, SidebarProvider, SidebarRail, SidebarTrigger, TabStrip, usePortalContainer } from "@phil8-li/open-design-system/react"
 import { LayoutScope as SubLayoutScope } from "@phil8-li/open-design-system/react/layout-scope"
 import { TaskSurface, useTask } from "@phil8-li/open-design-system/react/task"
+import { LargeList, useLargeList, emptySelection as largeEmptySelection, reduceSelection as largeReduceSelection, type LargeListHandle, type LargeListLabels, type LargeListOptions, type LargeListProps, type LargeListRow, type LargeListSelectionMode, type LargeListStatus, type ListAnchor as LargeListAnchor, type ListSelection as LargeListSelection, type ListSelectionEvent as LargeListSelectionEvent } from "@phil8-li/open-design-system/react/large-list"
 import { createTaskStore, describeTask, idleTask, reduceTask, type TaskSnapshot, type TaskStore } from "@phil8-li/open-design-system/task-store"
 import { ListWindowError, createListWindow, emptySelection, reduceSelection, resolveActive, type ListAnchor, type ListRow, type ListSelection, type ListSelectionEvent, type ListWindow } from "@phil8-li/open-design-system/list-window"
 import { accessibility, color, layout } from "@phil8-li/open-design-system/tokens"
@@ -174,10 +175,27 @@ function Report() {
   return <TaskSurface label="Report" task={task} onCancel={() => store.cancel("report")}>Text</TaskSurface>
 }
 
+function NotesList() {
+  const ref = React.useRef<LargeListHandle>(null)
+  const opts: LargeListOptions<{ id: string; title: string }> = { items: [{ id: "a", title: "Note" }], getId: x => x.id, estimate: 48 }
+  const mode: LargeListSelectionMode = "multiple"
+  const status: LargeListStatus = "ready"
+  const labels: Partial<LargeListLabels> = { count: n => String(n) }
+  const anchor: LargeListAnchor | null = ref.current?.getAnchor() ?? null
+  const ev: LargeListSelectionEvent = { type: "toggle", id: "a" }
+  const sel: LargeListSelection = largeReduceSelection(largeEmptySelection, ev, ["a"])
+  const hook = useLargeList(opts)
+  const renderRow: LargeListProps<{ id: string; title: string }>["renderRow"] = (item, row: LargeListRow) => (
+    <span data-active={row.active || undefined}>{item.title}</span>
+  )
+  void [anchor, sel, hook]
+  return <LargeList {...opts} listRef={ref} label="Notes" selectionMode={mode} status={status} labels={labels} renderRow={renderRow} />
+}
+
 export function CurrentConsumerApp(): React.JSX.Element {
   return (
     <LayoutScope role="region" aria-label="Panel">
-      <SubLayoutScope><Report /></SubLayoutScope>
+      <SubLayoutScope><Report /><NotesList /></SubLayoutScope>
       <PortalContainerProvider container={null}><Button>Save</Button></PortalContainerProvider>
       <Sheet><SheetContent closeLabel="Fermer"><SheetTitle>Titre</SheetTitle></SheetContent></Sheet>
       <SidebarProvider compactBelow={480} persistState={false}>

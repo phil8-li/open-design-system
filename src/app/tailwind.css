@@ -36,6 +36,9 @@
 @source not "../../scripts/check-consumer.mjs";
 @source not "../../scripts/set-install-pin.mjs";
 @source not "../../scripts/bench-react.mjs";
+@source not "../components/ui/large-list.tsx";
+@source not "../../dist/react/large-list.js";
+@source not "../../dist/types/components/ui/large-list.d.ts";
 
 @custom-variant dark (&:is(.dark *));
 

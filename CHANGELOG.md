@@ -22,6 +22,7 @@ Dates are year-month-day. How to upgrade, and how to go back: [Migration](docs/M
 - New entry `list-window`, without React: which rows of a long list to draw, a place that holds still while rows change, and a selection by id. [API](docs/API.md#long-lists) names two examples with 10,000 rows.
 - `validateTree` can [check selection](docs/REGISTRY.md#check-selection) without changing the default checks.
 - Mobile choices and tabs no longer leave extra buttons after repeated keys are corrected. Browser tabs distinguish empty ids from no selection and target just one tab on close. A floating bar with no match or no enabled choice stays expanded.
+- New optional entry `react/large-list` (`LargeList`, `useLargeList`, `emptySelection`, `reduceSelection`) for windowed lists and listboxes up to 100,000+ rows, with variable-height measurement, id-based selection and focus-neighbor preservation, scroll-anchor restore, a single live region, and 0 B added to `react` or `dist/tailwind.css`.
 
 ## 0.2.0, 2026-12-24
 

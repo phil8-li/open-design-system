@@ -169,6 +169,10 @@
       "types": "./dist/types/components/ui/task-surface.d.ts",
       "default": "./dist/react/task.js"
     },
+    "./react/large-list": {
+      "types": "./dist/types/components/ui/large-list.d.ts",
+      "default": "./dist/react/large-list.js"
+    },
     "./task-store": {
       "types": "./dist/types/components/ui/task-store.d.ts",
       "default": "./dist/task-store.js"
