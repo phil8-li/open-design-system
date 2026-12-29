@@ -38,6 +38,7 @@ export function TabStrip({
         focusActiveTab={props.focusActiveTab}
         sizing={browserSizing}
         labels={props.labels}
+        closeButtonSize={props.closeButtonSize}
       />
     )
   }

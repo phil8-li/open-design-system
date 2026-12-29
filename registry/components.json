@@ -10198,6 +10198,16 @@
           "description": ""
         },
         {
+          "name": "closeButtonSize",
+          "type": "enum",
+          "values": [
+            "compact",
+            "default"
+          ],
+          "required": false,
+          "description": "\"compact\" draws a 16px button. Its touch target stays 44px on a phone or a coarse pointer. Default \"default\"."
+        },
+        {
           "name": "closeVisibility",
           "type": "enum",
           "values": [

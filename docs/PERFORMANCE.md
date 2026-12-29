@@ -56,6 +56,15 @@ Median in ms, before and after in alternating rounds, n = 100 per cell. Every sa
 
 `TabStrip` mounts 4 to 5% slower, because each tab now has a tab stop, an id and a panel link.
 
+**`BrowserTabStrip` update rewrite** (`npm run bench:react -- --only lists --rounds 20`, Linux x64, Node 24.23.0, headless Chromium, median and p95, n = 20 per cell; prior baseline on the same host vs this branch):
+
+| Metric | Before (median / p95) | After (median / p95) |
+| --- | --- | --- |
+| `browser-tab-strip-mount-100` | 42.95 ms / 66.0 ms | 16.4 ms / 25.6 ms |
+| `browser-tab-strip-update-100` | 17.85 ms / 22.5 ms | 1.7 ms / 2.1 ms |
+| `browser-tab-strip-mount-1000` | 509.3 ms / 603.2 ms | 245.1 ms / 334.9 ms |
+| `browser-tab-strip-update-1000` | 255.7 ms / 321.8 ms (194.4 ms quiet baseline) | 14.45 ms / 19.6 ms (under concurrent load; 8.9 ms in `C1`) |
+
 The next table is from `benchmarks/tasks-interactions-memory.json`, except the token build.
 
 | Other work | Before | After | n |

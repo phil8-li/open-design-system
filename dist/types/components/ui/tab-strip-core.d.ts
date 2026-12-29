@@ -54,9 +54,11 @@ export type TabStripCoreProps = {
     className?: string;
     keepFocusOnMouseDown?: boolean;
     closeVisibility?: "reveal" | "always";
+    /** "compact" draws a 16px button. Its touch target stays 44px on a phone or a coarse pointer. Default "default". */
+    closeButtonSize?: "default" | "compact";
     focusActiveTab?: boolean;
     labels?: Partial<TabStripLabels>;
 };
 /** Props accepted by the lean `./react/tab-strip` `TabStrip` (exactly what it consumes). */
 export type TabStripProps = TabStripCoreProps;
-export declare function TabStrip({ items, activeIndex, onSelect, size, indicator, colors, layoutIdScope, ariaLabel, className, keepFocusOnMouseDown, closeVisibility, focusActiveTab, labels, }: TabStripCoreProps): React.JSX.Element;
+export declare function TabStrip({ items, activeIndex, onSelect, size, indicator, colors, layoutIdScope, ariaLabel, className, keepFocusOnMouseDown, closeVisibility, closeButtonSize, focusActiveTab, labels, }: TabStripCoreProps): React.JSX.Element;

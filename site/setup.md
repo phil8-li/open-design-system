@@ -134,7 +134,7 @@ node --input-type=module -e 'import t from "@phil8-li/open-design-system/tokens/
 
 Then run the host project's own typecheck or build command to confirm imports and CSS resolve.
 
-In a cloned `open-design-system` repository (runs 305 tests across 27 files):
+In a cloned `open-design-system` repository (runs 316 tests across 28 files):
 
 ```sh
 npm run typecheck && npm test

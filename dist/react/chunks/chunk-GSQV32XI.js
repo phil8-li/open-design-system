@@ -25,6 +25,13 @@ import {
 import * as React from "react";
 import { cancelFrame, frame, spring } from "motion/react";
 import { XIcon } from "@phil8-li/open-icon-library/react";
+
+// src/components/ui/tab-strip-core.module.css
+var tab_strip_core_default = {
+  touch: "tab_strip_core_touch"
+};
+
+// src/components/ui/tab-strip-core.tsx
 import { jsx, jsxs } from "react/jsx-runtime";
 var defaultTabStripColors = {
   activeText: "var(--foreground)",
@@ -179,6 +186,7 @@ function TabStrip({
   className,
   keepFocusOnMouseDown = false,
   closeVisibility = "reveal",
+  closeButtonSize = "default",
   focusActiveTab = false,
   labels
 }) {
@@ -190,6 +198,7 @@ function TabStrip({
   const spec = SIZE[size];
   const textSize = `var(${spec.textVar}, ${spec.textFallback})`;
   const closeGlyphSize = `calc(${textSize} * 0.75)`;
+  const compactClose = closeButtonSize === "compact";
   const pill = indicator === "pill";
   const highlightId = `tab-strip-${indicator}-${layoutIdScope}-${size}`;
   const reduceMotion = useAppReducedMotion();
@@ -364,9 +373,16 @@ function TabStrip({
                 else onSelect(index);
               },
               style: { fontSize: textSize },
-              className: `relative inline-flex items-center shrink-0 whitespace-nowrap font-medium outline-none transition-colors focus-visible:outline-hidden focus-visible:outline-offset-0 focus-visible:ring-2 focus-visible:ring-ring ${pill ? spec.pillItem : spec.item}${closable ? ` ${spec.closePad}` : ""} ${active ? "text-[var(--tab-active-text)]" : "text-[var(--tab-inactive-text)] hover:text-[var(--tab-active-text)]"}`,
+              className: `relative inline-flex items-center shrink-0 whitespace-nowrap font-medium outline-none transition-colors focus-visible:outline-hidden focus-visible:outline-offset-0 focus-visible:ring-2 focus-visible:ring-ring ${pill ? spec.pillItem : spec.item}${closable && !compactClose ? ` ${spec.closePad}` : ""} ${active ? "text-[var(--tab-active-text)]" : "text-[var(--tab-inactive-text)] hover:text-[var(--tab-active-text)]"}`,
               children: [
-                Icon ? /* @__PURE__ */ jsx(Icon, { className: `relative ${spec.icon}`, "aria-hidden": "true" }) : null,
+                Icon ? /* @__PURE__ */ jsx(
+                  Icon,
+                  {
+                    size: size === "sm" ? iconSize.inline.px : iconSize.action.px,
+                    className: `relative ${spec.icon}`,
+                    "aria-hidden": "true"
+                  }
+                ) : null,
                 active ? /* @__PURE__ */ jsx(
                   TabIndicator,
                   {
@@ -405,7 +421,7 @@ function TabStrip({
                   "span",
                   {
                     "data-trailing-actions": closeVisibility === "reveal" ? "" : void 0,
-                    className: `absolute inset-y-0 my-auto grid size-6 place-items-center${closeVisibility === "reveal" ? " pointer-events-none opacity-0" : ""} ${spec.closeInset}`,
+                    className: compactClose ? `relative grid shrink-0 place-items-center${closeVisibility === "reveal" ? " pointer-events-none opacity-0" : ""}` : `absolute inset-y-0 my-auto grid size-6 place-items-center${closeVisibility === "reveal" ? " pointer-events-none opacity-0" : ""} ${spec.closeInset}`,
                     children: /* @__PURE__ */ jsxs(
                       "button",
                       {
@@ -415,11 +431,34 @@ function TabStrip({
                         onFocus: trackFocus,
                         onMouseDown: keepFocusOnMouseDown ? (event) => event.preventDefault() : void 0,
                         onClick: tab.onClose,
-                        className: "corner-round grid size-6 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:outline-offset-0",
+                        className: compactClose ? `grid size-6 place-items-center transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:outline-offset-0 ${tab_strip_core_default.touch}` : "corner-round grid size-6 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:outline-offset-0",
                         children: [
-                          /* @__PURE__ */ jsx(
+                          compactClose ? /* @__PURE__ */ jsx(
+                            "span",
+                            {
+                              "data-close-visual": "",
+                              className: `grid ${iconSize.action.class} place-items-center rounded-full hover:bg-muted`,
+                              children: /* @__PURE__ */ jsx(
+                                XIcon,
+                                {
+                                  size: iconSize.marker.px,
+                                  style: {
+                                    width: closeGlyphSize,
+                                    height: closeGlyphSize,
+                                    ...closeVisibility === "always" ? {
+                                      stroke: "currentColor",
+                                      strokeWidth: 1,
+                                      strokeLinejoin: "round"
+                                    } : {}
+                                  },
+                                  "aria-hidden": "true"
+                                }
+                              )
+                            }
+                          ) : /* @__PURE__ */ jsx(
                             XIcon,
                             {
+                              size: iconSize.marker.px,
                               style: {
                                 width: closeGlyphSize,
                                 height: closeGlyphSize,

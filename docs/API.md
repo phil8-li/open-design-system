@@ -139,9 +139,9 @@ They follow Radix. Added: `variant="destructive"` on an item, `inset` on items a
 | `indicator` | `underline`, `pill`, and `browser` when you import from `react` |
 | `browserSizing` | `fill`, `end`. Only from `react` |
 | `ariaLabel`, `labels` | The name of the strip, and the words it adds |
-| `size`, `colors`, `className`, `closeVisibility`, `focusActiveTab`, `keepFocusOnMouseDown` | Look and focus |
+| `size`, `colors`, `className`, `closeVisibility`, `closeButtonSize`, `focusActiveTab`, `keepFocusOnMouseDown` | Look and focus. `closeButtonSize` accepts `"default"` or `"compact"` (16 px visual button; 44 px target at narrow widths or coarse pointers) |
 
-`BrowserTabStrip` takes `items`, `activeIndex`, `onSelect`, `ariaLabel`, `className`, `focusActiveTab`, `sizing` and `labels`. `tabAfterClose(items, active, closing)` returns the id to select after a close. `tabCornerRadius(distance, radius)` returns the corner that fits a gap. Keys and focus: [Layout](LAYOUT.md#tab-strips).
+`BrowserTabStrip` takes `items`, `activeIndex`, `onSelect`, `ariaLabel`, `className`, `focusActiveTab`, `sizing`, `labels` and `closeButtonSize`. `tabAfterClose(items, active, closing)` returns the id to select after a close. `tabCornerRadius(distance, radius)` returns the corner that fits a gap. Keys and focus: [Layout](LAYOUT.md#tab-strips).
 
 ### Providers
 

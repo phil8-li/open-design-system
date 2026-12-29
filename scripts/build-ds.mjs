@@ -60,6 +60,7 @@ const DEFAULT_SPECIMEN_CSS_MODULES = new Set([
   "ui/document-link",
   "ui/dropdown-menu",
   "ui/tooltip",
+  "ui/tab-strip",
   "left-panel/a1-collapse-state",
 ])
 
@@ -67,11 +68,13 @@ const SPECIMEN_CSS_MODULE_OUT = {
   "ui/document-link": "catalog/specimens/surface-motion.css",
   "ui/dropdown-menu": "catalog/specimens/surface-motion.css",
   "ui/tooltip": "catalog/specimens/surface-motion.css",
+  "ui/tab-strip": "catalog/specimens/tab-strip.css",
   "left-panel/a1-collapse-state": "catalog/specimens/sidebar.css",
 }
 
 const SPECIMEN_CSS_MODULE_SOURCES = {
   "catalog/specimens/surface-motion.css": ["src/components/ui/surface-motion.module.css"],
+  "catalog/specimens/tab-strip.css": ["src/components/ui/tab-strip-core.module.css"],
   // The left-panel specimen never renders the panel resize handle (tree-shaken from its chunk),
   // so only sidebar.module.css is needed; perf-budgets asserts every class here exists in the JS.
   "catalog/specimens/sidebar.css": [
