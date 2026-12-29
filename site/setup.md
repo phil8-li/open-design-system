@@ -59,18 +59,24 @@ Commit the updated `package.json` and `package-lock.json` so local development a
 
 ### Option A: React 19 with one stylesheet (no Tailwind build needed)
 
-Import one stylesheet once in your app entry, then wrap your tree in `AppMotionProvider`:
+Import one stylesheet once in your app entry, then import components:
 
 ```tsx
-import "@phil8-li/open-design-system/react/desktop.css"
-import { AppMotionProvider, Button } from "@phil8-li/open-design-system/react"
+import "@phil8-li/open-design-system/react/primitives.css"
+import { Button } from "@phil8-li/open-design-system/react/button"
+import { Input } from "@phil8-li/open-design-system/react/input"
 
 export function Example() {
-  return <AppMotionProvider><Button>New project</Button></AppMotionProvider>
+  return (
+    <>
+      <Input aria-label="Project name" />
+      <Button>New project</Button>
+    </>
+  )
 }
 ```
 
-The older pair `compiled-tailwind.css` and `react.css` still works. Use it when your own markup needs a class that only host pages use.
+For menus, tabs, sheets or the sidebar, use `react/desktop.css`, import from `react`, and wrap your app in `AppMotionProvider`. The older pair `compiled-tailwind.css` and `react.css` still works. Use it when your own markup needs a class that only host pages use.
 
 ### Option B: React 19 with a host Tailwind CSS v4 build
 

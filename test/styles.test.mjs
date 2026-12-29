@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
-import test from "node:test"
+import test, { after, describe } from "node:test"
 import { fileURLToPath } from "node:url"
 import { gzipSync } from "node:zlib"
 import { build as esbuild } from "esbuild"
@@ -17,32 +17,50 @@ import {
 } from "../scripts/build-styles.mjs"
 import { KEEP_CLASSES } from "../scripts/build-css.mjs"
 import { realRoot } from "../scripts/entry.mjs"
-import { browserTest, launch, settled, until } from "../test-support/chromium.mjs"
+import { browserTest, closeAll, launch, settled, until } from "../test-support/chromium.mjs"
 
 const ROOT = realRoot(resolve(fileURLToPath(new URL("..", import.meta.url))))
 const gz = buf => gzipSync(buf, { level: 9 }).length
 
-test("tier stylesheets satisfy subsequence, nesting, variable closure, ceilings, data-icon retention, docs completeness, and determinism", async t => {
-  const dir = await mkdtemp(join(tmpdir(), "ods-styles-unit-"))
-  t.after(() => rm(dir, { recursive: true, force: true }))
-  await mkdir(join(dir, "dist/react"), { recursive: true })
-  await Promise.all([
-    cp(join(ROOT, "src"), join(dir, "src"), { recursive: true }),
-    cp(join(ROOT, "css"), join(dir, "css"), { recursive: true }),
-    cp(join(ROOT, "dist/tailwind.css"), join(dir, "dist/tailwind.css")),
-    cp(join(ROOT, "dist/react.css"), join(dir, "dist/react.css")),
-  ])
+let builtTiersPromise
+let sharedBrowserPromise
+after(() => closeAll([
+  async () => { if (sharedBrowserPromise) await (await sharedBrowserPromise).close() },
+  async () => { if (builtTiersPromise) await rm((await builtTiersPromise).dir, { recursive: true, force: true }) },
+]))
 
-  const first = await buildStyles({ root: dir })
-  const [btn1, prim1, desk1, fullTw, fullReact, stylesDoc] = await Promise.all([
-    readFile(join(dir, "dist/react/button.css"), "utf8"),
-    readFile(join(dir, "dist/react/primitives.css"), "utf8"),
-    readFile(join(dir, "dist/react/desktop.css"), "utf8"),
-    readFile(join(dir, "dist/tailwind.css"), "utf8"),
-    readFile(join(dir, "dist/react.css"), "utf8"),
-    readFile(join(ROOT, "docs/STYLES.md"), "utf8"),
-  ])
-  const fullCss = `${fullTw}\n${fullReact}`
+function getBuiltTiers() {
+  builtTiersPromise ??= (async () => {
+    const dir = await mkdtemp(join(tmpdir(), "ods-styles-shared-"))
+    await mkdir(join(dir, "dist/react"), { recursive: true })
+    await Promise.all([
+      cp(join(ROOT, "src"), join(dir, "src"), { recursive: true }),
+      cp(join(ROOT, "css"), join(dir, "css"), { recursive: true }),
+      cp(join(ROOT, "dist/tailwind.css"), join(dir, "dist/tailwind.css")),
+      cp(join(ROOT, "dist/react.css"), join(dir, "dist/react.css")),
+    ])
+    const first = await buildStyles({ root: dir })
+    const [btn1, prim1, desk1, fullTw, fullReact] = await Promise.all([
+      readFile(join(dir, "dist/react/button.css"), "utf8"),
+      readFile(join(dir, "dist/react/primitives.css"), "utf8"),
+      readFile(join(dir, "dist/react/desktop.css"), "utf8"),
+      readFile(join(dir, "dist/tailwind.css"), "utf8"),
+      readFile(join(dir, "dist/react.css"), "utf8"),
+    ])
+    return { dir, first, btn1, prim1, desk1, fullTw, fullReact, fullCss: `${fullTw}\n${fullReact}` }
+  })()
+  return builtTiersPromise
+}
+
+function getSharedBrowser() {
+  sharedBrowserPromise ??= launch({ args: ["--disable-gpu"] })
+  return sharedBrowserPromise
+}
+
+describe("styles", { concurrency: 2 }, () => {
+test("tier stylesheets satisfy subsequence, nesting, variable closure, ceilings, data-icon retention, docs completeness, and determinism", async t => {
+  const { dir, first, btn1, prim1, desk1, fullReact, fullCss } = await getBuiltTiers()
+  const stylesDoc = await readFile(join(ROOT, "docs/STYLES.md"), "utf8")
 
   // Header & determinism on second run
   assert.match(btn1, /^\/\* ODS tier: button \| source: dist\/tailwind\.css \+ dist\/react\.css \| Load one ODS stylesheet per page\. \*\//)
@@ -103,10 +121,14 @@ test("tier stylesheets satisfy subsequence, nesting, variable closure, ceilings,
   const tampered = btn1.replace(/\[data-icon-button=primary\]\{[^}]+\}/, "")
   assert.notEqual(tampered, btn1, "expected icon-button rule in button.css")
   await writeFile(join(dir, "dist/react/button.css"), tampered)
-  await assert.rejects(
-    () => buildStyles({ root: dir, check: true }),
-    err => err.code === "ODS_STYLE_TIER" || err.code === "ODS_STYLE_VAR",
-  )
+  try {
+    await assert.rejects(
+      () => buildStyles({ root: dir, check: true }),
+      err => err.code === "ODS_STYLE_TIER" || err.code === "ODS_STYLE_VAR",
+    )
+  } finally {
+    await writeFile(join(dir, "dist/react/button.css"), btn1)
+  }
 })
 
 test("pickStyles pure filtering, specificity preservation, and fail-closed error codes", () => {
@@ -399,10 +421,21 @@ async function openSpecimenPage(cdp, js, sheets) {
   await cdp.send("Page.enable", {}, sessionId)
   await cdp.send("DOM.enable", {}, sessionId)
   await cdp.send("CSS.enable", {}, sessionId)
-  const html = `<html class="light"><head><style id="ods-pause">${PAUSE_CSS}</style><style id="ods-sheet"></style></head><body><div id="root"></div></body></html>`
+  const html = `<html class="light"><head></head><body><div id="root"></div></body></html>`
   await writePage(cdp, sessionId, html)
   await cdp.send("Runtime.evaluate", {
-    expression: `window.__ODS_SHEETS = ${JSON.stringify(sheets)};
+    expression: `window.__ODS_SHEETS = (() => {
+        const pause = new CSSStyleSheet();
+        pause.replaceSync(${JSON.stringify(PAUSE_CSS)});
+        const parsed = {};
+        for (const [k, css] of Object.entries(${JSON.stringify(sheets)})) {
+          const sheet = new CSSStyleSheet();
+          sheet.replaceSync(css);
+          parsed[k] = [pause, sheet];
+        }
+        document.adoptedStyleSheets = [pause];
+        return parsed;
+      })();
       window.__CSS_PROPS = (() => {
         const cs = getComputedStyle(document.documentElement);
         const list = [];
@@ -432,6 +465,10 @@ async function openSpecimenPage(cdp, js, sheets) {
           for (let pi = 0; pi < pseudos.length; pi++) {
             const ps = pseudos[pi];
             const cs = getComputedStyle(el, ps);
+            if ((ps === "::before" || ps === "::after") && cs.getPropertyValue("content") === "none") {
+              out.push([tag + ps, null]);
+              continue;
+            }
             const vals = new Array(propLen);
             for (let ki = 0; ki < propLen; ki++) {
               vals[ki] = cs.getPropertyValue(propNames[ki]);
@@ -443,10 +480,10 @@ async function openSpecimenPage(cdp, js, sheets) {
       };
       window.__compareSheets = (theme, baseKey, testKeys, labels) => {
         document.documentElement.className = theme;
-        const styleEl = document.getElementById("ods-sheet");
         const propNames = window.__CSS_PROPS;
         const propLen = propNames.length;
-        styleEl.textContent = window.__ODS_SHEETS[baseKey];
+        const contentIdx = propNames.indexOf("content");
+        document.adoptedStyleSheets = window.__ODS_SHEETS[baseKey];
         void document.body.offsetHeight;
         const a = window.__readBoxes();
         let totalBoxes = 0;
@@ -457,7 +494,7 @@ async function openSpecimenPage(cdp, js, sheets) {
           .replace(/\\b0%/g, "0px");
         for (let ti = 0; ti < testKeys.length; ti++) {
           const label = labels[ti];
-          styleEl.textContent = window.__ODS_SHEETS[testKeys[ti]];
+          document.adoptedStyleSheets = window.__ODS_SHEETS[testKeys[ti]];
           void document.body.offsetHeight;
           const b = window.__readBoxes();
           totalBoxes += a.length;
@@ -469,6 +506,16 @@ async function openSpecimenPage(cdp, js, sheets) {
           for (let i = 0; i < a.length; i++) {
             const [id, pa] = a[i];
             const [, pb] = b[i];
+            if (pa === null && pb === null) continue;
+            if (pa === null || pb === null) {
+              totalCount++;
+              if (diffs.length < 30) {
+                const va = pa === null ? "none" : pa[contentIdx];
+                const vb = pb === null ? "none" : pb[contentIdx];
+                diffs.push(label + " " + id + " content: " + va + " -> " + vb);
+              }
+              continue;
+            }
             for (let j = 0; j < propLen; j++) {
               if (pa[j] !== pb[j] && normVal(pa[j]) !== normVal(pb[j])) {
                 totalCount++;
@@ -496,6 +543,8 @@ async function openSpecimenPage(cdp, js, sheets) {
   }, sessionId)
   assert.ok(controlNodeIds.length > 0, "expected interactive controls in specimen DOM")
 
+  let lastWidth = null
+  let lastMediaKey = null
   return {
     controlCount: controlNodeIds.length,
     async forcePseudoOnAllControls(states) {
@@ -510,13 +559,20 @@ async function openSpecimenPage(cdp, js, sheets) {
     async compare({ theme, width, media, baseKey, testKey, testKeys, label, labels }) {
       const keys = testKeys ?? [testKey]
       const lbls = labels ?? [label]
-      await cdp.send("Emulation.setDeviceMetricsOverride", {
-        width,
-        height: 800,
-        deviceScaleFactor: 1,
-        mobile: width <= 400,
-      }, sessionId)
-      await cdp.send("Emulation.setEmulatedMedia", { features: media }, sessionId)
+      if (width !== lastWidth) {
+        lastWidth = width
+        await cdp.send("Emulation.setDeviceMetricsOverride", {
+          width,
+          height: 800,
+          deviceScaleFactor: 1,
+          mobile: width <= 400,
+        }, sessionId)
+      }
+      const mediaKey = JSON.stringify(media)
+      if (mediaKey !== lastMediaKey) {
+        lastMediaKey = mediaKey
+        await cdp.send("Emulation.setEmulatedMedia", { features: media }, sessionId)
+      }
       const res = await cdp.send("Runtime.evaluate", {
         expression: `window.__compareSheets(${JSON.stringify(theme)}, ${JSON.stringify(baseKey)}, ${JSON.stringify(keys)}, ${JSON.stringify(lbls)})`,
         returnByValue: true,
@@ -532,27 +588,13 @@ async function openSpecimenPage(cdp, js, sheets) {
   }
 }
 
-test("tier stylesheets match full pair computed styles across all registry variants, themes, viewports, media, forced pseudo-states on every control, and paired load orders", browserTest, async t => {
-  const dir = await mkdtemp(join(tmpdir(), "ods-styles-browser-"))
-  t.after(() => rm(dir, { recursive: true, force: true }))
-  await mkdir(join(dir, "dist/react"), { recursive: true })
-  await Promise.all([
-    cp(join(ROOT, "src"), join(dir, "src"), { recursive: true }),
-    cp(join(ROOT, "css"), join(dir, "css"), { recursive: true }),
-    cp(join(ROOT, "dist/tailwind.css"), join(dir, "dist/tailwind.css")),
-    cp(join(ROOT, "dist/react.css"), join(dir, "dist/react.css")),
-  ])
-  await buildStyles({ root: dir })
-
-  const [fullTw, fullReact, btnCss, primCss, deskCss, registryRaw] = await Promise.all([
-    readFile(join(dir, "dist/tailwind.css"), "utf8"),
-    readFile(join(dir, "dist/react.css"), "utf8"),
-    readFile(join(dir, "dist/react/button.css"), "utf8"),
-    readFile(join(dir, "dist/react/primitives.css"), "utf8"),
-    readFile(join(dir, "dist/react/desktop.css"), "utf8"),
+test("tier stylesheets match full pair computed styles across all registry variants, themes, viewports, media, forced pseudo-states on every control, and paired load orders", browserTest, async () => {
+  const [{ fullCss, btn1: btnCss, prim1: primCss, desk1: deskCss }, registryRaw, tokenFiles, cdp] = await Promise.all([
+    getBuiltTiers(),
     readFile(join(ROOT, "registry/components.json"), "utf8"),
+    Promise.all(["css/palette.css", "css/tokens.css"].map(file => readFile(join(ROOT, file), "utf8"))),
+    getSharedBrowser(),
   ])
-  const fullCss = `${fullTw}\n${fullReact}`
   const specimens = buildSpecimenJsx(JSON.parse(registryRaw))
 
   const [btnJs, primJs, deskJs] = await Promise.all([
@@ -561,9 +603,6 @@ test("tier stylesheets match full pair computed styles across all registry varia
     bundleSpecimen(specimens.desktop),
   ])
   const jsMap = { button: btnJs, primitives: primJs, desktop: deskJs }
-
-  const cdp = await launch({ args: ["--disable-gpu"] })
-  t.after(cdp.close)
 
   const mediaModes = [
     { name: "normal", features: [] },
@@ -577,7 +616,6 @@ test("tier stylesheets match full pair computed styles across all registry varia
     { name: "disabled", states: ["disabled"] },
   ]
 
-  const tokenFiles = await Promise.all(["css/palette.css", "css/tokens.css"].map(file => readFile(join(ROOT, file), "utf8")))
   const sheets = {
     full: fullCss,
     // The recipe of docs/STYLES.md for a page with its own text sizes and spacing.
@@ -593,78 +631,82 @@ test("tier stylesheets match full pair computed styles across all registry varia
     "desktop+primitives": `${deskCss}\n${primCss}`,
   }
 
+  const pairKeysByTier = {
+    button: [],
+    primitives: ["button+primitives", "primitives+button"],
+    desktop: ["button+desktop", "desktop+button", "primitives+desktop", "desktop+primitives", "tokens+desktop"],
+  }
+
   let totalBoxes = 0
   let totalDiffs = 0
   const sampleDiffs = []
 
-  const pages = {}
+  const jobs = [
+    { tier: "button", themes: ["light", "dark"] },
+    { tier: "primitives", themes: ["light", "dark"] },
+    { tier: "desktop", themes: ["light"] },
+    { tier: "desktop", themes: ["dark"] },
+  ]
+  const openedPages = await Promise.all(jobs.map(({ tier }) => openSpecimenPage(cdp, jsMap[tier], sheets)))
   try {
-    for (const tier of ["button", "primitives", "desktop"]) {
-      pages[tier] = await openSpecimenPage(cdp, jsMap[tier], sheets)
-    }
+    // Run button, primitives, and desktop light/dark in separate windows at the same time.
+    const results = await Promise.all(jobs.map(async ({ tier, themes }, idx) => {
+      const page = openedPages[idx]
+      let boxes = 0
+      let diffsCount = 0
+      const diffsList = []
+      const record = res => {
+        boxes += res.boxes
+        diffsCount += res.diffCount
+        if (diffsList.length < 30) diffsList.push(...res.diffs)
+      }
 
-    // 1. Single-tier parity across light/dark, 360/1280, normal/forced-colors/reduced-motion.
-    for (const tier of ["button", "primitives", "desktop"]) {
-      for (const theme of ["light", "dark"]) {
+      // 1. Single-tier parity across light/dark, 360/1280, normal/forced-colors/reduced-motion
+      //    plus paired load orders at 1280/normal (reusing the same full-sheet baseline).
+      const pairKeys = pairKeysByTier[tier]
+      for (const theme of themes) {
         for (const width of [360, 1280]) {
           for (const mode of mediaModes) {
-            const { boxes, diffCount, diffs } = await pages[tier].compare({
+            const includePairs = width === 1280 && mode.name === "normal" && pairKeys.length > 0
+            record(await page.compare({
               theme,
               width,
               media: mode.features,
               baseKey: "full",
-              testKey: tier,
-              label: `${tier}/${theme}/${width}/${mode.name}`,
-            })
-            totalBoxes += boxes
-            totalDiffs += diffCount
-            if (sampleDiffs.length < 30) sampleDiffs.push(...diffs)
+              testKeys: includePairs ? [tier, ...pairKeys] : [tier],
+              labels: includePairs
+                ? [`${tier}/${theme}/${width}/${mode.name}`, ...pairKeys.map(k => `pair:${k}/${theme}`)]
+                : [`${tier}/${theme}/${width}/${mode.name}`],
+            }))
           }
         }
       }
 
       // 2. Forced :hover, :active, :focus-visible, and :disabled on EVERY control in the tier.
       for (const { name: stateName, states } of forcedStateSets) {
-        await pages[tier].forcePseudoOnAllControls(states)
-        for (const theme of ["light", "dark"]) {
-          const { boxes, diffCount, diffs } = await pages[tier].compare({
+        await page.forcePseudoOnAllControls(states)
+        for (const theme of themes) {
+          record(await page.compare({
             theme,
             width: 1280,
             media: [],
             baseKey: "full",
             testKey: tier,
             label: `${tier}/${theme}/forced:${stateName}`,
-          })
-          totalBoxes += boxes
-          totalDiffs += diffCount
-          if (sampleDiffs.length < 30) sampleDiffs.push(...diffs)
+          }))
         }
       }
-      await pages[tier].forcePseudoOnAllControls([])
-    }
+      await page.forcePseudoOnAllControls([])
+      return { boxes, diffsCount, diffsList }
+    }))
 
-    // 3. Two tiers loaded together in both orders (reusing the full-sheet baseline per specimen/theme).
-    const pairGroups = [
-      ["primitives", ["button+primitives", "primitives+button"]],
-      ["desktop", ["button+desktop", "desktop+button", "primitives+desktop", "desktop+primitives", "tokens+desktop"]],
-    ]
-    for (const [specimen, pairKeys] of pairGroups) {
-      for (const theme of ["light", "dark"]) {
-        const { boxes, diffCount, diffs } = await pages[specimen].compare({
-          theme,
-          width: 1280,
-          media: [],
-          baseKey: "full",
-          testKeys: pairKeys,
-          labels: pairKeys.map(k => `pair:${k}/${theme}`),
-        })
-        totalBoxes += boxes
-        totalDiffs += diffCount
-        if (sampleDiffs.length < 30) sampleDiffs.push(...diffs)
-      }
+    for (const r of results) {
+      totalBoxes += r.boxes
+      totalDiffs += r.diffsCount
+      if (sampleDiffs.length < 30) sampleDiffs.push(...r.diffsList)
     }
   } finally {
-    for (const page of Object.values(pages)) await page.close()
+    await Promise.all(openedPages.map(page => page.close()))
   }
 
   assert.ok(totalBoxes > 30000, `Expected >30,000 computed-style boxes, measured ${totalBoxes}`)
@@ -736,9 +778,9 @@ test("mobile surfaces follow the theme and selected controls retain contrast wit
     bundle: true, write: false, format: "iife", platform: "browser", jsx: "automatic", logLevel: "silent",
     define: { "process.env.NODE_ENV": '"production"' },
   })
-  const cdp = await launch({ args: ["--disable-gpu"] })
-  t.after(cdp.close)
+  const cdp = await getSharedBrowser()
   const { targetId, sessionId } = await cdp.attach()
+  t.after(() => cdp.send("Target.closeTarget", { targetId }).catch(() => {}))
   // The system is light, so a system color cannot pass by chance.
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 800, deviceScaleFactor: 1, mobile: true }, sessionId)
   const evaluate = async expression => {
@@ -814,8 +856,7 @@ test("docs/STYLES.md counts the tokens of each stylesheet, and its recipe define
 
 test("the interaction classes follow the text scale, keep hidden elements hidden, and keep the text of a row without actions", browserTest, async t => {
   const css = await readAll(MOBILE_SETUPS["css/index.css"])
-  const browser = await launch({ args: ["--disable-gpu"] })
-  t.after(browser.close)
+  const browser = await getSharedBrowser()
   const row = (id, actions) => `<div data-row id="${id}"><span data-row-content>Ridge trail</span><span data-row-meta>Not saved</span>${actions ? "<span data-row-actions><button>Delete</button></span>" : ""}</div>`
   const html = `<style>${css} *{transition:none!important}</style>${["xs", "sm", "md", "lg", "xl", "icon"].map(size => `<button class="ui-action" id="${size}" data-size="${size}">${size === "icon" ? "" : "Save note"}</button>`).join("")}
     <input class="ui-field" id="field" value="Text"><div class="menu-item" id="menu">Rename</div><div class="ui-toast" id="toast">Saved</div><span class="tooltip-surface" id="tooltip">Hint</span><div class="segmented"><button id="segment">Day</button></div>
@@ -823,7 +864,8 @@ test("the interaction classes follow the text scale, keep hidden elements hidden
     <div id="hidden">${["ui-action", "ui-field", "glyph-plate", "menu-item", "tooltip-surface", "ui-toast", "segmented", "skeleton", "working-label"].map(name => `<span class="${name}" hidden>x</span>`).join("")}<div data-row hidden>x</div><div data-row><span data-row-actions hidden>x</span></div></div>
     <div class="ui-toast" id="found" hidden="until-found">x</div>`
   for (const touch of [false, true]) {
-    const { sessionId } = await browser.attach()
+    const { targetId, sessionId } = await browser.attach()
+    t.after(() => browser.send("Target.closeTarget", { targetId }).catch(() => {}))
     const cdp = (method, params) => browser.send(method, params, sessionId)
     await cdp("Emulation.setDeviceMetricsOverride", { width: touch ? 390 : 1280, height: 900, deviceScaleFactor: 1, mobile: false })
     await cdp("Emulation.setFocusEmulationEnabled", { enabled: true })
@@ -866,9 +908,9 @@ test("the interaction classes follow the text scale, keep hidden elements hidden
 })
 
 test("ChoiceCard keyboard, receipts and task geometry in wide and compact panes", browserTest, async t => {
-  const browser = await launch()
-  t.after(browser.close)
-  const { sessionId } = await browser.attach()
+  const browser = await getSharedBrowser()
+  const { targetId, sessionId } = await browser.attach()
+  t.after(() => browser.send("Target.closeTarget", { targetId }).catch(() => {}))
   const send = (method, params) => browser.send(method, params, sessionId)
   const css = await readAll(["dist/react/desktop.css", "css/task-line.css"])
   const script = await bundleSpecimen(`<>{React.createElement(function Example() {
@@ -994,9 +1036,9 @@ function checkTaskLayout(width, dark, rtl, scale) {
 }
 
 test("compact EmptyState actions use the sidebar palette independently of the page theme", browserTest, async t => {
-  const browser = await launch()
-  t.after(browser.close)
-  const { sessionId } = await browser.attach()
+  const browser = await getSharedBrowser()
+  const { targetId, sessionId } = await browser.attach()
+  t.after(() => browser.send("Target.closeTarget", { targetId }).catch(() => {}))
   const send = (method, params) => browser.send(method, params, sessionId)
   const css = await readAll(["dist/react/desktop.css"])
   const script = await bundleSpecimen(`<DS.SidebarProvider persistState={false}>
@@ -1031,4 +1073,5 @@ test("compact EmptyState actions use the sidebar palette independently of the pa
     await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...point })
     assert.deepEqual(await colors(), [ink, hover])
   }
+})
 })

@@ -184,16 +184,23 @@ PY
 
 UNAME_S="$(uname -s)"
 if [[ "$UNAME_S" == "Darwin" ]]; then
-  echo "==> Building BlankConsumer for iOS Simulator via xcodebuild"
   (
     cd "$CONSUMER_DIR"
-    xcodebuild build \
-      -scheme BlankConsumer \
-      -destination "generic/platform=iOS Simulator" \
-      -derivedDataPath "$WORK_DIR/DerivedData" \
-      CODE_SIGNING_REQUIRED=NO \
-      DEVELOPMENT_TEAM="" \
-      -quiet
+    # A generic iOS Simulator build compiles both simulator architectures. When a concrete
+    # simulator destination is set, run the universal build only when MOBILEUI_UNIVERSAL_BUILD=1
+    # (CI enables it on pushes to main). Pull requests compile and test the runner architecture
+    # in one pass, so an issue unique to the other simulator architecture is caught on main.
+    # Local invocations without IOS_SIMULATOR_DESTINATION keep the universal build unchanged.
+    if [[ -z "${IOS_SIMULATOR_DESTINATION:-}" || "${MOBILEUI_UNIVERSAL_BUILD:-0}" == "1" ]]; then
+      echo "==> Building BlankConsumer for generic iOS Simulator via xcodebuild"
+      xcodebuild build \
+        -scheme BlankConsumer \
+        -destination "generic/platform=iOS Simulator" \
+        -derivedDataPath "$WORK_DIR/DerivedData" \
+        CODE_SIGNING_REQUIRED=NO \
+        DEVELOPMENT_TEAM="" \
+        -quiet
+    fi
     if [[ -n "${IOS_SIMULATOR_DESTINATION:-}" ]]; then
       echo "==> Running BlankConsumerTests on $IOS_SIMULATOR_DESTINATION"
       xcodebuild test \

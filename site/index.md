@@ -98,13 +98,21 @@ npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0
 ### React 19 usage
 
 ```tsx
-import "@phil8-li/open-design-system/react/desktop.css"
-import { AppMotionProvider, Button } from "@phil8-li/open-design-system/react"
+import "@phil8-li/open-design-system/react/primitives.css"
+import { Button } from "@phil8-li/open-design-system/react/button"
+import { Input } from "@phil8-li/open-design-system/react/input"
 
 export function Example() {
-  return <AppMotionProvider><Button>New project</Button></AppMotionProvider>
+  return (
+    <>
+      <Input aria-label="Project name" />
+      <Button>New project</Button>
+    </>
+  )
 }
 ```
+
+For menus, tabs, sheets or the sidebar, use `react/desktop.css`, import from `react`, and wrap your app in `AppMotionProvider`.
 
 ### Clone and run the static catalog locally
 

@@ -3,10 +3,11 @@ import { execFile } from "node:child_process"
 import { cp, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
-import test from "node:test"
-import { fileURLToPath } from "node:url"
+import test, { describe } from "node:test"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import { performance } from "node:perf_hooks"
 import { promisify } from "node:util"
+import { Worker } from "node:worker_threads"
 import { buildRegistry } from "../scripts/build-registry.mjs"
 import { realRoot } from "../scripts/entry.mjs"
 import { validateTree } from "../registry/validate.js"
@@ -14,14 +15,38 @@ import { collectTreeNodes, generateValidNode, makePropsFor, makeRng, pick } from
 
 const execFileAsync = promisify(execFile)
 const ROOT = realRoot(resolve(fileURLToPath(new URL("..", import.meta.url))))
+const BUILD_REGISTRY_URL = pathToFileURL(join(ROOT, "scripts/build-registry.mjs")).href
 
-async function createRegistryWorkspace(t, { subdir = "" } = {}) {
+function runBuildRegistryInWorker(rootDirs) {
+  return new Promise((resolvePromise, rejectPromise) => {
+    const worker = new Worker(`
+      import { parentPort, workerData } from "node:worker_threads"
+      const { buildRegistry } = await import(workerData.url)
+      const results = []
+      for (const item of workerData.items) {
+        try {
+          const res = await buildRegistry({ root: item.dir, check: item.check })
+          results.push({ ok: true, res })
+        } catch (err) {
+          results.push({ ok: false, message: err?.message ?? String(err) })
+        }
+      }
+      parentPort.postMessage(results)
+    `, { eval: true, workerData: { url: BUILD_REGISTRY_URL, items: rootDirs } })
+    let out
+    worker.once("message", msg => { out = msg })
+    worker.once("error", rejectPromise)
+    worker.once("exit", code => code === 0 ? resolvePromise(out) : rejectPromise(new Error(`worker exited with ${code}`)))
+  })
+}
+
+async function createRegistryWorkspace(t, { subdir = "", ownSrc = false } = {}) {
   const base = await mkdtemp(join(tmpdir(), "ods-registry-test-"))
   t.after(() => rm(base, { recursive: true, force: true }))
   const dir = subdir ? join(base, subdir) : base
   if (subdir) await mkdir(dir, { recursive: true })
   await Promise.all([
-    cp(join(ROOT, "src"), join(dir, "src"), { recursive: true }),
+    ownSrc ? cp(join(ROOT, "src"), join(dir, "src"), { recursive: true }) : symlink(join(ROOT, "src"), join(dir, "src")),
     cp(join(ROOT, "registry"), join(dir, "registry"), { recursive: true }),
     cp(join(ROOT, "package.json"), join(dir, "package.json")),
     cp(join(ROOT, "tsconfig.json"), join(dir, "tsconfig.json")),
@@ -31,9 +56,18 @@ async function createRegistryWorkspace(t, { subdir = "" } = {}) {
   return dir
 }
 
+describe("registry", { concurrency: 2 }, () => {
 test("buildRegistry is deterministic, checkout-path independent, has no dates, and passes --check", async t => {
-  const dir = await createRegistryWorkspace(t)
-  const r1 = await buildRegistry({ root: dir })
+  const [dir, srcDir] = await Promise.all([
+    createRegistryWorkspace(t),
+    createRegistryWorkspace(t, { subdir: "src/ods" }),
+  ])
+  const [r1, srcOutcomes] = await Promise.all([
+    buildRegistry({ root: dir }),
+    runBuildRegistryInWorker([{ dir: srcDir, check: true }, { dir: srcDir, check: false }]),
+  ])
+  for (const outcome of srcOutcomes) assert.equal(outcome.ok, true, outcome.message)
+  const srcC1 = await readFile(join(srcDir, "registry/components.json"), "utf8")
   assert.ok(r1.contracts >= 20)
   assert.ok(r1.components >= r1.contracts)
 
@@ -48,6 +82,7 @@ test("buildRegistry is deterministic, checkout-path independent, has no dates, a
   ])
   assert.equal(c1, c2)
   assert.equal(s1, s2)
+  assert.equal(srcC1, c1)
   assert.doesNotMatch(c1, /generatedAt|timestamp|\d{4}-\d{2}-\d{2}T/)
 
   const parsed = JSON.parse(c1)
@@ -57,12 +92,6 @@ test("buildRegistry is deterministic, checkout-path independent, has no dates, a
   assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b)))
 
   await buildRegistry({ root: dir, check: true })
-
-  // Checkout located below a folder named "src" must produce a byte-identical registry.
-  const srcDir = await createRegistryWorkspace(t, { subdir: "src/ods" })
-  await buildRegistry({ root: srcDir, check: true })
-  await buildRegistry({ root: srcDir })
-  assert.equal(await readFile(join(srcDir, "registry/components.json"), "utf8"), c1)
 
   // Component defaults come from the component's own code/cva, and parts carry real roles/names.
   const sidebarTrigger = parsed.components.find(c => c.name === "SidebarTrigger")
@@ -80,65 +109,13 @@ test("buildRegistry is deterministic, checkout-path independent, has no dates, a
 })
 
 test("buildRegistry fails on every invalid contract condition", async t => {
-  // 1. Missing contract for an exported component
-  {
-    const dir = await createRegistryWorkspace(t)
-    await rm(join(dir, "registry/contracts/Button.json"))
-    await assert.rejects(() => buildRegistry({ root: dir }), /no contract.*Button/)
-  }
-
-  // 2. Contract action names a prop that does not exist
-  {
-    const dir = await createRegistryWorkspace(t)
-    const p = join(dir, "registry/contracts/Button.json")
-    const c = JSON.parse(await readFile(p, "utf8"))
-    c.actions.push({ name: "bogus", prop: "onNonExistent", keys: [] })
-    await writeFile(p, JSON.stringify(c, null, 2))
-    await assert.rejects(() => buildRegistry({ root: dir }), /unknown prop "onNonExistent"/)
-  }
-
-  // 3. Contract names a state that does not exist
-  {
-    const dir = await createRegistryWorkspace(t)
-    const p = join(dir, "registry/contracts/Button.json")
-    const c = JSON.parse(await readFile(p, "utf8"))
-    c.transitions.push({ from: "default", to: "ghost-state", trigger: "click" })
-    await writeFile(p, JSON.stringify(c, null, 2))
-    await assert.rejects(() => buildRegistry({ root: dir }), /undeclared state/)
-  }
-
-  // 4. Contract names a component that does not exist in composition
-  {
-    const dir = await createRegistryWorkspace(t)
-    const p = join(dir, "registry/contracts/Button.json")
-    const c = JSON.parse(await readFile(p, "utf8"))
-    c.composition.notInside.push("NoSuchComponent")
-    await writeFile(p, JSON.stringify(c, null, 2))
-    await assert.rejects(() => buildRegistry({ root: dir }), /unknown component "NoSuchComponent"/)
-  }
-
-  // 5. Example does not type-check in strict mode
-  {
-    const dir = await createRegistryWorkspace(t)
-    const p = join(dir, "registry/contracts/Button.json")
-    const c = JSON.parse(await readFile(p, "utf8"))
-    c.example = '<Button variant="not-a-real-variant">Oops</Button>'
-    await writeFile(p, JSON.stringify(c, null, 2))
-    await assert.rejects(() => buildRegistry({ root: dir }), /strict TypeScript check/)
-  }
-
-  // 6. Forbidden nativeProps (dangerouslySetInnerHTML, style, on*) are rejected
-  {
-    const dir = await createRegistryWorkspace(t)
-    const p = join(dir, "registry/contracts/Button.json")
-    const c = JSON.parse(await readFile(p, "utf8"))
-    c.nativeProps.push("dangerouslySetInnerHTML")
-    await writeFile(p, JSON.stringify(c, null, 2))
-    await assert.rejects(() => buildRegistry({ root: dir }), /forbidden nativeProp/)
-  }
-
-  // 7-11. Contract references: accessibility.required, transition prop trigger, import subpath, invalid aria-*, wrong-component example
-  const refCases = [
+  const invalidCases = [
+    ["missing contract", null, /no contract.*Button/, async dir => rm(join(dir, "registry/contracts/Button.json"))],
+    ["unknown action prop", c => c.actions.push({ name: "bogus", prop: "onNonExistent", keys: [] }), /unknown prop "onNonExistent"/],
+    ["undeclared transition state", c => c.transitions.push({ from: "default", to: "ghost-state", trigger: "click" }), /undeclared state/],
+    ["unknown composition component", c => c.composition.notInside.push("NoSuchComponent"), /unknown component "NoSuchComponent"/],
+    ["invalid strict TS example", c => { c.example = '<Button variant="not-a-real-variant">Oops</Button>' }, /strict TypeScript check/],
+    ["forbidden nativeProp", c => c.nativeProps.push("dangerouslySetInnerHTML"), /forbidden nativeProp/],
     ["invalid child constraint", c => { c.composition.singleChild = "yes" }, /singleChild must be a boolean/],
     ["accessibility.required unknown prop", c => c.accessibility.required.push("noSuchProp"), /accessibility\.required references unknown prop/],
     ["transition prop: trigger unknown prop", c => { c.transitions[0].trigger = "prop:noSuchProp" }, /transition trigger.*unknown prop/],
@@ -151,14 +128,30 @@ test("buildRegistry fails on every invalid contract condition", async t => {
     }],
     ["example renders another component", c => { c.example = "<Separator />" }, /example does not render "Button"/],
   ]
-  for (const [label, mutate, pattern, prepare] of refCases) {
-    const dir = await createRegistryWorkspace(t)
+
+  const prepared = await Promise.all(invalidCases.map(async ([label, mutate, pattern, prepare]) => {
+    const dir = await createRegistryWorkspace(t, { ownSrc: label === "prop as that is any text" })
     await prepare?.(dir)
-    const p = join(dir, "registry/contracts/Button.json")
-    const c = JSON.parse(await readFile(p, "utf8"))
-    mutate(c)
-    await writeFile(p, JSON.stringify(c, null, 2))
-    await assert.rejects(() => buildRegistry({ root: dir }), pattern, `Expected rejection for ${label}`)
+    if (mutate) {
+      const p = join(dir, "registry/contracts/Button.json")
+      const c = JSON.parse(await readFile(p, "utf8"))
+      mutate(c)
+      await writeFile(p, JSON.stringify(c, null, 2))
+    }
+    return { label, dir, pattern }
+  }))
+
+  const mid = Math.ceil(prepared.length / 2)
+  const [firstHalf, secondHalf] = await Promise.all([
+    runBuildRegistryInWorker(prepared.slice(0, mid).map(({ dir }) => ({ dir, check: false }))),
+    runBuildRegistryInWorker(prepared.slice(mid).map(({ dir }) => ({ dir, check: false }))),
+  ])
+  const outcomes = [...firstHalf, ...secondHalf]
+  for (let i = 0; i < prepared.length; i++) {
+    const { label, pattern } = prepared[i]
+    const outcome = outcomes[i]
+    assert.equal(outcome.ok, false, `Expected rejection for ${label}`)
+    assert.match(outcome.message, pattern, `Expected rejection for ${label}`)
   }
 })
 
@@ -737,4 +730,5 @@ console.log(JSON.stringify({ okCount: ok.length, badCodes: bad.map(i => i.code),
   assert.equal(res.okCount, 0)
   assert.deepEqual(res.badCodes, ["ODS_UNKNOWN_PROP"])
   assert.ok(res.components >= 24)
+})
 })

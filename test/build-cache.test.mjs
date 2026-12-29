@@ -188,7 +188,7 @@ async function cloneGolden(t, { ownDirs = [], ownIconPkg = false, copyCatalog = 
   return { dir, golden }
 }
 
-describe("build-cache", { concurrency: true }, () => {
+describe("build-cache", { concurrency: 2 }, () => {
 test("ds-source-index zero-TS scanner matches TypeScript AST oracle across all 56 section files and voice states", async () => {
   const indexSource = await readFile(join(ROOT, "scripts/ds-source-index.mjs"), "utf8")
   assert.doesNotMatch(indexSource, /from\s+["']typescript["']/, "ds-source-index.mjs must not import typescript")
@@ -718,18 +718,22 @@ test("build-ds: incremental output is byte-identical to a clean rebuild after ea
     },
   ]
 
-  await Promise.all(cases.map(async spec => {
-    const { dir, golden } = await cloneGolden(t, { ownDirs: spec.ownDirs, ownIconPkg: spec.ownIconPkg })
-    const out = join(dir, ".catalog-build")
-    await spec.mutate(dir)
-    await buildDs({ root: dir, skipUpstream: spec.skipUpstream })
-    const incremental = await outputTreeHashes(out)
-    let expected = golden.cleanHashes
-    if (!spec.reuseCleanHashes) {
-      await buildDs({ root: dir, force: true, skipUpstream: spec.skipUpstream })
-      expected = await outputTreeHashes(out)
+  let nextCase = 0
+  await Promise.all(Array.from({ length: Math.min(2, cases.length) }, async () => {
+    while (nextCase < cases.length) {
+      const spec = cases[nextCase++]
+      const { dir, golden } = await cloneGolden(t, { ownDirs: spec.ownDirs, ownIconPkg: spec.ownIconPkg })
+      const out = join(dir, ".catalog-build")
+      await spec.mutate(dir)
+      await buildDs({ root: dir, skipUpstream: spec.skipUpstream })
+      const incremental = await outputTreeHashes(out)
+      let expected = golden.cleanHashes
+      if (!spec.reuseCleanHashes) {
+        await buildDs({ root: dir, force: true, skipUpstream: spec.skipUpstream })
+        expected = await outputTreeHashes(out)
+      }
+      assert.deepEqual(incremental, expected, `incremental != clean after ${spec.name}`)
     }
-    assert.deepEqual(incremental, expected, `incremental != clean after ${spec.name}`)
   }))
 })
 })

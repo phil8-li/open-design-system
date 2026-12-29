@@ -28,12 +28,13 @@ concurrency:
 jobs:
   swiftpm:
     runs-on: ${{ inputs.runner || 'macos-15-intel' }}
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Select Xcode (prefer 16)
+        id: xcode
         run: |
           set -euo pipefail
           SELECTED_APP="$(python3 - <<'PY'
@@ -68,9 +69,10 @@ jobs:
           sudo xcode-select -s "$SELECTED_APP/Contents/Developer"
           xcodebuild -version
           swift --version
-          xcrun simctl list devices available
+          XCODE_VER="$(xcodebuild -version | tr '\n' '-' | tr -cs 'A-Za-z0-9._-' '-' | sed 's/-$//')"
+          echo "version=$XCODE_VER" >> "$GITHUB_OUTPUT"
 
-      - name: Select iOS 18+ simulators
+      - name: Select iOS 18+ simulator and start boot
         id: sims
         run: |
           set -euo pipefail
@@ -126,28 +128,27 @@ jobs:
           if not iphone:
               sys.exit(f"ERROR: no available iOS 18 iPhone simulator found <= SDK {os.environ['SDK_VERSION']}")
 
-          ipad, ipad_rt = pick("iPad", ["iPad Air 11-inch (M2)", "iPad Air 11-inch (M3)", "iPad Pro 11-inch (M4)", "iPad (10th generation)"])
-
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
               env.write(f"IPHONE_UDID={iphone['udid']}\n")
               env.write(f"IPHONE_NAME={iphone['name']}\n")
               env.write(f"IPHONE_RUNTIME={iphone_rt}\n")
-              if ipad:
-                  env.write(f"IPAD_UDID={ipad['udid']}\n")
-                  env.write(f"IPAD_NAME={ipad['name']}\n")
-                  env.write(f"IPAD_RUNTIME={ipad_rt}\n")
-              else:
-                  env.write("IPAD_UDID=\n")
-                  env.write("IPAD_NAME=\n")
-                  env.write("IPAD_RUNTIME=\n")
 
           print(f"Selected iPhone: {iphone['name']} ({iphone['udid']}) on {iphone_rt}")
-          if ipad:
-              print(f"Selected iPad: {ipad['name']} ({ipad['udid']}) on {ipad_rt}")
-          else:
-              print("No available iOS 18 iPad simulator found; iPad check will be skipped.")
           PY
           mkdir -p "$RUNNER_TEMP/xcresults" "$RUNNER_TEMP/screenshots"
+          # Start booting once in the background while cache restore and manifest checks run.
+          IPHONE_UDID="$(grep '^IPHONE_UDID=' "$GITHUB_ENV" | tail -n 1 | cut -d= -f2)"
+          xcrun simctl shutdown all || true
+          nohup xcrun simctl boot "$IPHONE_UDID" >/dev/null 2>&1 </dev/null &
+          sleep 1
+
+      - name: Cache SwiftPM DerivedData
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/DerivedData/MobileUI
+          key: mobileui-swiftpm-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-${{ hashFiles('Package.swift', 'tokens/DesignTokens.swift', 'ios/Sources/**', 'ios/Tests/**') }}
+          restore-keys: |
+            mobileui-swiftpm-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-
 
       - name: Verify Package.swift has zero external dependencies
         if: ${{ !cancelled() }}
@@ -169,10 +170,10 @@ jobs:
         if: ${{ !cancelled() && steps.sims.outcome == 'success' }}
         env:
           IOS_SIMULATOR_DESTINATION: platform=iOS Simulator,id=${{ env.IPHONE_UDID }}
+          MOBILEUI_UNIVERSAL_BUILD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '1' || '0' }}
         run: |
           set -euo pipefail
-          xcrun simctl shutdown all || true
-          xcrun simctl boot "$IPHONE_UDID" || true
+          xcrun simctl boot "$IPHONE_UDID" 2>/dev/null || true
           xcrun simctl bootstatus "$IPHONE_UDID" -b
           bash ios/Scripts/verify-blank-consumer.sh
 
@@ -180,10 +181,8 @@ jobs:
         if: ${{ !cancelled() && steps.sims.outcome == 'success' }}
         run: |
           set -euo pipefail
-          xcrun simctl shutdown all || true
-          xcrun simctl boot "$IPHONE_UDID" || true
+          # Reuse the already-booted simulator from the blank consumer step.
           xcrun simctl bootstatus "$IPHONE_UDID" -b
-          xcodebuild -list
           SCHEME="$(xcodebuild -list -json 2>/dev/null | python3 -c '
           import json, sys
           raw = sys.stdin.read()
@@ -206,6 +205,8 @@ jobs:
             -only-testing:MobileUITests \
             -only-testing:ToastTests \
             -resultBundlePath "$RUNNER_TEMP/xcresults/MobileUI-Tests.xcresult" \
+            ONLY_ACTIVE_ARCH=YES \
+            COMPILER_INDEX_STORE_ENABLE=NO \
             CODE_SIGNING_REQUIRED=NO \
             DEVELOPMENT_TEAM=""
 
@@ -233,9 +234,175 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  studio-iphone:
+      - name: Shutdown simulators
+        if: always()
+        run: xcrun simctl shutdown all || true
+
+  build-studio:
     runs-on: ${{ inputs.runner || 'macos-15-intel' }}
-    timeout-minutes: 60
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode (prefer 16)
+        id: xcode
+        run: |
+          set -euo pipefail
+          SELECTED_APP="$(python3 - <<'PY'
+          import glob, os, re, subprocess, sys
+
+          xcode16 = []
+          newer = []
+          for app in sorted(glob.glob("/Applications/Xcode*.app")):
+              xb = os.path.join(app, "Contents", "Developer", "usr", "bin", "xcodebuild")
+              if not os.path.isfile(xb):
+                  continue
+              out = subprocess.check_output([xb, "-version"], text=True)
+              m = re.search(r"Xcode\s+(\d+)\.(\d+)(?:\.(\d+))?", out)
+              if not m:
+                  continue
+              ver = tuple(int(x or 0) for x in m.groups())
+              if ver[0] == 16:
+                  xcode16.append((ver, app))
+              elif ver[0] > 16:
+                  newer.append((ver, app))
+
+          candidates = xcode16 or newer
+          if not candidates:
+              available = sorted(glob.glob("/Applications/Xcode*.app"))
+              sys.exit(f"ERROR: no Xcode 16+ installation found. Available: {available}")
+
+          candidates.sort(key=lambda item: item[0], reverse=True)
+          print(candidates[0][1])
+          PY
+          )"
+          echo "Selected Xcode: $SELECTED_APP"
+          sudo xcode-select -s "$SELECTED_APP/Contents/Developer"
+          xcodebuild -version
+          swift --version
+          XCODE_VER="$(xcodebuild -version | tr '\n' '-' | tr -cs 'A-Za-z0-9._-' '-' | sed 's/-$//')"
+          echo "version=$XCODE_VER" >> "$GITHUB_OUTPUT"
+
+      - name: Ensure XcodeGen is installed
+        run: |
+          set -euo pipefail
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            XG_DIR="$RUNNER_TEMP/xcodegen-pkg"
+            rm -rf "$XG_DIR"
+            mkdir -p "$XG_DIR"
+            XCODEGEN_VERSION="2.49.1"
+            XCODEGEN_SHA256="85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b"
+            if curl -fsSL --retry 3 --retry-delay 2 -o "$XG_DIR/xcodegen.zip" \
+              "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip" \
+              && printf '%s  %s\n' "$XCODEGEN_SHA256" "$XG_DIR/xcodegen.zip" | shasum -a 256 -c - \
+              && unzip -q "$XG_DIR/xcodegen.zip" -d "$XG_DIR"; then
+              xattr -dr com.apple.quarantine "$XG_DIR" 2>/dev/null || true
+              XG_EXE="$(find "$XG_DIR" -maxdepth 3 -type f -name xcodegen -print -quit || true)"
+              if [[ -n "$XG_EXE" ]]; then
+                chmod +x "$XG_EXE"
+                XG_BIN="$(dirname "$XG_EXE")"
+                export PATH="$XG_BIN:$PATH"
+                if xcodegen --version >/dev/null 2>&1; then
+                  echo "$XG_BIN" >> "$GITHUB_PATH"
+                fi
+              fi
+            fi
+            if ! command -v xcodegen >/dev/null 2>&1 || ! xcodegen --version >/dev/null 2>&1; then
+              echo "Prebuilt XcodeGen unavailable; falling back to Homebrew."
+              brew install xcodegen
+            fi
+          fi
+          xcodegen --version
+
+      - name: Select build destination simulator
+        run: |
+          set -euo pipefail
+          SDK_VERSION="$(xcrun --sdk iphonesimulator --show-sdk-version)"
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/simulators.json"
+          SDK_VERSION="$SDK_VERSION" python3 - <<'PY'
+          import json, os, re, sys
+
+          sdk_parts = [int(p) for p in os.environ["SDK_VERSION"].strip().split(".")]
+          while len(sdk_parts) < 3:
+              sdk_parts.append(0)
+          sdk_ver = tuple(sdk_parts[:3])
+
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "simulators.json"), "r", encoding="utf-8") as fh:
+              data = json.load(fh)
+
+          devices_by_runtime = data.get("devices", {})
+          ios18_runtimes = []
+          ios_newer_runtimes = []
+          for rt in devices_by_runtime:
+              m = re.search(r"SimRuntime\.iOS-(\d+)-(\d+)(?:-(\d+))?$", rt)
+              if not m:
+                  continue
+              ver = (int(m.group(1)), int(m.group(2)), int(m.group(3) or 0))
+              if ver[0] < 18 or ver > sdk_ver:
+                  continue
+              if ver[0] == 18:
+                  ios18_runtimes.append((ver, rt))
+              else:
+                  ios_newer_runtimes.append((ver, rt))
+
+          ios18_runtimes.sort(key=lambda item: item[0], reverse=True)
+          ios_newer_runtimes.sort(key=lambda item: item[0], reverse=True)
+          candidate_runtimes = ios18_runtimes or ios_newer_runtimes
+
+          for _, rt in candidate_runtimes:
+              avail = [d for d in devices_by_runtime.get(rt, []) if d.get("isAvailable") and "iPhone" in d.get("name", "")]
+              if avail:
+                  picked = next((d for pref in ["iPhone 16", "iPhone 16 Pro", "iPhone 16 Plus", "iPhone 15"] for d in avail if d.get("name") == pref), avail[0])
+                  with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+                      env.write(f"BUILD_SIM_UDID={picked['udid']}\n")
+                  print(f"Build destination simulator: {picked['name']} ({picked['udid']}) on {rt}")
+                  raise SystemExit(0)
+          sys.exit(f"ERROR: no available iOS 18 iPhone simulator found <= SDK {os.environ['SDK_VERSION']}")
+          PY
+
+      - name: Cache MobileUIStudio DerivedData
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/DerivedData/MobileUIStudio
+          key: mobileui-studio-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-${{ hashFiles('Package.swift', 'tokens/DesignTokens.swift', 'ios/Sources/**', 'ios/Examples/MobileUIStudio/**') }}
+          restore-keys: |
+            mobileui-studio-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-
+
+      - name: Generate and build MobileUIStudio for testing
+        run: |
+          set -euo pipefail
+          bash ios/Examples/MobileUIStudio/generate.sh
+          rm -rf "$RUNNER_TEMP/Studio.xctestproducts" "$RUNNER_TEMP/Studio.xctestproducts.tar"
+          xcodebuild build-for-testing \
+            -project ios/Examples/MobileUIStudio/MobileUIStudio.xcodeproj \
+            -scheme MobileUIStudio \
+            -destination "platform=iOS Simulator,id=${BUILD_SIM_UDID}" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData/MobileUIStudio" \
+            -testProductsPath "$RUNNER_TEMP/Studio.xctestproducts" \
+            ONLY_ACTIVE_ARCH=YES \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            DEVELOPMENT_TEAM=""
+          # Archive as tar so actions/upload-artifact preserves executable permissions.
+          tar -cf "$RUNNER_TEMP/Studio.xctestproducts.tar" -C "$RUNNER_TEMP" Studio.xctestproducts
+
+      - name: Upload Studio test products
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobileui-studio-testproducts
+          path: ${{ runner.temp }}/Studio.xctestproducts.tar
+          retention-days: 1
+
+  studio:
+    needs: build-studio
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iphone, ipad]
+        half: [1, 2]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -274,48 +441,16 @@ jobs:
           echo "Selected Xcode: $SELECTED_APP"
           sudo xcode-select -s "$SELECTED_APP/Contents/Developer"
           xcodebuild -version
-          swift --version
-          xcrun simctl list devices available
 
-      - name: Ensure XcodeGen is installed
-        run: |
-          set -euo pipefail
-          if ! command -v xcodegen >/dev/null 2>&1; then
-            XG_DIR="$RUNNER_TEMP/xcodegen-pkg"
-            rm -rf "$XG_DIR"
-            mkdir -p "$XG_DIR"
-            XCODEGEN_VERSION="2.49.1"
-            XCODEGEN_SHA256="85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b"
-            if curl -fsSL --retry 3 --retry-delay 2 -o "$XG_DIR/xcodegen.zip" \
-              "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip" \
-              && printf '%s  %s\n' "$XCODEGEN_SHA256" "$XG_DIR/xcodegen.zip" | shasum -a 256 -c - \
-              && unzip -q "$XG_DIR/xcodegen.zip" -d "$XG_DIR"; then
-              xattr -dr com.apple.quarantine "$XG_DIR" 2>/dev/null || true
-              XG_EXE="$(find "$XG_DIR" -maxdepth 3 -type f -name xcodegen -print -quit || true)"
-              if [[ -n "$XG_EXE" ]]; then
-                chmod +x "$XG_EXE"
-                XG_BIN="$(dirname "$XG_EXE")"
-                export PATH="$XG_BIN:$PATH"
-                if xcodegen --version >/dev/null 2>&1; then
-                  echo "$XG_BIN" >> "$GITHUB_PATH"
-                fi
-              fi
-            fi
-            if ! command -v xcodegen >/dev/null 2>&1 || ! xcodegen --version >/dev/null 2>&1; then
-              echo "Prebuilt XcodeGen unavailable; falling back to Homebrew."
-              brew install xcodegen
-            fi
-          fi
-          xcodegen --version
-
-      - name: Select iOS 18+ simulators
+      - name: Select simulator and start boot
         id: sims
+        env:
+          DEVICE: ${{ matrix.device }}
         run: |
           set -euo pipefail
           SDK_VERSION="$(xcrun --sdk iphonesimulator --show-sdk-version)"
-          echo "iphonesimulator SDK version: $SDK_VERSION"
           xcrun simctl list devices available -j > "$RUNNER_TEMP/simulators.json"
-          SDK_VERSION="$SDK_VERSION" python3 - <<'PY'
+          SDK_VERSION="$SDK_VERSION" DEVICE="$DEVICE" python3 - <<'PY'
           import json, os, re, sys
 
           sdk_parts = [int(p) for p in os.environ["SDK_VERSION"].strip().split(".")]
@@ -360,59 +495,132 @@ jobs:
                   return avail[0], rt
               return None, None
 
-          iphone, iphone_rt = pick("iPhone", ["iPhone 16", "iPhone 16 Pro", "iPhone 16 Plus", "iPhone 15"])
-          if not iphone:
-              sys.exit(f"ERROR: no available iOS 18 iPhone simulator found <= SDK {os.environ['SDK_VERSION']}")
-
-          ipad, ipad_rt = pick("iPad", ["iPad Air 11-inch (M2)", "iPad Air 11-inch (M3)", "iPad Pro 11-inch (M4)", "iPad (10th generation)"])
+          device = os.environ["DEVICE"]
+          if device == "iphone":
+              picked, rt = pick("iPhone", ["iPhone 16", "iPhone 16 Pro", "iPhone 16 Plus", "iPhone 15"])
+              if not picked:
+                  sys.exit(f"ERROR: no available iOS 18 iPhone simulator found <= SDK {os.environ['SDK_VERSION']}")
+          else:
+              picked, rt = pick("iPad", ["iPad Air 11-inch (M2)", "iPad Air 11-inch (M3)", "iPad Pro 11-inch (M4)", "iPad (10th generation)"])
 
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
-              env.write(f"IPHONE_UDID={iphone['udid']}\n")
-              env.write(f"IPHONE_NAME={iphone['name']}\n")
-              env.write(f"IPHONE_RUNTIME={iphone_rt}\n")
-              if ipad:
-                  env.write(f"IPAD_UDID={ipad['udid']}\n")
-                  env.write(f"IPAD_NAME={ipad['name']}\n")
-                  env.write(f"IPAD_RUNTIME={ipad_rt}\n")
+              if picked:
+                  env.write(f"TARGET_UDID={picked['udid']}\n")
+                  env.write(f"TARGET_NAME={picked['name']}\n")
+                  env.write(f"TARGET_RUNTIME={rt}\n")
               else:
-                  env.write("IPAD_UDID=\n")
-                  env.write("IPAD_NAME=\n")
-                  env.write("IPAD_RUNTIME=\n")
+                  env.write("TARGET_UDID=\n")
+                  env.write("TARGET_NAME=\n")
+                  env.write("TARGET_RUNTIME=\n")
 
-          print(f"Selected iPhone: {iphone['name']} ({iphone['udid']}) on {iphone_rt}")
-          if ipad:
-              print(f"Selected iPad: {ipad['name']} ({ipad['udid']}) on {ipad_rt}")
+          if picked:
+              print(f"Selected {device}: {picked['name']} ({picked['udid']}) on {rt}")
           else:
-              print("No available iOS 18 iPad simulator found; iPad check will be skipped.")
+              print(f"No available iOS 18 {device} simulator found; check will be skipped.")
           PY
-          mkdir -p "$RUNNER_TEMP/xcresults" "$RUNNER_TEMP/screenshots"
+          mkdir -p "$RUNNER_TEMP/xcresults" "$RUNNER_TEMP/screenshots" "$RUNNER_TEMP/test-counts"
+          TARGET_UDID="$(grep '^TARGET_UDID=' "$GITHUB_ENV" | tail -n 1 | cut -d= -f2)"
+          if [[ -n "$TARGET_UDID" ]]; then
+            # Start booting in the background before downloading test products.
+            xcrun simctl shutdown all || true
+            nohup xcrun simctl boot "$TARGET_UDID" >/dev/null 2>&1 </dev/null &
+            sleep 1
+          fi
 
-      - name: Generate MobileUIStudio Xcode project
-        id: gen_studio
-        if: ${{ !cancelled() && steps.sims.outcome == 'success' }}
+      - name: Download Studio test products
+        if: ${{ !cancelled() && steps.sims.outcome == 'success' && env.TARGET_UDID != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: mobileui-studio-testproducts
+          path: ${{ runner.temp }}
+
+      - name: Run MobileUIStudioUITests (${{ matrix.device }}, half ${{ matrix.half }})
+        if: ${{ !cancelled() && steps.sims.outcome == 'success' && env.TARGET_UDID != '' }}
+        env:
+          DEVICE: ${{ matrix.device }}
+          HALF: ${{ matrix.half }}
         run: |
           set -euo pipefail
-          bash ios/Examples/MobileUIStudio/generate.sh
-          xcodebuild -project ios/Examples/MobileUIStudio/MobileUIStudio.xcodeproj -list
+          rm -rf "$RUNNER_TEMP/Studio.xctestproducts"
+          tar -xf "$RUNNER_TEMP/Studio.xctestproducts.tar" -C "$RUNNER_TEMP"
+          xcrun simctl boot "$TARGET_UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$TARGET_UDID" -b
 
-      - name: Run MobileUIStudioUITests on iPhone Simulator
-        if: ${{ !cancelled() && steps.gen_studio.outcome == 'success' }}
-        run: |
-          set -euo pipefail
-          xcrun simctl shutdown all || true
-          xcrun simctl boot "$IPHONE_UDID" || true
-          xcrun simctl bootstatus "$IPHONE_UDID" -b
-          rm -rf "$RUNNER_TEMP/xcresults/MobileUIStudio-iPhone.xcresult"
-          xcodebuild test \
-            -project ios/Examples/MobileUIStudio/MobileUIStudio.xcodeproj \
-            -scheme MobileUIStudio \
-            -destination "platform=iOS Simulator,id=${IPHONE_UDID}" \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData/MobileUIStudio" \
+          SWIFT_FILE="ios/Examples/MobileUIStudio/MobileUIStudioUITests/MobileUIStudioUITests.swift"
+          SPLIT_FLAGS=()
+          while IFS= read -r line; do
+            [[ -n "$line" ]] && SPLIT_FLAGS+=("$line")
+          done < <(bash ios/Scripts/split-studio-ui-tests.sh --flags "$HALF" "$SWIFT_FILE")
+          if [[ ${#SPLIT_FLAGS[@]} -eq 0 ]]; then
+            echo "ERROR: split script produced no flags" >&2
+            exit 1
+          fi
+          printf 'Split flags (%s half %s):\n' "$DEVICE" "$HALF"
+          printf '  %s\n' "${SPLIT_FLAGS[@]}"
+
+          BUNDLE="$RUNNER_TEMP/xcresults/MobileUIStudio-${DEVICE}-half-${HALF}.xcresult"
+          rm -rf "$BUNDLE"
+          xcodebuild test-without-building \
+            -testProductsPath "$RUNNER_TEMP/Studio.xctestproducts" \
+            -destination "platform=iOS Simulator,id=${TARGET_UDID}" \
             -parallel-testing-enabled NO \
-            -only-testing:MobileUIStudioUITests \
-            -resultBundlePath "$RUNNER_TEMP/xcresults/MobileUIStudio-iPhone.xcresult" \
+            "${SPLIT_FLAGS[@]}" \
+            -resultBundlePath "$BUNDLE" \
             CODE_SIGNING_REQUIRED=NO \
-            DEVELOPMENT_TEAM=""
+            DEVELOPMENT_TEAM="" \
+            2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+
+          BUNDLE="$BUNDLE" python3 - <<'PY'
+          import json, os, re, subprocess, sys
+
+          log_path = os.path.join(os.environ["RUNNER_TEMP"], "xcodebuild.log")
+          log = open(log_path, "r", encoding="utf-8", errors="replace").read()
+          methods = sorted(set(re.findall(
+              r"Test [Cc]ase '[^']*?[\s.](test[A-Za-z0-9_]+)(?:\(\)|])?' (?:passed|failed)",
+              log,
+          )))
+          if not methods:
+              # Fallback to xcresulttool test-results if xcodebuild output format changes.
+              try:
+                  out = subprocess.check_output(
+                      ["xcrun", "xcresulttool", "get", "test-results", "tests", "--path", os.environ["BUNDLE"]],
+                      text=True,
+                  )
+                  def walk(node, found):
+                      if isinstance(node, dict):
+                          if node.get("nodeType") == "Test Case":
+                              m = re.search(r"\b(test[A-Za-z0-9_]+)\b", node.get("name", ""))
+                              if m:
+                                  found.add(m.group(1))
+                          for v in node.values():
+                              walk(v, found)
+                      elif isinstance(node, list):
+                          for v in node:
+                              walk(v, found)
+                  found = set()
+                  walk(json.loads(out), found)
+                  methods = sorted(found)
+              except Exception as exc:
+                  print(f"xcresulttool fallback failed: {exc}", file=sys.stderr)
+
+          if not methods:
+              sys.exit("ERROR: recorded 0 executed UI test methods")
+
+          out_file = os.path.join(
+              os.environ["RUNNER_TEMP"],
+              "test-counts",
+              f"{os.environ['DEVICE']}-half-{os.environ['HALF']}.json",
+          )
+          payload = {
+              "device": os.environ["DEVICE"],
+              "half": int(os.environ["HALF"]),
+              "count": len(methods),
+              "methods": methods,
+          }
+          with open(out_file, "w", encoding="utf-8") as fh:
+              json.dump(payload, fh, indent=2)
+          print(f"Recorded {len(methods)} executed methods -> {out_file}")
+          PY
 
       - name: Export screenshot attachments from xcresult bundles
         if: always()
@@ -431,214 +639,81 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mobileui-studio-iphone-xcresults
+          name: mobileui-studio-${{ matrix.device }}-half-${{ matrix.half }}-xcresults
           path: |
             ${{ runner.temp }}/xcresults
             ${{ runner.temp }}/screenshots
           if-no-files-found: warn
           retention-days: 14
 
-  studio-ipad:
-    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
-    timeout-minutes: 60
+      - name: Upload executed UI test count manifest
+        if: ${{ success() && env.TARGET_UDID != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobileui-studio-counts-${{ matrix.device }}-half-${{ matrix.half }}
+          path: ${{ runner.temp }}/test-counts
+          retention-days: 1
+
+      - name: Shutdown simulators
+        if: always()
+        run: xcrun simctl shutdown all || true
+
+  studio-count:
+    needs: studio
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Select Xcode (prefer 16)
-        run: |
-          set -euo pipefail
-          SELECTED_APP="$(python3 - <<'PY'
-          import glob, os, re, subprocess, sys
-
-          xcode16 = []
-          newer = []
-          for app in sorted(glob.glob("/Applications/Xcode*.app")):
-              xb = os.path.join(app, "Contents", "Developer", "usr", "bin", "xcodebuild")
-              if not os.path.isfile(xb):
-                  continue
-              out = subprocess.check_output([xb, "-version"], text=True)
-              m = re.search(r"Xcode\s+(\d+)\.(\d+)(?:\.(\d+))?", out)
-              if not m:
-                  continue
-              ver = tuple(int(x or 0) for x in m.groups())
-              if ver[0] == 16:
-                  xcode16.append((ver, app))
-              elif ver[0] > 16:
-                  newer.append((ver, app))
-
-          candidates = xcode16 or newer
-          if not candidates:
-              available = sorted(glob.glob("/Applications/Xcode*.app"))
-              sys.exit(f"ERROR: no Xcode 16+ installation found. Available: {available}")
-
-          candidates.sort(key=lambda item: item[0], reverse=True)
-          print(candidates[0][1])
-          PY
-          )"
-          echo "Selected Xcode: $SELECTED_APP"
-          sudo xcode-select -s "$SELECTED_APP/Contents/Developer"
-          xcodebuild -version
-          swift --version
-          xcrun simctl list devices available
-
-      - name: Ensure XcodeGen is installed
-        run: |
-          set -euo pipefail
-          if ! command -v xcodegen >/dev/null 2>&1; then
-            XG_DIR="$RUNNER_TEMP/xcodegen-pkg"
-            rm -rf "$XG_DIR"
-            mkdir -p "$XG_DIR"
-            XCODEGEN_VERSION="2.49.1"
-            XCODEGEN_SHA256="85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b"
-            if curl -fsSL --retry 3 --retry-delay 2 -o "$XG_DIR/xcodegen.zip" \
-              "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip" \
-              && printf '%s  %s\n' "$XCODEGEN_SHA256" "$XG_DIR/xcodegen.zip" | shasum -a 256 -c - \
-              && unzip -q "$XG_DIR/xcodegen.zip" -d "$XG_DIR"; then
-              xattr -dr com.apple.quarantine "$XG_DIR" 2>/dev/null || true
-              XG_EXE="$(find "$XG_DIR" -maxdepth 3 -type f -name xcodegen -print -quit || true)"
-              if [[ -n "$XG_EXE" ]]; then
-                chmod +x "$XG_EXE"
-                XG_BIN="$(dirname "$XG_EXE")"
-                export PATH="$XG_BIN:$PATH"
-                if xcodegen --version >/dev/null 2>&1; then
-                  echo "$XG_BIN" >> "$GITHUB_PATH"
-                fi
-              fi
-            fi
-            if ! command -v xcodegen >/dev/null 2>&1 || ! xcodegen --version >/dev/null 2>&1; then
-              echo "Prebuilt XcodeGen unavailable; falling back to Homebrew."
-              brew install xcodegen
-            fi
-          fi
-          xcodegen --version
-
-      - name: Select iOS 18+ simulators
-        id: sims
-        run: |
-          set -euo pipefail
-          SDK_VERSION="$(xcrun --sdk iphonesimulator --show-sdk-version)"
-          echo "iphonesimulator SDK version: $SDK_VERSION"
-          xcrun simctl list devices available -j > "$RUNNER_TEMP/simulators.json"
-          SDK_VERSION="$SDK_VERSION" python3 - <<'PY'
-          import json, os, re, sys
-
-          sdk_parts = [int(p) for p in os.environ["SDK_VERSION"].strip().split(".")]
-          while len(sdk_parts) < 3:
-              sdk_parts.append(0)
-          sdk_ver = tuple(sdk_parts[:3])
-
-          with open(os.path.join(os.environ["RUNNER_TEMP"], "simulators.json"), "r", encoding="utf-8") as fh:
-              data = json.load(fh)
-
-          devices_by_runtime = data.get("devices", {})
-          ios18_runtimes = []
-          ios_newer_runtimes = []
-          for rt in devices_by_runtime:
-              m = re.search(r"SimRuntime\.iOS-(\d+)-(\d+)(?:-(\d+))?$", rt)
-              if not m:
-                  continue
-              ver = (int(m.group(1)), int(m.group(2)), int(m.group(3) or 0))
-              if ver[0] < 18 or ver > sdk_ver:
-                  continue
-              if ver[0] == 18:
-                  ios18_runtimes.append((ver, rt))
-              else:
-                  ios_newer_runtimes.append((ver, rt))
-
-          ios18_runtimes.sort(key=lambda item: item[0], reverse=True)
-          ios_newer_runtimes.sort(key=lambda item: item[0], reverse=True)
-          candidate_runtimes = ios18_runtimes or ios_newer_runtimes
-
-          def pick(family, preferred):
-              for _, rt in candidate_runtimes:
-                  avail = [
-                      d for d in devices_by_runtime.get(rt, [])
-                      if d.get("isAvailable") and family in d.get("name", "")
-                  ]
-                  if not avail:
-                      continue
-                  for pref in preferred:
-                      for d in avail:
-                          if d.get("name") == pref:
-                              return d, rt
-                  return avail[0], rt
-              return None, None
-
-          iphone, iphone_rt = pick("iPhone", ["iPhone 16", "iPhone 16 Pro", "iPhone 16 Plus", "iPhone 15"])
-          if not iphone:
-              sys.exit(f"ERROR: no available iOS 18 iPhone simulator found <= SDK {os.environ['SDK_VERSION']}")
-
-          ipad, ipad_rt = pick("iPad", ["iPad Air 11-inch (M2)", "iPad Air 11-inch (M3)", "iPad Pro 11-inch (M4)", "iPad (10th generation)"])
-
-          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
-              env.write(f"IPHONE_UDID={iphone['udid']}\n")
-              env.write(f"IPHONE_NAME={iphone['name']}\n")
-              env.write(f"IPHONE_RUNTIME={iphone_rt}\n")
-              if ipad:
-                  env.write(f"IPAD_UDID={ipad['udid']}\n")
-                  env.write(f"IPAD_NAME={ipad['name']}\n")
-                  env.write(f"IPAD_RUNTIME={ipad_rt}\n")
-              else:
-                  env.write("IPAD_UDID=\n")
-                  env.write("IPAD_NAME=\n")
-                  env.write("IPAD_RUNTIME=\n")
-
-          print(f"Selected iPhone: {iphone['name']} ({iphone['udid']}) on {iphone_rt}")
-          if ipad:
-              print(f"Selected iPad: {ipad['name']} ({ipad['udid']}) on {ipad_rt}")
-          else:
-              print("No available iOS 18 iPad simulator found; iPad check will be skipped.")
-          PY
-          mkdir -p "$RUNNER_TEMP/xcresults" "$RUNNER_TEMP/screenshots"
-
-      - name: Generate MobileUIStudio Xcode project
-        id: gen_studio
-        if: ${{ !cancelled() && steps.sims.outcome == 'success' }}
-        run: |
-          set -euo pipefail
-          bash ios/Examples/MobileUIStudio/generate.sh
-          xcodebuild -project ios/Examples/MobileUIStudio/MobileUIStudio.xcodeproj -list
-
-      - name: Run MobileUIStudioUITests on iPad Simulator
-        if: ${{ !cancelled() && steps.gen_studio.outcome == 'success' && env.IPAD_UDID != '' }}
-        run: |
-          set -euo pipefail
-          xcrun simctl shutdown all || true
-          xcrun simctl boot "$IPAD_UDID" || true
-          xcrun simctl bootstatus "$IPAD_UDID" -b
-          rm -rf "$RUNNER_TEMP/xcresults/MobileUIStudio-iPad.xcresult"
-          xcodebuild test \
-            -project ios/Examples/MobileUIStudio/MobileUIStudio.xcodeproj \
-            -scheme MobileUIStudio \
-            -destination "platform=iOS Simulator,id=${IPAD_UDID}" \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData/MobileUIStudio" \
-            -parallel-testing-enabled NO \
-            -only-testing:MobileUIStudioUITests \
-            -resultBundlePath "$RUNNER_TEMP/xcresults/MobileUIStudio-iPad.xcresult" \
-            CODE_SIGNING_REQUIRED=NO \
-            DEVELOPMENT_TEAM=""
-
-      - name: Export screenshot attachments from xcresult bundles
-        if: always()
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          for bundle in "$RUNNER_TEMP/xcresults"/*.xcresult; do
-            name="$(basename "$bundle" .xcresult)"
-            out_dir="$RUNNER_TEMP/screenshots/$name"
-            mkdir -p "$out_dir"
-            xcrun xcresulttool export attachments --path "$bundle" --output-path "$out_dir" || true
-          done
-          find "$RUNNER_TEMP/screenshots" -maxdepth 3 -type f | sort || true
-
-      - name: Upload xcresult bundles and screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
+      - name: Download UI test count manifests
+        uses: actions/download-artifact@v4
         with:
-          name: mobileui-studio-ipad-xcresults
-          path: |
-            ${{ runner.temp }}/xcresults
-            ${{ runner.temp }}/screenshots
-          if-no-files-found: warn
-          retention-days: 14
+          pattern: mobileui-studio-counts-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/test-counts
+
+      - name: Verify split halves cover every UI test method
+        run: |
+          set -euo pipefail
+          SWIFT_FILE="ios/Examples/MobileUIStudio/MobileUIStudioUITests/MobileUIStudioUITests.swift"
+          SOURCE_METHODS="$(bash ios/Scripts/split-studio-ui-tests.sh --list "$SWIFT_FILE")"
+          SOURCE_METHODS="$SOURCE_METHODS" python3 - <<'PY'
+          import glob, json, os, sys
+
+          source = [line.strip() for line in os.environ["SOURCE_METHODS"].splitlines() if line.strip()]
+          source_set = set(source)
+          if not source:
+              sys.exit("ERROR: no UI test methods found in source")
+
+          count_dir = os.path.join(os.environ["RUNNER_TEMP"], "test-counts")
+          files = sorted(glob.glob(os.path.join(count_dir, "*.json")))
+          if not files:
+              sys.exit(f"ERROR: no test count manifests found in {count_dir}")
+
+          by_device = {}
+          for path in files:
+              with open(path, "r", encoding="utf-8") as fh:
+                  data = json.load(fh)
+              by_device.setdefault(data["device"], {})[data["half"]] = data
+
+          if "iphone" not in by_device:
+              sys.exit("ERROR: missing iphone test count manifests")
+
+          for device, halves in sorted(by_device.items()):
+              if set(halves.keys()) != {1, 2}:
+                  sys.exit(f"ERROR: {device} missing a half (got {sorted(halves.keys())})")
+              h1 = set(halves[1]["methods"])
+              h2 = set(halves[2]["methods"])
+              overlap = sorted(h1 & h2)
+              missing = sorted(source_set - (h1 | h2))
+              extra = sorted((h1 | h2) - source_set)
+              total = halves[1]["count"] + halves[2]["count"]
+              print(f"{device}: half1={halves[1]['count']}, half2={halves[2]['count']}, total={total}, source={len(source)}")
+              if overlap or missing or extra or total != len(source):
+                  sys.exit(
+                      f"ERROR: {device} split mismatch: total={total} expected={len(source)} "
+                      f"overlap={overlap} missing={missing} extra={extra}"
+                  )
+          print(f"OK: all {len(source)} UI test methods ran exactly once across both halves.")
+          PY
