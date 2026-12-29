@@ -30,6 +30,9 @@ final class MobileUIStudioUITests: XCTestCase {
         _ button: XCUIElement, file: StaticString = #filePath, line: UInt = #line
     ) {
         XCTAssertTrue(button.waitForExistence(timeout: 5), file: file, line: line)
+        // A slow Mac can answer before the button is ready to touch. The tap still decides.
+        let deadline = Date.now.addingTimeInterval(10)
+        while !button.isHittable, Date.now < deadline { usleep(200_000) }
         button.tap()
     }
 
@@ -73,7 +76,7 @@ final class MobileUIStudioUITests: XCTestCase {
         XCTAssertEqual(filter.value as? String, "All entries")
         let yesterday = app.staticTexts["Yesterday"]
         XCTAssertTrue(yesterday.exists)
-        // iOS 26 reports no hit point for a toolbar menu. Its choices prove that it opened.
+        // Tapped by position: a toolbar menu can lack a hit point here. Its choices prove that it opened.
         filter.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         tap(app.buttons["Saved only"])
         XCTAssertTrue(yesterday.waitForNonExistence(timeout: 3))
