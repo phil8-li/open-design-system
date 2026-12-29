@@ -10,6 +10,7 @@ import { build } from "esbuild"
 import React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { browserTest, closeAll, launch, settled, slow, until } from "../test-support/chromium.mjs"
+import { withoutCorners } from "../test-support/without-corners.mjs"
 
 const ROOT = join(import.meta.dirname, "..")
 const PKG = "@phil8-li/open-design-system"
@@ -480,10 +481,10 @@ test("A13: duplicate, empty, and non-string ids throw ODS_LIST_ID", async () => 
   checkThrows([{ id: null }])
 })
 
-test("A12: dist/tailwind.css is byte-identical to ee0f5a3 and every rendered class exists in desktop.css", browserTest, async () => {
+test("A12: dist/tailwind.css equals ee0f5a3 apart from corner values, and every rendered class exists in desktop.css", browserTest, async () => {
   const baseTw = execFileSync("git", ["show", "ee0f5a3:dist/tailwind.css"], { cwd: ROOT, maxBuffer: 10 * 1024 * 1024 })
   const curTw = await readFile(join(ROOT, "dist/tailwind.css"))
-  assert.ok(curTw.equals(baseTw), `dist/tailwind.css changed (${baseTw.length} -> ${curTw.length} B)`)
+  assert.ok(withoutCorners(curTw) === withoutCorners(baseTw), `dist/tailwind.css changed (${baseTw.length} -> ${curTw.length} B)`)
 
   const desktopCss = await readFile(join(ROOT, "dist/react/desktop.css"), "utf8")
   // Control: check must reject an unused utility class.

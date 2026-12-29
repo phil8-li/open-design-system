@@ -421,6 +421,21 @@ const spacing = {
 };
 const radius = {
   "xs": 4,
+  "sm": 10,
+  "md": 12,
+  "lg": 14,
+  "xl": 16,
+  "2xl": 18,
+  "3xl": 22,
+  "4xl": 22,
+  "5xl": 30,
+  "6xl": 30,
+  "7xl": 30,
+  "8xl": 30,
+  "9xl": 34
+};
+const compactRadius = {
+  "xs": 4,
   "sm": 8,
   "md": 10,
   "lg": 12,
@@ -434,6 +449,7 @@ const radius = {
   "8xl": 30,
   "9xl": 34
 };
+const compactRadiusQuery = "(max-width: 767px), (pointer: coarse) and (max-height: 500px)";
 function concentricRadius(outerRadius, inset) {
   return Math.max(0, outerRadius - inset);
 }
@@ -739,6 +755,8 @@ export {
   ICON_STROKE_QUIET,
   accessibility,
   color,
+  compactRadius,
+  compactRadiusQuery,
   component,
   concentricRadius,
   fontFamily,

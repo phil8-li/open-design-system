@@ -1,5 +1,21 @@
 # Migration
 
+## Rounder desktop corners
+
+Desktop windows use a rounder corner ladder. Phones keep the previous one, selected by `(max-width: 767px), (pointer: coarse) and (max-height: 500px)`. No name changed.
+
+To keep the previous corners everywhere, add this after our stylesheet:
+
+```css
+:root {
+  --radius-sm: 8px; --radius-md: 10px; --radius-lg: 12px; --radius-xl: 12px;
+  --radius-2xl: 14px; --radius-3xl: 16px; --radius-4xl: 16px;
+  --radius-5xl: 18px; --radius-6xl: 22px; --radius-7xl: 26px;
+}
+```
+
+If you read the numbers in script, `radius` has the desktop value and `compactRadius` the phone value. Prefer the CSS variable, which is right for both.
+
 ## Overlay trees
 
 In registry trees, group menu items inside one `DropdownMenuContent` under `DropdownMenuPortal`. Remove `asChild` from `TooltipContent`, which adds its own arrow. `TooltipProvider` still accepts multiple children.

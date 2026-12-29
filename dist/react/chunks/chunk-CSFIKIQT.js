@@ -28,10 +28,10 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger
-} from "./chunk-WO6GRDAH.js";
+} from "./chunk-3YYNC7V4.js";
 import {
   radiusTokens
-} from "./chunk-VLU4N4PZ.js";
+} from "./chunk-B2VLH6SB.js";
 import {
   iconSize
 } from "./chunk-CXMFTCV4.js";
@@ -447,11 +447,10 @@ function BrowserTabStrip({
     const active = currentActiveId !== null ? itemNodes.current.get(currentActiveId) : void 0;
     const bounds = header.getBoundingClientRect();
     const box = active?.getBoundingClientRect();
-    const radius = active ? radiusTokens.xl.px : 0;
-    const left = box ? tabCornerRadius(box.left - bounds.left, radius) : 0;
-    const right = box ? tabCornerRadius(bounds.right - box.right, radius) : 0;
+    const left = box ? tabCornerRadius(box.left - bounds.left, Infinity) : 0;
+    const right = box ? tabCornerRadius(bounds.right - box.right, Infinity) : 0;
     const write = (node, name, value) => {
-      const textVal = `${value}px`;
+      const textVal = value > 0 ? `min(${radiusTokens.xl.css}, ${value}px)` : "0px";
       if (node.style.getPropertyValue(name) !== textVal) node.style.setProperty(name, textVal);
     };
     write(header, "--tab-canvas-left", left);

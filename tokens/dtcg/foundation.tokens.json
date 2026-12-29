@@ -2057,7 +2057,7 @@
       },
       "sm": {
         "$value": {
-          "value": 8,
+          "value": 10,
           "unit": "px"
         },
         "$extensions": {
@@ -2068,7 +2068,7 @@
       },
       "md": {
         "$value": {
-          "value": 10,
+          "value": 12,
           "unit": "px"
         },
         "$extensions": {
@@ -2079,7 +2079,7 @@
       },
       "lg": {
         "$value": {
-          "value": 12,
+          "value": 14,
           "unit": "px"
         },
         "$extensions": {
@@ -2090,7 +2090,7 @@
       },
       "xl": {
         "$value": {
-          "value": 12,
+          "value": 16,
           "unit": "px"
         },
         "$extensions": {
@@ -2101,7 +2101,7 @@
       },
       "2xl": {
         "$value": {
-          "value": 14,
+          "value": 18,
           "unit": "px"
         },
         "$extensions": {
@@ -2112,7 +2112,7 @@
       },
       "3xl": {
         "$value": {
-          "value": 16,
+          "value": 22,
           "unit": "px"
         },
         "$extensions": {
@@ -2123,7 +2123,7 @@
       },
       "4xl": {
         "$value": {
-          "value": 16,
+          "value": 22,
           "unit": "px"
         },
         "$extensions": {
@@ -2134,7 +2134,7 @@
       },
       "5xl": {
         "$value": {
-          "value": 18,
+          "value": 30,
           "unit": "px"
         },
         "$extensions": {
@@ -2145,7 +2145,7 @@
       },
       "6xl": {
         "$value": {
-          "value": 22,
+          "value": 30,
           "unit": "px"
         },
         "$extensions": {
@@ -2156,7 +2156,7 @@
       },
       "7xl": {
         "$value": {
-          "value": 26,
+          "value": 30,
           "unit": "px"
         },
         "$extensions": {
@@ -2214,6 +2214,87 @@
       },
       "navRow": {
         "$value": "{radius.ladder.xl}"
+      }
+    },
+    "compact": {
+      "$description": "Phones: (max-width: 767px), (pointer: coarse) and (max-height: 500px)",
+      "xs": {
+        "$value": {
+          "value": 4,
+          "unit": "px"
+        }
+      },
+      "sm": {
+        "$value": {
+          "value": 8,
+          "unit": "px"
+        }
+      },
+      "md": {
+        "$value": {
+          "value": 10,
+          "unit": "px"
+        }
+      },
+      "lg": {
+        "$value": {
+          "value": 12,
+          "unit": "px"
+        }
+      },
+      "xl": {
+        "$value": {
+          "value": 12,
+          "unit": "px"
+        }
+      },
+      "2xl": {
+        "$value": {
+          "value": 14,
+          "unit": "px"
+        }
+      },
+      "3xl": {
+        "$value": {
+          "value": 16,
+          "unit": "px"
+        }
+      },
+      "4xl": {
+        "$value": {
+          "value": 16,
+          "unit": "px"
+        }
+      },
+      "5xl": {
+        "$value": {
+          "value": 18,
+          "unit": "px"
+        }
+      },
+      "6xl": {
+        "$value": {
+          "value": 22,
+          "unit": "px"
+        }
+      },
+      "7xl": {
+        "$value": {
+          "value": 26,
+          "unit": "px"
+        }
+      },
+      "8xl": {
+        "$value": {
+          "value": 30,
+          "unit": "px"
+        }
+      },
+      "9xl": {
+        "$value": {
+          "value": 34,
+          "unit": "px"
+        }
       }
     }
   },

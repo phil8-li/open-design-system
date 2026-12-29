@@ -406,7 +406,7 @@
   min-width: 0;
   min-height: 0;
   border: 1px solid var(--hairline);
-  border-radius: 24px;
+  border-radius: max(24px, var(--modal-radius, 24px));
   background: var(--canvas);
   color: var(--canvas-foreground);
   box-shadow: var(--elev-overlay);
@@ -485,7 +485,7 @@
   width: min(400px, 100%);
   height: min(680px, 100%);
   border: 1px solid var(--hairline);
-  border-radius: 24px;
+  border-radius: max(24px, var(--modal-radius, 24px));
   background: var(--canvas);
   box-shadow: var(--elev-overlay);
   overflow: hidden;

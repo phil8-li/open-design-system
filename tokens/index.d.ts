@@ -421,6 +421,22 @@ export declare const spacing: {
 };
 export declare const radius: {
     readonly xs: 4;
+    readonly sm: 10;
+    readonly md: 12;
+    readonly lg: 14;
+    readonly xl: 16;
+    readonly "2xl": 18;
+    readonly "3xl": 22;
+    readonly "4xl": 22;
+    readonly "5xl": 30;
+    readonly "6xl": 30;
+    readonly "7xl": 30;
+    readonly "8xl": 30;
+    readonly "9xl": 34;
+};
+/** The phone ladder, and the media query that selects it in CSS. */
+export declare const compactRadius: {
+    readonly xs: 4;
     readonly sm: 8;
     readonly md: 10;
     readonly lg: 12;
@@ -434,6 +450,7 @@ export declare const radius: {
     readonly "8xl": 30;
     readonly "9xl": 34;
 };
+export declare const compactRadiusQuery = "(max-width: 767px), (pointer: coarse) and (max-height: 500px)";
 /** Nested rounded surfaces: inner radius = max(0, outer radius − inset). */
 export declare function concentricRadius(outerRadius: number, inset: number): number;
 /** Leading glyph plate corner at a given box size (a 36px plate → 8px). */

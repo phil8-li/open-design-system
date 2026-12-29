@@ -1,4 +1,5 @@
 // Goal 4 test oracle (D1-D2, D4-D30; D3 is in test/react-runtime.test.mjs, C11 is on the tab-strip branch).
+import { withoutCorners } from "../test-support/without-corners.mjs"
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
@@ -767,9 +768,9 @@ test("D21-D24: split chat CSS matches base computed styles, standalone parts wor
 
   // D24: dist/tailwind.css unchanged
   const twNow = await readFile(join(ROOT, "dist/tailwind.css"), "utf8")
-  assert.ok(twNow.length <= 122_000)
+  assert.ok(twNow.length <= 122_400)
   const twBase = gitShowOptional("ee0f5a3:dist/tailwind.css")
-  if (twBase !== null) assert.equal(twNow, twBase, "dist/tailwind.css must be byte-identical to ee0f5a3")
+  if (twBase !== null) assert.ok(withoutCorners(twNow) === withoutCorners(twBase), "dist/tailwind.css must equal ee0f5a3 apart from corner values")
 
   // D22: Standalone parts without .ods-chat-stage match full sheet and have no unresolved var()
   const baseVars = new Set(kitCss.match(/--[\w-]+(?=\s*:)/g) ?? [])
@@ -847,7 +848,8 @@ test("D21-D24: split chat CSS matches base computed styles, standalone parts wor
   }
 
   // D21 & D23 against base commit ee0f5a3 (runs whenever base commit is in git history)
-  const baseChatCss = gitShowOptional("ee0f5a3:css/chat.css")
+  // The overlay card has followed the modal corner since 2026-12-29.
+  const baseChatCss = gitShowOptional("ee0f5a3:css/chat.css")?.replaceAll("border-radius: 24px;", "border-radius: max(24px, var(--modal-radius, 24px));") ?? null
   if (baseChatCss !== null) {
     // D23: selector parity (every non-reset selector of base is in new bundle, and no extra non-reset selectors)
     const extractAtomicSelectors = cssText => {

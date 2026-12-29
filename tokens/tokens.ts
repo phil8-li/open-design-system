@@ -425,6 +425,23 @@ export const spacing = {
 
 export const radius = {
   "xs": 4,
+  "sm": 10,
+  "md": 12,
+  "lg": 14,
+  "xl": 16,
+  "2xl": 18,
+  "3xl": 22,
+  "4xl": 22,
+  "5xl": 30,
+  "6xl": 30,
+  "7xl": 30,
+  "8xl": 30,
+  "9xl": 34
+} as const
+
+/** The phone ladder, and the media query that selects it in CSS. */
+export const compactRadius = {
+  "xs": 4,
   "sm": 8,
   "md": 10,
   "lg": 12,
@@ -438,6 +455,7 @@ export const radius = {
   "8xl": 30,
   "9xl": 34
 } as const
+export const compactRadiusQuery = "(max-width: 767px), (pointer: coarse) and (max-height: 500px)"
 
 /** Nested rounded surfaces: inner radius = max(0, outer radius − inset). */
 export function concentricRadius(outerRadius: number, inset: number): number {

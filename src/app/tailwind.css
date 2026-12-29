@@ -180,29 +180,46 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
   --color-folder: var(--folder);
-  /* Compact radius ladder. The 2026-09-09 follow-up advances the current
-     product rungs by 2px: sm 6→8, md 8→10, lg/xl 10→12, 2xl 12→14,
-     3xl/4xl 14→16. xs remains the protected 4px micro-geometry floor.
-     Larger rungs name the existing tuned/marketing sizes after the same step.
-     Nested shells derive their inner radius by subtracting actual padding.
-     Navigation highlights keep their pre-step values through --nav-radius-*.
-     See docs/design-system/compact-radius.md. */
+}
+
+/* Corner ladder. Not `inline`: that compiles the numbers into the utilities,
+   and the phone ladder below would never reach them. Nested surfaces subtract
+   their real padding. */
+@theme {
   /* @tokens radius */
   --radius-xs: 0.25rem;
-  --radius-sm: 0.5rem;
-  --radius-md: 0.625rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 0.75rem;
-  --radius-2xl: 0.875rem;
-  --radius-3xl: 1rem;
-  --radius-4xl: 1rem;
-  --radius-5xl: 1.125rem;
-  --radius-6xl: 1.375rem;
-  --radius-7xl: 1.625rem;
+  --radius-sm: 0.625rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.125rem;
+  --radius-3xl: 1.375rem;
+  --radius-4xl: 1.375rem;
+  --radius-5xl: 1.875rem;
+  --radius-6xl: 1.875rem;
+  --radius-7xl: 1.875rem;
   --radius-8xl: 1.875rem;
   --radius-9xl: 2.125rem;
   /* @tokens end */
 }
+
+/* `html`, not `:root`: Tailwind hoists a :root property that matches a theme key. */
+/* @tokens radius-compact */
+@media (max-width: 767px), (pointer: coarse) and (max-height: 500px) {
+  html {
+    --radius-sm: 0.5rem;
+    --radius-md: 0.625rem;
+    --radius-lg: 0.75rem;
+    --radius-xl: 0.75rem;
+    --radius-2xl: 0.875rem;
+    --radius-3xl: 1rem;
+    --radius-4xl: 1rem;
+    --radius-5xl: 1.125rem;
+    --radius-6xl: 1.375rem;
+    --radius-7xl: 1.625rem;
+  }
+}
+/* @tokens end */
 
 @theme {
   /* Adaptive container size classes (@medium:, @expanded:, @large:, @extra-large:). */
@@ -2408,7 +2425,7 @@ html[data-workspace-theme],
      card's own edge (the /ds pane band is the only one) reads these two vars
      rather than restating the radius, so a corner cannot be rounded twice or
      rounded against a square. */
-  --canvas-corner: var(--content-canvas-radius, var(--radius-xl));
+  --canvas-corner: var(--content-canvas-radius, var(--radius-5xl));
   --canvas-corner-start: var(--canvas-corner);
   border-radius: var(--canvas-corner);
   /* Longhands after the shorthand: the seam rule below moves the start side

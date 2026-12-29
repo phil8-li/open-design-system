@@ -238,7 +238,7 @@
   min-width: 12rem;
   padding: 6px;
   border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
-  border-radius: var(--radius-3xl);                      /* 16 */
+  border-radius: var(--radius-3xl);
   background: var(--popover);
   color: var(--popover-foreground);
   box-shadow: var(--elev-overlay);
@@ -250,7 +250,7 @@
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
-  border-radius: var(--radius-md);                       /* concentric: 16 − 6 = 10 */
+  border-radius: calc(var(--radius-3xl) - 6px); /* the menu minus its padding */
   font-size: var(--type-body-sm-size);
   font-weight: 500;
   white-space: nowrap;
@@ -409,13 +409,13 @@
   display: inline-flex;
   gap: 2px;
   padding: 4px;
-  border-radius: var(--radius-xl);                        /* 12 */
+  border-radius: var(--radius-xl);
   background: var(--segmented-track);
 }
 .segmented > * {
   border: 0;
   padding: 4px 12px;
-  border-radius: var(--radius-sm);                        /* 12 − 4 = 8 */
+  border-radius: calc(var(--radius-xl) - 4px); /* the track minus its padding */
   background: transparent;
   color: var(--muted-foreground);
   font: inherit;

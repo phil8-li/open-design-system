@@ -686,6 +686,21 @@ function validateSource(rawOrObject) {
   for (const [k, v] of Object.entries(source.radius.ladder)) {
     assertFiniteNumber(v, `radius.ladder.${k}`, { nonNegative: true })
   }
+  const compactRadius = source.radius.compact
+  if (!isPlainObject(compactRadius) || !isPlainObject(compactRadius.ladder)) {
+    throw new TokenError("ODS_TOKEN_VALUE", "radius.compact", "Missing radius.compact.ladder", "Define the phone corner ladder and its media query under radius.compact")
+  }
+  assertAllowedKeys(compactRadius, new Set(["query", "ladder"]), "radius.compact")
+  assertNonEmptyString(compactRadius.query, "radius.compact.query")
+  if (/[{};]/.test(compactRadius.query)) {
+    throw new TokenError("ODS_TOKEN_VALUE", "radius.compact.query", "radius.compact.query is not a media query list", "Use a media query list such as (max-width: 767px)")
+  }
+  if (Object.keys(compactRadius.ladder).join() !== Object.keys(source.radius.ladder).join()) {
+    throw new TokenError("ODS_TOKEN_VALUE", "radius.compact.ladder", "radius.compact.ladder has different rungs from radius.ladder", "Give both ladders the same rungs in the same order")
+  }
+  for (const [k, v] of Object.entries(compactRadius.ladder)) {
+    assertFiniteNumber(v, `radius.compact.ladder.${k}`, { nonNegative: true })
+  }
   if (!isPlainObject(source.radius.roles)) {
     throw new TokenError("ODS_TOKEN_VALUE", "radius.roles", "Missing radius.roles", "Define radius.roles mapping role names to ladder keys")
   }
@@ -1185,6 +1200,20 @@ function buildDurationLines(source) {
   ]
 }
 
+/** Phones keep a tighter ladder. Only rungs that differ are written. */
+function buildRadiusCompactLines(source, selector) {
+  const { query, ladder } = source.radius.compact
+  const changed = Object.entries(ladder).filter(([k, v]) => v !== source.radius.ladder[k])
+  if (changed.length === 0) return []
+  return [
+    `@media ${query} {`,
+    `  ${selector} {`,
+    ...changed.map(([k, v]) => `    --radius-${k}: ${pxToRem(v)};`),
+    "  }",
+    "}",
+  ]
+}
+
 function buildComponentLines(source, { includeRadiusRoles = false } = {}) {
   const lines = []
   if (includeRadiusRoles) {
@@ -1224,6 +1253,10 @@ function buildTokensTs(source) {
     `export const spacing = ${JSON.stringify(source.spacing.scale, null, 2)} as const`,
     "",
     `export const radius = ${JSON.stringify(source.radius.ladder, null, 2)} as const`,
+    "",
+    "/** The phone ladder, and the media query that selects it in CSS. */",
+    `export const compactRadius = ${JSON.stringify(source.radius.compact.ladder, null, 2)} as const`,
+    `export const compactRadiusQuery = ${JSON.stringify(source.radius.compact.query)}`,
     "",
     "/** Nested rounded surfaces: inner radius = max(0, outer radius − inset). */",
     "export function concentricRadius(outerRadius: number, inset: number): number {",
@@ -1326,7 +1359,7 @@ function buildTokensJsAndDts(tokensTs) {
 function buildRadiusTokensTs(source) {
   const radiusObj = {}
   for (const [k, v] of Object.entries(source.radius.ladder)) {
-    radiusObj[k] = { css: `var(--radius-${k})`, px: v }
+    radiusObj[k] = { css: `var(--radius-${k})`, px: v, compactPx: source.radius.compact.ladder[k] }
   }
   const spacingObj = {}
   for (const [k, v] of Object.entries(source.spacing.scale)) {
@@ -1675,6 +1708,10 @@ function buildDtcgFiles(source, valueToRung, primitiveDtcg, colorDtcg) {
       $value: dim(v),
       $extensions: { [EXTENSION_NS]: { cssVar: `--radius-${k}` } },
     }
+  }
+  radiusGroup.compact = { $description: `Phones: ${source.radius.compact.query}` }
+  for (const [k, v] of Object.entries(source.radius.compact.ladder)) {
+    radiusGroup.compact[k] = { $value: dim(v) }
   }
   for (const roleKey of ["actionButton", "modal", "card", "menu", "navRow"]) {
     radiusGroup.roles[roleKey] = {
@@ -2084,6 +2121,7 @@ export function compileTokens(rawOrObject, { files } = {}) {
       getFileContent(files, "css/tokens.css"),
       {
         radius: tokensCssRadiusLines,
+        "radius-compact": buildRadiusCompactLines(source, ":root"),
         space: spaceLines,
         component: tokensCssComponentLines,
         font: fontLines,
@@ -2131,6 +2169,7 @@ export function compileTokens(rawOrObject, { files } = {}) {
         "font-mono": [`--font-mono: var(--font-geist-mono, ${source.typography.fontFamily.mono.trim()});`],
         "font-sans": [`--font-sans: ${source.typography.fontFamily.sans.trim()};`],
         radius: radiusLadderLines,
+        "radius-compact": buildRadiusCompactLines(source, "html"),
         layout: layoutLines,
         component: tailwindComponentLines,
         space: spaceLines,

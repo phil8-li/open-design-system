@@ -17,7 +17,7 @@ npm run build:tokens -- --check  # fail with exit code 1 when any generated outp
 | `$platform.ios` | Apple platform overrides (`accessibility.minTarget: 44`, `dynamicType` role map) |
 | `color` | 81 semantic roles, each with resolved `light`, `dark`, and `cssVar` values |
 | `spacing` | 4 px grid and 11 spacing steps (`3xs` to `5xl`) |
-| `radius` | 13 corner-radius ladder rungs (`xs` to `9xl`), `pill`, and semantic role mappings |
+| `radius` | 13 corner-radius ladder rungs (`xs` to `9xl`), the phone values of the same rungs and their media query in `compact`, `pill`, and semantic role mappings |
 | `typography` | Font family stacks (`sans`, `sansAlt`, `mono`), 12 scale rungs, and `eyebrowTrackingEm` |
 | `icon` | 24 px grid, stroke weights (`2`, `1.75`), and 6 icon size roles |
 | `motion` | 6 cubic-bezier curves, 3 tween durations, 7 spring presets, and `modalReveal` defaults |
@@ -37,9 +37,9 @@ On the committed source, all 81 light and 81 dark values match a `$primitive` ru
 | Output | Mode | Contents |
 | --- | --- | --- |
 | `css/palette.css` | Whole file | Tier 1 `--base-*` (112), Tier 2 light `--sem-*` (81), dark `--sem-*` (74) |
-| `css/tokens.css` | Marked regions | `radius`, `space`, `component`, `font`, `type`, `icon`, `ease`, `duration` |
+| `css/tokens.css` | Marked regions | `radius`, `radius-compact`, `space`, `component`, `font`, `type`, `icon`, `ease`, `duration` |
 | `css/tailwind-theme.css` | Marked regions | `type` (`--text-*`), `layout` (`--container-*` in `rem`) |
-| `src/app/tailwind.css` | Marked regions | `base`, `sem`, `sem-dark`, `radius`, `text`, `font-mono`, `font-sans`, `type`, `ease`, `duration`, `space`, `icon`, `component`, `layout` |
+| `src/app/tailwind.css` | Marked regions | `base`, `sem`, `sem-dark`, `radius`, `radius-compact`, `text`, `font-mono`, `font-sans`, `type`, `ease`, `duration`, `space`, `icon`, `component`, `layout` |
 | `tokens/tokens.ts` | Whole file | All token groups with `as const` literal types, including all 81 `color` roles |
 | `tokens/index.js` | Whole file | ESM JavaScript entry compiled from `tokens/tokens.ts` (works in Node 22, 24, 26) |
 | `tokens/index.d.ts` | Whole file | Strict NodeNext TypeScript declarations with literal types |
@@ -65,7 +65,7 @@ Edit values in `tokens/tokens.json`, not inside a marked region. Keep design rat
 ### Adding or removing tokens in Figma-tracked groups
 
 `figma/tokens.figma.json` preserves Figma-specific display names and variable scopes while `build:tokens` keeps its values in sync with `tokens/tokens.json`.
-When adding or removing a token in `color`, `spacing.scale`, `radius.ladder`, `typography.scale`, `icon.size`, or `motion.spring`, add or remove its matching entry in `figma/tokens.figma.json` as well; otherwise `build:tokens` fails closed with `ODS_TOKEN_VALUE`.
+When adding or removing a token in `color`, `spacing.scale`, `radius.ladder`, `typography.scale`, `icon.size`, or `motion.spring`, add or remove its matching entry in `figma/tokens.figma.json` as well; otherwise `build:tokens` fails closed with `ODS_TOKEN_VALUE`. `radius.ladder` and `radius.compact.ladder` must have the same rungs. The Swift file uses `radius.compact`.
 
 ## JavaScript and TypeScript usage
 

@@ -135,7 +135,9 @@ test("the shipped Swift token tree is byte-identical to generate() and preserves
       }
     }
   }
-  assertLegacyTree(tokens, "    ")
+  // Native apps draw the phone corners.
+  const { compact, ...radius } = tokens.radius
+  assertLegacyTree({ ...tokens, radius: { ...radius, ladder: compact.ladder } }, "    ")
 })
 
 test("Swift identifiers cannot overwrite a role or inject source, and generate() stays backwards-compatible", () => {
