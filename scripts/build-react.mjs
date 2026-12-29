@@ -11,6 +11,19 @@ const CACHE_SCHEMA_VERSION = 1
 const execFileAsync = promisify(execFile)
 
 const PRIMITIVES = ["button", "cell", "empty-state", "input", "separator", "skeleton", "textarea"]
+export const SERVER_ENTRIES = {
+  "react/server/button-styles": "src/components/ui/button-styles.ts",
+  "react/server/input": "src/components/ui/input.tsx",
+  "react/server/textarea": "src/components/ui/textarea.tsx",
+  "react/server/skeleton": "src/components/ui/skeleton.tsx",
+}
+const ALLOWED_SERVER_EXTERNALS = new Set([
+  "class-variance-authority",
+  "clsx",
+  "react/jsx-runtime",
+  "tailwind-merge",
+])
+const USE_CLIENT_DIRECTIVE_RE = /^\s*(?:\/\*[\s\S]*?\*\/|\/\/[^\n]*\n|\s)*["']use client["']/
 export const PLAIN_ENTRIES = {
   "dist/catalog.js": "src/catalog/index.tsx",
   "dist/list-window.js": "src/lib/list-window.ts",
@@ -338,9 +351,11 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
     const reqCli = createRequire(import.meta.resolve("@tailwindcss/cli/package.json"))
     const { Scanner } = reqCli("@tailwindcss/oxide")
     const chunkDirectory = join(root, "dist/react/chunks")
+    const serverDirectory = join(root, "dist/react/server")
+    const serverChunkDirectory = join(root, "dist/react/server/chunks")
 
     const plainEntries = Object.entries(PLAIN_ENTRIES)
-    const [plainBuilds, reactBuild, scopedSources] = await Promise.all([
+    const [plainBuilds, reactBuild, serverBuild, scopedSources] = await Promise.all([
       Promise.all(plainEntries.map(([outfile, entryPoint]) =>
         build({
           entryPoints: [entryPoint],
@@ -358,6 +373,7 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
         entryPoints: {
           react: "src/react.ts",
           ...Object.fromEntries(PRIMITIVES.map(name => [`react/${name}`, `src/components/ui/${name}.tsx`])),
+          "react/button-styles": "src/components/ui/button-styles.ts",
           ...INTERACTIVE_ENTRIES,
           ...INTERNAL_SPLIT_ENTRIES,
         },
@@ -375,7 +391,24 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
         metafile: true,
         write: false,
       }),
-      Promise.all(["separator", "empty-state", "button"].map(name => readFile(join(root, `src/components/ui/${name}.tsx`), "utf8"))),
+      build({
+        entryPoints: SERVER_ENTRIES,
+        outdir: "dist",
+        bundle: true,
+        splitting: true,
+        chunkNames: "react/server/chunks/[name]-[hash]",
+        format: "esm",
+        platform: "neutral",
+        mainFields: ["module", "main"],
+        packages: "external",
+        jsx: "automatic",
+        target: "es2022",
+        loader: { ".css": "empty" },
+        absWorkingDir: root,
+        metafile: true,
+        write: false,
+      }),
+      Promise.all(["separator.tsx", "empty-state.tsx", "button.tsx", "button-styles.ts"].map(name => readFile(join(root, `src/components/ui/${name}`), "utf8"))),
     ])
 
     function scopedCss(...sources) {
@@ -387,7 +420,7 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
         "",
       ].join("\n")
     }
-    const [separator, emptyState, button] = scopedSources
+    const [separator, emptyState, button, buttonStyles] = scopedSources
 
     const { css: reactCssMin, inputs: dedupedCssInputs } = await assembleDeduplicatedCss(
       reactBuild.outputFiles,
@@ -442,6 +475,51 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
       }
     }
 
+    // Fail-closed validation of server outputs before writing anything.
+    const serverDirPrefix = serverDirectory.endsWith(sep) ? serverDirectory : serverDirectory + sep
+    const serverChunkDirPrefix = serverChunkDirectory.endsWith(sep) ? serverChunkDirectory : serverChunkDirectory + sep
+    const serverChunks = []
+    const serverEntries = []
+    for (const file of serverBuild.outputFiles) {
+      const resolvedFile = resolve(file.path)
+      const rel = relative(root, resolvedFile)
+      if (!resolvedFile.endsWith(".js") || !resolvedFile.startsWith(serverDirPrefix)) {
+        throw new Error(`Refusing unexpected server output "${rel}"`)
+      }
+      if (USE_CLIENT_DIRECTIVE_RE.test(file.text)) {
+        throw new Error(`Server output "${rel}" unexpectedly contains a use client directive`)
+      }
+      const meta = serverBuild.metafile.outputs[rel]
+      if (!meta) {
+        throw new Error(`Missing metafile entry for server output "${rel}"`)
+      }
+      for (const imp of meta.imports) {
+        if (imp.external) {
+          if (!ALLOWED_SERVER_EXTERNALS.has(imp.path)) {
+            throw new Error(`Server output "${rel}" imports disallowed external "${imp.path}"`)
+          }
+        } else {
+          const resolvedImp = resolve(root, imp.path)
+          if (!imp.path.startsWith("dist/react/server/") || !resolvedImp.startsWith(serverDirPrefix)) {
+            throw new Error(`Server output "${rel}" imports path outside dist/react/server/: "${imp.path}"`)
+          }
+        }
+      }
+      if (dirname(resolvedFile) === serverChunkDirectory && resolvedFile.startsWith(serverChunkDirPrefix)) {
+        serverChunks.push(file)
+      } else if (dirname(resolvedFile) === serverDirectory) {
+        serverEntries.push(file)
+      } else {
+        throw new Error(`Refusing server output in unexpected directory: "${rel}"`)
+      }
+    }
+    if (serverChunks.length === 0) {
+      throw new Error(`Server build produced no chunks inside ${serverChunkDirectory}`)
+    }
+    if (serverEntries.length !== Object.keys(SERVER_ENTRIES).length) {
+      throw new Error(`Server build produced ${serverEntries.length} entries, expected ${Object.keys(SERVER_ENTRIES).length}`)
+    }
+
     // Chunk-before-entry atomic publication!
     const chunks = keptJsFiles.filter(file => dirname(file.path) === chunkDirectory)
     const entries = keptJsFiles.filter(file => dirname(file.path) !== chunkDirectory)
@@ -457,35 +535,43 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
       }
     }
 
-    await Promise.all(chunks.map(file => atomicWriteFile(file.path, file.contents)))
+    await Promise.all([
+      ...chunks.map(file => atomicWriteFile(file.path, file.contents)),
+      ...serverChunks.map(file => atomicWriteFile(file.path, file.contents)),
+    ])
     await Promise.all([
       ...entries.map(file => atomicWriteFile(file.path, file.contents)),
+      ...serverEntries.map(file => atomicWriteFile(file.path, file.contents)),
       ...plainBuilds.map(res => atomicWriteFile(res.outputFiles[0].path, res.outputFiles[0].contents)),
       atomicWriteFile(join(root, "dist/react.css"), reactCssMin),
       atomicWriteFile(join(root, "dist/react/separator.tailwind.css"), scopedCss(separator)),
-      atomicWriteFile(join(root, "dist/react/empty-state.tailwind.css"), scopedCss(emptyState, button)),
+      atomicWriteFile(join(root, "dist/react/empty-state.tailwind.css"), scopedCss(emptyState, button, buttonStyles)),
     ])
 
-    // Clean stale chunk files & any orphan .css / _*.js files in dist/react/chunks/ AFTER entries are updated.
-    const currentChunks = new Set(chunks.map(file => resolve(file.path)))
-    if (currentChunks.size === 0) {
-      throw new Error(`Refusing to clean ${chunkDirectory} with no new chunks`)
+    // Clean stale chunk files & any orphan .css / _*.js files in chunk directories AFTER entries are updated.
+    for (const [dir, liveFiles] of [[chunkDirectory, chunks], [serverChunkDirectory, serverChunks]]) {
+      const current = new Set(liveFiles.map(file => resolve(file.path)))
+      if (current.size === 0) {
+        throw new Error(`Refusing to clean ${dir} with no new chunks`)
+      }
+      let existingNames = []
+      try {
+        existingNames = await readdir(dir)
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error
+      }
+      await Promise.all(existingNames.map(async name => {
+        if (!/^(?:[a-z0-9-]+-[A-Z0-9]+\.js|_.*\.js|.*\.css)$/u.test(name)) return
+        const full = join(dir, name)
+        if (!current.has(full)) await rm(full, { force: true })
+      }))
     }
-    let existingChunkNames = []
-    try {
-      existingChunkNames = await readdir(chunkDirectory)
-    } catch (error) {
-      if (error.code !== "ENOENT") throw error
-    }
-    await Promise.all(existingChunkNames.map(async name => {
-      if (!/^(?:[a-z0-9-]+-[A-Z0-9]+\.js|_.*\.js|.*\.css)$/u.test(name)) return
-      const full = join(chunkDirectory, name)
-      if (!currentChunks.has(full)) await rm(full, { force: true })
-    }))
 
     const allRuntimeRelPaths = [
       ...chunks.map(file => relative(root, file.path)),
       ...entries.map(file => relative(root, file.path)),
+      ...serverChunks.map(file => relative(root, file.path)),
+      ...serverEntries.map(file => relative(root, file.path)),
       ...plainEntries.map(([outfile]) => outfile),
       "dist/react.css",
       "dist/react/separator.tailwind.css",

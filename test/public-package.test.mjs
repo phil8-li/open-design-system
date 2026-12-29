@@ -83,7 +83,7 @@ test("source CSS can resolve the host's Tailwind v4 as an optional peer", async 
   assert.equal(peerDependenciesMeta.tailwindcss.optional, true)
 })
 
-for (const [name, sources] of [["separator", ["separator"]], ["empty-state", ["empty-state", "button"]]]) test(`the public ${name} stylesheet emits only its utilities with the host theme`, async t => {
+for (const [name, sources] of [["separator", ["separator.tsx"]], ["empty-state", ["empty-state.tsx", "button.tsx", "button-styles.ts"]]]) test(`the public ${name} stylesheet emits only its utilities with the host theme`, async t => {
   const repoRoot = await realpath(fileURLToPath(new URL("../", import.meta.url)))
   const fixture = await realpath(await mkdtemp(join(tmpdir(), `.${name}-tailwind-`)))
   t.after(() => rm(fixture, { recursive: true, force: true }))
@@ -98,7 +98,7 @@ for (const [name, sources] of [["separator", ["separator"]], ["empty-state", ["e
   const cli = fileURLToPath(new URL(bin.tailwindcss, cliManifest))
   const reference = '@reference "./host-theme.css";'
   const directSources = sources.map(source => {
-    const path = relative(fixture, join(repoRoot, `src/components/ui/${source}.tsx`)).replaceAll("\\", "/")
+    const path = relative(fixture, join(repoRoot, `src/components/ui/${source}`)).replaceAll("\\", "/")
     return `@source ${JSON.stringify(path)};`
   }).join("\n")
   const themeColors = { border: "ink", muted: "band" }

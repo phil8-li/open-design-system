@@ -67,7 +67,7 @@
     "reactProviders": 3,
     "portableSubpaths": 7,
     "catalogRuntimeExports": 6,
-    "packageExports": 51,
+    "packageExports": 52,
     "portableCssFiles": 15,
     "vanillaJsHelpers": 2,
     "figmaJsonFiles": 2,
@@ -91,11 +91,11 @@
     "linkedIconsLucide": 66,
     "linkedInkIllustrations": 20,
     "linkedFilledIllustrations": 4,
-    "testFiles": 27,
-    "testCases": 305,
-    "packedFiles": 342,
-    "packedKib": 591,
-    "unpackedKib": 2509
+    "testFiles": 28,
+    "testCases": 314,
+    "packedFiles": 351,
+    "packedKib": 600,
+    "unpackedKib": 2534
   },
   "siblingLibraries": [
     {
@@ -314,6 +314,7 @@
     { "specifier": "./react/device-posture", "target": "./dist/react/device-posture.js", "purpose": "Phone and foldable posture" },
     { "specifier": "./react/liquid-glass", "target": "./dist/react/liquid-glass.js", "purpose": "Liquid Glass bar, pill, and action button" },
     { "specifier": "./react/button", "target": "./dist/react/button.js", "purpose": "Standalone Button and buttonVariants" },
+    { "specifier": "./react/button-styles", "target": "./dist/react/button-styles.js", "purpose": "Button class helpers for Server Components without client code" },
     { "specifier": "./react/cell", "target": "./dist/react/cell.js", "purpose": "Standalone Cell composition exports" },
     { "specifier": "./react/empty-state", "target": "./dist/react/empty-state.js", "purpose": "Standalone EmptyState for pages and lists" },
     { "specifier": "./react/empty-state.tailwind.css", "target": "./dist/react/empty-state.tailwind.css", "purpose": "Scoped Tailwind CSS 4.1+ stylesheet for EmptyState" },
@@ -589,7 +590,7 @@
     },
     {
       "q": "How can I run the catalog locally or contribute changes?",
-      "a": "Clone the repository with Node.js 24 or later, run npm ci, and start the 210-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (305 tests across 27 files), and npm run test:compatibility, and commit the generated files with the source."
+      "a": "Clone the repository with Node.js 24 or later, run npm ci, and start the 210-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (314 tests across 28 files), and npm run test:compatibility, and commit the generated files with the source."
     }
   ]
 }

@@ -134,7 +134,7 @@ node --input-type=module -e 'import t from "@phil8-li/open-design-system/tokens/
 
 Then run the host project's own typecheck or build command to confirm imports and CSS resolve.
 
-In a cloned `open-design-system` repository (runs 305 tests across 27 files):
+In a cloned `open-design-system` repository (runs 314 tests across 28 files):
 
 ```sh
 npm run typecheck && npm test
@@ -166,6 +166,7 @@ The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `Docume
 | `./react/device-posture` | `./dist/react/device-posture.js` | Phone and foldable posture |
 | `./react/liquid-glass` | `./dist/react/liquid-glass.js` | Liquid Glass bar, pill, and action button |
 | `./react/button` | `./dist/react/button.js` | Standalone Button and buttonVariants |
+| `./react/button-styles` | `./dist/react/button-styles.js` | Button class helpers for Server Components without client code |
 | `./react/cell` | `./dist/react/cell.js` | Standalone Cell composition exports |
 | `./react/empty-state` | `./dist/react/empty-state.js` | Standalone EmptyState for pages and lists |
 | `./react/empty-state.tailwind.css` | `./dist/react/empty-state.tailwind.css` | Scoped Tailwind CSS 4.1+ stylesheet for EmptyState |

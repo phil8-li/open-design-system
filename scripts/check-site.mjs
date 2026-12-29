@@ -282,7 +282,7 @@ function walkFiles(dir) {
   const heroInputs = [...heroStage.matchAll(/<input\b/gi)].length;
   if (heroInputs !== 1 || !/\bid="token-field"/.test(heroStage)) errs.push(`expected 1 working #token-field in #hero-stage, got ${heroInputs}`);
   // Controls on the page carry the classes of the package. A class that the package dropped would have no rule.
-  const sources = ["button.tsx", "input.tsx"].map((f) => read(`src/components/ui/${f}`)).join("\n");
+  const sources = ["button.tsx", "button-styles.ts", "input.tsx"].map((f) => read(`src/components/ui/${f}`)).join("\n");
   const decode = (s) => s.replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"');
   const own = new Set(["token-field"]);
   const unknown = new Set();
