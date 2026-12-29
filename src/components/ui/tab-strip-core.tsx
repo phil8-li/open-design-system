@@ -12,6 +12,7 @@ import { motionTokens } from "../../lib/motion-tokens.js"
 import { nextTabIndex } from "../../lib/tab-keys.js"
 import { useImeGuard } from "../../lib/ime.js"
 import { cn } from "../../lib/utils.js"
+import styles from "./tab-strip-core.module.css"
 
 export type TabStripItem = {
   // Stable identity is required for renameable tabs that can be reordered.
@@ -88,6 +89,8 @@ export type TabStripCoreProps = {
   className?: string
   keepFocusOnMouseDown?: boolean
   closeVisibility?: "reveal" | "always"
+  /** "compact" draws a 16px button. Its touch target stays 44px on a phone or a coarse pointer. Default "default". */
+  closeButtonSize?: "default" | "compact"
   focusActiveTab?: boolean
   labels?: Partial<TabStripLabels>
 }
@@ -297,6 +300,7 @@ export function TabStrip({
   className,
   keepFocusOnMouseDown = false,
   closeVisibility = "reveal",
+  closeButtonSize = "default",
   focusActiveTab = false,
   labels,
 }: TabStripCoreProps) {
@@ -312,6 +316,7 @@ export function TabStrip({
   const spec = SIZE[size]
   const textSize = `var(${spec.textVar}, ${spec.textFallback})`
   const closeGlyphSize = `calc(${textSize} * 0.75)`
+  const compactClose = closeButtonSize === "compact"
   const pill = indicator === "pill"
   const highlightId = `tab-strip-${indicator}-${layoutIdScope}-${size}`
   const reduceMotion = useReducedMotion()
@@ -526,14 +531,18 @@ export function TabStrip({
               style={{ fontSize: textSize }}
               className={`relative inline-flex items-center shrink-0 whitespace-nowrap font-medium outline-none transition-colors focus-visible:outline-hidden focus-visible:outline-offset-0 focus-visible:ring-2 focus-visible:ring-ring ${
                 pill ? spec.pillItem : spec.item
-              }${closable ? ` ${spec.closePad}` : ""} ${
+              }${closable && !compactClose ? ` ${spec.closePad}` : ""} ${
                 active
                   ? "text-[var(--tab-active-text)]"
                   : "text-[var(--tab-inactive-text)] hover:text-[var(--tab-active-text)]"
               }`}
             >
               {Icon ? (
-                <Icon className={`relative ${spec.icon}`} aria-hidden="true" />
+                <Icon
+                  size={size === "sm" ? iconSize.inline.px : iconSize.action.px}
+                  className={`relative ${spec.icon}`}
+                  aria-hidden="true"
+                />
               ) : null}
               {active ? (
                 <TabIndicator
@@ -568,11 +577,19 @@ export function TabStrip({
               data-trailing-actions={
                 closeVisibility === "reveal" ? "" : undefined
               }
-              className={`absolute inset-y-0 my-auto grid size-6 place-items-center${
-                closeVisibility === "reveal"
-                  ? " pointer-events-none opacity-0"
-                  : ""
-              } ${spec.closeInset}`}
+              className={
+                compactClose
+                  ? `relative grid shrink-0 place-items-center${
+                      closeVisibility === "reveal"
+                        ? " pointer-events-none opacity-0"
+                        : ""
+                    }`
+                  : `absolute inset-y-0 my-auto grid size-6 place-items-center${
+                      closeVisibility === "reveal"
+                        ? " pointer-events-none opacity-0"
+                        : ""
+                    } ${spec.closeInset}`
+              }
             >
               <button
                 data-icon-button="primary"
@@ -585,22 +602,50 @@ export function TabStrip({
                     : undefined
                 }
                 onClick={tab.onClose}
-                className="corner-round grid size-6 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:outline-offset-0"
+                className={
+                  compactClose
+                    ? `grid size-6 place-items-center transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:outline-offset-0 ${styles.touch}`
+                    : "corner-round grid size-6 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:outline-offset-0"
+                }
               >
-                <XIcon
-                  style={{
-                    width: closeGlyphSize,
-                    height: closeGlyphSize,
-                    ...(closeVisibility === "always"
-                      ? {
-                          stroke: "currentColor",
-                          strokeWidth: 1,
-                          strokeLinejoin: "round" as const,
-                        }
-                      : {}),
-                  }}
-                  aria-hidden="true"
-                />
+                {compactClose ? (
+                  <span
+                    data-close-visual=""
+                    className={`grid ${iconSize.action.class} place-items-center rounded-full hover:bg-muted`}
+                  >
+                    <XIcon
+                      size={iconSize.marker.px}
+                      style={{
+                        width: closeGlyphSize,
+                        height: closeGlyphSize,
+                        ...(closeVisibility === "always"
+                          ? {
+                              stroke: "currentColor",
+                              strokeWidth: 1,
+                              strokeLinejoin: "round" as const,
+                            }
+                          : {}),
+                      }}
+                      aria-hidden="true"
+                    />
+                  </span>
+                ) : (
+                  <XIcon
+                    size={iconSize.marker.px}
+                    style={{
+                      width: closeGlyphSize,
+                      height: closeGlyphSize,
+                      ...(closeVisibility === "always"
+                        ? {
+                            stroke: "currentColor",
+                            strokeWidth: 1,
+                            strokeLinejoin: "round" as const,
+                          }
+                        : {}),
+                    }}
+                    aria-hidden="true"
+                  />
+                )}
                 <span className="sr-only">
                   {tab.closeLabel ?? translate(labels?.close, tab.label) ?? `Close ${tab.label}`}
                 </span>
