@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedDate": "2026-12-28",
+  "updatedDate": "2026-12-29",
   "name": "Open Design System",
   "packageName": "@phil8-li/open-design-system",
   "siteName": "Open Design System",
@@ -9,7 +9,7 @@
   "catalogUrl": "https://phil8-li.github.io/open-design-system/ds/",
   "previewUrl": "https://phil8-li.github.io/open-design-system/preview/",
   "ogImage": "https://phil8-li.github.io/open-design-system/landing/og.jpg",
-  "ogImageAlt": "An interface panel split between light and dark, in front of an open fan of nine paint colors",
+  "ogImageAlt": "A wide white work surface in warm window light on black, holding a text field and button for Open Design System.",
   "title": "Open Design System: CSS tokens and React 19 primitives",
   "description": "MIT-licensed open-source design system by Haoyang (Phil) Li with 81 semantic color roles, 12 React 19 primitive families, and a 207-route catalog.",
   "disambiguatingDescription": "Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It ships portable three-tier CSS tokens, 12 React 19 primitive families (each with its own small entry), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog covering 187 components and 1,187 documented states.",

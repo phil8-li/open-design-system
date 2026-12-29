@@ -213,8 +213,8 @@ async function run() {
       assert.equal(await page.evaluate(() => window.__events.filter((e) => e.path === "demo:interaction").length), 0, "passive click/Tab/Escape must not trigger demo:interaction")
 
       // Real demo interaction (twice -> fires once)
-      await page.locator("#hero-stage [data-face=dark] button").first().click()
-      await page.locator("#hero-stage [data-face=dark] button").nth(1).click()
+      await page.locator("#hero-stage button").first().click()
+      await page.locator("#hero-stage input").first().click()
 
       // Real page links and buttons (including rapid double-click on clone button to verify aria-label="Copied" immunity)
       await page.locator(`a[href="https://github.com/${REPO_SLUG}"]`).first().click()

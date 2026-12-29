@@ -13,7 +13,7 @@ Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-sourc
 - **Coding-agent setup guide:** https://phil8-li.github.io/open-design-system/setup.md
 - **LLM index:** https://phil8-li.github.io/open-design-system/llms.txt
 - **Source repository:** https://github.com/phil8-li/open-design-system
-- **Last updated:** 2026-12-28
+- **Last updated:** 2026-12-29
 
 ## Measured repository counts
 
@@ -42,9 +42,10 @@ Base rungs stay mode-independent, semantic roles swap in dark mode, and componen
 
 ## Try it on the landing page
 
-1. **Light and dark on one panel:** Drag the divider or press Switch to dark. The same buttons, labels and field run in both themes, on the shipped CSS. Four accent choices change two token roles, and the field looks up any token by name.
-2. **Follow one color from token to button:** Choose Button, Input, Status label or Dialog to see the live control in both themes with its raw, semantic and alias token, and copy the import.
-3. **Copy theme CSS:** The last button on the page copies the two rules for the accent that you chose.
+1. **One work surface in both themes:** Press Switch to dark to switch the real theme immediately while the window shadow line crosses the desk. The single text field keeps its typed text and looks up any token in the shipped CSS; its button copies the active value.
+2. **Follow one color to the button:** Step through light, dark, and the token path (`--base-*` -> `--sem-*` -> `--primary`) read directly from the shipped CSS.
+3. **Try it with the keyboard:** Operate the shipped Button and Input with Tab, Enter, Space and typing, toggle light or dark preview, and copy the exact import. All 12 component families are live in `/ds/`; the landing page runs without React.
+4. **Copy theme CSS:** The closing button copies the complete `:root` and `.dark` token rules from the shipped CSS for the theme you chose.
 
 ## Exported React 19 primitive families
 
