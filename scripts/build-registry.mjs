@@ -695,6 +695,7 @@ function buildSchema() {
                 parents: { type: "array", items: { type: "string" } },
                 ancestors: { type: "array", items: { type: "string" } },
                 children: { type: "array", items: { type: "string" } },
+                singleChild: { type: "boolean" },
                 notInside: { type: "array", items: { type: "string" } },
               },
             },
@@ -902,6 +903,9 @@ export async function buildRegistry({ root = ROOT, check = false } = {}) {
 
     // Validate composition component references
     const validateCompNames = (compObj, labelPrefix) => {
+      if (compObj.singleChild !== undefined && typeof compObj.singleChild !== "boolean") {
+        throw makeRegistryError(fileRel, `${labelPrefix}singleChild must be a boolean`, `Use true for a single component child or omit singleChild in ${fileRel}`)
+      }
       for (const parent of compObj.parents ?? []) {
         if (!allKnownComponents.has(parent)) {
           throw makeRegistryError(fileRel, `${labelPrefix}parents references unknown component "${parent}"`, `Use a real component name in ${fileRel}`)
@@ -978,6 +982,7 @@ export async function buildRegistry({ root = ROOT, check = false } = {}) {
         parents: [...contract.composition.parents].sort(),
         ...(ancestorsSorted.length > 0 ? { ancestors: ancestorsSorted } : {}),
         children: [...contract.composition.children].sort(),
+        ...(contract.composition.singleChild ? { singleChild: true } : {}),
         notInside: [...contract.composition.notInside].sort(),
       },
       layout: {
@@ -1052,6 +1057,7 @@ export async function buildRegistry({ root = ROOT, check = false } = {}) {
           parents: [...(partComp.parents ?? [])].sort(),
           ...(partAncestors.length > 0 ? { ancestors: partAncestors } : {}),
           children: partChildren,
+          ...(partComp.singleChild ? { singleChild: true } : {}),
           notInside: [...(partComp.notInside ?? [])].sort(),
         },
         layout: {

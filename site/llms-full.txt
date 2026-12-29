@@ -33,8 +33,8 @@ Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive f
 - **210** static HTML catalog routes (4 overview, 9 foundations, 190 components, 7 studies)
 - **15** exported React 19 primitive families (**79** runtime exports, including **3** providers) each with its own entry
 - **112** base palette rungs, **81** semantic color roles (**74** dark overrides, **68** change value), and **242** alias CSS variables (**14** dark overrides)
-- **302** tests across **27** files (`node --test`)
-- Package made with `npm pack`: **342** files, **590 KiB** packed, **2506 KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB
+- **305** tests across **27** files (`node --test`)
+- Package made with `npm pack`: **342** files, **591 KiB** packed, **2509 KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB
 
 ## Three-tier token architecture
 
@@ -274,7 +274,7 @@ node --input-type=module -e 'import t from "@phil8-li/open-design-system/tokens/
 
 Then run the host project's own typecheck or build command to confirm imports and CSS resolve.
 
-In a cloned `open-design-system` repository (runs 302 tests across 27 files):
+In a cloned `open-design-system` repository (runs 305 tests across 27 files):
 
 ```sh
 npm run typecheck && npm test
@@ -289,7 +289,7 @@ The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `Docume
 | `./css/liquid-glass.css` | `./css/liquid-glass.css` | Glass material for mobile controls |
 | `./css/mobile-first.css` | `./css/mobile-first.css` | Base mobile layout styles |
 | `./css/mobile-tokens.css` | `./css/mobile-tokens.css` | Mobile safe-area, keyboard, and hinge variables |
-| `./css/*` | `./css/*` | Portable three-tier CSS, base reset, interactions, Tailwind theme, fonts |
+| `./css/*` | `./css/*` | Portable three-tier CSS, base reset, interactions, Tailwind theme, fonts, task lines and phone patterns |
 | `./brand/*` | `./brand/*` | SVG marks, favicon, and PNG tiles |
 | `./tokens` | `./tokens/index.js` | 19 token groups and helpers for JavaScript, with exact types |
 | `./tokens/*` | `./tokens/*` | tokens.json, tokens.ts, DesignTokens.swift, and dtcg/ files |
@@ -297,7 +297,7 @@ The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `Docume
 | `./js/*` | `./js/*` | scroll-autohide.js and warm-hover.js vanilla helpers |
 | `./react` | `./dist/react.js` | Full React entry (15 families, ChoiceCard, LayoutScope, 3 providers, 79 exports) |
 | `./react/mobile` | `./dist/react/mobile.js` | All mobile controls and hooks (22 exports) |
-| `./react/mobile-sheet` | `./dist/react/mobile-sheet.js` | MobileSheet |
+| `./react/mobile-sheet` | `./dist/react/mobile-sheet.js` | MobileSheet and the MobileSheetAction type |
 | `./react/mobile-controls` | `./dist/react/mobile-controls.js` | Segmented control, tab bar, icon dock, header and split view |
 | `./react/mobile-list` | `./dist/react/mobile-list.js` | MobileList and MobileListItem |
 | `./react/mobile-text-field` | `./dist/react/mobile-text-field.js` | MobileTextField and MobileEditorToolbar |
@@ -422,7 +422,7 @@ Stop immediately and show the user the exact failing command and its final lines
 | Native phone controls | iOS 18 or later | Not required | `MobileUI` | The local Swift package includes MobileActionRow, MobileCardStatus, MobileDock, MobileBottomInputBar, MobileSheet, MobileProposalBlock and MobileDocumentLink. |
 | Plain HTML and CSS | Any browser or static server | Not required | `css/index.css plus js/scroll-autohide.js and js/warm-hover.js` | Framework-free tokens, base reset, and interaction recipes |
 | Tokens and Figma data | Any TypeScript, JS, Swift, or token pipeline | Not required | `@phil8-li/open-design-system/tokens, tokens/tokens.json, tokens/dtcg/, figma/tokens.figma.json` | JavaScript entry with exact types; 378 DTCG 2025.10 tokens; 82 sRGB entries in figma/token-rgba.json |
-| Generated screens | JavaScript or TypeScript | Not required | `@phil8-li/open-design-system/registry + registry/validate` | 28 component contracts as JSON, and validateTree to check a tree before it is drawn |
+| Generated screens | JavaScript or TypeScript | Not required | `@phil8-li/open-design-system/registry + registry/validate` | 30 component contracts as JSON, and validateTree to check a tree before it is drawn |
 | Catalog metadata helper | JavaScript or TypeScript | Not required | `@phil8-li/open-design-system/catalog` | 6 runtime exports including catalogHome and searchCatalog |
 | Coding agents | Any editor or CLI agent reading Markdown | Depends on host app | `setup.md and docs/AGENT-INSTRUCTIONS.md` | Paste-in rules for token aliases, spacing, radii, and copy |
 
@@ -498,4 +498,4 @@ Original code and documentation are licensed under the MIT License. Bundled noti
 
 ### How can I run the catalog locally or contribute changes?
 
-Clone the repository with Node.js 24 or later, run npm ci, and start the 210-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (302 tests across 27 files), and npm run test:compatibility, and commit the generated files with the source.
+Clone the repository with Node.js 24 or later, run npm ci, and start the 210-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (305 tests across 27 files), and npm run test:compatibility, and commit the generated files with the source.

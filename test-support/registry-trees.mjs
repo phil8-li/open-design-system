@@ -99,8 +99,8 @@ export function generateValidNode(rng, registry, byName, { depth = 0, maxDepth =
   const nextAncestors = new Set([...ancestors, comp.name, ...(props.as === "button" ? ["Button"] : [])])
   const childSpecs = comp.composition.children ?? []
 
-  // The one component that asChild needs. No rule keeps it out of any parent.
-  if (props.asChild === true) {
+  // LayoutScope can supply a single element under any parent.
+  if (comp.composition.singleChild || props.asChild === true) {
     node.children = [{ component: "LayoutScope", children: ["Action text"] }]
     return node
   }

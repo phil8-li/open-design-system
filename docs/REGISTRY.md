@@ -86,6 +86,7 @@ Put `AppMotionProvider` and an error boundary around the result. An app that sho
 - `shape` narrows a prop of type `object`: `array` accepts only a list. `element` needs a DOM element or a ref, and `function` needs a function with a result. A JSON tree cannot hold these, so `validateTree` refuses the prop.
 - `fields` describes the object, or each item of the list: `name`, `type`, `types`, `values`, `shape`, `required`, `nullable`, and `fields` again. `validateTree` checks them. A field that is not in the list passes when its name is safe.
 - `as` is a list of elements that run no code and load no file. TypeScript accepts any element there, and a tree does not.
+- `composition.singleChild: true` requires exactly one component child. For example, put one `DropdownMenuContent` inside `DropdownMenuPortal` and group the items inside that content. The same rule applies wherever you set `asChild: true`.
 - `asChild` is absent where a component adds its own markup beside the child, because React always throws there.
 - Subcomponents listed in a family's `parts` also appear as entries with `partOf` pointing to their family.
 

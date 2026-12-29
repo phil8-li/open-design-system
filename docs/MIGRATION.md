@@ -1,5 +1,9 @@
 # Migration
 
+## Overlay trees
+
+In registry trees, group menu items inside one `DropdownMenuContent` under `DropdownMenuPortal`. Remove `asChild` from `TooltipContent`, which adds its own arrow. `TooltipProvider` still accepts multiple children.
+
 ## Phone controls
 
 To adopt [phone patterns](mobile.md#phone-patterns), add `css/mobile-patterns.css` after the mobile styles. Existing imports and defaults stay the same. Opt into [Archive and Undo](mobile.md#archive-a-row) with `MobileListItem.archive` and retain the row until Undo expires. To roll back, use `FloatingTabBar`, remove the toolbar and optional sheet, search and list props, then drop the extra stylesheet.

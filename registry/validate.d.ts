@@ -39,6 +39,8 @@ export type RegistryComposition = {
   readonly parents: readonly string[]
   readonly ancestors?: readonly string[]
   readonly children: readonly string[]
+  /** Requires exactly one component child, even without asChild. */
+  readonly singleChild?: boolean
   readonly notInside: readonly string[]
 }
 

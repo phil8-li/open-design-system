@@ -226,7 +226,7 @@ See [Registry](REGISTRY.md).
 | --- | --- | --- |
 | `react/mobile` | All in this section | all in this section |
 | `react/mobile-controls` | `MobileSegmentedControl`, `FloatingTabBar`, `MobileTabDock`, `MobileNavHeader`, `DuoSplitView` | `MobileChoice`, `MobileSegmentedControlProps`, `FloatingTabBarProps`, `MobileDockItem`, `MobileTabDockProps`, `MobileNavHeaderProps`, `DuoSplitViewProps` |
-| `react/mobile-sheet` | `MobileSheet` | `MobileSheetProps` |
+| `react/mobile-sheet` | `MobileSheet` | `MobileSheetAction`, `MobileSheetProps` |
 | `react/mobile-list` | `MobileList`, `MobileListItem` | `MobileListProps`, `MobileListItemProps` |
 | `react/mobile-text-field` | `MobileTextField`, `MobileEditorToolbar` | `MobileTextFieldProps`, `MobileEditorToolbarProps`, `MobileEditorCommand` |
 | `react/mobile-voice` | `MobileVoiceRecorder`, `MobileVoiceConfirmationPanel`, `useLongPress` | `MobileVoiceRecorderProps`, `MobileVoiceConfirmationPanelProps`, `MobileVoiceState`, `MobileVoiceError`, `MobileVoiceResult`, `MobileVoiceCaptureMode`, `MobileVoiceProgress`, `MobileVoiceSampleRange`, `MobileVoiceGap`, `MobileVoiceRetryContext`, `LongPressOptions` |

@@ -45,6 +45,7 @@ function PhonePatterns() {
   const [sheet, setSheet] = React.useState("")
   const [editing, setEditing] = React.useState(false)
   const [mode, setMode] = React.useState("caret")
+  const [cleared, setCleared] = React.useState(params.has("empty"))
   const [status, setStatus] = React.useState("")
   const editor = React.useRef(null)
   const account = tab === "account"
@@ -74,7 +75,11 @@ function PhonePatterns() {
       </> : <>
         <MobileTextField key={tab} defaultValue={query} hideLabel label={`Search ${title}`} placeholder={`Search ${title.toLowerCase()}`} onSearch={setQuery} />
         <h2>{account ? "Settings" : "Browse"}</h2>
-        <MobileList label={title} dividers emptyMessage="No matches">
+        {cleared && tab === "notes" ? <div className="empty">
+          <strong>Start with a note</strong>
+          <p>Your notes appear here.</p>
+          <button type="button" className="ods-empty-action" onClick={() => { setCleared(false); open("New note") }}>New note</button>
+        </div> : <MobileList label={title} dividers emptyMessage="No matches">
           {pages[tab].map((name, index) => {
             const Icon = account ? [Settings, Bell, ShieldCheck][index] : FileText
             return name.toLowerCase().includes(query.toLowerCase()) &&
@@ -85,7 +90,7 @@ function PhonePatterns() {
                   onUndo: () => setArchived(rows => rows.filter(row => row !== name)),
                 } : undefined} />
           })}
-        </MobileList>
+        </MobileList>}
       </>}
       {!account && <>
         <h2>Editor sheets</h2>
@@ -101,7 +106,10 @@ function PhonePatterns() {
         if (next !== tab) { setTab(next); setQuery("") }
         open("")
       }}
-      inputBar={!editing && !account && <MobileTextField hideLabel label="Quick note" placeholder="Quick note" value={draft} onValueChange={setDraft} onSubmit={showCommand} />} />
+      inputBar={!editing && !account && <>
+        {tab === "notes" && !detail && !cleared && <button type="button" className="ods-create-action" aria-label="New note" onClick={() => open("New note")}><Plus size={20} aria-hidden /></button>}
+        <MobileTextField hideLabel label="Quick note" placeholder="Quick note" value={draft} onValueChange={setDraft} onSubmit={showCommand} />
+      </>} />
     {editing && <MobileEditorToolbar label="Edit note" mode={mode} editorRef={editor}
       onCommand={name => name === "insert" ? setSheet("grid") : showCommand(name)}
       onHideKeyboard={() => setEditing(false)} />}

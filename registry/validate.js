@@ -922,16 +922,17 @@ export function validateTree(tree, registry, limits = {}) {
         }
       }
 
-      // asChild gives the markup to the child, so React needs exactly one element there.
+      // Some components always slot their child. Others do so only with asChild.
       const asChild = readProps.get("asChild") === true
-      if (asChild) {
+      if (composition.singleChild || asChild) {
         const only = childrenLen > 0 ? (childrenLen === 1 ? safeGet(childrenArr, 0).value : undefined) : readProps.get("children")
         if (!isPlainObject(only)) {
           pushIssue(issue(
             path,
             "ODS_NESTING",
-            `"${comp.name}" with asChild needs exactly one child, and the child must be a component`,
-            `Pass one component as the child of "${comp.name}", or remove asChild`,
+            `"${comp.name}"${asChild ? " with asChild" : ""} needs exactly one component child`,
+            composition.singleChild ? `Pass one component as the child of "${comp.name}"` :
+              `Pass one component as the child of "${comp.name}", or remove asChild`,
           ))
         }
       }

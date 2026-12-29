@@ -284,6 +284,9 @@
                   "type": "string"
                 }
               },
+              "singleChild": {
+                "type": "boolean"
+              },
               "notInside": {
                 "type": "array",
                 "items": {

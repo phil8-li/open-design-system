@@ -1,4 +1,11 @@
 import * as React from "react";
+export type MobileSheetAction = {
+    label: string;
+    icon?: React.ReactNode;
+    onClick: () => void;
+    disabled?: boolean;
+    destructive?: boolean;
+};
 export type MobileSheetProps = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -13,13 +20,7 @@ export type MobileSheetProps = {
     shrinkLabel?: string;
     children?: React.ReactNode;
     layout?: "grid" | "actions";
-    actions?: readonly {
-        label: string;
-        icon?: React.ReactNode;
-        onClick: () => void;
-        disabled?: boolean;
-        destructive?: boolean;
-    }[];
+    actions?: readonly MobileSheetAction[];
     defaultDetent?: "medium" | "large";
     pane?: "left" | "right";
 };

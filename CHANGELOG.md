@@ -4,9 +4,10 @@ Dates are year-month-day. How to upgrade, and how to go back: [Migration](docs/M
 
 ## Unreleased
 
+- `validateTree` requires one component child for `DropdownMenuPortal` and rejects `asChild` on `TooltipContent`.
 - Added `EmptyState` for empty pages and compact lists, with an optional drawing slot and one optional action.
 - Added [ChoiceCard](docs/API.md#choicecard) to `react` for single answers, free text and review, plus [task lines](docs/ADOPTION-GUIDE.md#task-lines) in `css/task-line.css`.
-- Added [`MobileTabDock`](docs/mobile.md#phone-patterns) for icon tabs and detail navigation on the web.
+- Added [`MobileTabDock`](docs/mobile.md#phone-patterns) for icon tabs, detail navigation, create and empty page actions on the web.
 - Added `MobileEditorToolbar` for caret and selection commands, plus sheet actions, inline search and grouped settings rows.
 - Added `MobileActionRow` for native list actions and `mobileTextStyle` for list typography.
 - Added `MobileCardStatus` for changing a card’s status.

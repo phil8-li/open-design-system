@@ -92,10 +92,10 @@
     "linkedInkIllustrations": 20,
     "linkedFilledIllustrations": 4,
     "testFiles": 27,
-    "testCases": 302,
+    "testCases": 305,
     "packedFiles": 342,
-    "packedKib": 590,
-    "unpackedKib": 2506
+    "packedKib": 591,
+    "unpackedKib": 2509
   },
   "siblingLibraries": [
     {
@@ -184,7 +184,7 @@
       "runtime": "JavaScript or TypeScript",
       "tailwind": "Not required",
       "entry": "@phil8-li/open-design-system/registry + registry/validate",
-      "notes": "28 component contracts as JSON, and validateTree to check a tree before it is drawn"
+      "notes": "30 component contracts as JSON, and validateTree to check a tree before it is drawn"
     },
     {
       "path": "Catalog metadata helper",
@@ -297,7 +297,7 @@
     { "specifier": "./css/liquid-glass.css", "target": "./css/liquid-glass.css", "purpose": "Glass material for mobile controls" },
     { "specifier": "./css/mobile-first.css", "target": "./css/mobile-first.css", "purpose": "Base mobile layout styles" },
     { "specifier": "./css/mobile-tokens.css", "target": "./css/mobile-tokens.css", "purpose": "Mobile safe-area, keyboard, and hinge variables" },
-    { "specifier": "./css/*", "target": "./css/*", "purpose": "Portable three-tier CSS, base reset, interactions, Tailwind theme, fonts" },
+    { "specifier": "./css/*", "target": "./css/*", "purpose": "Portable three-tier CSS, base reset, interactions, Tailwind theme, fonts, task lines and phone patterns" },
     { "specifier": "./brand/*", "target": "./brand/*", "purpose": "SVG marks, favicon, and PNG tiles" },
     { "specifier": "./tokens", "target": "./tokens/index.js", "purpose": "19 token groups and helpers for JavaScript, with exact types" },
     { "specifier": "./tokens/*", "target": "./tokens/*", "purpose": "tokens.json, tokens.ts, DesignTokens.swift, and dtcg/ files" },
@@ -305,7 +305,7 @@
     { "specifier": "./js/*", "target": "./js/*", "purpose": "scroll-autohide.js and warm-hover.js vanilla helpers" },
     { "specifier": "./react", "target": "./dist/react.js", "purpose": "Full React entry (15 families, ChoiceCard, LayoutScope, 3 providers, 79 exports)" },
     { "specifier": "./react/mobile", "target": "./dist/react/mobile.js", "purpose": "All mobile controls and hooks (22 exports)" },
-    { "specifier": "./react/mobile-sheet", "target": "./dist/react/mobile-sheet.js", "purpose": "MobileSheet" },
+    { "specifier": "./react/mobile-sheet", "target": "./dist/react/mobile-sheet.js", "purpose": "MobileSheet and the MobileSheetAction type" },
     { "specifier": "./react/mobile-controls", "target": "./dist/react/mobile-controls.js", "purpose": "Segmented control, tab bar, icon dock, header and split view" },
     { "specifier": "./react/mobile-list", "target": "./dist/react/mobile-list.js", "purpose": "MobileList and MobileListItem" },
     { "specifier": "./react/mobile-text-field", "target": "./dist/react/mobile-text-field.js", "purpose": "MobileTextField and MobileEditorToolbar" },
@@ -589,7 +589,7 @@
     },
     {
       "q": "How can I run the catalog locally or contribute changes?",
-      "a": "Clone the repository with Node.js 24 or later, run npm ci, and start the 210-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (302 tests across 27 files), and npm run test:compatibility, and commit the generated files with the source."
+      "a": "Clone the repository with Node.js 24 or later, run npm ci, and start the 210-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (305 tests across 27 files), and npm run test:compatibility, and commit the generated files with the source."
     }
   ]
 }

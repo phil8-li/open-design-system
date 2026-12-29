@@ -134,7 +134,7 @@ node --input-type=module -e 'import t from "@phil8-li/open-design-system/tokens/
 
 Then run the host project's own typecheck or build command to confirm imports and CSS resolve.
 
-In a cloned `open-design-system` repository (runs 302 tests across 27 files):
+In a cloned `open-design-system` repository (runs 305 tests across 27 files):
 
 ```sh
 npm run typecheck && npm test
@@ -149,7 +149,7 @@ The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `Docume
 | `./css/liquid-glass.css` | `./css/liquid-glass.css` | Glass material for mobile controls |
 | `./css/mobile-first.css` | `./css/mobile-first.css` | Base mobile layout styles |
 | `./css/mobile-tokens.css` | `./css/mobile-tokens.css` | Mobile safe-area, keyboard, and hinge variables |
-| `./css/*` | `./css/*` | Portable three-tier CSS, base reset, interactions, Tailwind theme, fonts |
+| `./css/*` | `./css/*` | Portable three-tier CSS, base reset, interactions, Tailwind theme, fonts, task lines and phone patterns |
 | `./brand/*` | `./brand/*` | SVG marks, favicon, and PNG tiles |
 | `./tokens` | `./tokens/index.js` | 19 token groups and helpers for JavaScript, with exact types |
 | `./tokens/*` | `./tokens/*` | tokens.json, tokens.ts, DesignTokens.swift, and dtcg/ files |
@@ -157,7 +157,7 @@ The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `Docume
 | `./js/*` | `./js/*` | scroll-autohide.js and warm-hover.js vanilla helpers |
 | `./react` | `./dist/react.js` | Full React entry (15 families, ChoiceCard, LayoutScope, 3 providers, 79 exports) |
 | `./react/mobile` | `./dist/react/mobile.js` | All mobile controls and hooks (22 exports) |
-| `./react/mobile-sheet` | `./dist/react/mobile-sheet.js` | MobileSheet |
+| `./react/mobile-sheet` | `./dist/react/mobile-sheet.js` | MobileSheet and the MobileSheetAction type |
 | `./react/mobile-controls` | `./dist/react/mobile-controls.js` | Segmented control, tab bar, icon dock, header and split view |
 | `./react/mobile-list` | `./dist/react/mobile-list.js` | MobileList and MobileListItem |
 | `./react/mobile-text-field` | `./dist/react/mobile-text-field.js` | MobileTextField and MobileEditorToolbar |

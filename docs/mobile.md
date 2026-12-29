@@ -98,12 +98,14 @@ If a view uses only `MobileSegmentedControl`, `FloatingTabBar`, `MobileNavHeader
 
 ## Phone patterns
 
-In a source build with these controls, load `css/mobile-patterns.css` after the quick-start styles. The extra sheet is optional for existing screens. In Mobile studio choose **Phone patterns** or open `/catalog/phone/`. Scroll the notes, open a row, select text in the note, then return with Back. The last tab shows account settings.
+In a source build with these controls, load `css/mobile-patterns.css` after the quick-start styles. The extra sheet is optional for existing screens. In Mobile studio choose **Phone patterns** or open `/catalog/phone/`. Scroll the notes, open a row, select text in the note, then return with Back. Open `/catalog/phone/?empty` to try the empty action. The last tab shows account settings.
 
 | Pattern | Use it when | Avoid it when |
 | --- | --- | --- |
 | Tab dock | Three to five familiar destinations have distinct icons. Give every item a unique value, a label and an icon. Put a custom mark in the last item if needed. Use `unread` for a localized description such as “3 unread” | Destinations need visible labels. Use `FloatingTabBar` |
 | Detail and Back | A note or conversation has one parent. Keep the dock mounted, pass `detail` and update that state from `MobileNavHeader.back.onClick` and your router. The same `inputBar` stays at the bottom | Switching between peer destinations. Keep the dock visible |
+| Create action | One page has one main thing to create. Put a `button` with class `ods-create-action`, a 20px icon and an `aria-label` first in the dock's `inputBar`. It is a 44px circle above the input's end edge | The list is empty. Show the empty action instead, never both |
+| Empty action | A page with nothing in it yet. Use class `ods-empty-action` and a short label. It paints 36px tall and accepts taps over 44px | A form's submit button or a full-width choice |
 | Selected icon | A changed selection benefits from feedback. Set the item's `motion` to `home`, `bell`, `chat` or `board` | A custom mark or an unfamiliar symbol should stay still. Omit `motion` |
 | Editor toolbar | Editing a note or a reply. Pass `editorRef`, `mode="caret"` for a collapsed range or `mode="selection"` for a range, and handle `onCommand` | Browsing or reading. Unmount the toolbar when editing ends |
 | Editor sheets | Use `MobileSheet layout="grid"` for insert choices and `layout="actions"` for a short menu. Pass `actions` with distinct labels, icons and callbacks. Put a destructive action last and mark it `destructive` | A long form needs the regular sheet with scrollable children |

@@ -2206,6 +2206,7 @@
         "children": [
           "any"
         ],
+        "singleChild": true,
         "notInside": []
       },
       "layout": {
@@ -11434,12 +11435,6 @@
         {
           "name": "arrowPadding",
           "type": "number",
-          "required": false,
-          "description": ""
-        },
-        {
-          "name": "asChild",
-          "type": "boolean",
           "required": false,
           "description": ""
         },

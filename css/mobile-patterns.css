@@ -5,6 +5,39 @@
   padding-bottom: max(10px, var(--mobile-safe-area-bottom));
 }
 .ods-mobile-dock > .ods-input-bar { width: min(100%, 480px); }
+.ods-icon-dock > .ods-input-bar { position: relative; }
+.ods-create-action, .ods-empty-action {
+  border: 0 solid transparent;
+  color: var(--primary-foreground, Canvas);
+  background: var(--primary, CanvasText) padding-box;
+  cursor: pointer;
+}
+.ods-create-action {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  corner-shape: round;
+}
+.ods-input-bar > .ods-create-action {
+  position: absolute;
+  inset-block-end: calc(100% + 8px);
+  inset-inline-end: 0;
+}
+/* Paints 36px tall. The clear border keeps the target at 44px. */
+.ods-empty-action {
+  min-height: 44px;
+  padding: 4px 12px;
+  border-width: 4px;
+  border-radius: calc(var(--radius-lg, 12px) + 4px);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 500;
+}
+:is(.ods-create-action, .ods-empty-action):disabled { opacity: .5; cursor: not-allowed; }
+:is(.ods-create-action, .ods-empty-action):focus-visible { outline: 2px solid var(--ring, Highlight); outline-offset: 2px; }
 .ods-icon-dock > .ods-glass-bar {
   transform-origin: center bottom;
   height: 56px;
@@ -147,6 +180,7 @@
 }
 .ods-row-chevron:dir(rtl) { transform: rotate(-45deg); }
 @media (forced-colors: active) {
+  .ods-create-action { border: 1px solid ButtonText; }
   .ods-dock-icon[data-unread]::after { forced-color-adjust: none; background: Highlight; }
   .ods-editor-toolbar [aria-pressed=true] { border: 2px solid Highlight; }
   .ods-sheet-actions [data-destructive=true] { border: 2px solid ButtonText; }

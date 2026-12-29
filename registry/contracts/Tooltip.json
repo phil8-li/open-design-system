@@ -17,6 +17,7 @@
     },
     "TooltipContent": {
       "purpose": "Floating non-interactive tooltip text panel anchored to TooltipTrigger.",
+      "omitProps": ["asChild"],
       "accessibility": { "role": "tooltip", "name": "from-children" },
       "composition": { "ancestors": ["Tooltip"], "children": ["any"] }
     }
