@@ -207,7 +207,7 @@ Desktop surfaces are larger, so they take a rounder corner. The query `(max-widt
 | xl | 16 | 12 | Segmented track, nav row highlight, tooltip |
 | 2xl | 18 | 14 | **Action buttons** (`--action-button-radius`) |
 | 3xl / 4xl | 22 | 16 | Menus, context menus, hover previews, fields, small cards |
-| 5xl | 30 | 18 | Content area, modals, dialogs, overlay windows (`--modal-radius`) |
+| 5xl | 30 | 18 | Modals, dialogs, overlay windows (`--modal-radius`), and the content area on desktop (12 on phones) |
 | 6xl / 7xl | 30 | 22 / 26 | Large panels |
 | 8xl | 30 | 30 | Folders |
 | 9xl | 34 | 34 | Large cards, expanded shells |

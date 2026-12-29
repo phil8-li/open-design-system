@@ -1,7 +1,7 @@
 {
   "name": "@phil8-li/open-design-system",
   "version": "0.2.0",
-  "description": "Open Design System: MIT-licensed open-source design system with three-tier CSS tokens, 15 React 19 primitive families, a Tailwind v4 bridge, Figma JSON, and a 210-route static catalog.",
+  "description": "Open Design System: MIT-licensed open-source design system with three-tier CSS tokens, 15 React 19 primitive families, a Tailwind v4 bridge, Figma JSON, and a 207-route static catalog.",
   "homepage": "https://phil8-li.github.io/open-design-system/",
   "license": "MIT",
   "type": "module",
@@ -30,7 +30,6 @@
     "*.css"
   ],
   "files": [
-    "brand",
     "css",
     "dist",
     "docs",
@@ -47,7 +46,6 @@
     "./css/mobile-first.css": "./css/mobile-first.css",
     "./css/mobile-tokens.css": "./css/mobile-tokens.css",
     "./css/*": "./css/*",
-    "./brand/*": "./brand/*",
     "./tokens": {
       "types": "./tokens/index.d.ts",
       "default": "./tokens/index.js"
@@ -232,7 +230,7 @@
     }
   },
   "devDependencies": {
-    "@phil8-li/open-illustration": "https://codeload.github.com/phil8-li/open-illustration/tar.gz/0bd9c46857e0454b9a35a3f8941d368b778333a1",
+    "@phil8-li/open-illustration": "https://codeload.github.com/phil8-li/open-illustration/tar.gz/6dd9586e5762bef62785fa3ffcc490c6ed6ab429",
     "@tailwindcss/cli": "4.3.2",
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",

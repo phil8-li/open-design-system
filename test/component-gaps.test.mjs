@@ -1,7 +1,8 @@
 // Goal 4 test oracle (D1-D2, D4-D30; D3 is in test/react-runtime.test.mjs, C11 is on the tab-strip branch).
-import { withoutCorners } from "../test-support/without-corners.mjs"
+import { TAILWIND_SHA256 } from "../test-support/tailwind-sha256.mjs"
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
+import { hash } from "node:crypto"
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { tmpdir } from "node:os"
@@ -769,8 +770,7 @@ test("D21-D24: split chat CSS matches base computed styles, standalone parts wor
   // D24: dist/tailwind.css unchanged
   const twNow = await readFile(join(ROOT, "dist/tailwind.css"), "utf8")
   assert.ok(twNow.length <= 122_600)
-  const twBase = gitShowOptional("ee0f5a3:dist/tailwind.css")
-  if (twBase !== null) assert.ok(withoutCorners(twNow) === withoutCorners(twBase), "dist/tailwind.css must equal ee0f5a3 apart from corner values")
+  assert.equal(hash("sha256", twNow), TAILWIND_SHA256, "dist/tailwind.css changed. For an intended change, update test-support/tailwind-sha256.mjs")
 
   // D22: Standalone parts without .ods-chat-stage match full sheet and have no unresolved var()
   const baseVars = new Set(kitCss.match(/--[\w-]+(?=\s*:)/g) ?? [])
@@ -902,7 +902,8 @@ test("D21-D24: split chat CSS matches base computed styles, standalone parts wor
     const baseBundled = await bundleCss(baseChatCss)
     const baseSels = extractAtomicSelectors(baseBundled)
     const newSels = extractAtomicSelectors(bundledNewChat)
-    const missing = [...baseSels].filter(s => !newSels.has(s) && !isResetOrSplitGroup(s))
+    // The study pages are gone, and with them the one rule that only they used.
+    const missing = [...baseSels].filter(s => s !== "[data-chat-study]" && !newSels.has(s) && !isResetOrSplitGroup(s))
     const extra = [...newSels].filter(s => !baseSels.has(s) && !isResetOrSplitGroup(s))
     assert.deepEqual(missing, [], `D23 missing selectors from base chat.css`)
     assert.deepEqual(extra, [], `D23 unexpected extra selectors in new chat.css`)

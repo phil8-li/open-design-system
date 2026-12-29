@@ -14,6 +14,7 @@ export const KEEP_CLASSES = [
   "data-[variant=destructive]:*:[svg]:text-destructive",
   "data-[variant=destructive]:focus:text-destructive",
   "data-[variant=destructive]:text-destructive",
+  "ease-out",
   "focus-visible:outline-none",
   "hover:text-destructive",
   "max-w-xs",

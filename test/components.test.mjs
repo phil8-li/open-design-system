@@ -1452,8 +1452,8 @@ test("a browser that never opens a tab is started again, three times at most", b
   const quote = text => `'${text.replaceAll("'", `'\\''`)}'`
   const { NODE_TEST_CONTEXT, ...env } = process.env
   // The case with 1 dead start keeps 5000 ms because a real browser must start within it;
-  // the case with 3 dead starts never reaches a real browser, so 500 ms suffices.
-  await Promise.all([[1, 0, "42", 1, 5000], [3, 1, "", 2, 500]].map(async ([dead, exit, answer, lines, timeoutMs]) => {
+  // the case with 3 dead starts never reaches a real browser, but its stand-in must still start and answer in that time.
+  await Promise.all([[1, 0, "42", 1, 5000], [3, 1, "", 2, 3000]].map(async ([dead, exit, answer, lines, timeoutMs]) => {
     const dir = await mkdtemp(join(tmpdir(), `ods-start-${dead}-`))
     t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))
     const starts = join(dir, "starts"), program = join(dir, "browser")

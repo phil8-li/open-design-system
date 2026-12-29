@@ -1200,6 +1200,14 @@ function buildDurationLines(source) {
   ]
 }
 
+/** In Tailwind one switch moves the whole ladder, so a rung that an app sets itself keeps its value on phones. */
+function buildTailwindRadiusLines(source) {
+  const { ladder } = source.radius.compact
+  return Object.entries(source.radius.ladder).map(([k, v]) => v === ladder[k]
+    ? `--radius-${k}: ${pxToRem(v)};`
+    : `--radius-${k}: calc(${pxToRem(ladder[k])} + ${pxToRem(v - ladder[k])} * var(--ods-wide, 1));`)
+}
+
 /** Phones keep a tighter ladder. Only rungs that differ are written. */
 function buildRadiusCompactLines(source, selector) {
   const { query, ladder } = source.radius.compact
@@ -1265,7 +1273,9 @@ function buildTokensTs(source) {
     "",
     "/** Leading glyph plate corner at a given box size: a 36px plate takes the `sm` rung. Pass `compactRadius` for phones. */",
     "export function glyphPlateRadius(size: number, ladder: { readonly sm: number } = radius): number {",
-    "  return Math.max(0, ladder.sm + Math.max(2, Math.round(size / 6)) - 6)",
+    "  // An index from Array.map is not a ladder.",
+    "  const sm = typeof ladder?.sm === \"number\" ? ladder.sm : radius.sm",
+    "  return Math.max(0, sm + Math.max(2, Math.round(size / 6)) - 6)",
     "}",
     "",
     `export const fontFamily = ${JSON.stringify(source.typography.fontFamily, null, 2)} as const`,
@@ -2168,8 +2178,8 @@ export function compileTokens(rawOrObject, { files } = {}) {
         text: buildTailwindTextInlineLines(source),
         "font-mono": [`--font-mono: var(--font-geist-mono, ${source.typography.fontFamily.mono.trim()});`],
         "font-sans": [`--font-sans: ${source.typography.fontFamily.sans.trim()};`],
-        radius: radiusLadderLines,
-        "radius-compact": buildRadiusCompactLines(source, "html"),
+        radius: buildTailwindRadiusLines(source),
+        "radius-compact": [`@media ${source.radius.compact.query} {`, "  html { --ods-wide: 0; }", "}"],
         layout: layoutLines,
         component: tailwindComponentLines,
         space: spaceLines,

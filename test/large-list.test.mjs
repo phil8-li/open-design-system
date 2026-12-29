@@ -1,7 +1,7 @@
 // Oracle tests for `@phil8-li/open-design-system/react/large-list` (A1–A14) and its 100,000-row example.
 // Independent model checks only; never imports `resolveActive`.
 import assert from "node:assert/strict"
-import { execFileSync } from "node:child_process"
+import { hash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { basename, join } from "node:path"
@@ -10,7 +10,7 @@ import { build } from "esbuild"
 import React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { browserTest, closeAll, launch, settled, slow, until } from "../test-support/chromium.mjs"
-import { withoutCorners } from "../test-support/without-corners.mjs"
+import { TAILWIND_SHA256 } from "../test-support/tailwind-sha256.mjs"
 
 const ROOT = join(import.meta.dirname, "..")
 const PKG = "@phil8-li/open-design-system"
@@ -481,10 +481,9 @@ test("A13: duplicate, empty, and non-string ids throw ODS_LIST_ID", async () => 
   checkThrows([{ id: null }])
 })
 
-test("A12: dist/tailwind.css equals ee0f5a3 apart from corner values, and every rendered class exists in desktop.css", browserTest, async () => {
-  const baseTw = execFileSync("git", ["show", "ee0f5a3:dist/tailwind.css"], { cwd: ROOT, maxBuffer: 10 * 1024 * 1024 })
+test("A12: dist/tailwind.css has not changed by accident and every rendered class exists in desktop.css", browserTest, async () => {
   const curTw = await readFile(join(ROOT, "dist/tailwind.css"))
-  assert.ok(withoutCorners(curTw) === withoutCorners(baseTw), `dist/tailwind.css changed (${baseTw.length} -> ${curTw.length} B)`)
+  assert.equal(hash("sha256", curTw), TAILWIND_SHA256, "dist/tailwind.css changed. For an intended change, update test-support/tailwind-sha256.mjs")
 
   const desktopCss = await readFile(join(ROOT, "dist/react/desktop.css"), "utf8")
   // Control: check must reject an unused utility class.

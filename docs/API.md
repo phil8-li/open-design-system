@@ -308,7 +308,7 @@ They need no framework. Import them with the file name.
 
 ## Files
 
-`tokens/*`, `figma/*`, `brand/*`, `css/*` and `js/*` are open by file name, for example `tokens/tokens.json` or `tokens/dtcg/light.tokens.json`. `package.json` is open too.
+`tokens/*`, `figma/*`, `css/*` and `js/*` are open by file name, for example `tokens/tokens.json` or `tokens/dtcg/light.tokens.json`. `package.json` is open too.
 
 ## Swift
 

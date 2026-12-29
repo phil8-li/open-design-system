@@ -31,8 +31,7 @@ import { motionTokens } from "../../lib/motion-tokens.js"
  * happen to share a token. Mid-flight reversals (a double-click on the switch)
  * then carry one velocity, and the pane can never come apart from its own edge.
  *
- * Both switches wear the same glyph system so the two edges of the app answer
- * the same way — see layout/right-panel-toggle.tsx and layout/left-panel-toggle.tsx.
+ * The same glyph works for both panel toggles.
  */
 
 /** The 24×24 viewBox coordinates the panel glyphs are drawn on. */

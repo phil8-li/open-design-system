@@ -14,7 +14,7 @@ var catalogHome = {
   foundations: { id: "ds-foundations-index", title: "Foundations" }
 };
 function catalogIntroduction(components, groups) {
-  return `Explore ${components} components across ${groups} groups. Compare their styles and states, and see where each is used. Some states need a check in the app.`;
+  return `Explore ${components} components across ${groups} groups. Compare their styles and states, and see where each is used. Check interactive states in your own layout.`;
 }
 function searchCatalog(catalog, query) {
   const normalized = query.toLowerCase().trim();

@@ -4,74 +4,11 @@ import { tmpdir } from "node:os"
 import { join, relative, resolve } from "node:path"
 import test, { after, describe } from "node:test"
 import { build as esbuild } from "esbuild"
-import ts from "typescript"
-import { ROOT, SOURCE, extractSpecimens, filesUnder, loadCatalogSource, readLiteralList } from "../scripts/ds-source-index.mjs"
+import { ROOT, filesUnder, loadCatalogSource } from "../scripts/ds-source-index.mjs"
 import { buildCss } from "../scripts/build-css.mjs"
 import { buildReact } from "../scripts/build-react.mjs"
 import { buildDs } from "../scripts/build-ds.mjs"
 import { preparePreview } from "../scripts/prepare-preview.mjs"
-
-function tsLiteralAttribute(node, name) {
-  const attr = node.attributes.properties.find(prop => ts.isJsxAttribute(prop) && prop.name.getText() === name)
-  const value = attr?.initializer
-  if (value && ts.isStringLiteral(value)) return value.text
-  if (value && ts.isJsxExpression(value) && value.expression && ts.isStringLiteralLike(value.expression)) return value.expression.text
-  return ""
-}
-
-function tsExtractSpecimensOracle(file, body, sourceRoot = SOURCE) {
-  const tree = ts.createSourceFile(file, body, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-  const found = []
-  function visit(node) {
-    if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && node.tagName.getText() === "DsSection") {
-      const id = tsLiteralAttribute(node, "component")
-      if (id) {
-        const stateNotes = {}
-        function visitState(state) {
-          if ((ts.isJsxOpeningElement(state) || ts.isJsxSelfClosingElement(state)) && state.tagName.getText() === "DsState") {
-            const key = tsLiteralAttribute(state, "state")
-            const note = tsLiteralAttribute(state, "note")
-            if (key && note) stateNotes[key] = note
-          }
-          ts.forEachChild(state, visitState)
-        }
-        if (ts.isJsxElement(node.parent)) for (const child of node.parent.children) visitState(child)
-        found.push({
-          id,
-          title: tsLiteralAttribute(node, "title"),
-          note: tsLiteralAttribute(node, "note"),
-          stateNotes,
-          file: relative(sourceRoot, file),
-          line: tree.getLineAndCharacterOfPosition(node.getStart()).line + 1,
-        })
-      }
-    }
-    ts.forEachChild(node, visit)
-  }
-  visit(tree)
-  return found
-}
-
-function tsReadLiteralListOracle(path, source, listName) {
-  const tree = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-  for (const statement of tree.statements) {
-    if (!ts.isVariableStatement(statement)) continue
-    for (const declaration of statement.declarationList.declarations) {
-      if (declaration.name.getText() !== listName || !declaration.initializer || !ts.isArrayLiteralExpression(declaration.initializer)) continue
-      return declaration.initializer.elements.map(element => {
-        if (!ts.isObjectLiteralExpression(element)) throw new Error("Expected fixture object in " + path)
-        return Object.fromEntries(element.properties.map(prop => {
-          if (!ts.isPropertyAssignment(prop)) throw new Error("Expected fixture property in " + path)
-          const value = prop.initializer
-          if (ts.isStringLiteralLike(value)) return [prop.name.getText(), value.text]
-          if (value.kind === ts.SyntaxKind.TrueKeyword) return [prop.name.getText(), true]
-          throw new Error("Unexpected fixture value in " + path)
-        }))
-      })
-    }
-  }
-  throw new Error("Missing fixture array in " + path)
-}
 
 const WORKSPACE_DIRS = ["src", "catalog", "css", "brand", "tokens", "scripts"]
 const WORKSPACE_FILES = ["package.json", ".gitignore", "package-lock.json", "tsconfig.json", "tsconfig.types.json", "css-modules.d.ts"]
@@ -91,19 +28,7 @@ async function linkNodeModules(dir, { ownIconPkg = false } = {}) {
   ])
 }
 
-// Copy reference/ with public/ (42 PNGs) symlinked so tests mutating a section file stay fast & isolated.
-async function copyReferenceSources(dir) {
-  const refRoot = join(dir, "reference/command-space")
-  await mkdir(refRoot, { recursive: true })
-  const entries = await readdir(join(ROOT, "reference/command-space"))
-  await Promise.all(entries.map(name => {
-    const src = join(ROOT, "reference/command-space", name)
-    const dst = join(refRoot, name)
-    return name === "public" ? symlink(src, dst) : cp(src, dst, { recursive: true })
-  }))
-}
-
-async function createIsolatedWorkspace(t, { includeReference = false, includePreview = false, ownDirs = WORKSPACE_DIRS, ownIconPkg = false } = {}) {
+async function createIsolatedWorkspace(t, { includePreview = false, ownDirs = WORKSPACE_DIRS, ownIconPkg = false } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "ods-cache-test-"))
   t.after(() => rm(dir, { recursive: true, force: true }))
   const ownSet = new Set(ownDirs)
@@ -114,9 +39,6 @@ async function createIsolatedWorkspace(t, { includeReference = false, includePre
     ...WORKSPACE_FILES.map(name => cp(join(ROOT, name), join(dir, name))),
     linkNodeModules(dir, { ownIconPkg }),
   ]
-  if (includeReference) {
-    ops.push(ownSet.has("reference") ? copyReferenceSources(dir) : symlink(join(ROOT, "reference"), join(dir, "reference")))
-  }
   if (includePreview) {
     ops.push(cp(join(ROOT, "preview/index.html"), join(dir, "preview/index.html")))
   }
@@ -150,7 +72,6 @@ function getGoldenWorkspace() {
         ? cp(join(ROOT, name), join(dir, name), { recursive: true })
         : symlink(join(ROOT, name), join(dir, name)))),
       ...WORKSPACE_FILES.map(name => cp(join(ROOT, name), join(dir, name))),
-      symlink(join(ROOT, "reference"), join(dir, "reference")),
       symlink(join(ROOT, "node_modules"), join(dir, "node_modules")),
     ])
     const [coldTypes, , ] = await Promise.all([
@@ -168,7 +89,7 @@ async function cloneGolden(t, { ownDirs = [], ownIconPkg = false, copyCatalog = 
   const golden = await getGoldenWorkspace()
   const dir = await mkdtemp(join(tmpdir(), "ods-cache-clone-"))
   t.after(() => rm(dir, { recursive: true, force: true }))
-  // Always keep a private copy of `catalog` (tiny, ~15 KB) so relative imports like
+  // Always keep a private copy of `catalog` so relative imports like
   // `../dist/react.js` and esbuild entryPoint realpaths stay inside the cloned workspace.
   const ownSet = new Set(["catalog", ...ownDirs])
   const ops = [
@@ -176,7 +97,6 @@ async function cloneGolden(t, { ownDirs = [], ownIconPkg = false, copyCatalog = 
       ? cp(join(ROOT, name), join(dir, name), { recursive: true })
       : symlink(join(ROOT, name), join(dir, name))),
     ...WORKSPACE_FILES.map(name => cp(join(ROOT, name), join(dir, name))),
-    ownSet.has("reference") ? copyReferenceSources(dir) : symlink(join(ROOT, "reference"), join(dir, "reference")),
     linkNodeModules(dir, { ownIconPkg }),
     cp(join(golden.dir, "dist"), join(dir, "dist"), { recursive: true }),
     cp(join(golden.dir, ".catalog-cache"), join(dir, ".catalog-cache"), { recursive: true }),
@@ -189,74 +109,30 @@ async function cloneGolden(t, { ownDirs = [], ownIconPkg = false, copyCatalog = 
 }
 
 describe("build-cache", { concurrency: 2 }, () => {
-test("ds-source-index zero-TS scanner matches TypeScript AST oracle across all 56 section files and voice states", async () => {
-  const indexSource = await readFile(join(ROOT, "scripts/ds-source-index.mjs"), "utf8")
-  assert.doesNotMatch(indexSource, /from\s+["']typescript["']/, "ds-source-index.mjs must not import typescript")
-
-  const files = (await filesUnder(SOURCE)).filter(file => file.includes("/sections/") && file.endsWith(".tsx"))
-  assert.equal(files.length, 56)
-
-  for (const file of files) {
-    const body = await readFile(file, "utf8")
-    const fast = extractSpecimens(file, body, SOURCE)
-    const oracle = tsExtractSpecimensOracle(file, body, SOURCE)
-    assert.deepEqual(fast, oracle, `Mismatch in ${relative(SOURCE, file)}`)
+test("catalog index covers every source file, state and composition link", async () => {
+  const { groups, voice } = await loadCatalogSource()
+  const files = await readdir(join(ROOT, "catalog/source"))
+  assert.deepEqual(files.sort(), ["catalog.json", "content.json", ...groups.map(g => g.surface + ".json")].sort())
+  assert.equal(voice.length, 17)
+  const sections = new Map(groups.flatMap(g => g.sections.map(s => [g.surface + "/" + s.component, s])))
+  assert.equal(sections.size, 190)
+  for (const [key, section] of sections) {
+    for (const child of section.composes) assert.ok(sections.get(child).usedBy.includes(key), key)
+    for (const parent of section.usedBy) assert.ok(sections.get(parent).composes.includes(key), key)
   }
-
-  const voiceFast = await readLiteralList("studies/voice-input/states.tsx", "states", SOURCE)
-  const voiceRaw = await readFile(join(SOURCE, "studies/voice-input/states.tsx"), "utf8")
-  const voiceOracle = tsReadLiteralListOracle("studies/voice-input/states.tsx", voiceRaw, "states")
-  assert.deepEqual(voiceFast, voiceOracle)
-
-  // Verify comments, strings, and template literals do not create false positives
-  const synthetic = `
-    // <DsSection component="fake-line-comment" title="Fake" />
-    /* <DsSection component="fake-block-comment" title="Fake" /> */
-    const s1 = '<DsSection component="fake-single" title="Fake" />'
-    const s2 = "<DsSection component='fake-double' title='Fake' />"
-    const s3 = \`<DsSection component="fake-template" title="Fake" />\`
-    export function Demo() {
-      return (
-        <DsSection component="real" title="Real section" note={'Quoted \\'note\\''}>
-          <DsState state="default" note={"First\\nline"}><p>It's fine</p></DsState>
-          <DsState state={dynamicState} note={\`Dynamic \${1}\`} />
-        </DsSection>
-      )
-    }
-  `
-  const fakePath = join(SOURCE, "sections/synthetic.tsx")
-  assert.deepEqual(
-    extractSpecimens(fakePath, synthetic, SOURCE),
-    tsExtractSpecimensOracle(fakePath, synthetic, SOURCE),
-  )
 })
 
-test("ds-source-index scanners fail closed on malformed or unsupported syntax", async t => {
-  const fakeFile = join(SOURCE, "sections/malformed.tsx")
-  const malformedCases = [
-    ['unterminated JSX string', `<DsSection component="abc title="def"></DsSection>`],
-    ['unterminated block comment', `/* never closed <DsSection component="a" title="b" />`],
-    ['unterminated template literal', "const x = `never closed"],
-    ['unterminated DsSection tag', `<DsSection component="a" title="b"`],
-    ['unclosed DsSection element', `<DsSection component="a" title="b"><DsState state="x" note="y" />`],
-    ['stray closing DsSection', `</DsSection>`],
-    ['dynamic DsSection component', `<DsSection component={dynamicId} title="T" />`],
-    ['dynamic DsSection title', `<DsSection component="a" title={dynamicTitle} />`],
-    ['spread attribute on DsSection', `<DsSection {...props} component="a" title="T" />`],
-    ['missing attribute value', `<DsSection component= />`],
-  ]
-  for (const [label, snippet] of malformedCases) {
-    assert.throws(() => extractSpecimens(fakeFile, snippet, SOURCE), Error, `Expected throw for: ${label}`)
+test("catalog index rejects malformed rows and unresolved components", async t => {
+  const root = await mkdtemp(join(tmpdir(), "ods-source-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await cp(join(ROOT, "catalog/source"), join(root, "catalog/source"), { recursive: true })
+  const path = join(root, "catalog/source/ui.json")
+  const rows = JSON.parse(await readFile(path, "utf8"))
+  for (const edit of [{ component: "../escape" }, { component: rows[1].component },
+    { states: ["focus", "focus"] }, { states: ["/"] }, { composes: ["ui/missing"] }]) {
+    await writeFile(path, JSON.stringify([{ ...rows[0], ...edit }, ...rows.slice(1)]))
+    await assert.rejects(loadCatalogSource({ root }), /Invalid or duplicate|Unknown component/)
   }
-
-  const tmp = await mkdtemp(join(tmpdir(), "ods-list-fail-"))
-  t.after(() => rm(tmp, { recursive: true, force: true }))
-  await writeFile(join(tmp, "bad-value.tsx"), `const states = [{ name: "Ok", flag: false }]`)
-  await writeFile(join(tmp, "bad-elem.tsx"), `const states = ["not-an-object"]`)
-  await writeFile(join(tmp, "missing.tsx"), `const other = []`)
-  await assert.rejects(() => readLiteralList("bad-value.tsx", "states", tmp), /Unexpected fixture value/)
-  await assert.rejects(() => readLiteralList("bad-elem.tsx", "states", tmp), /Expected fixture object/)
-  await assert.rejects(() => readLiteralList("missing.tsx", "states", tmp), /Missing fixture array/)
 })
 
 test("build-css caches, invalidates on edit, and repairs missing dist/tailwind.css", async t => {
@@ -395,7 +271,7 @@ test("build-react caches, deduplicates CSS modules, preserves identity & tree-sh
 })
 
 test("build-ds incremental invalidation matrix, contracts, pruning guard, and exhaustive aria-current parity", async t => {
-  const { dir, golden } = await cloneGolden(t, { ownDirs: ["catalog", "css", "reference"] })
+  const { dir, golden } = await cloneGolden(t, { ownDirs: ["catalog", "css"] })
   const out = join(dir, ".catalog-build")
 
   // 1. Cold build (from the shared lazy golden build, which ensured upstream dist/ automatically)
@@ -405,7 +281,7 @@ test("build-ds incremental invalidation matrix, contracts, pruning guard, and ex
   assert.ok(cold.writes > 400)
 
   const published = JSON.parse(await readFile(join(out, "route-index.json"), "utf8"))
-  assert.equal(published.routes.length, 210)
+  assert.equal(published.routes.length, 207)
 
   // Check Contract 4.2, 4.3, 4.4 & P1-02 assertions
   const coreCss = await readFile(join(out, "catalog/core.css"), "utf8")
@@ -460,7 +336,7 @@ test("build-ds incremental invalidation matrix, contracts, pruning guard, and ex
     assert.ok(!code.includes("tabCornerRadius"), `${file} must not bundle BrowserTabStrip`)
   }
 
-  // Exhaustive aria-current="page" parity across ALL 210 routes
+  // Exhaustive aria-current="page" parity across ALL 207 routes
   const source = await loadCatalogSource({ root: dir })
   const sidebarRoutes = new Set([
     "/ds",
@@ -490,7 +366,7 @@ test("build-ds incremental invalidation matrix, contracts, pruning guard, and ex
   // 3. mtime-only touch with identical bytes -> 0 writes
   const future = new Date(Date.now() + 5000)
   const siteCssPath = join(dir, "catalog/site.css")
-  const secPath = join(dir, "reference/command-space/src/app/ds/sections/ui-primitives.tsx")
+  const secPath = join(dir, "catalog/source/ui.json")
   await utimes(siteCssPath, future, future)
   await utimes(secPath, future, future)
   const touched = await buildDs({ root: dir })
@@ -509,7 +385,7 @@ test("build-ds incremental invalidation matrix, contracts, pruning guard, and ex
 
   // 5. Single section edit -> updates only affected page(s)
   const secOrig = await readFile(secPath, "utf8")
-  const secEdited = secOrig.replace('note="', 'note="CACHE_TEST_MARKER ')
+  const secEdited = secOrig.replace('"note": "', '"note": "CACHE_TEST_MARKER ')
   assert.notEqual(secEdited, secOrig)
   await writeFile(secPath, secEdited)
   const secEdit = await buildDs({ root: dir })
@@ -559,7 +435,9 @@ test("prepare-preview generates kit.min.css without @import, skips when fresh, a
   const kitCss = await readFile(join(assetsDir, "kit.min.css"), "utf8")
   assert.ok(!kitCss.includes("@import"), "kit.min.css must be flattened with 0 @import")
   assert.match(kitCss, /--font-sans/)
-  assert.match(await readFile(join(assetsDir, "icons-data.js"), "utf8"), /^window\.FOUNDATION_ICONS = \[/)
+  const iconsJs = await readFile(join(assetsDir, "icons-data.js"), "utf8")
+  assert.match(iconsJs, /^window\.FOUNDATION_ICONS = \[/)
+  assert.doesNotMatch(iconsJs, /174 162 910 910/)
 
   // Warm skip
   const warm = await preparePreview({ root: dir })
@@ -667,11 +545,11 @@ test("build-ds: incremental output is byte-identical to a clean rebuild after ea
     },
     {
       name: "section note edit",
-      ownDirs: ["reference"],
+      ownDirs: ["catalog"],
       skipUpstream: true,
       mutate: async dir => {
-        const p = join(dir, "reference/command-space/src/app/ds/sections/ui-primitives.tsx")
-        await writeFile(p, (await readFile(p, "utf8")).replace('note="', 'note="EQ_CHECK '))
+        const p = join(dir, "catalog/source/ui.json")
+        await writeFile(p, (await readFile(p, "utf8")).replace('"note": "', '"note": "EQ_CHECK '))
       },
     },
     {

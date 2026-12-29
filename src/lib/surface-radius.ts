@@ -48,7 +48,7 @@ export const RAIL_SURFACE_RADIUS_CLASS = "rounded-[var(--nav-radius-row)]"
  *
  * The rung below is that alias resolved to a NUMBER, needed because the mark's
  * rim and active edge are SVG strokes rather than borders (a border on a
- * squircle piles ink into the corners — see squircle-rim.tsx) and a path needs
+ * squircle piles ink into the corners) and a path needs
  * a number. It is not a second choice of corner: `test:radius-contract` pins
  * this number to whatever `--nav-radius-row` resolves to, so the painted corner
  * and the stroked corner cannot disagree. */

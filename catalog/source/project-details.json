@@ -1,0 +1,1109 @@
+[
+  {
+    "component": "project-sections",
+    "label": "Page sections",
+    "folder": "Header & canvas",
+    "category": "Container",
+    "summary": "Arrange text, tables and charts in sections.",
+    "states": [
+      "wide",
+      "narrow",
+      "pending"
+    ]
+  },
+  {
+    "component": "section-content",
+    "label": "Section content",
+    "folder": "Header & canvas",
+    "category": "Container",
+    "summary": "The content inside each project section.",
+    "states": [
+      "text",
+      "todo",
+      "board",
+      "notes",
+      "notes-empty"
+    ]
+  },
+  {
+    "component": "canvas-presets",
+    "label": "Tables and charts",
+    "folder": "Header & canvas",
+    "category": "Container",
+    "summary": "Compare table layouts and chart types.",
+    "states": [
+      "table-records",
+      "table-people",
+      "table-projects",
+      "table-resources",
+      "table-checklist",
+      "chart-area",
+      "chart-stacked-area",
+      "chart-bar",
+      "chart-stacked-bar",
+      "chart-line",
+      "chart-multi-line",
+      "chart-composed",
+      "chart-pie",
+      "chart-radar",
+      "chart-radial",
+      "chart-histogram",
+      "chart-stats",
+      "chart-calendar"
+    ]
+  },
+  {
+    "component": "c6-overview-title",
+    "label": "Overview Title Heading",
+    "folder": "Header & canvas",
+    "category": "Content",
+    "summary": "The page title used for overview pages.",
+    "states": [
+      "compact",
+      "two-line"
+    ]
+  },
+  {
+    "component": "c4-status-pill",
+    "label": "Status Pill (project health)",
+    "folder": "Header & canvas",
+    "category": "Feedback & Status",
+    "summary": "Shows a project’s health and lets you change it.",
+    "states": [
+      "on-track",
+      "at-risk",
+      "off-track",
+      "paused",
+      "hover",
+      "focus-visible"
+    ],
+    "composes": [
+      "ui/dropdown-menu",
+      "ui/animated-chevron"
+    ]
+  },
+  {
+    "component": "details-header",
+    "label": "Details Header",
+    "folder": "Header & canvas",
+    "category": "Layout",
+    "summary": "The page title, back button, and panel controls.",
+    "states": [
+      "rest",
+      "scrolled-under",
+      "no-project",
+      "right-panel-unavailable",
+      "context-card-toggle-off",
+      "context-card-toggle-on",
+      "long-title",
+      "back-hover",
+      "back-focus-visible"
+    ],
+    "composes": [
+      "ui/button",
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "action-bar",
+    "label": "Action Bar",
+    "folder": "Header & canvas",
+    "category": "Action",
+    "summary": "Quick access to help, bug reports, and feature requests.",
+    "states": [
+      "rest",
+      "help-hover",
+      "help-focus-visible"
+    ],
+    "composes": [
+      "ui/button",
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "workspace-nav",
+    "label": "Disclosure Triangle",
+    "folder": "Header & canvas",
+    "category": "Navigation",
+    "summary": "Shows whether a group is open or closed.",
+    "states": [
+      "disclosure-triangle-closed",
+      "disclosure-triangle-open"
+    ]
+  },
+  {
+    "component": "content-container",
+    "label": "Content Container",
+    "folder": "Header & canvas",
+    "category": "Layout",
+    "summary": "Keeps page content centered at a readable width.",
+    "states": []
+  },
+  {
+    "component": "canvas-view-fade",
+    "label": "Canvas View Fade",
+    "folder": "Header & canvas",
+    "category": "Layout",
+    "summary": "Controls how page content appears when switching views.",
+    "states": []
+  },
+  {
+    "component": "space-view",
+    "label": "Folder view",
+    "folder": "Folders",
+    "category": "Container",
+    "summary": "A folder’s projects and subfolders.",
+    "states": [
+      "workspace-root",
+      "grouped",
+      "nested-folders",
+      "folder-items",
+      "home-root",
+      "level-empty",
+      "right-panel-open"
+    ],
+    "composes": [
+      "ui/section-heading"
+    ]
+  },
+  {
+    "component": "space-header",
+    "label": "Folder header",
+    "folder": "Folders",
+    "category": "Container",
+    "summary": "The folder’s location, members, and actions.",
+    "states": [
+      "root",
+      "folder-member",
+      "folder-non-member",
+      "folder-admin",
+      "home-root",
+      "right-panel-open",
+      "crumb-hover"
+    ],
+    "composes": [
+      "ui/team-facepile",
+      "ui/button",
+      "ui/dropdown-menu",
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "space-folder-chips",
+    "label": "Folder chips",
+    "folder": "Folders",
+    "category": "Container",
+    "summary": "Folder and project tiles you can open or reorder.",
+    "states": [
+      "folders",
+      "leaf-projects",
+      "hover",
+      "focus-within",
+      "coarse-pointer",
+      "empty-actionable",
+      "empty-read-only"
+    ],
+    "composes": [
+      "ui/folder-icon"
+    ]
+  },
+  {
+    "component": "space-empty-states",
+    "label": "Empty folders",
+    "folder": "Folders",
+    "category": "Feedback & Status",
+    "summary": "The starting view for an empty folder.",
+    "states": [
+      "first-run",
+      "folders-empty-actionable",
+      "folders-empty-read-only",
+      "first-run-no-handler"
+    ],
+    "composes": [
+      "ui/button"
+    ]
+  },
+  {
+    "component": "sandbox-view",
+    "label": "Drafts",
+    "folder": "Folders",
+    "category": "Layout",
+    "summary": "Keep unfinished items separate from published items.",
+    "states": [
+      "default"
+    ],
+    "composes": [
+      "ui/section-heading"
+    ]
+  },
+  {
+    "component": "access-controls",
+    "label": "Access controls (invite, roster, link, copy)",
+    "folder": "Folders",
+    "category": "Action",
+    "summary": "Invite people and manage their access.",
+    "states": [
+      "invite-composer-rest",
+      "invite-composer-focus-within",
+      "people-list",
+      "people-row-hover",
+      "link-restricted",
+      "link-anyone",
+      "copy-link-enable",
+      "copy-link-copy",
+      "role-menu-edit",
+      "role-menu-view",
+      "role-menu-removable",
+      "copy-link-copied"
+    ],
+    "composes": [
+      "ui/button",
+      "ui/cell",
+      "ui/dropdown-menu",
+      "ui/person-avatar",
+      "ui/member-profile-card"
+    ]
+  },
+  {
+    "component": "portfolio-column-header",
+    "label": "Portfolio Column Header",
+    "folder": "Tables",
+    "category": "Table & List",
+    "summary": "Column headings for the project table.",
+    "states": [
+      "rest"
+    ]
+  },
+  {
+    "component": "portfolio-row",
+    "label": "Project row",
+    "folder": "Tables",
+    "category": "Table & List",
+    "summary": "A project’s health, goals, team, and latest update.",
+    "states": [
+      "on-track",
+      "at-risk",
+      "off-track",
+      "editable-rest",
+      "hover",
+      "focus-visible",
+      "focus-within-edit",
+      "coarse-pointer",
+      "assignees-overflow",
+      "assignees-unresolved",
+      "not-openable",
+      "reduced-motion",
+      "stacked-pair"
+    ],
+    "composes": [
+      "ui/member-profile-card",
+      "ui/person-avatar",
+      "ui/tooltip",
+      "ui/action-modal",
+      "ui/drivers-cell",
+      "ui/dropdown-menu",
+      "ui/animated-chevron"
+    ]
+  },
+  {
+    "component": "portfolio-row-editor",
+    "label": "Portfolio Row Editor",
+    "folder": "Tables",
+    "category": "Data Input",
+    "summary": "Edit a project’s status and update directly in the table.",
+    "states": [
+      "rest",
+      "animated-entrance",
+      "invalid-description",
+      "invalid-no-assignees",
+      "focus-visible-description"
+    ],
+    "composes": [
+      "ui/button",
+      "ui/textarea"
+    ]
+  },
+  {
+    "component": "portfolio-status-mark",
+    "label": "Portfolio Status Mark",
+    "folder": "Tables",
+    "category": "Feedback & Status",
+    "summary": "Shows project health through both shape and color.",
+    "states": [
+      "on-track",
+      "at-risk",
+      "off-track",
+      "paused"
+    ]
+  },
+  {
+    "component": "project-priorities-table",
+    "label": "Priority table",
+    "folder": "Tables",
+    "category": "Table & List",
+    "summary": "Group rows by priority.",
+    "states": [
+      "default-all",
+      "hover-row"
+    ],
+    "composes": [
+      "ui/member-profile-card",
+      "ui/person-avatar",
+      "ui/tooltip",
+      "ui/section-heading"
+    ]
+  },
+  {
+    "component": "project-priorities-filter-rail",
+    "label": "Project Priorities Filter Rail",
+    "folder": "Tables",
+    "category": "Data Input",
+    "summary": "Filter project priorities by health.",
+    "states": [
+      "active-all",
+      "active-on-track",
+      "active-at-risk",
+      "active-off-track",
+      "hover-inactive",
+      "focus-visible"
+    ]
+  },
+  {
+    "component": "d7-resizable-table",
+    "label": "Resizable Table Shell",
+    "folder": "Tables",
+    "category": "Table & List",
+    "summary": "A table with adjustable columns and horizontal scrolling.",
+    "states": [
+      "rest",
+      "guide-focus-visible",
+      "coarse-pointer",
+      "resizing-disabled"
+    ]
+  },
+  {
+    "component": "chart-playground",
+    "label": "Chart playground",
+    "folder": "Charts & metrics",
+    "category": "Data Visualization",
+    "summary": "Compare chart types on a shared dataset.",
+    "states": [
+      "interactive"
+    ],
+    "composes": [
+      "project-details/chart-card",
+      "ui/button",
+      "ui/dropdown-menu",
+      "ui/tab-strip"
+    ]
+  },
+  {
+    "component": "chart-kinds",
+    "label": "Chart kinds and styles",
+    "folder": "Charts & metrics",
+    "category": "Data Visualization",
+    "summary": "Every chart kind in every saved style, drawn from the same example data so styles are easy to compare.",
+    "states": [
+      "area-default",
+      "area-hatched",
+      "area-dotted",
+      "area-solid",
+      "area-stacked",
+      "area-bump",
+      "area-dashed",
+      "area-linear",
+      "area-step",
+      "area-percent",
+      "bar-default",
+      "bar-hatched",
+      "bar-duotone",
+      "bar-duotone-reverse",
+      "bar-gradient",
+      "bar-striped",
+      "bar-stacked",
+      "bar-percent",
+      "bar-horizontal",
+      "bar-glowing",
+      "line-default",
+      "line-dashed",
+      "line-bump",
+      "line-step",
+      "line-linear",
+      "line-gradient",
+      "line-glowing",
+      "composed-default",
+      "composed-hatched",
+      "composed-duotone",
+      "composed-dashed",
+      "composed-glowing",
+      "pie-default",
+      "pie-donut",
+      "pie-padded",
+      "pie-labels",
+      "pie-glowing",
+      "radar-default",
+      "radar-lines",
+      "radar-circle",
+      "radar-glowing",
+      "radial-default",
+      "radial-semi",
+      "radial-stacked",
+      "radial-glowing",
+      "histogram-default",
+      "histogram-fold-tail",
+      "stats",
+      "calendar-heatmap",
+      "indicator",
+      "market"
+    ]
+  },
+  {
+    "component": "chart-options",
+    "label": "Chart options",
+    "folder": "Charts & metrics",
+    "category": "Data Visualization",
+    "summary": "Each saved chart option on the kinds that use it: labels, tooltip, axes, formats, color, points, grids, highlight and pickers.",
+    "states": [
+      "labels-value",
+      "labels-inside",
+      "labels-name",
+      "labels-line",
+      "labels-pie",
+      "labels-radial",
+      "labels-radar",
+      "tooltip-dot",
+      "tooltip-line",
+      "tooltip-dashed",
+      "tooltip-none",
+      "tooltip-heading",
+      "tooltip-no-heading",
+      "tooltip-total",
+      "axes-default",
+      "axes-no-category",
+      "axes-no-value",
+      "axes-no-grid",
+      "axes-three-ticks",
+      "axes-eight-ticks",
+      "axes-short-plot",
+      "axes-full-names",
+      "format-currency",
+      "format-percent",
+      "format-compact",
+      "format-unit",
+      "format-dates",
+      "color-by-measure",
+      "color-by-category",
+      "color-line-dots",
+      "color-negative",
+      "color-twelve",
+      "points-auto",
+      "points-hidden",
+      "points-icon",
+      "points-radar-icon",
+      "grid-polygon",
+      "grid-circle",
+      "grid-filled",
+      "grid-no-spokes",
+      "grid-hidden",
+      "grid-two-rings",
+      "radius-axis",
+      "radial-largest",
+      "radial-rings",
+      "radial-goal",
+      "pie-rings",
+      "highlight-bar",
+      "highlight-donut",
+      "range-picker",
+      "measure-picker",
+      "row-picker"
+    ],
+    "composes": [
+      "project-details/chart-card"
+    ]
+  },
+  {
+    "component": "chart-bar-corners",
+    "label": "Bar corners",
+    "folder": "Charts & metrics",
+    "category": "Data Visualization",
+    "summary": "How bar corners round at each thickness and in each layout: thin, wide, stacked, grouped, horizontal and negative.",
+    "states": [
+      "thin-bars",
+      "six-bars",
+      "two-wide-bars",
+      "compact-card",
+      "grouped",
+      "stacked",
+      "horizontal",
+      "negative",
+      "horizontal-negative",
+      "histogram",
+      "calendar-cells"
+    ]
+  },
+  {
+    "component": "chart-long-series",
+    "label": "Long series and edge states",
+    "folder": "Charts & metrics",
+    "category": "Data Visualization",
+    "summary": "How charts handle hundreds of points, many categories, missing values, and empty or invalid data.",
+    "states": [
+      "long-line",
+      "long-area",
+      "long-bars",
+      "long-range",
+      "many-categories",
+      "missing-values",
+      "single-point",
+      "no-rows",
+      "filtered-out",
+      "no-number-column",
+      "negative-pie",
+      "negative-percent"
+    ],
+    "composes": [
+      "project-details/chart-card"
+    ]
+  },
+  {
+    "component": "chart-card",
+    "label": "Chart card",
+    "folder": "Charts & metrics",
+    "category": "Data Visualization",
+    "summary": "A chart with its title, an optional date range picker, measure picker with totals and row picker, and a trend line underneath.",
+    "states": [
+      "plain",
+      "range-picker",
+      "measure-switcher",
+      "row-picker",
+      "range-and-measure",
+      "no-title",
+      "editable",
+      "narrow",
+      "summary-tiles"
+    ],
+    "composes": [
+      "ui/button",
+      "ui/dropdown-menu",
+      "project-details/chart-delta-chip"
+    ]
+  },
+  {
+    "component": "analytics-hero",
+    "label": "Analytics Hero",
+    "folder": "Charts & metrics",
+    "category": "Data Visualization",
+    "summary": "An analytics summary with key numbers and a chart.",
+    "states": [
+      "compact",
+      "reader",
+      "composition-card",
+      "composition-reader",
+      "no-metrics"
+    ],
+    "composes": [
+      "project-details/chart-line-area",
+      "project-details/chart-bars",
+      "project-details/chart-delta-chip"
+    ]
+  },
+  {
+    "component": "activity-rings",
+    "label": "Activity Rings",
+    "folder": "Charts & metrics",
+    "category": "Data Visualization",
+    "summary": "Rings showing progress toward a goal.",
+    "states": [
+      "default",
+      "compact",
+      "goal-boundaries"
+    ]
+  },
+  {
+    "component": "chart-line-area",
+    "label": "Line Area",
+    "folder": "Charts & metrics",
+    "category": "Data Visualization",
+    "summary": "A line or filled chart showing change over time.",
+    "states": [
+      "reader",
+      "card",
+      "line",
+      "single-point",
+      "empty"
+    ]
+  },
+  {
+    "component": "chart-sparkline",
+    "label": "Sparkline",
+    "folder": "Charts & metrics",
+    "category": "Data Visualization",
+    "summary": "A small trend line beside a number.",
+    "states": [
+      "positive",
+      "negative",
+      "empty"
+    ]
+  },
+  {
+    "component": "chart-donut",
+    "label": "Donut",
+    "folder": "Charts & metrics",
+    "category": "Data Visualization",
+    "summary": "A ring chart showing parts of a whole.",
+    "states": [
+      "default",
+      "center-label",
+      "single-category"
+    ]
+  },
+  {
+    "component": "chart-stacked-bar",
+    "label": "Stacked Bar",
+    "folder": "Charts & metrics",
+    "category": "Data Visualization",
+    "summary": "A bar showing how a total is divided.",
+    "states": [
+      "default",
+      "compact"
+    ]
+  },
+  {
+    "component": "chart-bars",
+    "label": "Bars",
+    "folder": "Charts & metrics",
+    "category": "Data Visualization",
+    "summary": "Bars or columns for comparing values.",
+    "states": [
+      "horizontal",
+      "columns",
+      "negative",
+      "empty"
+    ]
+  },
+  {
+    "component": "chart-metric-tile",
+    "label": "Metric Tile",
+    "folder": "Charts & metrics",
+    "category": "Data Visualization",
+    "summary": "A key number with its change and an optional trend line.",
+    "states": [
+      "default",
+      "compact",
+      "no-delta",
+      "lower-is-better",
+      "metric-under",
+      "focused",
+      "long-label",
+      "with-spark",
+      "with-caption"
+    ],
+    "composes": [
+      "project-details/chart-delta-chip",
+      "project-details/chart-sparkline",
+      "project-details/chart-metric-number"
+    ]
+  },
+  {
+    "component": "chart-metric-value",
+    "label": "Metric Value",
+    "folder": "Charts & metrics",
+    "category": "Data Visualization",
+    "summary": "A number with a short label or status mark.",
+    "states": [
+      "higher",
+      "lower",
+      "flat",
+      "label",
+      "legend"
+    ]
+  },
+  {
+    "component": "chart-metric-number",
+    "label": "Metric Number",
+    "folder": "Charts & metrics",
+    "category": "Data Visualization",
+    "summary": "A large number with its change beside or below it.",
+    "states": [
+      "default-inline",
+      "large-inline",
+      "default-under",
+      "large-under",
+      "no-value"
+    ],
+    "composes": [
+      "project-details/chart-metric-value",
+      "project-details/chart-delta-chip"
+    ]
+  },
+  {
+    "component": "chart-delta-chip",
+    "label": "Delta Chip",
+    "folder": "Charts & metrics",
+    "category": "Feedback & Status",
+    "summary": "Shows how much a value changed and whether it improved.",
+    "states": [
+      "positive",
+      "negative",
+      "neutral",
+      "zero",
+      "lower-is-better-down",
+      "lower-is-better-up"
+    ],
+    "composes": [
+      "project-details/chart-metric-value"
+    ]
+  },
+  {
+    "component": "ranked-bars",
+    "label": "Ranked bars",
+    "folder": "Charts & metrics",
+    "category": "Data Visualization",
+    "summary": "Dashboard rows ranked by how much of their limit they use, with the exact reading beside each.",
+    "states": [
+      "default",
+      "linked",
+      "one-row",
+      "empty"
+    ]
+  },
+  {
+    "component": "ladder-columns",
+    "label": "Column comparison",
+    "folder": "Charts & metrics",
+    "category": "Data Visualization",
+    "summary": "Plot values and targets side by side.",
+    "states": [
+      "default",
+      "over-budget",
+      "short"
+    ]
+  },
+  {
+    "component": "trend-panel",
+    "label": "Trend panel",
+    "folder": "Charts & metrics",
+    "category": "Data Visualization",
+    "summary": "Compare a set of measurements over time.",
+    "states": [
+      "catalog"
+    ],
+    "composes": [
+      "project-details/chart-sparkline"
+    ]
+  },
+  {
+    "component": "metric-card",
+    "label": "Metric card",
+    "folder": "Charts & metrics",
+    "category": "Data Visualization",
+    "summary": "One dashboard metric: its figure, how much of its budget it uses, a 7-day trend, and what to do about it.",
+    "states": [
+      "budget",
+      "over-budget",
+      "activity-trend",
+      "no-reading"
+    ],
+    "composes": [
+      "project-details/chart-sparkline"
+    ]
+  },
+  {
+    "component": "threshold-plot",
+    "label": "Threshold plot",
+    "folder": "Charts & metrics",
+    "category": "Data Visualization",
+    "summary": "Compare a reading with a target and baseline.",
+    "states": [
+      "under-budget",
+      "over-budget",
+      "target-and-baseline",
+      "higher-is-better"
+    ]
+  },
+  {
+    "component": "d4-detail-row",
+    "label": "File detail row",
+    "folder": "Lifecycle sections",
+    "category": "Table & List",
+    "summary": "A project section's file or link row: source mark, name, and one line of provenance.",
+    "states": [
+      "source-mark-row",
+      "type-glyph-row",
+      "linked-row"
+    ],
+    "composes": [
+      "ui/source-glyph-brand-tile",
+      "ui/cell",
+      "ui/list-row"
+    ]
+  },
+  {
+    "component": "stage-detail",
+    "label": "Stage Detail",
+    "folder": "Lifecycle sections",
+    "category": "Container",
+    "summary": "The files and actions within one project stage.",
+    "states": [
+      "expanded",
+      "collapsed",
+      "empty",
+      "editable",
+      "read-only",
+      "loading",
+      "error",
+      "row-hover",
+      "coarse-pointer"
+    ],
+    "composes": [
+      "ui/artifact-category-badge"
+    ]
+  },
+  {
+    "component": "project-stage-name-editor",
+    "label": "Project Stage Name Editor",
+    "folder": "Lifecycle sections",
+    "category": "Data Input",
+    "summary": "Rename a project’s stages.",
+    "states": [
+      "collapsed-defaults",
+      "collapsed-customized",
+      "collapsed-custom-stages",
+      "expanded-defaults",
+      "expanded-with-reset",
+      "expanded-custom-stages",
+      "expanded-empty-error",
+      "expanded-duplicate-error",
+      "expanded-input-focus-visible"
+    ],
+    "composes": [
+      "ui/button",
+      "ui/input"
+    ]
+  },
+  {
+    "component": "project-summary-section",
+    "label": "Project Summary Section",
+    "folder": "Lifecycle sections",
+    "category": "Content",
+    "summary": "A short AI summary of the project’s current state.",
+    "states": [
+      "compact",
+      "compact-hover",
+      "expanded",
+      "expanded-with-edit",
+      "null-render"
+    ],
+    "composes": [
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "b16-stage-definitions",
+    "label": "Stage labels",
+    "folder": "Lifecycle sections",
+    "category": "Utility",
+    "summary": "The names, colors, and starting text for project stages.",
+    "states": []
+  },
+  {
+    "component": "b6-empty-action-cell",
+    "label": "Empty Action Cell",
+    "folder": "Stage cards",
+    "category": "Feedback & Status",
+    "summary": "An action to add the first item to a stage.",
+    "states": [
+      "cell-rest",
+      "cell-hover",
+      "cell-focus-visible"
+    ]
+  },
+  {
+    "component": "b7-dashed-frame",
+    "label": "Empty slot frame",
+    "folder": "Stage cards",
+    "category": "Layout",
+    "summary": "The dashed outline used for empty slots.",
+    "states": [
+      "radius-md",
+      "radius-6xl-stage-card",
+      "hover-dash-color"
+    ]
+  },
+  {
+    "component": "b14-stage-row-actions",
+    "label": "Stage Row Actions",
+    "folder": "Stage cards",
+    "category": "Action",
+    "summary": "A file’s menu, drag handle, and pin control.",
+    "states": [
+      "sm-solo",
+      "sm-with-drag-and-details",
+      "md-reader-size",
+      "with-move-submenu",
+      "pinned",
+      "unpinned",
+      "button-hover",
+      "button-focus-visible",
+      "coarse-pointer"
+    ],
+    "composes": [
+      "ui/dropdown-menu",
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "b15-trailing-action-overlay",
+    "label": "Trailing Action Overlay",
+    "folder": "Stage cards",
+    "category": "Action",
+    "summary": "Shows row actions when the row is in use.",
+    "states": [
+      "rest-opacity-0",
+      "with-mask-span",
+      "revealed-by-drag-attr"
+    ]
+  },
+  {
+    "component": "artifact-meta",
+    "label": "File Meta",
+    "folder": "File cards",
+    "category": "Content",
+    "summary": "Who created or updated a file, and when.",
+    "states": [
+      "authored-two-stamps",
+      "untouched-one-stamp",
+      "source-link",
+      "imported-attribution",
+      "assigned",
+      "review",
+      "related",
+      "branched",
+      "visibility"
+    ],
+    "composes": [
+      "ui/artifact-lifecycle-badge",
+      "ui/member-profile-card",
+      "ui/person-avatar",
+      "ui/source-glyph-brand-tile",
+      "ui/source-glyph-logo-mark"
+    ]
+  },
+  {
+    "component": "artifact-overflow-menu",
+    "label": "File Overflow Menu",
+    "folder": "File cards",
+    "category": "Action",
+    "summary": "More actions for a file.",
+    "states": [
+      "rest",
+      "hover",
+      "focus-visible"
+    ],
+    "composes": [
+      "ui/button",
+      "ui/dropdown-menu",
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "artifact-placement-flight",
+    "label": "File Placement Flight",
+    "folder": "File cards",
+    "category": "Utility",
+    "summary": "Shows where a newly created file was placed.",
+    "states": []
+  },
+  {
+    "component": "automation-card-preview",
+    "label": "Automation Card Preview",
+    "folder": "File cards",
+    "category": "Container",
+    "summary": "An automation’s schedule, conditions, and latest result.",
+    "states": [
+      "card-variant",
+      "reader-variant",
+      "with-cadence",
+      "no-watches"
+    ]
+  },
+  {
+    "component": "automations-overview",
+    "label": "Automations Overview",
+    "folder": "File cards",
+    "category": "Layout",
+    "summary": "Find scheduled agent tasks and filter by status.",
+    "states": [
+      "rest"
+    ],
+    "composes": [
+      "ui/button",
+      "ui/input",
+      "ui/tab-strip",
+      "ui/animated-chevron",
+      "ui/folder-icon",
+      "ui/section-heading"
+    ]
+  },
+  {
+    "component": "task-hero",
+    "label": "Task Hero",
+    "folder": "File cards",
+    "category": "Content",
+    "summary": "An interactive checklist at the top of a task.",
+    "states": [
+      "rest",
+      "empty"
+    ]
+  },
+  {
+    "component": "task-checklist",
+    "label": "Task Check Mark and Task Faces",
+    "folder": "File cards",
+    "category": "Content",
+    "summary": "A task’s checkbox and assigned people.",
+    "states": [
+      "checkmark-open",
+      "checkmark-done",
+      "checkmark-reader-size",
+      "faces-one",
+      "faces-three",
+      "faces-overflow",
+      "faces-interactive",
+      "faces-none"
+    ],
+    "composes": [
+      "ui/facepile"
+    ]
+  },
+  {
+    "component": "google-doc-object-card",
+    "label": "Linked document",
+    "folder": "File cards",
+    "category": "Container",
+    "summary": "Show the document title, sync status and a link to the original.",
+    "states": [
+      "reader-variant",
+      "reader-no-open-action",
+      "panel-variant",
+      "stale-source",
+      "revoked-source",
+      "compact-params",
+      "no-source"
+    ],
+    "composes": [
+      "ui/button",
+      "ui/dropdown-menu",
+      "ui/tooltip",
+      "ui/separator"
+    ]
+  },
+  {
+    "component": "content-priority",
+    "label": "Content priority",
+    "folder": "Context",
+    "category": "Navigation",
+    "summary": "Collapses the left panel when page content needs more room.",
+    "states": []
+  }
+]

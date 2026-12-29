@@ -1,14 +1,7 @@
 {
-  "name": "Workspaces Design Tokens",
+  "name": "Open Design System Tokens",
   "source": [
-    "src/app/globals.css",
-    "src/lib/tokens.ts",
-    "src/lib/typography.ts",
-    "src/lib/motion-tokens.ts",
-    "src/lib/icon-tokens.ts",
-    "docs/design-tokens-reference.md",
-    "docs/spacing.md",
-    "docs/typography.md"
+    "tokens/tokens.json"
   ],
   "collections": [
     {

@@ -454,7 +454,8 @@ function concentricRadius(outerRadius, inset) {
   return Math.max(0, outerRadius - inset);
 }
 function glyphPlateRadius(size, ladder = radius) {
-  return Math.max(0, ladder.sm + Math.max(2, Math.round(size / 6)) - 6);
+  const sm = typeof ladder?.sm === "number" ? ladder.sm : radius.sm;
+  return Math.max(0, sm + Math.max(2, Math.round(size / 6)) - 6);
 }
 const fontFamily = {
   "sans": '-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "SF Pro", ui-sans-serif, system-ui, sans-serif',

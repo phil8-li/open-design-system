@@ -152,11 +152,3 @@ export declare const squircleSurfaceRevealVariants: {
         };
     };
 };
-export declare const sharedElementIds: {
-    eyebrow: (id: string) => string;
-    body: (id: string) => string;
-    chart: (id: string) => string;
-    automation: (id: string) => string;
-    task: (id: string) => string;
-    contextCard: (id: string) => string;
-};

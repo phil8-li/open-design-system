@@ -373,7 +373,7 @@ test("property test (seed 0x5eed2026, 200 rounds): random leaf edits reach CSS, 
       const rem = `${Number((val / 16).toPrecision(12))}rem`
       const out = compileTokens(mutated, { files: templates })
       assert.ok(out.get("css/tokens.css").includes(`--radius-${key}: ${rem};`), `round ${round} css`)
-      assert.ok(out.get("src/app/tailwind.css").includes(`--radius-${key}: ${rem};`), `round ${round} tw`)
+      assert.ok(out.get("src/app/tailwind.css").includes(`--radius-${key}: calc(${Number((compactVal / 16).toPrecision(12))}rem + ${Number((-1 / 16).toPrecision(12))}rem * var(--ods-wide, 1));`), `round ${round} tw`)
       assert.equal(evalTokensJs(out.get("tokens/index.js")).radius[key], val, `round ${round} js`)
       assert.ok(out.get("src/lib/radius-tokens.ts").includes(`"px": ${val},\n    "compactPx": ${compactVal}`), `round ${round} react`)
       assert.ok(out.get("tokens/DesignTokens.swift").includes(`\`${swiftName(key)}\`: Double = ${compactVal}`), `round ${round} swift`)
@@ -521,6 +521,9 @@ test("property test (seed 0x5eed2026, 200 rounds): random leaf edits reach CSS, 
   }
 })
 
+/** `calc(.5rem + .125rem * 1)`, the desktop value of a Tailwind corner, as one length. */
+const sumCorner = value => value.replace(/calc\(([\d.]+)rem \+ ([\d.]+)rem \* (?:1|var\(--ods-wide, ?1\))\)/g, (_, a, b) => `${Number(a) + Number(b)}rem`).replace(/^0\./, ".")
+
 /** The baseline, with the corners that moved on desktop on 2026-12-29. */
 function readBaseline() {
   const baseline = JSON.parse(inflateRawSync(Buffer.from(BASELINE_CSS_B64, "base64")).toString("utf8"))
@@ -610,7 +613,7 @@ test("differential (pure Node): every custom property from the baseline exists a
           continue
         }
         if (k === "--font-mono") continue
-        const resolved = norm(resolveCssVar(env, raw))
+        const resolved = sumCorner(norm(resolveCssVar(env, raw)))
         const expected = norm(bv)
         if (resolved === "0" && expected === "0px") continue // @property <length> initial-value: 0 computes to 0px
         assert.equal(resolved, expected, `compiled dist ${mode} ${k}: ${resolved} !== ${expected}`)
@@ -663,7 +666,7 @@ test("differential (Chromium): getComputedStyle matches baseline across portable
           assert.equal(norm(av), norm(bv).replace(/^"Inter",/, "Inter,"), `${route}/${mode} ${k}`)
           continue
         }
-        assert.equal(norm(av), norm(bv), `${route}/${mode} ${k}: ${av} !== ${bv}`)
+        assert.equal(sumCorner(norm(av)), norm(bv), `${route}/${mode} ${k}: ${av} !== ${bv}`)
       }
     }
   }
@@ -1402,22 +1405,60 @@ const START_BUILD_SWIFT_B64 = "7T1rd9u2kt/9Kxg1e0smNK2H372p13HcxFsn8bGc3u1aakxRk
 test("phones and Swift keep the compact corner ladder while desktop takes the wide one", async () => {
   const source = JSON.parse(readRepo("tokens/tokens.json"))
   const out = compileTokens(source, { files: loadTemplates() })
-  for (const [file, selector] of [["css/tokens.css", ":root"], ["src/app/tailwind.css", "html"]]) {
-    const css = out.get(file)
-    const start = css.indexOf(`@media ${source.radius.compact.query} {\n  ${selector} {`)
-    assert.ok(start > css.indexOf("--radius-9xl:"), `${file} overrides after the desktop ladder`)
-    const block = css.slice(start, css.indexOf("}", start))
-    for (const [rung, px] of Object.entries(source.radius.compact.ladder)) {
-      const line = `--radius-${rung}: ${px / 16}rem;`
-      assert.equal(block.includes(line), px !== source.radius.ladder[rung], `${file} ${rung}`)
-    }
+  const query = `@media ${source.radius.compact.query} {`
+  const css = out.get("css/tokens.css")
+  const start = css.indexOf(`${query}\n  :root {`)
+  assert.ok(start > css.indexOf("--radius-9xl:"), "the phone ladder follows the desktop ladder")
+  const block = css.slice(start, css.indexOf("}", start))
+  for (const [rung, px] of Object.entries(source.radius.compact.ladder)) {
+    assert.equal(block.includes(`--radius-${rung}: ${px / 16}rem;`), px !== source.radius.ladder[rung], rung)
   }
-  // An inline theme compiles the numbers into the utilities, out of reach of the phone block.
+  // An inline theme compiles the numbers into the utilities, out of reach of the phone switch.
   const tailwind = out.get("src/app/tailwind.css")
   assert.match(tailwind, /@theme \{\n\s*\/\* @tokens radius \*\//)
+  assert.ok(tailwind.includes(`${query}\n  html { --ods-wide: 0; }\n}`))
+  assert.equal(tailwind.split(source.radius.compact.query).length, 2, "the phone query has one place in the sheet, the generated one")
+  source.radius.compact.query = "(max-width: 500px)"
+  assert.ok(compileTokens(source, { files: loadTemplates() }).get("src/app/tailwind.css").includes("@media (max-width: 500px) {\n  html { --ods-wide: 0; }"))
   const swift = out.get("tokens/DesignTokens.swift")
   const ladder = swift.slice(swift.indexOf("enum `radius`"))
   for (const [role, rung] of [["actionButton", "2xl"], ["card", "3xl"], ["menu", "lg"], ["modal", "5xl"]]) {
     assert.match(ladder, new RegExp("`" + role + "Pt`: Double = " + source.radius.compact.ladder[rung] + "\\b"))
   }
+})
+
+test("in Chromium the compiled sheet has desktop and phone corners, and a radius set by the app wins on both", browserTest, async t => {
+  const { radius } = JSON.parse(readRepo("tokens/tokens.json"))
+  const dir = mkdtempSync(join(tmpdir(), "ods-corners-"))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const browser = await launch()
+  t.after(browser.close)
+  const css = readRepo("dist/tailwind.css")
+  const rungs = Object.keys(radius.ladder)
+  const measure = async (extra, width) => {
+    const page = `<!doctype html><style>${css}${extra}</style>${rungs.map(k => `<i data-k="${k}" style="border-radius:var(--radius-${k})"></i>`).join("")}<i data-k="canvas" class="workspace-canvas-surface"></i>`
+    // The frame decides the width that the media query sees.
+    const html = `<!doctype html><iframe id="f" style="border:0;width:${width}px;height:900px"></iframe><pre id="out"></pre><script>
+      const f = document.getElementById("f"); f.contentDocument.write(${JSON.stringify(page).replaceAll("<", "\\u003c")}); f.contentDocument.close()
+      const out = {}; for (const el of f.contentDocument.querySelectorAll("[data-k]")) out[el.dataset.k] = parseFloat(f.contentWindow.getComputedStyle(el).borderTopRightRadius)
+      document.getElementById("out").textContent = JSON.stringify(out)
+    </script>`
+    const file = join(dir, "page.html")
+    writeFileSync(file, html)
+    return JSON.parse(await preText(browser, file))
+  }
+  assert.deepEqual(await measure("", 1280), { ...radius.ladder, canvas: 30 })
+  assert.deepEqual(await measure("", 390), { ...radius.compact.ladder, canvas: 12 })
+  // Where Tailwind puts a value from the app's own @theme.
+  const own = "@layer theme{:root{--radius-lg:3px}}"
+  for (const width of [1280, 390]) assert.equal((await measure(own, width)).lg, 3, `own value at ${width}`)
+  // The way back in docs/MIGRATION.md.
+  const back = readRepo("docs/MIGRATION.md").match(/## Rounder desktop corners[\s\S]*?```css\n([\s\S]*?)```/)[1]
+  assert.deepEqual(await measure(back, 1280), { ...radius.compact.ladder, canvas: 12 })
+})
+
+test("glyphPlateRadius ignores the index that Array.map passes", async () => {
+  const { glyphPlateRadius, compactRadius } = await import("../tokens/index.js")
+  assert.deepEqual([36, 48].map(glyphPlateRadius), [10, 12])
+  assert.equal(glyphPlateRadius(36, compactRadius), 8)
 })

@@ -1,0 +1,846 @@
+[
+  {
+    "component": "button",
+    "label": "Button",
+    "folder": "Controls",
+    "category": "Action",
+    "summary": "An action button, with text or an icon.",
+    "states": [
+      "variant-default",
+      "variant-outline",
+      "variant-secondary",
+      "variant-ghost",
+      "variant-quiet",
+      "variant-destructive-ghost",
+      "variant-sidebar",
+      "variant-toolbar",
+      "variant-destructive",
+      "variant-link",
+      "size-xs",
+      "size-sm",
+      "size-default",
+      "size-lg",
+      "size-xl",
+      "size-2xl",
+      "size-icon-xs",
+      "size-icon-sm",
+      "size-icon",
+      "size-icon-lg",
+      "size-icon-xl",
+      "icon-primary",
+      "icon-expanded",
+      "icon-disabled",
+      "icon-inverse",
+      "hover-default",
+      "hover-outline",
+      "hover-secondary",
+      "hover-ghost",
+      "hover-quiet",
+      "hover-destructive-ghost",
+      "hover-sidebar",
+      "hover-toolbar",
+      "hover-destructive",
+      "hover-link",
+      "focus-visible-default",
+      "focus-visible-destructive",
+      "aria-expanded-outline",
+      "aria-expanded-secondary",
+      "aria-expanded-ghost",
+      "aria-expanded-quiet",
+      "aria-expanded-destructive-ghost",
+      "aria-expanded-sidebar",
+      "aria-expanded-toolbar",
+      "disabled",
+      "aria-invalid",
+      "icon-inline-start",
+      "icon-inline-end"
+    ],
+    "note": "Use a text label for actions whose icons may be unfamiliar. Give icon-only buttons an accessible name.",
+    "placement": [
+      "Use a button to perform an action. Use a link to navigate to another page."
+    ],
+    "accessibility": {
+      "semantics": [
+        "Keep the action name visible or supply an accessible name for an icon button."
+      ]
+    }
+  },
+  {
+    "component": "input",
+    "label": "Input",
+    "folder": "Controls",
+    "category": "Data Input",
+    "summary": "A field for one line of text.",
+    "states": [
+      "placeholder",
+      "outline",
+      "code",
+      "inline",
+      "inline-edit",
+      "title",
+      "sidebar",
+      "value",
+      "focus-visible",
+      "disabled",
+      "disabled-with-value",
+      "aria-invalid",
+      "aria-invalid-focus-visible",
+      "with-leading-icon-search"
+    ],
+    "note": "Keep the label visible when the field contains a value.",
+    "placement": [
+      "Use one line for a short value. Choose a textarea for paragraphs."
+    ],
+    "accessibility": {
+      "semantics": [
+        "Associate the label and validation message with the field."
+      ]
+    }
+  },
+  {
+    "component": "textarea",
+    "label": "Textarea",
+    "folder": "Controls",
+    "category": "Data Input",
+    "summary": "A field for longer text.",
+    "states": [
+      "placeholder",
+      "table",
+      "code",
+      "notes",
+      "title",
+      "value",
+      "value-overflowing",
+      "focus-visible",
+      "disabled",
+      "aria-invalid",
+      "aria-invalid-focus-visible"
+    ],
+    "placement": [
+      "Use for multi-line drafts. Allow enough height for several lines."
+    ],
+    "accessibility": {
+      "semantics": [
+        "Preserve line breaks and let the user review input before submitting."
+      ]
+    }
+  },
+  {
+    "component": "tab-strip",
+    "label": "Tab switcher",
+    "folder": "Controls",
+    "category": "Navigation",
+    "summary": "Switch between related views or open files.",
+    "states": [
+      "browser-first-selected",
+      "browser-file-selected",
+      "md-first-selected",
+      "md-last-selected",
+      "pill-md-first-selected",
+      "pill-md-last-selected",
+      "pill-closable-rest",
+      "pill-closable-hover",
+      "pill-closable-close-focus-visible",
+      "pill-closable-scrolled-to-selection",
+      "pill-inactive-hover",
+      "pill-sm-with-icons",
+      "md-justify-center",
+      "md-with-icon",
+      "sm-with-icons",
+      "sm-label-only",
+      "inactive-hover",
+      "focus-visible",
+      "overflow-unclipped"
+    ],
+    "placement": [
+      "Group related views at the same level. Keep the selected tab visible when the strip scrolls."
+    ],
+    "accessibility": {
+      "semantics": [
+        "Give each tab a distinct name and connect it to its panel."
+      ]
+    }
+  },
+  {
+    "component": "cell",
+    "label": "Cell",
+    "folder": "Containers",
+    "category": "Table & List",
+    "summary": "A row with a label and optional details on either side.",
+    "states": [
+      "type-list-cell",
+      "type-people-cell",
+      "region-trailing",
+      "selected",
+      "size-52-people",
+      "size-50-people",
+      "size-50",
+      "size-44",
+      "size-56",
+      "size-68"
+    ],
+    "placement": [
+      "Align a primary label with optional leading and trailing content."
+    ],
+    "accessibility": {
+      "semantics": [
+        "Expose interactive trailing controls separately from the label."
+      ]
+    }
+  },
+  {
+    "component": "collapsible",
+    "label": "Collapsible",
+    "folder": "Containers",
+    "category": "Container",
+    "summary": "Show or hide a section of content.",
+    "states": [
+      "closed",
+      "open",
+      "disabled"
+    ],
+    "placement": [
+      "Hide optional details when the summary alone is useful."
+    ],
+    "accessibility": {
+      "semantics": [
+        "Keep the toggle reachable and announce its expanded state."
+      ]
+    }
+  },
+  {
+    "component": "separator",
+    "label": "Divider",
+    "folder": "Containers",
+    "category": "Layout",
+    "summary": "A line separating related groups.",
+    "states": [
+      "horizontal",
+      "horizontal-inset",
+      "thick",
+      "vertical",
+      "horizontal-semantic"
+    ],
+    "placement": [
+      "Separate adjacent groups without introducing an extra heading."
+    ],
+    "accessibility": {
+      "semantics": [
+        "Use a decorative separator when the surrounding structure already conveys the grouping."
+      ]
+    }
+  },
+  {
+    "component": "sheet",
+    "label": "Sheet",
+    "folder": "Containers",
+    "category": "Overlay",
+    "summary": "A panel that slides over the page from an edge.",
+    "states": [
+      "side-right",
+      "side-left",
+      "side-top",
+      "side-bottom",
+      "no-close-button",
+      "with-footer",
+      "close-button-hover",
+      "close-button-focus-visible",
+      "closed-trigger-only"
+    ],
+    "composes": [
+      "ui/button"
+    ],
+    "placement": [
+      "Keep a short secondary task beside the current view."
+    ],
+    "accessibility": {
+      "semantics": [
+        "Move focus into the sheet when it opens and return focus to its trigger when it closes."
+      ]
+    }
+  },
+  {
+    "component": "list-row",
+    "label": "List row",
+    "folder": "Rows & headings",
+    "category": "Navigation",
+    "summary": "An item’s icon, title, details, and actions in one row.",
+    "states": [
+      "rest",
+      "plate-only",
+      "hover",
+      "focus-visible",
+      "static",
+      "no-trailing",
+      "coarse-pointer"
+    ],
+    "composes": [
+      "ui/button"
+    ]
+  },
+  {
+    "component": "drivers-cell",
+    "label": "Assignees",
+    "folder": "Rows & headings",
+    "category": "Content",
+    "summary": "List the people responsible for a task.",
+    "states": [
+      "single",
+      "three",
+      "overflow",
+      "names-only",
+      "interactive",
+      "empty"
+    ],
+    "composes": [
+      "ui/person-avatar",
+      "ui/member-profile-card"
+    ]
+  },
+  {
+    "component": "section-heading",
+    "label": "Section heading",
+    "folder": "Rows & headings",
+    "category": "Navigation",
+    "summary": "A heading for a section of the page.",
+    "states": [
+      "tier-top",
+      "tier-nested",
+      "tier-sub",
+      "all-three",
+      "truncated"
+    ]
+  },
+  {
+    "component": "dropdown-menu",
+    "label": "Dropdown Menu",
+    "folder": "Overlays",
+    "category": "Overlay",
+    "summary": "A short menu of actions or choices.",
+    "states": [
+      "open",
+      "closed"
+    ],
+    "placement": [
+      "Group related commands under a named trigger."
+    ],
+    "accessibility": {
+      "semantics": [
+        "Support arrow keys between items and Escape to close."
+      ]
+    }
+  },
+  {
+    "component": "tooltip",
+    "label": "Tooltip",
+    "folder": "Overlays",
+    "category": "Overlay",
+    "summary": "A brief label shown when a control is hovered or focused.",
+    "states": [
+      "open"
+    ],
+    "placement": [
+      "Explain a control briefly. Keep essential instructions visible on the page."
+    ],
+    "accessibility": {
+      "semantics": [
+        "Show the tooltip on focus as well as hover. Dismiss it on Escape."
+      ]
+    }
+  },
+  {
+    "component": "action-modal",
+    "label": "Action Modal",
+    "folder": "Overlays",
+    "category": "Overlay",
+    "summary": "A focused dialog with a title, content, and actions.",
+    "states": [
+      "open",
+      "canvas-insets-expanded",
+      "canvas-insets-collapsed",
+      "canvas-insets-right-panel",
+      "placement-viewport",
+      "appearance-dark"
+    ],
+    "composes": [
+      "ui/button"
+    ]
+  },
+  {
+    "component": "external-link-hover",
+    "label": "External link hover",
+    "folder": "Overlays",
+    "category": "Overlay",
+    "summary": "An Open label that follows the pointer over external links.",
+    "states": [
+      "external-link"
+    ]
+  },
+  {
+    "component": "artifact-category-badge",
+    "label": "File Category Badge",
+    "folder": "Status & feedback",
+    "category": "Feedback & Status",
+    "summary": "Shows the kind of work a file represents.",
+    "states": [
+      "text",
+      "image",
+      "audio",
+      "video",
+      "archive",
+      "pdf",
+      "spreadsheet",
+      "presentation",
+      "unknown",
+      "compact",
+      "large",
+      "icon-only"
+    ],
+    "composes": [
+      "ui/meta-badge"
+    ]
+  },
+  {
+    "component": "artifact-kind-badge",
+    "label": "File Kind Badge",
+    "folder": "Status & feedback",
+    "category": "Feedback & Status",
+    "summary": "Shows whether a file is a document, chart, or design.",
+    "states": [
+      "document",
+      "design-prototype",
+      "analytics-dashboard"
+    ],
+    "composes": [
+      "ui/meta-badge"
+    ]
+  },
+  {
+    "component": "artifact-lifecycle-badge",
+    "label": "Review State Pill",
+    "folder": "Status & feedback",
+    "category": "Feedback & Status",
+    "summary": "A file’s review status, shown with a word and colored ring.",
+    "states": [
+      "review-draft",
+      "review-in-review",
+      "review-approved",
+      "review-shipped",
+      "review-archived",
+      "review-undefined"
+    ],
+    "composes": [
+      "ui/meta-badge"
+    ]
+  },
+  {
+    "component": "meta-badge",
+    "label": "Meta badge",
+    "folder": "Status & feedback",
+    "category": "Feedback & Status",
+    "summary": "A small label with an optional mark.",
+    "states": [
+      "icon-leading",
+      "dot-leading",
+      "ring-dot-leading",
+      "no-leading",
+      "label-class-override"
+    ]
+  },
+  {
+    "component": "skeleton",
+    "label": "Skeleton",
+    "folder": "Status & feedback",
+    "category": "Feedback & Status",
+    "summary": "A placeholder matching the shape of content that is loading.",
+    "states": [
+      "pulse-at-rest",
+      "frozen-reduced-motion",
+      "sidebar-row-icon-and-text"
+    ],
+    "placement": [
+      "Reserve the final shape of content during a short load."
+    ],
+    "accessibility": {
+      "semantics": [
+        "Hide placeholder shapes from assistive technology. Announce loading once for the group."
+      ]
+    }
+  },
+  {
+    "component": "empty-state",
+    "label": "Empty state",
+    "folder": "Status & feedback",
+    "category": "Feedback & Status",
+    "summary": "Explain why a page or list is empty and what to do next.",
+    "states": [
+      "page",
+      "compact",
+      "pending"
+    ],
+    "composes": [
+      "ui/button"
+    ],
+    "usage": {
+      "use": [
+        "A notes page has no notes yet.",
+        "A folder is empty after its last note moved."
+      ],
+      "avoid": [
+        "Notes are still loading or a request failed.",
+        "A drop target needs a dashed frame."
+      ]
+    },
+    "placement": [
+      "Write one short heading and at most one sentence. Offer one action only when it helps.",
+      "Use “No notes yet” with “Create note”. Avoid vague headings like “Nothing here” and competing actions."
+    ],
+    "implementation": [
+      "Import EmptyState from @phil8-li/open-design-system/react/empty-state and load react/primitives.css.",
+      "Pass a decorative drawing that fills a 160 × 120 px slot on a page. The app supplies the artwork.",
+      "Keep body and action supplied while pending. Use action.busy while the action runs."
+    ],
+    "accessibility": {
+      "keyboard": [
+        {
+          "keys": "Enter or Space",
+          "result": "Activate the focused button."
+        }
+      ],
+      "semantics": [
+        "Choose h2, h3 or p to fit the surrounding content. Keep interactive content out of the sentence and drawing."
+      ]
+    },
+    "stateNotes": {
+      "page": "Center the group slightly above the middle. A decorative drawing can sit above the heading.",
+      "compact": "Use small text without a drawing inside a panel, list or dialog.",
+      "pending": "Keep the heading visible. Hide the sentence and action while reserving their space."
+    }
+  },
+  {
+    "component": "person-avatar",
+    "label": "Person avatar",
+    "folder": "Identity",
+    "category": "Content",
+    "summary": "A person’s photo, or their initials when no photo is available.",
+    "states": [
+      "photo",
+      "initials-fallback",
+      "corner-smooth",
+      "large",
+      "role-button"
+    ]
+  },
+  {
+    "component": "facepile",
+    "label": "Project team",
+    "folder": "Identity",
+    "category": "Content",
+    "summary": "Overlapping teammate photos with a count of additional people.",
+    "states": [
+      "rest",
+      "single",
+      "overflow",
+      "interactive",
+      "face-hover",
+      "face-focus-visible",
+      "css-length-size",
+      "no-overlap"
+    ],
+    "composes": [
+      "ui/person-avatar",
+      "ui/member-profile-card"
+    ]
+  },
+  {
+    "component": "team-facepile",
+    "label": "Team member pile",
+    "folder": "Identity",
+    "category": "Content",
+    "summary": "Teammate photos and an overflow count in a page header.",
+    "states": [
+      "rest",
+      "overflow-token",
+      "size-scale",
+      "face-hover",
+      "overflow-token-focus-visible"
+    ],
+    "composes": [
+      "ui/person-avatar",
+      "ui/member-profile-card"
+    ]
+  },
+  {
+    "component": "member-profile-card",
+    "label": "Member Profile Card / Overflow Members Card",
+    "folder": "Identity",
+    "category": "Overlay",
+    "summary": "A person’s profile shown beside their photo.",
+    "states": [
+      "trigger-rest",
+      "trigger-hover",
+      "overflow-trigger-rest"
+    ],
+    "composes": [
+      "ui/person-avatar"
+    ]
+  },
+  {
+    "component": "source-mark",
+    "label": "Source icon",
+    "folder": "Source marks",
+    "category": "Content",
+    "summary": "The logo or icon for a source.",
+    "states": [
+      "text-file",
+      "spreadsheet",
+      "slides",
+      "message",
+      "notes-file",
+      "local-doc",
+      "dashboard",
+      "experiment",
+      "diff",
+      "local-file",
+      "visualization",
+      "wiki",
+      "link",
+      "mono-override-text-file",
+      "mono-override-local-doc",
+      "mono-override-link"
+    ]
+  },
+  {
+    "component": "source-stamp",
+    "label": "Source Stamp",
+    "folder": "Source marks",
+    "category": "Content",
+    "summary": "A source icon inside a colored circle.",
+    "states": [
+      "default",
+      "kind-local-file",
+      "kind-link",
+      "size-css-var",
+      "size-20",
+      "size-44",
+      "border-2px",
+      "fill-0",
+      "fill-24",
+      "overlay"
+    ],
+    "composes": [
+      "ui/source-mark"
+    ]
+  },
+  {
+    "component": "source-glyph-brand-tile",
+    "label": "Source icon tile",
+    "folder": "Source marks",
+    "category": "Content",
+    "summary": "A source icon on a neutral background.",
+    "states": [
+      "text-file",
+      "spreadsheet",
+      "slides",
+      "message",
+      "notes-file",
+      "local-doc",
+      "dashboard",
+      "experiment",
+      "diff",
+      "local-file",
+      "visualization",
+      "wiki",
+      "link",
+      "size-14",
+      "size-32"
+    ],
+    "composes": [
+      "ui/source-mark"
+    ]
+  },
+  {
+    "component": "source-glyph-logo-mark",
+    "label": "Logo Mark Glyph",
+    "folder": "Source marks",
+    "category": "Content",
+    "summary": "A source logo without a background.",
+    "states": [
+      "text-file",
+      "spreadsheet",
+      "slides",
+      "message",
+      "notes-file",
+      "local-doc",
+      "dashboard",
+      "experiment",
+      "diff",
+      "local-file",
+      "visualization",
+      "wiki",
+      "link",
+      "size-14",
+      "size-32"
+    ],
+    "composes": [
+      "ui/source-mark"
+    ]
+  },
+  {
+    "component": "animated-chevron",
+    "label": "Disclosure chevron",
+    "folder": "Icons & text",
+    "category": "Utility",
+    "summary": "An arrow that rotates when a section opens or closes.",
+    "states": [
+      "right-closed",
+      "right-open",
+      "down-closed",
+      "down-open",
+      "size-chrome",
+      "right-open-reduced-motion"
+    ]
+  },
+  {
+    "component": "folder-icon",
+    "label": "Folder Icon",
+    "folder": "Icons & text",
+    "category": "Navigation",
+    "summary": "A folder icon with open and closed states.",
+    "states": [
+      "closed",
+      "open",
+      "size-marker",
+      "size-inline",
+      "size-chrome",
+      "size-header",
+      "size-feature",
+      "open-chrome",
+      "inherited-color",
+      "open-reduced-motion",
+      "closed-reduced-motion"
+    ]
+  },
+  {
+    "component": "truncated-title",
+    "label": "Truncated Title",
+    "folder": "Icons & text",
+    "category": "Content",
+    "summary": "A title that reveals its full text when it does not fit.",
+    "states": [
+      "inert",
+      "clipped"
+    ],
+    "composes": [
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "proposal-block",
+    "label": "Proposal block",
+    "folder": "Containers",
+    "category": "Feedback & Status",
+    "summary": "Review suggested text, to-dos and tables before applying changes.",
+    "states": [
+      "ready",
+      "working",
+      "done",
+      "edited",
+      "already",
+      "conflict",
+      "failed",
+      "unavailable"
+    ],
+    "composes": [
+      "ui/button"
+    ],
+    "usage": {
+      "use": [
+        "Approve a suggested checklist or review a table before insertion."
+      ],
+      "avoid": [
+        "The content needs inline editing."
+      ]
+    },
+    "interaction": [
+      {
+        "trigger": "Apply",
+        "result": "Keep the preview while working. Show a receipt with Undo until edited. Offer Refresh for conflicts and Retry for other failures."
+      }
+    ],
+    "implementation": [
+      "Pass the proposal state, folder choices and actions from the host. Use a distinct label for each proposal."
+    ],
+    "accessibility": {
+      "keyboard": [
+        {
+          "keys": "Enter or Space",
+          "result": "Run the focused action."
+        }
+      ],
+      "semantics": [
+        "Status changes are announced. To-dos are read-only."
+      ]
+    }
+  },
+  {
+    "component": "document-link",
+    "label": "Document link",
+    "folder": "Rows & headings",
+    "category": "Navigation",
+    "summary": "Open a related document from a list row or pick one from a header.",
+    "states": [
+      "empty",
+      "single",
+      "multiple",
+      "archived",
+      "open"
+    ],
+    "composes": [
+      "ui/dropdown-menu"
+    ],
+    "usage": {
+      "use": [
+        "Link to source material from a list or a detail view."
+      ],
+      "avoid": [
+        "A parent link already covers this area."
+      ]
+    },
+    "placement": [
+      "Keep 44 px clear from the top of the caption. Place row actions beside the link."
+    ],
+    "implementation": [
+      "Pass distinct destinations in display order. Provide a fallback when there are no linked documents."
+    ],
+    "interaction": [
+      {
+        "trigger": "Row",
+        "result": "Open the first document."
+      },
+      {
+        "trigger": "Header",
+        "result": "Choose from multiple documents."
+      }
+    ],
+    "accessibility": {
+      "keyboard": [
+        {
+          "keys": "Enter",
+          "result": "Open the link or menu."
+        },
+        {
+          "keys": "Arrow keys",
+          "result": "Move through documents."
+        },
+        {
+          "keys": "Escape",
+          "result": "Close the menu."
+        }
+      ],
+      "semantics": [
+        "The name includes the full title, archive status and additional count."
+      ]
+    }
+  }
+]

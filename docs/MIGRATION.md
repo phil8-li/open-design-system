@@ -11,10 +11,17 @@ To keep the previous corners everywhere, add this after our stylesheet:
   --radius-sm: 8px; --radius-md: 10px; --radius-lg: 12px; --radius-xl: 12px;
   --radius-2xl: 14px; --radius-3xl: 16px; --radius-4xl: 16px;
   --radius-5xl: 18px; --radius-6xl: 22px; --radius-7xl: 26px;
+  --content-canvas-radius: 12px;
 }
 ```
 
+A radius you set yourself, in `:root` or in a Tailwind `@theme`, applies on desktop and on phones. To give phones another value, set it again in your own media query. If you load `css/tokens.css`, put your values in `:root` after it.
+
 If you read the numbers in script, `radius` has the desktop value and `compactRadius` the phone value. Prefer the CSS variable, which is right for both.
+
+## Brand assets
+
+The package no longer includes `./brand/*`. Replace those imports and favicon URLs with files hosted by your app. The catalog icons are site assets. React and CSS imports are unchanged.
 
 ## Overlay trees
 

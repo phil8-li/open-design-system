@@ -2,30 +2,8 @@
 
 import * as React from "react"
 
-// HOUSE RULE — a left-panel page switch is a REFRESH, not a transition.
-// ----------------------------------------------------------------------------
-// The rows in the left panel sit side by side at the same level; there is no
-// spatial relationship between the pages they open. So swapping between them
-// must not animate: the destination paints complete and settled on the first
-// frame — no crossfade, no shared-element travel, no mount reveal, no stagger.
-// (A card→reader zoom is the opposite case: the card IS the reader's origin, so
-// that morph stays. It never routes through here.)
-//
-// The signal is a nonce the left panel bumps on click (capture phase, so the
-// bump batches into the SAME commit as the navigation's own state update).
-// `static` is true from that commit until the swap is over.
-//
-// "Over" is the user's NEXT input, not a frame count. Every destination worth
-// suppressing is code-split (`dynamic(...)` in project-shell), so the incoming
-// page mounts hundreds of ms after the click — a two-frame window closes long
-// before it and the entrance plays anyway, which is the exact bug this file
-// exists to fix. Whatever appears with no input in between appeared BECAUSE of
-// that click; the next pointer or key press starts a new causal chain and is
-// the honest end of the swap. There is deliberately no timeout: a slow chunk
-// or data response still belongs to this navigation, however long it takes.
-// Starting an interaction (including sending a message) releases the guard
-// before that action, so its later response retains its own reveal.
-
+// A navigation nonce suppresses entrance animations until the next user input.
+// A lazy destination may mount several frames after navigation.
 const NavSwapStaticContext = React.createContext(false)
 
 export function NavSwapStaticProvider({

@@ -56,7 +56,6 @@ export declare function typographyCssVars(s?: TypeScaleSettings): Record<string,
 export declare function typeStyle(token: TypeToken): React.CSSProperties;
 export declare const CARD_TITLE_LEADING = 1.2;
 export declare function cardTitleStyle(token: TypeToken): React.CSSProperties;
-/** Paragraph copy in an artifact or note card, relative to its preview role. */
 export declare const CARD_PREVIEW_PARAGRAPH_CLASS = "text-[1em] leading-[1.6] text-foreground/85";
 export type CardTextRole = "eyebrow" | "title" | "preview" | "body";
 export type CardRoleTokens = Record<CardTextRole, TypeToken>;

@@ -56,7 +56,7 @@ function walkFiles(dir) {
 {
   const pkg = JSON.parse(read("package.json"));
   const files = Array.isArray(pkg.files) ? pkg.files : [];
-  const leaked = files.filter((f) => /^(?:\.?\/)?(?:site|\.site|\.pages-build|scripts)(?:\/|$)/.test(String(f)));
+  const leaked = files.filter((f) => /^(?:\.?\/)?(?:brand|site|\.site|\.pages-build|scripts)(?:\/|$)/.test(String(f)));
   // Compare with the upstream manifest when git history is available, else with the committed HEAD.
   let reference = null;
   let refName = "";
@@ -67,11 +67,12 @@ function walkFiles(dir) {
       break;
     } catch {}
   }
-  // A new folder is fine only when a public export points into it. Nothing may leave the list.
+  // Brand assets are site-only. Keep every other package path and require exports for additions.
   const targets = Object.values(pkg.exports).flatMap((t) => (typeof t === "string" ? [t] : Object.values(t)));
-  const removed = (reference ?? []).filter((f) => !files.includes(f));
+  const removed = (reference ?? []).filter((f) => f !== "brand" && !files.includes(f));
   const added = files.filter((f) => reference && !reference.includes(f));
   const unused = added.filter((f) => !targets.some((t) => t === `./${f}` || t.startsWith(`./${f}/`)));
+  if (targets.some(t => t.startsWith("./brand/"))) leaked.push("./brand/*");
   if (leaked.length) {
     fail("package-files", `landing or tooling paths leaked into package.json#files: ${leaked.join(", ")}`);
   } else if (removed.length || unused.length) {

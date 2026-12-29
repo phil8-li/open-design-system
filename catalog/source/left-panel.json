@@ -1,0 +1,326 @@
+[
+  {
+    "component": "b1-panel-shell",
+    "label": "Panel shell",
+    "folder": "Panel shell",
+    "category": "Layout",
+    "summary": "The full-height container for the left panel.",
+    "states": [
+      "shell-expanded-full-height"
+    ]
+  },
+  {
+    "component": "a1-collapse-state",
+    "label": "Collapse state (expanded / collapsed rail)",
+    "folder": "Panel shell",
+    "category": "Navigation",
+    "summary": "The left panel shown expanded or as a narrow icon strip.",
+    "states": [
+      "expanded",
+      "collapsed-rail"
+    ],
+    "placement": [
+      "Offer a compact rail when navigation would crowd the page."
+    ],
+    "accessibility": {
+      "semantics": [
+        "Keep the toggle label in sync with the next action."
+      ]
+    }
+  },
+  {
+    "component": "a6-background",
+    "label": "Background / glass",
+    "folder": "Panel shell",
+    "category": "Layout",
+    "summary": "The left panel’s background, selection, and focus colors.",
+    "states": [
+      "themed-sidebar-chrome"
+    ]
+  },
+  {
+    "component": "a7-scrollbar",
+    "label": "Scrollbar states",
+    "folder": "Panel shell",
+    "category": "Utility",
+    "summary": "Scrolling within the left panel, with the scrollbar hidden.",
+    "states": []
+  },
+  {
+    "component": "a8-persistence",
+    "label": "Persistence",
+    "folder": "Panel shell",
+    "category": "Utility",
+    "summary": "Remembers the panel’s width, row order, and open state.",
+    "states": []
+  },
+  {
+    "component": "b15-resize-handle",
+    "label": "Resize handle",
+    "folder": "Panel shell",
+    "category": "Utility",
+    "summary": "Drag the panel’s edge to resize it, or click to collapse it.",
+    "states": [
+      "expanded-col-resize",
+      "collapsed-e-resize",
+      "focus-visible"
+    ]
+  },
+  {
+    "component": "b16-sidebar-trigger",
+    "label": "Sidebar Trigger",
+    "folder": "Panel shell",
+    "category": "Navigation",
+    "summary": "Opens or closes the left panel.",
+    "states": [
+      "rest",
+      "hover",
+      "focus-visible",
+      "active",
+      "collapsed-pane"
+    ],
+    "composes": [
+      "ui/button"
+    ]
+  },
+  {
+    "component": "left-panel-toggle",
+    "label": "Left panel toggle",
+    "folder": "Panel shell",
+    "category": "Navigation",
+    "summary": "Opens the left panel when the window is narrow.",
+    "states": [
+      "mounted-hidden-on-web"
+    ],
+    "composes": [
+      "ui/button",
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "right-panel-toggle",
+    "label": "Right panel toggle",
+    "folder": "Panel shell",
+    "category": "Navigation",
+    "summary": "Shows or hides the right panel.",
+    "states": [
+      "closed",
+      "open",
+      "hover",
+      "open-hover",
+      "focus-visible",
+      "open-focus-visible",
+      "seat",
+      "seat-empty",
+      "seat-clearance"
+    ],
+    "composes": [
+      "ui/button",
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "sidebar-search",
+    "label": "Sidebar search",
+    "folder": "Header & search",
+    "category": "Data Input",
+    "summary": "Find an item by name.",
+    "states": [
+      "bare-icon",
+      "icon-box",
+      "hover-shortcut-revealed"
+    ]
+  },
+  {
+    "component": "sidebar-shortcut",
+    "label": "Keyboard shortcut hint",
+    "folder": "Header & search",
+    "category": "Utility",
+    "summary": "A keyboard shortcut shown beside an action.",
+    "states": [
+      "sidebar-hint-rest",
+      "sidebar-hint-hover",
+      "sidebar-hint-focus-visible",
+      "tooltip-hint-bare",
+      "tooltip-hint-in-tooltip"
+    ]
+  },
+  {
+    "component": "global-nav",
+    "label": "Main navigation",
+    "folder": "Tree & rows",
+    "category": "Navigation",
+    "summary": "Group frequent destinations and pinned items.",
+    "states": [
+      "rest"
+    ]
+  },
+  {
+    "component": "global-nav-row",
+    "label": "Global nav row",
+    "folder": "Tree & rows",
+    "category": "Navigation",
+    "summary": "A destination with its icon, name, and optional actions.",
+    "states": [
+      "rest",
+      "selected",
+      "hover",
+      "selected-hover",
+      "focus-visible",
+      "with-shortcut",
+      "after-label-overlay",
+      "truncated-label",
+      "dragging",
+      "coarse-pointer"
+    ],
+    "composes": [
+      "ui/button"
+    ]
+  },
+  {
+    "component": "global-nav-icons",
+    "label": "Global nav glyphs",
+    "folder": "Tree & rows",
+    "category": "Navigation",
+    "summary": "The icons used for destinations in the left panel.",
+    "states": [
+      "rest",
+      "on-selected-row"
+    ]
+  },
+  {
+    "component": "project-folder-menu",
+    "label": "Project folder menu",
+    "folder": "Tree & rows",
+    "category": "Navigation",
+    "summary": "Actions available for a project folder.",
+    "states": [
+      "trigger-rest",
+      "trigger-hover",
+      "trigger-focus-visible",
+      "open-admin",
+      "open-unwired",
+      "gate-closed"
+    ],
+    "composes": [
+      "ui/dropdown-menu",
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "b2-sidebar-menu-button",
+    "label": "Sidebar menu row",
+    "folder": "Tree & rows",
+    "category": "Navigation",
+    "summary": "A selectable menu row with an icon and label.",
+    "states": [
+      "rest",
+      "hover",
+      "focus-visible",
+      "active-pressed",
+      "selected",
+      "selected-hover",
+      "disabled",
+      "size-sm",
+      "size-lg",
+      "variant-outline"
+    ],
+    "composes": [
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "b3-quick-link-row",
+    "label": "Quick-link row",
+    "folder": "Tree & rows",
+    "category": "Navigation",
+    "summary": "An icon and label for a left-panel action.",
+    "states": [
+      "labels-cluster-rest",
+      "row-hover",
+      "row-focus-visible"
+    ]
+  },
+  {
+    "component": "b12-trailing-cluster",
+    "label": "Trailing cluster (drag handle + overflow menu)",
+    "folder": "Tree & rows",
+    "category": "Action",
+    "summary": "The drag handle and menu at the end of a row.",
+    "states": [
+      "handle-rest",
+      "revealed-dragging",
+      "foreground-selected",
+      "mask-layout-two",
+      "mask-layout-one",
+      "revealed-coarse-pointer"
+    ],
+    "composes": [
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "sidebar-session-meta",
+    "label": "Session Title / Session Meta",
+    "folder": "Tree & rows",
+    "category": "Content",
+    "summary": "A chat’s title, agent status, and unread indicator.",
+    "states": [
+      "title-inert",
+      "title-clipped",
+      "meta-running",
+      "meta-unread",
+      "meta-error",
+      "meta-running-read",
+      "meta-unread-read"
+    ],
+    "composes": [
+      "ui/truncated-title"
+    ]
+  },
+  {
+    "component": "rail-peek-card",
+    "label": "Rail peek card",
+    "folder": "Collapsed rail",
+    "category": "Navigation",
+    "summary": "A preview of a destination beside the collapsed panel.",
+    "states": [
+      "folder-peek",
+      "chats-peek",
+      "empty",
+      "reduced-motion"
+    ]
+  },
+  {
+    "component": "b14-project-peek-card",
+    "label": "Pin indicator",
+    "folder": "Collapsed rail",
+    "category": "Overlay",
+    "summary": "Marks a folder pinned to the left panel.",
+    "states": [
+      "pin-glyph-unpinned",
+      "pin-glyph-pinned"
+    ]
+  },
+  {
+    "component": "a5-overlay-states",
+    "label": "Overlay states",
+    "folder": "Overlays & transitions",
+    "category": "Navigation",
+    "summary": "Search, menus, and previews shown over the left panel.",
+    "states": [],
+    "composes": [
+      "ui/dropdown-menu"
+    ]
+  },
+  {
+    "component": "nav-swap-static",
+    "label": "Nav swap static",
+    "folder": "Overlays & transitions",
+    "category": "Navigation",
+    "summary": "Shows the selected page immediately after navigation.",
+    "states": [
+      "settled"
+    ]
+  }
+]
