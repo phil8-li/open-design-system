@@ -3,6 +3,10 @@ import SwiftUI
 import UIKit
 import XCTest
 
+extension XCUIElement {
+    fileprivate var textValue: String? { value as? String }
+}
+
 final class MobileUIStudioUITests: XCTestCase {
     @MainActor
     private func launch(_ arguments: String...) -> XCUIApplication {
@@ -52,7 +56,7 @@ final class MobileUIStudioUITests: XCTestCase {
         tap(more)
         XCTAssertTrue(app.buttons["mobile.context.action.save"].waitForExistence(timeout: 3))
         tap(app.buttons["Cancel"])
-        XCTAssertTrue(fern.isHittable)
+        XCTAssertTrue(fern.wait(for: \.isHittable, toEqual: true, timeout: 5))
         XCTAssertFalse(app.staticTexts["studio.large-title"].exists)
         fern.press(forDuration: 1)
         XCTAssertTrue(app.buttons["mobile.context.action.save"].waitForExistence(timeout: 3))
@@ -92,16 +96,17 @@ final class MobileUIStudioUITests: XCTestCase {
         let app = launch("resize", "reduce-motion")
         tap(app.buttons["studio.record.gate"])
         tap(app.buttons["mobile.command.update"])
-        let field = app.descendants(matching: .any)["mobile.input.text"]
+        let field = app.textFields["mobile.input.text"]
         tap(field)
-        // The first software keyboard can become visible before input services
-        // are ready. A hardware keyboard may not present a keyboard view at all.
-        _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
         let draft = "Draft"
         field.typeText(draft)
-        if let prefix = field.value as? String, !prefix.isEmpty, prefix != draft, draft.hasPrefix(prefix) {
-            // Complete a dropped suffix only during setup, never after resizing.
+        // A partial value can still be receiving keystrokes. Only complete a
+        // missing suffix after the full draft has timed out, before resizing.
+        if !field.wait(for: \.textValue, toEqual: draft, timeout: 5),
+            let prefix = field.textValue, !prefix.isEmpty, prefix != draft, draft.hasPrefix(prefix)
+        {
             field.typeText(String(draft.dropFirst(prefix.count)))
+            XCTAssertTrue(field.wait(for: \.textValue, toEqual: draft, timeout: 5))
         }
         XCTAssertEqual(field.value as? String, "Draft")
         tap(app.buttons["studio.resize"])
@@ -191,18 +196,19 @@ final class MobileUIStudioUITests: XCTestCase {
         XCTAssertTrue(close.isHittable)
         close.tap()
         XCTAssertTrue(modal.waitForNonExistence(timeout: 3))
-        XCTAssertTrue(trigger.isHittable)
-        XCTAssertTrue(card.isHittable)
+        XCTAssertTrue(trigger.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 5))
         XCTAssertFalse(app.buttons["mobile.sidebar.close"].exists)
         XCTAssertFalse(app.buttons["mobile.sidebar.scrim"].exists)
         XCTAssertEqual(app.buttons.matching(identifier: "mobile.destination.section.saved").count, 1)
-        XCTAssertTrue(app.buttons["mobile.destination.section.saved"].isHittable)
+        let saved = app.buttons["mobile.destination.section.saved"]
+        XCTAssertTrue(saved.wait(for: \.isHittable, toEqual: true, timeout: 5))
         tap(trigger)
         XCTAssertTrue(modal.waitForExistence(timeout: 3))
         modal.buttons["mobile.sidebar.scrim"].coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.5)).tap()
         XCTAssertTrue(modal.waitForNonExistence(timeout: 3))
-        XCTAssertTrue(trigger.isHittable)
-        XCTAssertTrue(card.isHittable)
+        XCTAssertTrue(trigger.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 5))
         tap(card)
         let title = app.staticTexts["studio.large-title"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
@@ -264,7 +270,7 @@ final class MobileUIStudioUITests: XCTestCase {
         tap(more)
         tap(app.buttons["Cancel"])
         XCTAssertTrue(more.waitForExistence(timeout: 3))
-        XCTAssertTrue(more.isHittable)
+        XCTAssertTrue(more.wait(for: \.isHittable, toEqual: true, timeout: 5))
         tap(app.buttons["mobile.command.save"])
         XCTAssertEqual(app.buttons["mobile.command.save"].label, "Unsave")
         XCTAssertEqual(app.buttons.matching(identifier: "mobile.toast.action").count, 1)
@@ -337,7 +343,7 @@ final class MobileUIStudioUITests: XCTestCase {
         XCTAssertTrue(title.waitForNonExistence(timeout: 5))
         XCTAssertFalse(close.exists, "System back must never present the drawer")
         XCTAssertTrue(app.buttons["studio.record.gate"].waitForExistence(timeout: 3))
-        XCTAssertTrue(menu.isHittable)
+        XCTAssertTrue(menu.wait(for: \.isHittable, toEqual: true, timeout: 5))
         XCTAssertFalse(close.exists)
     }
 
@@ -349,8 +355,8 @@ final class MobileUIStudioUITests: XCTestCase {
             let share = app.buttons["mobile.nav.share"]
             let more = app.buttons["mobile.nav.more"]
             XCTAssertTrue(share.waitForExistence(timeout: 3))
-            XCTAssertTrue(share.isHittable)
-            XCTAssertTrue(more.isHittable)
+            XCTAssertTrue(share.wait(for: \.isHittable, toEqual: true, timeout: 5))
+            XCTAssertTrue(more.wait(for: \.isHittable, toEqual: true, timeout: 5))
             XCTAssertLessThanOrEqual(share.frame.maxX, more.frame.minX + 1)
             XCTAssertEqual(share.frame.midY, more.frame.midY, accuracy: 1)
             XCTAssertTrue(app.buttons["mobile.command.update"].wait(for: \.isHittable, toEqual: true, timeout: 5))
@@ -396,7 +402,7 @@ final class MobileUIStudioUITests: XCTestCase {
         XCTAssertEqual(more.frame.minY, card.frame.minY, accuracy: 1)
         tap(more)
         tap(app.buttons["Cancel"])
-        XCTAssertTrue(card.isHittable)
+        XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 5))
         XCTAssertFalse(app.staticTexts["studio.large-title"].exists)
     }
 
