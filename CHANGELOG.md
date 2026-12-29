@@ -4,6 +4,20 @@ Dates are year-month-day. How to upgrade, and how to go back: [Migration](docs/M
 
 ## Unreleased
 
+- `validateTree` requires one component child for `DropdownMenuPortal` and rejects `asChild` on `TooltipContent`.
+- Added `EmptyState` for empty pages and compact lists, with an optional drawing slot and one optional action.
+- Added [ChoiceCard](docs/API.md#choicecard) to `react` for single answers, free text and review, plus [task lines](docs/ADOPTION-GUIDE.md#task-lines) in `css/task-line.css`.
+- Added [`MobileTabDock`](docs/mobile.md#phone-patterns) for icon tabs, detail navigation, create and empty page actions on the web.
+- Added `MobileEditorToolbar` for caret and selection commands, plus sheet actions, inline search and grouped settings rows.
+- Added `MobileActionRow` for native list actions and `mobileTextStyle` for list typography.
+- Added `MobileCardStatus` for changing a card’s status.
+- Added a fixed action to `MobileDock` and shared spring roles for phone interactions.
+- Added `MobileSheet` for native forms with two detents and a dismiss button.
+- Added search and footer slots to `AdaptiveNavigationShell`.
+- Extended `MobileBottomInputBar` with optional attachment and dictation actions.
+- Added `ProposalBlock` and `DocumentLink` for reviewing suggestions and opening related documents. SwiftUI counterparts `MobileProposalBlock` and `MobileDocumentLink` share a Studio example.
+- `MobileListItem` (web) has optional swipe and menu actions for Archive with Undo. A full swipe archives on release 80 px beyond the revealed action. On iOS, use `MobileActionRow` with a reversible Archive command.
+- Compact empty states use the sidebar colors for their action inside a sidebar.
 - Added a Swift package for iOS 18 and later: `MobileUI`, `DesignTokens` and a standalone sample app. No change to the npm entries.
 - New entry `list-window`, without React: which rows of a long list to draw, a place that holds still while rows change, and a selection by id. [API](docs/API.md#long-lists) names two examples with 10,000 rows.
 - `validateTree` can [check selection](docs/REGISTRY.md#check-selection) without changing the default checks.

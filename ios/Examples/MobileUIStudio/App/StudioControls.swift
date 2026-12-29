@@ -24,6 +24,9 @@ struct StudioControls: View {
     let showsDock: Bool
     @State private var sample = Sample.normal
     @State private var draft = ""
+    @State private var showsList = false
+    @State private var showsAttachments = false
+    @State private var showsReview = false
 
     private var issues: [MobileDestinationIssue] {
         StudioDomain.allCases.flatMap { domain in
@@ -39,6 +42,10 @@ struct StudioControls: View {
             Toggle("Icons only in dock", isOn: $session.collapsedDock)
                 .frame(minHeight: DesignTokens.interaction.touchTarget)
         }
+        Button("Phone list") { showsList = true }
+            .sheet(isPresented: $showsList) { PhoneList() }
+        Button("Suggestion review") { showsReview = true }
+            .sheet(isPresented: $showsReview) { SuggestionReview() }
         Text("Surface state").font(DesignTokens.typography.scale.h4.role.font())
         Picker("Surface state", selection: $sample) {
             ForEach(Sample.allCases, id: \.self) { item in
@@ -51,8 +58,20 @@ struct StudioControls: View {
         MobileGroupedRow(title: "Field updates", subtitle: "Local preview", systemImage: "tray", state: sample.state)
         MobileBottomInputBar(
             text: $draft, prompt: "Try a message", state: sample.state, submitLabel: "Preview",
+            onAttach: { showsAttachments = true },
+            onDictate: { draft = "Sample dictated message" },
             onSubmit: { session.show(draft, kind: .info) }, onCancel: { draft = "" }
         )
+        .sheet(isPresented: $showsAttachments) {
+            MobileSheet("Attachments") {
+                List(["Photo", "Document"], id: \.self) { item in
+                    Button(item) {
+                        draft += "[\(item)]"
+                        showsAttachments = false
+                    }
+                }
+            }
+        }
         Divider()
         Text("Toast previews").font(DesignTokens.typography.scale.h4.role.font())
         MobileFloatingToolbar(commands: [

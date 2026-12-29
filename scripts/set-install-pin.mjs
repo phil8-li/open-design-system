@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process"
 import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
+import { buildSync } from "esbuild"
 import { isEntry, realRoot } from "./entry.mjs"
 
 export const ROOT = realRoot(resolve(import.meta.dirname, ".."))
@@ -19,19 +20,39 @@ async function atomicWriteFile(filePath, content) {
   await rename(tmp, filePath)
 }
 
-function exportMatches(exportsMap, subpath) {
-  if (!exportsMap || typeof exportsMap !== "object") return false
-  if (Object.prototype.hasOwnProperty.call(exportsMap, subpath)) return true
+function exportTarget(exportsMap, subpath) {
+  if (Object.hasOwn(exportsMap, subpath)) return exportsMap[subpath]
   for (const pattern of Object.keys(exportsMap)) {
     const star = pattern.indexOf("*")
     if (star === -1) continue
     const prefix = pattern.slice(0, star)
     const suffix = pattern.slice(star + 1)
     if (subpath.startsWith(prefix) && subpath.endsWith(suffix) && subpath.length >= prefix.length + suffix.length) {
-      return true
+      return exportsMap[pattern].replace("*", subpath.slice(prefix.length, subpath.length - suffix.length))
     }
   }
-  return false
+}
+
+// Read the built module without executing code from the candidate revision.
+export function missingLandingImports(source, exportsMap, read) {
+  const text = source.replaceAll("${PACKAGE}", PKG_NAME).replaceAll("&quot;", '"')
+  const imports = /import\s+(?:\{([^}]+)\}\s+from\s+)?["']@phil8-li\/open-design-system\/([^"']+)["']/g
+  const missing = []
+  for (const [, names, path] of text.matchAll(imports)) {
+    const subpath = "./" + path
+    const target = exportTarget(exportsMap, subpath)
+    const file = typeof target === "string" ? target : target?.default
+    const contents = file && read(file)
+    if (contents == null) missing.push(subpath)
+    else if (names) {
+      const { metafile } = buildSync({ stdin: { contents }, format: "esm", write: false, metafile: true })
+      const available = Object.values(metafile.outputs)[0].exports
+      for (const name of names.split(",").map(value => value.trim().split(/\s+/)[0])) {
+        if (name && !available.includes(name)) missing.push(`${subpath} (${name})`)
+      }
+    }
+  }
+  return missing
 }
 
 export async function collectDocumentedImports(root) {
@@ -87,15 +108,28 @@ export async function setInstallPin({ root = ROOT, sha, check = false } = {}) {
   const documented = await collectDocumentedImports(root)
   const missing = []
   for (const [subpath, files] of [...documented.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-    if (!exportMatches(exportsAtSha, subpath)) {
+    if (!exportTarget(exportsAtSha, subpath)) {
       missing.push({ subpath, files: [...files].sort() })
     }
+  }
+
+  for (const rel of ["site/index.html", "site/landing/app.js"]) {
+    const source = await readFile(join(root, rel), "utf8").catch(error => {
+      if (error.code === "ENOENT") return ""
+      throw error
+    })
+    const absent = missingLandingImports(source, exportsAtSha, file => {
+      try {
+        return execFileSync("git", ["show", `${sha}:${file.slice(2)}`], { cwd: root, encoding: "utf8", stdio: "pipe" })
+      } catch { return undefined }
+    })
+    for (const subpath of absent) missing.push({ subpath, files: [rel] })
   }
 
   if (missing.length > 0) {
     const details = missing.map(m => `  - ${PKG_NAME}/${m.subpath.slice(2)} (in ${m.files.join(", ")})`).join("\n")
     const err = new Error(
-      `ODS_PIN_MISSING_EXPORTS (${sha}): revision ${sha} lacks ${missing.length} documented export(s):\n${details}\nFix: pin a commit whose package.json exports every documented subpath`,
+      `ODS_PIN_MISSING_EXPORTS (${sha}): revision ${sha} lacks ${missing.length} documented export(s):\n${details}\nFix: pin a commit that ships every documented entry and named import`,
     )
     err.code = "ODS_PIN_MISSING_EXPORTS"
     err.missing = missing

@@ -13,6 +13,7 @@ const manifest = JSON.parse(await readFile(new URL("../package.json", import.met
 const portable = {
   button: ["Button", "buttonVariants"],
   cell: ["Cell", "CellLeading", "CellText", "CellTrailing"],
+  "empty-state": ["EmptyState"],
   input: ["Input"],
   separator: ["Separator"],
   skeleton: ["Skeleton", "SKELETON_SHAPE_CLASS"],
@@ -69,10 +70,15 @@ test("portable entry declarations work in a strict NodeNext consumer", () => {
     import { Button as SharedButton } from "@phil8-li/open-design-system/react"
     import { Button, buttonVariants } from "@phil8-li/open-design-system/react/button"
     import { Cell, type CellType } from "@phil8-li/open-design-system/react/cell"
+    import { EmptyState, type EmptyStateAction } from "@phil8-li/open-design-system/react/empty-state"
     import { Input } from "@phil8-li/open-design-system/react/input"
     import { Separator } from "@phil8-li/open-design-system/react/separator"
     import { Skeleton, type SkeletonShape } from "@phil8-li/open-design-system/react/skeleton"
     import { Textarea } from "@phil8-li/open-design-system/react/textarea"
+    const action: EmptyStateAction = { label: "Create note", onAction() {} }
+    createElement(EmptyState, { heading: "No notes yet", action, as: "h2", layout: "page" })
+    // @ts-expect-error Only one action is allowed.
+    createElement(EmptyState, { heading: "No notes yet", action: [action, action] })
     const shared: typeof SharedButton = Button
     const portable: typeof Button = SharedButton
     const props: ComponentProps<typeof Button> = { variant: "ghost", iconTone: "trailing" }

@@ -23,7 +23,7 @@
     "DropdownMenuPortal": {
       "purpose": "Portal container for DropdownMenu overlay content.",
       "accessibility": { "role": "none", "name": "none" },
-      "composition": { "ancestors": ["DropdownMenu"], "children": ["any"] }
+      "composition": { "ancestors": ["DropdownMenu"], "children": ["any"], "singleChild": true }
     },
     "DropdownMenuTrigger": {
       "purpose": "Interactive trigger control that opens a DropdownMenu.",

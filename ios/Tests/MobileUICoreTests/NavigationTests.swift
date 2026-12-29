@@ -6,6 +6,20 @@ final class NavigationTests: XCTestCase {
         MobileDestination(id: .init(namespace: "site", value: $0), label: "Station", icon: .symbols("map", "map.fill"))
     }
 
+    func testDrawerLimitsAndVelocityAcrossWidths() {
+        for width: CGFloat in [0, 40, 320, 402, 466, 890, 1366] {
+            let geometry = DrawerGeometry(containerWidth: width)
+            XCTAssertLessThanOrEqual(geometry.drawerWidth, max(0, width - geometry.minimumReveal))
+            XCTAssertLessThanOrEqual(geometry.drawerWidth, geometry.preferredWidth)
+            XCTAssertEqual(geometry.progress(base: 0, translationX: -100), 0)
+            guard geometry.drawerWidth > 0 else { continue }
+            XCTAssertEqual(geometry.progress(base: 1, translationX: 300), 1)
+            XCTAssertEqual(geometry.progress(base: 0, translationX: geometry.drawerWidth / 2), 0.5, accuracy: 0.001)
+            XCTAssertTrue(geometry.settlesOpen(progress: 0.2, velocityX: 450))
+            XCTAssertFalse(geometry.settlesOpen(progress: 0.8, velocityX: -450))
+        }
+    }
+
     func testScopedIDsAndAssetPairs() throws {
         var other = routes[0].id
         other.scope = "another"

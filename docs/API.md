@@ -14,7 +14,10 @@ Every public name, by entry. Put `@phil8-li/open-design-system/` before an entry
 | `react/button` | `Button`, `buttonVariants` | |
 | `react/cell` | `Cell`, `CellLeading`, `CellText`, `CellTrailing` | `CellType`, `CellSize` |
 | `react/collapsible` | `Collapsible`, `CollapsibleTrigger`, `CollapsibleContent` | |
+| `react/document-link` | `DocumentLink` | `DocumentLinkProps`, `LinkedDocument` |
+| `react/proposal-block` | `ProposalBlock` | `ProposalBlockProps`, `ProposalPart`, `ProposalState`, `ProposalChoice` |
 | `react/dropdown-menu` | See [DropdownMenu](#dropdownmenu) | |
+| `react/empty-state` | `EmptyState` | `EmptyStateAction` |
 | `react/input` | `Input` | |
 | `react/layout-scope` | `LayoutScope`, `PortalContainerProvider`, `usePortalContainer` | |
 | `react/separator` | `Separator` | |
@@ -26,6 +29,39 @@ Every public name, by entry. Put `@phil8-li/open-design-system/` before an entry
 | `react/textarea` | `Textarea` | |
 | `react/tooltip` | `Tooltip`, `TooltipTrigger`, `TooltipContent`, `TooltipProvider` | |
 
+### Suggestions and related documents
+
+Both components use `react/desktop.css` and accept only the props below. [SwiftUI examples](../ios/README.md#suggestions-and-related-documents) use the same states.
+
+- `ProposalBlock` previews an edit or a checklist. Pass a unique `label`, read-only `parts` (text, todo with checked, or table with columns and rows), `state`, one `primary` choice and `onUndo`. Each choice has a label and an `onSelect` callback. Optional `secondary` choices can open a destination picker or dismiss the suggestion.
+- Set `promotedTitle` to show matching first text as a bold title once. A leading Markdown heading marker and extra spaces are ignored for comparison. Other text stays intact. Pass `folder={{ value, options, onChange }}` with distinct string values and labels. Omit `onChange` for a fixed folder. A value missing from the options disables the primary action. The host supplies permitted destinations and uses the selected value when applying.
+- Set `state` to `working` while the host applies changes. The preview stays visible and action buttons are disabled. On `failed`, Retry calls `onRetry` or repeats the primary choice. Use `unavailable` to remove content and actions. Pass `status` for a specific message or `labels` for localized defaults.
+- Use `conflict` with `onRefresh` to offer only a secondary Refresh. After a successful write, `done` shows Undo and the optional `link` (label and href) and folder. If later edits prevent Undo, `edited` keeps the receipt and explains why. For a move that would change nothing, `already` shows the link followed by `status` (for example, “is already in Day trips.”) without actions.
+- `DocumentLink` accepts ordered `documents` with title, distinct href and optional archived flag. A row opens the first link. Set `header` for a menu when several documents are linked. Blank titles read “Untitled”. An empty list shows `fallback` or nothing. Optional `onOpen` handles ordinary activation while modified clicks keep browser navigation. Override `labels` for untitled, archived, menu and the more-count formatter.
+- Keep 44 px clear below the top of the caption. Put the row action beside the link. Tab reaches the link, Enter opens it, and arrow keys and Escape navigate and close the header menu.
+
+```tsx
+import { useState } from "react"
+import { DocumentLink, ProposalBlock, type ProposalState } from "@phil8-li/open-design-system/react"
+
+export function Checklist() {
+  const [state, set] = useState<ProposalState>("ready")
+  return <>
+    <ProposalBlock label="Packing list" state={state}
+      parts={[{ kind: "todo", text: "Fill water bottles", checked: false }]}
+      primary={{ label: "Add item", onSelect: () => set("done") }}
+      secondary={[{ label: "Skip", onSelect: () => set("unavailable") }]}
+      onUndo={() => set("ready")} />
+    <div style={{ minHeight: 44 }}>
+      <DocumentLink header documents={[
+        { title: "Map", href: "#map", archived: true },
+        { title: "Field guide", href: "#guide" },
+      ]} />
+    </div>
+  </>
+}
+```
+
 ### Small components
 
 | Component | Own props, default first |
@@ -35,6 +71,7 @@ Every public name, by entry. Put `@phil8-li/open-design-system/` before an entry
 | `Cell` | `cellSize` (required): `"44"`, `"50"`, `"52"`, `"56"`, `"68"`. `cellType`: `"List cell"`, `"People cell"`. `selected`, `as`. The parts `CellLeading`, `CellText` and `CellTrailing` take `as` |
 | `Collapsible` | `open`, `defaultOpen`, `onOpenChange`, `disabled` |
 | `Input` | `variant`: `default`, `outline`, `inline`, `inline-edit`, `sidebar`, `title`. `controlSize`: `default`, `sm`, `code`, `comfortable`. `adornment`: `none`, `start`, `end`, `both` reserves room for an icon that you place |
+| `EmptyState` | Required `heading`, optional `body` and one `action` with `label`, `onAction`, `disabled` and `busy`. Choose `as` from `h2`, `h3` (default) or `p`. The default `compact` layout omits the drawing. Its outline action uses the local sidebar foreground, surface and hover colors inside `Sidebar`. Set `layout="page"` for a primary button and an optional decorative `drawing` sized to fill 160 × 120 px. Use `fill` for a page without a sized parent. Keep the body and action supplied while `pending` hides both. Accepts `className`, no other native props. |
 | `Separator` | `orientation`: `horizontal`, `vertical`. `weight`: `hairline`, `thick`. `inset`. `decorative` is `true` |
 | `Skeleton` | `shape`: `content`, `surface`, `button`, `circle`, `device`, `flush`. `shimmer`. `as`: `div`, `span`. `SKELETON_SHAPE_CLASS` maps a shape to its class |
 | `Textarea` | `variant`: `default`, `code`, `table`, `title`. `size`: `default`, `sm`, `sm-reading` |
@@ -43,6 +80,28 @@ Every public name, by entry. Put `@phil8-li/open-design-system/` before an entry
 `iconTone` is the ink of an icon-only Button: `primary` for the page, `chrome` for the sidebar and its dark surfaces, `inverse` for a filled button, `media` for a picture. Without it the `variant` decides.
 
 An icon-only Button needs an `aria-label`. An `Input` or `Textarea` needs a label or an `aria-label`.
+
+### ChoiceCard
+
+Import `ChoiceCard` and the types `ChoiceCardProps`, `ChoiceOption` and `ChoiceAction` from `react`. The card takes just the props below. Use it for a single answer or a short text review. Use [ProposalBlock](#suggestions-and-related-documents) for structured changes with a destination, progress and Undo.
+
+```tsx
+import { ChoiceCard, type ChoiceCardProps } from "@phil8-li/open-design-system/react"
+
+export function Lunch({ state, message, onAction }: Pick<ChoiceCardProps, "state" | "message" | "onAction">) {
+  return <ChoiceCard question="What should we order?" state={state} message={message}
+    options={[{ label: "Soup", reason: "Ready by noon" }, { label: "Rice bowls" }]}
+    recommended={0} labels={{ other: "Suggest another dish" }} onAction={onAction} />
+}
+```
+
+- Each option has a `label` and an optional `reason`. `recommended` is a zero-based index. Choosing a row calls `onAction({ type: "choose", index })` immediately. Other is the final row and takes the next letter. It opens a field in place and sends `{ type: "other", text }`.
+- For `variant="review"`, replace `options` and `recommended` with `review`, a plain string. The primary Accept button and quiet Copy button sit together and emit `{ type: "accept" }` and `{ type: "copy" }`. The full-width Send back row below them opens a field in place and sends `{ type: "sendBack", text }`. The app owns clipboard access and all requests.
+- Start in `asking` (default). Set `state` to `submitting` as soon as work starts. The controls lock. Use `settled` with a receipt in `message`, or `failed` with a recovery instruction. A failure keeps the draft editable. Give the card a new React `key` for each new question.
+- With an option focused, Up and Down move focus through all rows. Press a displayed letter to choose an answer or open Other (C, D or E). Tab reaches each control. In the field, Enter sends nonblank text unchanged and Escape cancels.
+- Translate any of `labels.recommended`, `other`, `send`, `cancel`, `accept`, `sendBack`, `copy`, `invalid`, `submitting`, `settled` and `failed`. The app supplies the question, answers, review and footer message. An empty footer takes no space.
+
+See [Task lines](ADOPTION-GUIDE.md#task-lines) for attaching the card to a checkbox.
 
 ### DropdownMenu
 
@@ -166,16 +225,16 @@ See [Registry](REGISTRY.md).
 | Entry | Values | Types |
 | --- | --- | --- |
 | `react/mobile` | All in this section | all in this section |
-| `react/mobile-controls` | `MobileSegmentedControl`, `FloatingTabBar`, `MobileNavHeader`, `DuoSplitView` | `MobileChoice`, `MobileSegmentedControlProps`, `FloatingTabBarProps`, `MobileNavHeaderProps`, `DuoSplitViewProps` |
-| `react/mobile-sheet` | `MobileSheet` | `MobileSheetProps` |
+| `react/mobile-controls` | `MobileSegmentedControl`, `FloatingTabBar`, `MobileTabDock`, `MobileNavHeader`, `DuoSplitView` | `MobileChoice`, `MobileSegmentedControlProps`, `FloatingTabBarProps`, `MobileDockItem`, `MobileTabDockProps`, `MobileNavHeaderProps`, `DuoSplitViewProps` |
+| `react/mobile-sheet` | `MobileSheet` | `MobileSheetAction`, `MobileSheetProps` |
 | `react/mobile-list` | `MobileList`, `MobileListItem` | `MobileListProps`, `MobileListItemProps` |
-| `react/mobile-text-field` | `MobileTextField` | `MobileTextFieldProps` |
+| `react/mobile-text-field` | `MobileTextField`, `MobileEditorToolbar` | `MobileTextFieldProps`, `MobileEditorToolbarProps`, `MobileEditorCommand` |
 | `react/mobile-voice` | `MobileVoiceRecorder`, `MobileVoiceConfirmationPanel`, `useLongPress` | `MobileVoiceRecorderProps`, `MobileVoiceConfirmationPanelProps`, `MobileVoiceState`, `MobileVoiceError`, `MobileVoiceResult`, `MobileVoiceCaptureMode`, `MobileVoiceProgress`, `MobileVoiceSampleRange`, `MobileVoiceGap`, `MobileVoiceRetryContext`, `LongPressOptions` |
 | `react/mobile-host` | `MobileHostProvider`, `useMobileHost` | `MobileHostConfig`, `MobileNavigationHostMode` |
 | `react/device-posture` | `getDevicePosture`, `useDevicePosture` | `DevicePosture` |
 | `react/liquid-glass` | `LiquidGlassBar`, `LiquidGlassPill`, `LiquidGlassActionButton` | `LiquidGlassBarProps` |
 
-`useIsMobile` and `useMobileViewport` are only in `react/mobile`. States and rules of each control: [Mobile](mobile.md).
+`useIsMobile` and `useMobileViewport` are only in `react/mobile`. See [Mobile](mobile.md) for [Archive and Undo](mobile.md#archive-a-row) and [Phone patterns](mobile.md#phone-patterns) for dock items, detail navigation, toolbar commands, sheet actions, `onSearch`, `dividers` and `chevron`.
 
 ## Catalog
 
@@ -209,18 +268,26 @@ They need no framework. Import them with the file name.
 | `react/button.css`, `react/primitives.css`, `react/desktop.css` | One per page. See [Styles](STYLES.md) |
 | `compiled-tailwind.css` with `react.css` | The complete old pair |
 | `tailwind.css` | Source for your own Tailwind v4 build |
+| `react/empty-state.tailwind.css` | EmptyState and Button utilities for Tailwind 4.1 or later. Supply the theme and `css/tokens.css` aliases. |
 | `react/separator.tailwind.css` | Only the Separator classes, for Tailwind 4.1 or later |
 | `css/index.css` | Tokens, reset and interaction classes for plain HTML. It loads `css/palette.css`, `css/tokens.css`, `css/base.css` and `css/interactions.css` |
 | `css/tailwind-theme.css` | Token names as Tailwind utilities |
 | `css/fonts.css` | Inter and Geist Mono |
+| `css/task-line.css` | Checkbox rows with an optional [ChoiceCard](#choicecard) |
 | `css/chat.css` | Chat screens. See [Chat styles](CHAT-DESIGN.md) |
-| `css/liquid-glass.css`, `css/mobile-first.css`, `css/mobile-tokens.css`, `css/mobile-controls.css`, `css/mobile-primitives.css` | Mobile. See [Mobile](mobile.md) |
+| `css/liquid-glass.css`, `css/mobile-first.css`, `css/mobile-tokens.css`, `css/mobile-controls.css`, `css/mobile-primitives.css`, `css/mobile-patterns.css` | Mobile. See [Mobile](mobile.md) |
 
 ## Files
 
 `tokens/*`, `figma/*`, `brand/*`, `css/*` and `js/*` are open by file name, for example `tokens/tokens.json` or `tokens/dtcg/light.tokens.json`. `package.json` is open too.
 
 ## Swift
+
+Use `MobileProposalBlock` and `MobileDocumentLink` for [suggestions and related documents](../ios/README.md#suggestions-and-related-documents).
+
+Use `MobileSheet` for a titled native form. `MobileBottomInputBar` accepts optional `onAttach` and `onDictate` callbacks. Add search and a footer with `AdaptiveNavigationShell.sidebarContent(header:footer:)`. See [Phone controls](../ios/README.md#phone-controls).
+
+For phone lists, use `MobileActionRow`, `MobileCardStatus`, `MobileDock` with `fixedAction`, and `mobileTextStyle`. The generated roles live under `DesignTokens.platform.listType` and `DesignTokens.platform.spring`. See [Phone lists](../ios/README.md#phone-lists).
 
 In Swift Package Manager, choose `MobileUI` for `AdaptiveNavigationShell`, `MobileNavigationContainer`, `mobileBottomCommandBar`, `mobileContextActions` and `mobileToast`. It re-exports `DesignTokens`. The [iOS guide](../ios/README.md) shows state ownership, callbacks and the standalone example. For token values alone choose the `DesignTokens` product. Do not also compile the generated file in the same target.
 

@@ -92,3 +92,16 @@
 [data-auto-tone="off"] {
   --sidebar-tool-outline: currentColor;
 }
+
+/* Sidebar and page themes can differ. Keep the page action on its primary palette. */
+[data-slot="sidebar"] [data-empty-state="compact"] > [data-variant="outline"] {
+  color: var(--sidebar-foreground);
+  background-color: var(--sidebar);
+  border-color: var(--sidebar-border);
+}
+
+@media (hover: hover) {
+  [data-slot="sidebar"] [data-empty-state="compact"] > [data-variant="outline"]:hover {
+    background-color: var(--sidebar-hover);
+  }
+}

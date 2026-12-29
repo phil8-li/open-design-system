@@ -14,6 +14,7 @@ struct MobileUIStudio: App {
 private struct StudioWindow: View {
     @State private var session = StudioSession()
     @State private var appliedPreset = false
+    @State private var sidebarQuery = ""
     @State private var expanded = false
     @State private var barHeight: CGFloat = 0
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -61,9 +62,16 @@ private struct StudioWindow: View {
 
     private var navigation: some View {
         @Bindable var model = session
+        let matches = session.destinations.filter {
+            sidebarQuery.isEmpty || $0.label.localizedCaseInsensitiveContains(sidebarQuery)
+        }
         return AdaptiveNavigationShell(
-            destinations: session.destinations, selection: session.selection.selectedID,
-            hasSystemBack: !session.path.isEmpty, onSelect: session.select
+            destinations: matches, selection: session.selection.selectedID,
+            hasSystemBack: !session.path.isEmpty, onSelect: { id in
+                guard session.select(id) else { return false }
+                sidebarQuery = ""
+                return true
+            }
         ) { openSidebar in
             NavigationStack(path: $model.path) {
                 page(record: nil, showsDock: openSidebar != nil) {
@@ -78,6 +86,20 @@ private struct StudioWindow: View {
             }
             .mobileToast(session.toasts, bottomClearance: barHeight)
             .onChange(of: session.path) { session.setInputVisible(false) }
+        }
+        .sidebarContent {
+            TextField("Search sections", text: $sidebarQuery)
+                .textFieldStyle(.roundedBorder)
+                .submitLabel(.search)
+            if matches.isEmpty {
+                MobileEmptyState(title: "No matches", message: "Try another section.", systemImage: "magnifyingglass",
+                                 actionLabel: "Clear search", action: { sidebarQuery = "" })
+            }
+        } footer: {
+            if !sidebarQuery.isEmpty && !matches.isEmpty {
+                Button("Clear search") { sidebarQuery = "" }
+                    .frame(minHeight: DesignTokens.interaction.touchTarget)
+            }
         }
     }
 

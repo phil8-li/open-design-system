@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { createPortal } from "react-dom"
-import { Reorder, frame as motionFrame, cancelFrame, animate, useMotionValue, type HTMLMotionProps } from "motion/react"
+import { Reorder, frame as motionFrame, cancelFrame, animateSingleValue, useMotionValue, type HTMLMotionProps } from "motion/react"
 import { usePressDragControls } from "../../lib/use-press-drag-controls.js"
 import { useAppReducedMotion } from "../motion-preferences.js"
 import { radiusTokens } from "../../lib/radius-tokens.js"
@@ -156,7 +156,7 @@ function DraggableTab({ id, active, pinned, disabled, list, children, onStart, o
     // token owns a drop, Escape, capture cancellation, and interruption.
     x.stop()
     if (reduced) x.set(0)
-    else animate(x, 0, motionTokens.calm)
+    else animateSingleValue(x, 0, motionTokens.calm)
     setMoving(false); onFinish(cancel); onTrack()
   }, [controls, onFinish, onTrack, reduced, x])
   React.useEffect(() => {

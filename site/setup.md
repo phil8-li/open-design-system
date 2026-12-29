@@ -27,7 +27,7 @@ git --version
 
 - **Node.js:** 24.0.0 or later (matches `engines.node` in `package.json`).
 - **React apps only:** `react` `^19.0.0` and `react-dom` `^19.0.0`.
-- **Tailwind CSS (optional):** `^4.0.0` if importing raw Tailwind entry; `4.1+` for the scoped `Separator` stylesheet.
+- **Tailwind CSS (optional):** `^4.0.0` if importing raw Tailwind entry; `4.1+` for the scoped `Separator` and `EmptyState` stylesheets.
 - **Network access:** Reachable HTTPS access to `codeload.github.com` (used for both this package and its pinned `@phil8-li/open-icon-library` dependency).
 
 ## 2. Choose an integration path
@@ -37,6 +37,8 @@ git --version
 | React 19 with one stylesheet | React 19, React DOM 19 | Not required | `@phil8-li/open-design-system/react + react/desktop.css` |
 | React 19 with host Tailwind v4 | React 19, React DOM 19 | Tailwind CSS 4.0+ peer | `@phil8-li/open-design-system/tailwind.css + react.css` |
 | One small React entry | React 19, React DOM 19 | Not required | `@phil8-li/open-design-system/react/<name> + react/button.css or react/primitives.css` |
+| Phone web controls | React 19, React DOM 19 | Not required | `./react/mobile` |
+| Native phone controls | iOS 18 or later | Not required | `MobileUI` |
 | Plain HTML and CSS | Any browser or static server | Not required | `css/index.css plus js/scroll-autohide.js and js/warm-hover.js` |
 | Tokens and Figma data | Any TypeScript, JS, Swift, or token pipeline | Not required | `@phil8-li/open-design-system/tokens, tokens/tokens.json, tokens/dtcg/, figma/tokens.figma.json` |
 | Generated screens | JavaScript or TypeScript | Not required | `@phil8-li/open-design-system/registry + registry/validate` |
@@ -88,7 +90,7 @@ For Tailwind CSS 4.1 or later using only `Separator`, import the scoped styleshe
 
 ### Option C: One small React entry
 
-A page with only Button loads `react/button.css`. A page with only `button`, `cell`, `input`, `separator`, `skeleton` and `textarea` loads `react/primitives.css`. Load one of these sheets, not two:
+A page with only Button loads `react/button.css`. A page with only `button`, `cell`, `empty-state`, `input`, `separator`, `skeleton` and `textarea` loads `react/primitives.css`. Load one of these sheets, not two:
 
 ```tsx
 import "@phil8-li/open-design-system/react/button.css"
@@ -110,7 +112,7 @@ For host projects using coding agents, copy the paste-in section from [https://g
 
 ## 6. Optional: clone and run the static catalog locally
 
-To browse all 207 catalog routes locally or contribute to the repository:
+To browse all 210 catalog routes locally or contribute to the repository:
 
 ```sh
 git clone https://github.com/phil8-li/open-design-system.git
@@ -132,7 +134,7 @@ node --input-type=module -e 'import t from "@phil8-li/open-design-system/tokens/
 
 Then run the host project's own typecheck or build command to confirm imports and CSS resolve.
 
-In a cloned `open-design-system` repository (runs 285 tests across 26 files):
+In a cloned `open-design-system` repository (runs 305 tests across 27 files):
 
 ```sh
 npm run typecheck && npm test
@@ -140,29 +142,33 @@ npm run typecheck && npm test
 
 ## Package exports reference
 
+The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `DocumentLink` and the new phone patterns. The export tables describe the current source tree.
+
 | Export specifier | Target | Purpose |
 | --- | --- | --- |
 | `./css/liquid-glass.css` | `./css/liquid-glass.css` | Glass material for mobile controls |
-| `./css/mobile-first.css` | `./css/mobile-first.css` | All mobile layout styles |
+| `./css/mobile-first.css` | `./css/mobile-first.css` | Base mobile layout styles |
 | `./css/mobile-tokens.css` | `./css/mobile-tokens.css` | Mobile safe-area, keyboard, and hinge variables |
-| `./css/*` | `./css/*` | Portable three-tier CSS, base reset, interactions, Tailwind theme, fonts |
-| `./brand/*` | `./brand/*` | Command Space SVG marks, favicon, and PNG tiles |
+| `./css/*` | `./css/*` | Portable three-tier CSS, base reset, interactions, Tailwind theme, fonts, task lines and phone patterns |
+| `./brand/*` | `./brand/*` | SVG marks, favicon, and PNG tiles |
 | `./tokens` | `./tokens/index.js` | 19 token groups and helpers for JavaScript, with exact types |
 | `./tokens/*` | `./tokens/*` | tokens.json, tokens.ts, DesignTokens.swift, and dtcg/ files |
 | `./figma/*` | `./figma/*` | tokens.figma.json and rendered token-rgba.json |
 | `./js/*` | `./js/*` | scroll-autohide.js and warm-hover.js vanilla helpers |
-| `./react` | `./dist/react.js` | Full React entry (12 families, LayoutScope, 3 providers, 75 exports) |
-| `./react/mobile` | `./dist/react/mobile.js` | All mobile controls and hooks (20 exports) |
-| `./react/mobile-sheet` | `./dist/react/mobile-sheet.js` | MobileSheet |
-| `./react/mobile-controls` | `./dist/react/mobile-controls.js` | Segmented control, tab bar, header, and split view |
+| `./react` | `./dist/react.js` | Full React entry (15 families, ChoiceCard, LayoutScope, 3 providers, 79 exports) |
+| `./react/mobile` | `./dist/react/mobile.js` | All mobile controls and hooks (22 exports) |
+| `./react/mobile-sheet` | `./dist/react/mobile-sheet.js` | MobileSheet and the MobileSheetAction type |
+| `./react/mobile-controls` | `./dist/react/mobile-controls.js` | Segmented control, tab bar, icon dock, header and split view |
 | `./react/mobile-list` | `./dist/react/mobile-list.js` | MobileList and MobileListItem |
-| `./react/mobile-text-field` | `./dist/react/mobile-text-field.js` | MobileTextField |
+| `./react/mobile-text-field` | `./dist/react/mobile-text-field.js` | MobileTextField and MobileEditorToolbar |
 | `./react/mobile-voice` | `./dist/react/mobile-voice.js` | Voice recorder states and confirmation panel |
 | `./react/mobile-host` | `./dist/react/mobile-host.js` | Host modes for a native container |
 | `./react/device-posture` | `./dist/react/device-posture.js` | Phone and foldable posture |
 | `./react/liquid-glass` | `./dist/react/liquid-glass.js` | Liquid Glass bar, pill, and action button |
 | `./react/button` | `./dist/react/button.js` | Standalone Button and buttonVariants |
 | `./react/cell` | `./dist/react/cell.js` | Standalone Cell composition exports |
+| `./react/empty-state` | `./dist/react/empty-state.js` | Standalone EmptyState for pages and lists |
+| `./react/empty-state.tailwind.css` | `./dist/react/empty-state.tailwind.css` | Scoped Tailwind CSS 4.1+ stylesheet for EmptyState |
 | `./react/input` | `./dist/react/input.js` | Standalone Input field |
 | `./react/separator` | `./dist/react/separator.js` | Standalone Separator divider |
 | `./react/separator.tailwind.css` | `./dist/react/separator.tailwind.css` | Scoped Tailwind CSS 4.1+ stylesheet for Separator |
@@ -176,11 +182,13 @@ npm run typecheck && npm test
 | `./react/sheet` | `./dist/react/sheet.js` | Sheet family |
 | `./react/collapsible` | `./dist/react/collapsible.js` | Collapsible family |
 | `./react/layout-scope` | `./dist/react/layout-scope.js` | Keeps overlays inside a panel |
+| `./react/document-link` | `./dist/react/document-link.js` | DocumentLink |
+| `./react/proposal-block` | `./dist/react/proposal-block.js` | ProposalBlock |
 | `./react/task` | `./dist/react/task.js` | TaskSurface, useTask, and the task store |
 | `./task-store` | `./dist/task-store.js` | Task states and store without React |
 | `./list-window` | `./dist/list-window.js` | Rows, anchor and selection of a long list, without React |
 | `./react/button.css` | `./dist/react/button.css` | Stylesheet for a page with only Button |
-| `./react/primitives.css` | `./dist/react/primitives.css` | Stylesheet for the six small primitives |
+| `./react/primitives.css` | `./dist/react/primitives.css` | Stylesheet for the seven small primitives |
 | `./react/desktop.css` | `./dist/react/desktop.css` | Stylesheet for all desktop components |
 | `./react.css` | `./dist/react.css` | Compiled CSS modules; load with compiled-tailwind.css |
 | `./tailwind.css` | `./src/app/tailwind.css` | Raw Tailwind v4 entry with bundled shadcn stylesheet |
@@ -199,7 +207,7 @@ Stop immediately and show the user the exact failing command and its final lines
 - **Unsupported Node version:** Switch to Node.js 24 or later and rerun `npm ci` or `npm install`.
 - **404 or network error on `codeload.github.com`:** Confirm outbound HTTPS access to GitHub and verify the commit hash is verbatim (`b04d0f4884ffd5b347573ae1c07748378b5bc932`). Note that `@phil8-li/open-icon-library` is also fetched from `codeload.github.com`.
 - **Peer dependency conflict on React:** React primitives require React 19 (`^19.0.0`). On older React versions or other frameworks, use only the portable `css/`, `tokens`, `tokens/`, `figma/`, and `js/` entries.
-- **Tailwind CSS error on `separator.tailwind.css`:** Scoped Separator requires Tailwind CSS 4.1 or later (`@source inline`). Use `compiled-tailwind.css` on Tailwind 4.0 or without Tailwind.
+- **Scoped stylesheets** for Separator and EmptyState require Tailwind CSS 4.1 or later (`@source inline`). Use `compiled-tailwind.css` on Tailwind 4.0 or without Tailwind.
 - **Missing icons in `/preview/`:** Run `npm run preview:prepare` (or `npm run preview`) so the ignored `preview/assets/` files are generated before opening `preview/index.html`.
 - **Need help:** Open an issue with your Node version, command, and error log at https://github.com/phil8-li/open-design-system/issues.
 

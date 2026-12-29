@@ -1,13 +1,13 @@
 # Open Design System
 
-> MIT-licensed open-source design system by Haoyang (Phil) Li with 81 semantic color roles, 12 React 19 primitive families, and a 207-route catalog.
+> MIT-licensed open-source design system with 81 semantic color roles, 15 React 19 primitive families, and a 210-route catalog.
 
-Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It ships portable three-tier CSS tokens, 12 React 19 primitive families (each with its own small entry), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog covering 187 components and 1,187 documented states.
+Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive families (each with its own small entry), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 210-route static catalog covering 190 components and 1,203 documented states.
 
 - **Package:** `@phil8-li/open-design-system` (v0.2.0, MIT license, installed via GitHub commit tarball)
 - **Owner:** [Phil Li](https://www.haoyangli.com) (Haoyang Li, `phil8-li`)
 - **Website:** https://phil8-li.github.io/open-design-system/
-- **Static catalog (207 routes):** https://phil8-li.github.io/open-design-system/ds/
+- **Static catalog (210 routes):** https://phil8-li.github.io/open-design-system/ds/
 - **Compact specimen sheet:** https://phil8-li.github.io/open-design-system/preview/
 - **Compare with peer tools:** https://phil8-li.github.io/open-design-system/compare/ ([Markdown](https://phil8-li.github.io/open-design-system/compare/index.md))
 - **Coding-agent setup guide:** https://phil8-li.github.io/open-design-system/setup.md
@@ -17,13 +17,13 @@ Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-sourc
 
 ## Measured repository counts
 
-- **187** cataloged components across **6** surfaces
-- **1,187** documented states with usage guidance
-- **207** static HTML catalog routes (4 overview, 9 foundations, 187 components, 7 studies)
-- **12** exported React 19 primitive families (**75** runtime exports, including **3** providers) each with its own entry
+- **190** cataloged components across **6** surfaces
+- **1,203** documented states with usage guidance
+- **210** static HTML catalog routes (4 overview, 9 foundations, 190 components, 7 studies)
+- **15** exported React 19 primitive families (**79** runtime exports, including **3** providers) each with its own entry
 - **112** base palette rungs, **81** semantic color roles (**74** dark overrides, **68** change value), and **242** alias CSS variables (**14** dark overrides)
-- **285** tests across **26** files (`node --test`)
-- Package made with `npm pack`: **319** files, **548 KiB** packed, **2327 KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB
+- **305** tests across **27** files (`node --test`)
+- Package made with `npm pack`: **342** files, **591 KiB** packed, **2509 KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB
 
 ## Three-tier token architecture
 
@@ -44,19 +44,24 @@ Base rungs stay mode-independent, semantic roles swap in dark mode, and componen
 
 1. **One work surface in both themes:** Press Switch to dark to switch the real theme immediately while the window shadow line crosses the desk. The single text field keeps its typed text and looks up any token in the shipped CSS; its button copies the active value.
 2. **Follow one color to the button:** Step through light, dark, and the token path (`--base-*` -> `--sem-*` -> `--primary`) read directly from the shipped CSS.
-3. **Try it with the keyboard:** Operate the shipped Button and Input with Tab, Enter, Space and typing, toggle light or dark preview, and copy the exact import. All 12 component families are live in `/ds/`; the landing page runs without React.
+3. **Try it with the keyboard:** Operate the shipped Button and Input with Tab, Enter, Space and typing, toggle light or dark preview, and copy the exact import. All 15 component families are live in `/ds/`; the landing page runs without React.
 4. **Copy theme CSS:** The closing button copies the complete `:root` and `.dark` token rules from the shipped CSS for the theme you chose.
 
 ## Exported React 19 primitive families
 
-Only 12 families are exported as live React 19 primitives (plus `LayoutScope`, `TaskSurface`, `AppMotionProvider` and `NavSwapStaticProvider`). The other 175 cataloged components are documented Command Space reference specifications.
+The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `DocumentLink` and the new phone patterns. The export tables describe the current source tree.
+
+Only 15 families are exported as live React 19 primitives (plus `ChoiceCard`, `LayoutScope`, `TaskSurface`, `AppMotionProvider` and `NavSwapStaticProvider`). The other 174 cataloged components are documented reference specifications.
 
 | Family | Entry | Catalog specimen | Key exports |
 | --- | --- | --- | --- |
 | Button | `./react/button` | Static SSR specimen | Button, buttonVariants (12 variants, 11 sizes, multiline, asChild) |
 | Cell | `./react/cell` | Static SSR specimen | Cell, CellLeading, CellText, CellTrailing |
 | Collapsible | `./react/collapsible` | Hydrated interactive | Collapsible, CollapsibleTrigger, CollapsibleContent |
+| DocumentLink | `./react/document-link` | Hydrated interactive | DocumentLink |
+| ProposalBlock | `./react/proposal-block` | Hydrated interactive | ProposalBlock |
 | DropdownMenu | `./react/dropdown-menu` | Hydrated interactive | 15 Radix-based menu exports with warm hover |
+| EmptyState | `./react/empty-state` | Static SSR specimen | EmptyState plus optional empty-state.tailwind.css (Tailwind 4.1+) |
 | Input | `./react/input` | Static SSR specimen | Input |
 | Separator | `./react/separator` | Static SSR specimen | Separator plus optional separator.tailwind.css (Tailwind 4.1+) |
 | Sheet | `./react/sheet` | Hydrated interactive | 8 drawer exports (Sheet, SheetContent, SheetHeader, and peers) |
@@ -68,9 +73,9 @@ Only 12 families are exported as live React 19 primitives (plus `LayoutScope`, `
 
 ## Static catalog and specimen routes
 
-- **Overview:** [Catalog home](https://phil8-li.github.io/open-design-system/ds/), [Component matrix (187)](https://phil8-li.github.io/open-design-system/ds/all/), [Content design (28 rules)](https://phil8-li.github.io/open-design-system/ds/content/), [Consolidation (5 clusters)](https://phil8-li.github.io/open-design-system/ds/consolidation/)
+- **Overview:** [Catalog home](https://phil8-li.github.io/open-design-system/ds/), [Component matrix (190)](https://phil8-li.github.io/open-design-system/ds/all/), [Content design (28 rules)](https://phil8-li.github.io/open-design-system/ds/content/), [Consolidation (5 clusters)](https://phil8-li.github.io/open-design-system/ds/consolidation/)
 - **Foundations (9):** Color, Theme, Spacing, Radius, Typography, Icons (175 linked), Illustrations (20 linked ink), Motion, Layout & responsive
-- **Surfaces (6):** Project details (63), UI primitives (31), Chat experience (31), Left panel (23), Right panel (21), Modals (18)
+- **Surfaces (6):** Project details (63), UI primitives (34), Chat experience (31), Left panel (23), Right panel (21), Modals (18)
 - **Studies (7 routes):** Chat restyle (40 captures, plus frame), Team panel states (plus frame), Illustration study (ink and 4 filled), Memory study, Voice input (17 states)
 - **Compact specimen sheet:** [https://phil8-li.github.io/open-design-system/preview/](https://phil8-li.github.io/open-design-system/preview/)
 - **Figma JSON exports (no .fig binary):** [tokens.figma.json](https://github.com/phil8-li/open-design-system/blob/main/figma/tokens.figma.json) (3 collections) and [token-rgba.json](https://github.com/phil8-li/open-design-system/blob/main/figma/token-rgba.json) (82 sRGB entries)
@@ -109,7 +114,7 @@ cd open-design-system
 npm ci && npm run dev:ds
 ```
 
-Open `http://localhost:8093/ds` for the 207-route catalog, or run `npm run preview` for the compact specimen at `http://localhost:8093/preview/`.
+Open `http://localhost:8093/ds` for the 210-route catalog, or run `npm run preview` for the compact specimen at `http://localhost:8093/preview/`.
 
 For step-by-step coding-agent setup, see [setup.md](https://phil8-li.github.io/open-design-system/setup.md).
 
@@ -119,4 +124,4 @@ For step-by-step coding-agent setup, see [setup.md](https://phil8-li.github.io/o
 - [Contributing guide](https://github.com/phil8-li/open-design-system/blob/main/CONTRIBUTING.md)
 - [Adoption guide](https://github.com/phil8-li/open-design-system/blob/main/docs/ADOPTION-GUIDE.md)
 - [Maintenance guide](https://github.com/phil8-li/open-design-system/blob/main/docs/MAINTENANCE.md)
-- [MIT license](https://github.com/phil8-li/open-design-system/blob/main/LICENSE) (Copyright 2026 Haoyang Li). Includes shadcn stylesheet (MIT), Inter, Instrument Sans, and Geist Mono (SIL OFL 1.1), and linked Lucide icons (ISC via Open Icon Library). Command Space name and mark identify the source project.
+- [MIT license](https://github.com/phil8-li/open-design-system/blob/main/LICENSE). Includes shadcn stylesheet (MIT), Inter, Instrument Sans, and Geist Mono (SIL OFL 1.1), and linked Lucide icons (ISC via Open Icon Library).

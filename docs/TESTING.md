@@ -28,7 +28,7 @@ The time is one run on an Apple M5 Pro with Node.js 24 while other work ran. On 
 | --- | --- | --- |
 | `npm run test:smoke` | 41 s | Types, generated token files, package contents, public types |
 | `npm run test:regression`, the same as `npm test` | 117 s | All test files |
-| `npm run test:integration` | 161 s | The eight suites that drive a browser |
+| `npm run test:integration` | 161 s | The nine suites that drive a browser |
 | `npm run test:performance` | 80 s | Size limits of bundles, stylesheets and catalog, and that a small stylesheet draws the same as the complete pair. It measures no time |
 | `npm run test:compatibility` | 12 s | The packed package: every export loads, an app of 0.1.0 and one with all new entries compile |
 | `npm run test:stress` | 10 s | 500 tasks with 1,000 events each, and 100 rounds of each voice flow |
@@ -59,6 +59,7 @@ The result file has every sample, both commits, the versions and the load of the
 | `styles` | The three small stylesheets, compared box by box in a browser |
 | `registry` | Contracts, generated file, `validateTree` with 2,000 random trees and trees that must be refused |
 | `components` | Overlays, tabs, rename, list refresh, narrow and wide panels, also with a wide font as on Linux, forced colors, long sessions, the browser runner and its mouse, and 1,200 generated trees that must draw |
+| `proposal-and-link` | Proposal phases, document links, registry actions, keyboard navigation and touch geometry |
 | `task-state`, `task-store`, `task-surface` | Task rules with 10,000 random event sequences, limits, snapshots, and the examples of [Tasks](TASKS.md) |
 | `list-window` | The core against an array model, both list examples with 10,000 rows in a browser, and broken copies that the same checks must refuse |
 | `react-runtime`, `portable-react`, `hover-motion` | Class names, server render, the small entries, warm hover |

@@ -93,6 +93,34 @@ final class NavigationHostingTests: XCTestCase {
         XCTAssertNotEqual(outline.pngData(), filled.pngData())
     }
 
+    @MainActor func testOriginalInputBarInitializerReference() {
+        let make = MobileBottomInputBar.init(text:prompt:state:submitLabel:onSubmit:onCancel:)
+        _ = make(.constant("Draft"), "Message", .normal, "Send", {}, nil)
+    }
+
+    @MainActor func testPhoneControlsFitNarrowHost() {
+        let command = MobileCommand(id: "add", label: "Add", systemImage: "plus")
+        let routes = (0..<6).map { index in
+            MobileDestination(id: .init(namespace: "tab", value: String(index)), label: "Tab \(index)",
+                              icon: .symbols("tray", "tray.fill"))
+        }
+        let controls = MobileSheet("Notes") {
+            VStack {
+                MobileActionRow(trailing: [command], onOpen: {}, onAction: { _ in }) {
+                    Text("Note").mobileTextStyle(DesignTokens.platform.listType.rowName)
+                }
+                MobileCardStatus("Status", selection: command, choices: [command]) { _ in }
+                MobileBottomInputBar(text: .constant(" "), prompt: "Message", submitLabel: "Send",
+                                     onAttach: {}, onDictate: {}, onSubmit: {})
+                MobileDock(destinations: routes, selection: .init(), fixedAction: command, onAction: {}) { _ in }
+            }
+        }
+        let host = UIHostingController(rootView: controls.environment(\.layoutDirection, .rightToLeft))
+        let size = host.sizeThatFits(in: CGSize(width: 320, height: 640))
+        XCTAssertLessThanOrEqual(size.width, 320)
+        XCTAssertGreaterThan(size.height, 0)
+    }
+
     @MainActor func testAccessibilityAndRTLComponentsFitNarrowHost() {
         var selection = DestinationSelectionState()
         selection.commit(route.id)

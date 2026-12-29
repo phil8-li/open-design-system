@@ -3,10 +3,14 @@ import {
   AppMotionProvider, Button, Cell, CellLeading, CellText, CellTrailing,
   Collapsible, CollapsibleContent, CollapsibleTrigger,
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-  Input, Separator, Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger,
+  EmptyState, Input, Separator, Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger,
   Sidebar, SidebarContent, SidebarProvider, SidebarTrigger, Skeleton, TabStrip, Textarea,
   Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
 } from "../dist/react.js"
+
+import { Choices } from "./specimens/chat-approval-card.mjs"
+import { Example as ProposalExample } from "./specimens/ui-proposal-block.mjs"
+import { Example as DocumentExample } from "./specimens/ui-document-link.mjs"
 
 const tabItems = [{ label: "Notes" }, { label: "Files" }, { label: "Members" }]
 const button = (name, props) => h(Button, { type: "button", ...props }, name)
@@ -36,6 +40,9 @@ function SidebarExample() {
 }
 
 const examples = {
+  "chat/approval-card": Choices,
+  "ui/proposal-block": ProposalExample,
+  "ui/document-link": DocumentExample,
   "ui/button": () => ["default", "outline", "secondary", "ghost", "quiet", "destructive", "link"].map(variant =>
     button(variant.charAt(0).toUpperCase() + variant.slice(1), { key: variant, variant })),
   "ui/input": () => h(Input, { placeholder: "Search projects", "aria-label": "Search projects" }),
@@ -46,6 +53,10 @@ const examples = {
   "ui/collapsible": () => h(Collapsible, null,
     h(CollapsibleTrigger, { asChild: true }, button("Show details", { variant: "outline" })),
     h(CollapsibleContent, null, "The project is ready for review.")),
+  "ui/empty-state": () => h("div", { style: { width: "100%" } },
+    h(EmptyState, { layout: "page", as: "h2", heading: "No notes yet",
+      body: "Use notes to keep ideas in one place.", action: { label: "Create note", disabled: true } }),
+    h(EmptyState, { heading: "This folder is empty", body: "Move notes here from your library." })),
   "ui/separator": () => h("div", null, "Before", h(Separator), "After"),
   "ui/sheet": () => h(Sheet, null,
     h(SheetTrigger, { asChild: true }, button("Open project panel")),
@@ -59,6 +70,9 @@ const examples = {
 }
 
 export const INTERACTIVE_SPECIMENS = new Set([
+  "chat/approval-card",
+  "ui/document-link",
+  "ui/proposal-block",
   "ui/collapsible",
   "ui/sheet",
   "ui/tooltip",
@@ -68,6 +82,7 @@ export const INTERACTIVE_SPECIMENS = new Set([
 ])
 
 export const SPECIMEN_CSS_MODULES = new Set([
+  "ui/document-link",
   "ui/dropdown-menu",
   "ui/tooltip",
   "left-panel/a1-collapse-state",

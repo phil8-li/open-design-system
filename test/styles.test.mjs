@@ -70,6 +70,14 @@ test("tier stylesheets satisfy subsequence, nesting, variable closure, ceilings,
     assert.ok(stylesDoc.includes(`.${cls}`), `docs/STYLES.md is missing host-only class ".${cls}"`)
   }
 
+  // The compact action may sit on a sidebar with the opposite theme.
+  for (const css of [desk1, fullReact]) {
+    const action = css.match(/\[data-slot=sidebar\] \[data-empty-state=compact\]>\[data-variant=outline\]\{([^}]+)\}/)?.[1]
+    assert.ok(action, "missing compact sidebar action")
+    assert.match(action, /color:var\(--sidebar-foreground\)/)
+    assert.match(action, /background-color:var\(--sidebar\)/)
+  }
+
   // Byte ceilings (gzip -9)
   const btnGz = gz(btn1)
   const primGz = gz(prim1)
@@ -234,6 +242,8 @@ function buildSpecimenJsx(registry) {
     {${J(vals("Textarea", "variant"))}.map(v => <DS.Textarea key={"tv-" + v} variant={v} placeholder="Text" aria-invalid aria-label="Notes" />)}
     {${J(vals("Textarea", "size"))}.map(s => <DS.Textarea key={"ts-" + s} size={s} placeholder="Size" aria-label="Notes size" />)}
     <DS.Textarea disabled aria-label="Disabled notes" />
+    <DS.EmptyState layout="page" heading="No notes yet" body="Your notes will appear here." action={{ label: "Create note" }} />
+    <DS.EmptyState heading="This folder is empty" action={{ label: "Move note" }} pending />
     <DS.Separator orientation="horizontal" weight="hairline" />
     <DS.Separator orientation="vertical" weight="thick" inset />
     {${J(vals("Skeleton", "shape"))}.map((x, idx) => <DS.Skeleton key={x} shape={x} shimmer={idx % 2 === 0} />)}
@@ -325,6 +335,13 @@ function buildSpecimenJsx(registry) {
           <DS.SheetFooter><DS.SheetClose>Close</DS.SheetClose></DS.SheetFooter>
         </DS.SheetContent>
       </DS.Sheet>
+    ))}
+    <DS.DocumentLink documents={[{ title: "Map", href: "#map", archived: true }, { title: "Guide", href: "#guide" }]} />
+    {${J(vals("ProposalBlock", "state"))}.map(state => (
+      <DS.ProposalBlock key={state} label="Review" state={state} onUndo={() => {}}
+        primary={{ label: "Apply", onSelect: () => {} }}
+        parts={[{ kind: "text", text: "Pack" }, { kind: "todo", checked: true, text: "Map" },
+          { kind: "table", columns: ["Item"], rows: [["Bottle"]] }]} />
     ))}
     <DS.LayoutScope style={{ width: 320, height: 200 }}><DS.Input aria-label="In a panel" /></DS.LayoutScope>
     {[["loading", "none"], ["pending", "none"], ["streaming", "partial"], ["done", "complete"], ["done", "none"], ["interrupted", "partial"], ["failed", "partial"], ["cancelled", "none"]].map(([phase, content], index) => (
@@ -660,7 +677,7 @@ test("tier stylesheets match full pair computed styles across all registry varia
 
 // The mobile sheets take their colors from the stylesheet beside them. Without a token they fall back to a
 // system color, which stays light on a dark page that does not set `color-scheme`.
-const MOBILE_SHEETS = ["css/liquid-glass.css", "css/mobile-tokens.css", "css/mobile-controls.css", "css/mobile-primitives.css"]
+const MOBILE_SHEETS = ["css/liquid-glass.css", "css/mobile-tokens.css", "css/mobile-controls.css", "css/mobile-primitives.css", "css/mobile-patterns.css"]
 // Each setup that docs/STYLES.md names for a page with mobile parts. A host Tailwind build compiles to the same sheet as the pair.
 const MOBILE_SETUPS = {
   "react/desktop.css": ["dist/react/desktop.css"],
@@ -697,7 +714,7 @@ test("each documented setup defines every token that the mobile sheets read", as
   }
 })
 
-test("a sheet and an inset list are dark on a dark page that does not set color-scheme", browserTest, async t => {
+test("mobile surfaces follow the theme and selected controls retain contrast with reduced transparency", browserTest, async t => {
   const [reads, mobileCss] = [await mobileTokens(), await readAll(MOBILE_SHEETS)]
   const setups = {}
   // src/app/tailwind.css needs a Tailwind build. dist/tailwind.css is that build.
@@ -707,8 +724,10 @@ test("a sheet and an inset list are dark on a dark page that does not set color-
       contents: `
         import { createRoot } from "react-dom/client"
         import { flushSync } from "react-dom"
-        import { MobileList, MobileListItem, MobileSheet } from "./dist/react/mobile.js"
+        import { MobileList, MobileListItem, MobileSheet, MobileEditorToolbar, MobileTabDock } from "./dist/react/mobile.js"
         flushSync(() => createRoot(document.getElementById("root")).render(<>
+          <MobileTabDock label="Tabs" items={["A","B","C"].map(value => ({value, label:value, icon:"+"}))} value="A" onValueChange={() => {}} />
+          <MobileEditorToolbar label="Edit" mode="selection" pressed={["toggleBold"]} onCommand={() => {}} editorRef={{current:null}} />
           <MobileList label="Notes"><MobileListItem title="One" /></MobileList>
           <MobileSheet open onOpenChange={() => {}} title="Reply">Body</MobileSheet>
         </>))`,
@@ -721,7 +740,6 @@ test("a sheet and an inset list are dark on a dark page that does not set color-
   t.after(cdp.close)
   const { targetId, sessionId } = await cdp.attach()
   // The system is light, so a system color cannot pass by chance.
-  await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] }, sessionId)
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 800, deviceScaleFactor: 1, mobile: true }, sessionId)
   const evaluate = async expression => {
     const { result, exceptionDetails } = await cdp.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }, sessionId)
@@ -730,8 +748,16 @@ test("a sheet and an inset list are dark on a dark page that does not set color-
   }
   await writePage(cdp, sessionId, `<style id="sheet"></style><div id="root"></div>`)
   await evaluate(script.outputFiles[0].text)
-  for (const [entry, css] of Object.entries(setups)) {
-    for (const [theme, surface] of [["light", "#ffffff"], ["dark", "#171717"]]) {
+  const luminance = hex => hex.slice(1).match(/../g).reduce((sum, channel, i) => {
+    const c = parseInt(channel, 16) / 255
+    return sum + [0.2126, 0.7152, 0.0722][i] * (c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)
+  }, 0)
+  for (const value of ["no-preference", "reduce"]) {
+    await cdp.send("Emulation.setEmulatedMedia", { features: [
+      { name: "prefers-color-scheme", value: "light" }, { name: "prefers-reduced-transparency", value },
+      { name: "prefers-reduced-motion", value: "reduce" },
+    ] }, sessionId)
+    for (const [entry, css] of Object.entries(setups)) for (const [theme, surface] of [["light", "#ffffff"], ["dark", "#171717"]]) {
       const page = await evaluate(`(() => {
         document.documentElement.className = ${JSON.stringify(theme)}
         document.getElementById("sheet").textContent = ${JSON.stringify(css)}
@@ -741,12 +767,25 @@ test("a sheet and an inset list are dark on a dark page that does not set color-
         const background = selector => hex(getComputedStyle(document.querySelector(selector)).backgroundColor)
         return {
           scheme: style.colorScheme,
+          indicators: [".ods-icon-dock .lg-lens", ".ods-editor-toolbar [aria-pressed=true]"].map(selector => {
+            const element = document.querySelector(selector)
+            const bar = element.closest(".ods-glass-bar")
+            const icon = bar.querySelector("[aria-current], [aria-pressed=true]")
+            return [background(selector), hex(getComputedStyle(icon).color), hex(getComputedStyle(bar).backgroundColor)]
+          }),
           sheet: background(".ods-mobile-panel"),
           list: background(".ods-mobile-list[data-inset=true]"),
           empty: ${JSON.stringify([...reads])}.filter(([name, fallback]) => !style.getPropertyValue(name).trim() && !style.getPropertyValue(fallback).trim()).map(([name]) => name),
         }
       })()`)
-      assert.deepEqual(page, { scheme: "normal", sheet: surface, list: surface, empty: [] }, `${entry}, ${theme}`)
+      const { indicators, ...surfaces } = page
+      for (const [color, icon, bar] of indicators) {
+        for (const adjacent of [icon, value === "reduce" ? bar : surface]) {
+          const ratio = (luminance(color) + .05) / (luminance(adjacent) + .05)
+          assert.ok(Math.max(ratio, 1 / ratio) >= 3, `${entry}, ${theme}, ${value}: ${color} against ${adjacent}`)
+        }
+      }
+      assert.deepEqual(surfaces, { scheme: "normal", sheet: surface, list: surface, empty: [] }, `${entry}, ${theme}`)
     }
   }
 })
@@ -823,5 +862,173 @@ test("the interaction classes follow the text scale, keep hidden elements hidden
       return evaluate(id => ["meta", "content"].map(part => getComputedStyle(document.querySelector(`#${id} > [data-row-${part}]`))).map((style, i) => i ? style.maskImage.split("(")[0] : style.opacity), id)
     }
     assert.deepEqual([await text("plain"), await text("busy")], [["1", "none"], ["0", "linear-gradient"]], touch ? "touch" : "mouse")
+  }
+})
+
+test("ChoiceCard keyboard, receipts and task geometry in wide and compact panes", browserTest, async t => {
+  const browser = await launch()
+  t.after(browser.close)
+  const { sessionId } = await browser.attach()
+  const send = (method, params) => browser.send(method, params, sessionId)
+  const css = await readAll(["dist/react/desktop.css", "css/task-line.css"])
+  const script = await bundleSpecimen(`<>{React.createElement(function Example() {
+    const [state, setState] = React.useState("asking")
+    window.changeState = value => flushSync(() => setState(value))
+    return <div className="ui-task">
+      <label><input type="checkbox"/><span>Pack cups</span></label>
+      <DS.Button variant="ghost" size="icon-xl" aria-label="Details">+</DS.Button>
+      <div className="ui-task-card">
+        <DS.ChoiceCard question="Lunch?" options={[{label:"Soup",reason:"Ready by noon"},{label:"Rice"}]}
+          state={state} recommended={0} onAction={action => window.actions.push(action)} />
+      </div>
+    </div>
+    })}
+    <DS.ChoiceCard question="Moving list" variant="review" review="Pack cups" onAction={action => window.actions.push(action)} />
+  </>`)
+  await writePage(browser, sessionId, '<style>' + css + '</style><div id="root"></div>')
+  const evaluate = async expression => {
+    const { result, exceptionDetails } = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })
+    assert.equal(exceptionDetails, undefined, exceptionDetails?.exception?.description)
+    return result.value
+  }
+  await send("Emulation.setFocusEmulationEnabled", { enabled: true })
+  await evaluate("window.actions = []; " + script)
+  for (const width of [720, 320]) for (const dark of [false, true]) for (const rtl of [false, true]) {
+    await send("Emulation.setEmulatedMedia", { features: [
+      { name: "prefers-reduced-motion", value: "reduce" }, { name: "forced-colors", value: rtl && dark ? "active" : "none" },
+    ] })
+    for (const scale of [1, 2]) {
+      const errors = await evaluate(`(${checkTaskLayout})(${width},${dark},${rtl},${scale})`)
+      assert.deepEqual(errors, [], JSON.stringify({ width, dark, rtl, scale, errors }))
+    }
+  }
+  const press = key => send("Input.dispatchKeyEvent", { type: "keyDown", key }).then(() => send("Input.dispatchKeyEvent", { type: "keyUp", key }))
+  await evaluate(`document.querySelector('[data-slot="choice-option"]').focus()`)
+  await press("ArrowUp")
+  assert.equal(await evaluate("document.activeElement.getAttribute('aria-keyshortcuts')"), "C")
+  await press("c")
+  assert.equal(await evaluate("document.activeElement.getAttribute('aria-label')"), "Other")
+  await press("Escape")
+  assert.equal(await evaluate("document.activeElement.getAttribute('aria-keyshortcuts')"), "C")
+  await evaluate("document.activeElement.click()")
+  await send("Input.insertText", { text: "  Soup  " })
+  await evaluate(`document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, isComposing: true }))`)
+  assert.deepEqual(await evaluate("actions"), [])
+  await press("Enter")
+  await evaluate(`document.querySelector('[data-slot="choice-option"]').focus()`)
+  await press("ArrowDown")
+  assert.equal(await evaluate("document.activeElement.getAttribute('aria-keyshortcuts')"), "B")
+  await press("b")
+  await evaluate('changeState("submitting")')
+  assert.equal(await evaluate('document.querySelectorAll(".ui-task button:not(:disabled)").length'), 1)
+  await evaluate('changeState("failed")')
+  assert.equal(await evaluate('document.querySelector(".ui-task [data-slot=input]").value'), "  Soup  ")
+  await evaluate('document.querySelector(".ui-task [data-slot=input]").focus()')
+  await press("Tab")
+  await press("Tab")
+  assert.equal(await evaluate("document.activeElement.textContent"), "Send")
+  await evaluate('document.activeElement.click(); changeState("submitting")')
+  await evaluate(`(${until})(() => document.activeElement === document.body, "Send lost focus")`)
+  await evaluate('changeState("failed")')
+  assert.equal(await evaluate("document.activeElement.value"), "  Soup  ")
+  await evaluate('changeState("submitting"); changeState("settled")')
+  assert.equal(await evaluate('document.activeElement.getAttribute("role")'), "status")
+  for (const text of ["Copy", "Accept", "Send back"]) {
+    await evaluate(`Array.from(document.querySelectorAll("button")).find(b => b.textContent === "${text}").click()`)
+  }
+  assert.equal(await evaluate("document.activeElement.getAttribute('aria-label')"), "Send back")
+  await press("Escape")
+  assert.equal(await evaluate("document.activeElement.textContent"), "Send back")
+  await evaluate("document.activeElement.click()")
+  await send("Input.insertText", { text: "Add towels" })
+  await press("Enter")
+  assert.deepEqual(await evaluate("actions"), [
+    { type: "other", text: "  Soup  " }, { type: "choose", index: 1 },
+    { type: "other", text: "  Soup  " }, { type: "copy" }, { type: "accept" }, { type: "sendBack", text: "Add towels" },
+  ])
+})
+
+// Runs inside the browser. Measure the text itself before and after adding the tool.
+function checkTaskLayout(width, dark, rtl, scale) {
+  const root = document.getElementById("root")
+  document.documentElement.classList.toggle("dark", dark)
+  document.documentElement.style.setProperty("--native-text-scale", scale)
+  root.dir = rtl ? "rtl" : "ltr"
+  root.style.width = width + "px"
+  const task = root.firstElementChild
+  const tool = task.querySelector("button")
+  const box = element => element.getBoundingClientRect()
+  const center = rect => rect.top + rect.height / 2
+  const text = box(task.querySelector("label span"))
+  const check = box(task.querySelector("input"))
+  const action = box(tool)
+  const card = box(task.querySelector(".ui-task-card"))
+  const start = rtl ? "right" : "left", end = rtl ? "left" : "right"
+  const errors = []
+  if (action.height !== 44 || action.width !== 44) errors.push("target")
+  if ([check, action].some(rect => Math.abs(center(rect) - center(text)) > 0.5)) errors.push("centers")
+  if (text[start] !== card[start] || card[end] !== (width === 320 ? box(task)[end] : action[start])) errors.push("card")
+  if (root.scrollWidth > width) errors.push("overflow")
+  const choice = task.querySelector("section")
+  const [first, second, other] = choice.querySelectorAll('[data-slot="choice-option"]')
+  const axis = box(choice.firstElementChild)[start]
+  for (const row of [first, second, other]) {
+    const badge = box(row.firstElementChild)
+    const label = box(row.lastElementChild)
+    if (badge[start] !== axis || label[start] !== box(second.lastElementChild)[start]) errors.push("option columns")
+    if (Math.abs(badge.top - label.top) > 2) errors.push("first line")
+  }
+  if (box(second).height !== box(other).height) errors.push("Other height")
+  if (box(choice).bottom - box(other).bottom !== 17) errors.push("empty footer")
+  const review = root.querySelector('[data-variant="review"]')
+  const [accept, copy, back] = review.querySelectorAll("button")
+  const heading = box(review.firstElementChild)
+  if ([review.children[1], accept, back.firstElementChild].some(el => box(el)[start] !== heading[start])) errors.push("review axis")
+  if (box(back).top < box(copy).bottom || box(back).width < heading.width || !back.querySelector("svg")) errors.push("send back")
+  if (scale === 1 && box(accept).top !== box(copy).top) errors.push("copy placement")
+  const top = box(task.querySelector(".ui-task-card")).top
+  tool.remove()
+  if (box(task.querySelector(".ui-task-card")).top !== top) errors.push("line grew")
+  task.insertBefore(tool, task.lastElementChild)
+  return errors
+}
+
+test("compact EmptyState actions use the sidebar palette independently of the page theme", browserTest, async t => {
+  const browser = await launch()
+  t.after(browser.close)
+  const { sessionId } = await browser.attach()
+  const send = (method, params) => browser.send(method, params, sessionId)
+  const css = await readAll(["dist/react/desktop.css"])
+  const script = await bundleSpecimen(`<DS.SidebarProvider persistState={false}>
+    <DS.Sidebar collapsible="none"><DS.SidebarContent>
+      <DS.EmptyState heading="No notes" action={{ label: "Add note" }} />
+    </DS.SidebarContent></DS.Sidebar>
+  </DS.SidebarProvider>`)
+  await writePage(browser, sessionId, `<style>${css}${PAUSE_CSS}</style><div id="root"></div>`)
+  const evaluate = async expression => {
+    const { result, exceptionDetails } = await send("Runtime.evaluate", { expression, returnByValue: true })
+    assert.equal(exceptionDetails, undefined, exceptionDetails?.exception?.description)
+    return result.value
+  }
+  await evaluate(script)
+  for (const dark of [false, true]) {
+    const ink = dark ? "rgb(20, 20, 20)" : "rgb(255, 255, 255)"
+    const surface = dark ? "rgb(250, 250, 250)" : "rgb(24, 24, 24)"
+    const hover = dark ? "rgb(220, 220, 220)" : "rgb(50, 50, 50)"
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 0, y: 0 })
+    const point = await evaluate(`(() => {
+      document.documentElement.classList.toggle("dark", ${dark})
+      document.querySelector('[data-slot="sidebar"]').style.cssText =
+        "--sidebar:${surface};--sidebar-foreground:${ink};--sidebar-hover:${hover};--foreground:${ink}"
+      const box = document.querySelector('[data-empty-state] button').getBoundingClientRect()
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    })()`)
+    const colors = () => evaluate(`(() => {
+      const style = getComputedStyle(document.querySelector('[data-empty-state] button'))
+      return [style.color, style.backgroundColor]
+    })()`)
+    assert.deepEqual(await colors(), [ink, surface])
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...point })
+    assert.deepEqual(await colors(), [ink, hover])
   }
 })

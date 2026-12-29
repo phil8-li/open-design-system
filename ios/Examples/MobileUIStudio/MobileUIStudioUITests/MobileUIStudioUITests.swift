@@ -60,6 +60,22 @@ final class MobileUIStudioUITests: XCTestCase {
     }
 
     @MainActor
+    func testReviewChecklistAndOpenRelatedDocument() {
+        let app = launch("width-390", "reduce-motion")
+        tap(app.buttons["mobile.destination.section.controls"])
+        tap(app.buttons["Suggestion review"])
+        tap(app.buttons["Folder"])
+        tap(app.buttons["Weekends"])
+        tap(app.buttons["Add checklist"])
+        XCTAssertTrue(app.staticTexts["Done"].waitForExistence(timeout: 3))
+        tap(app.buttons["Undo"])
+        XCTAssertTrue(app.buttons["Add checklist"].waitForExistence(timeout: 3))
+        tap(app.buttons["Trail guide, 1 more document"])
+        tap(app.buttons["Equipment notes, Archived"])
+        XCTAssertTrue(app.staticTexts["The spare map is in the front pocket."].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
     func testSearchUsesCurrentTextAndClears() {
         let app = launch("width-390")
         let field = app.textFields.firstMatch
@@ -76,7 +92,7 @@ final class MobileUIStudioUITests: XCTestCase {
         let app = launch("resize", "reduce-motion")
         tap(app.buttons["studio.record.gate"])
         tap(app.buttons["mobile.command.update"])
-        let field = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
+        let field = app.descendants(matching: .any)["mobile.input.text"]
         tap(field)
         // The first software keyboard can become visible before input services
         // are ready. A hardware keyboard may not present a keyboard view at all.
@@ -123,7 +139,7 @@ final class MobileUIStudioUITests: XCTestCase {
         let save = app.buttons["mobile.command.save"]
         verifyToastGap(in: app, above: save)
         tap(app.buttons["mobile.command.update"])
-        let field = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
+        let field = app.descendants(matching: .any)["mobile.input.text"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         verifyToastGap(in: app, above: field)
         tap(field)
@@ -207,7 +223,7 @@ final class MobileUIStudioUITests: XCTestCase {
         XCTAssertLessThanOrEqual(last.frame.maxY, update.frame.minY)
         capture("fixed-390-last-row-above-bar")
         tap(update)
-        let field = app.textFields["Field update"]
+        let field = app.textFields["mobile.input.text"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         app.swipeUp()
         XCTAssertTrue(last.wait(for: \.isHittable, toEqual: true, timeout: 5))

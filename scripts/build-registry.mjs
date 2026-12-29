@@ -243,6 +243,11 @@ function describeFields(checker, type, depth) {
 function classifyPropType(checker, type, depth = 0) {
   // Strip null & undefined from unions
   const nonNull = checker.getNonNullableType(type)
+  // ReactNode includes ReactElement. Inspect direct members so an icon field cannot turn its owner into a node.
+  const isNode = t => {
+    const symbol = t.getSymbol()
+    return symbol?.name === "ReactElement" || (symbol?.name === "Element" && checker.getFullyQualifiedName(symbol).endsWith(".JSX.Element"))
+  }
 
   // Polymorphic type parameter (e.g. `Cell<T extends React.ElementType = "div">` -> `as?: T`)
   if (nonNull.isTypeParameter()) {
@@ -277,7 +282,7 @@ function classifyPropType(checker, type, depth = 0) {
       const values = [...new Set(members.map(t => t.value))].sort((a, b) => String(a).localeCompare(String(b)))
       return { type: "enum", values }
     }
-    if (/\bReactNode\b|\bReactElement\b|\bJSX\.Element\b/.test(text)) {
+    if (members.some(isNode)) {
       return { type: "node" }
     }
     if (members.every(t => Boolean(t.flags & (ts.TypeFlags.StringLike | ts.TypeFlags.StringLiteral)))) {
@@ -314,13 +319,8 @@ function classifyPropType(checker, type, depth = 0) {
       } else if (m.getCallSignatures().length > 0) {
         accepted.add("action")
       } else {
-        const mText = checker.typeToString(m)
-        if (/\bReactNode\b|\bReactElement\b|\bJSX\.Element\b/.test(mText)) {
-          accepted.add("node")
-        } else {
-          accepted.add("object")
-          objects.push(m)
-        }
+        accepted.add("object")
+        objects.push(m)
       }
     }
     // Filter enum values already subsumed by wide string or number
@@ -351,8 +351,7 @@ function classifyPropType(checker, type, depth = 0) {
   if (nonNull.flags & ts.TypeFlags.BooleanLike) return { type: "boolean" }
   if (nonNull.flags & ts.TypeFlags.NumberLike) return { type: "number" }
   if (nonNull.flags & ts.TypeFlags.StringLike) return { type: "string" }
-  const text = checker.typeToString(nonNull)
-  if (/\bReactNode\b|\bReactElement\b|\bJSX\.Element\b/.test(text)) return { type: "node" }
+  if (isNode(nonNull)) return { type: "node" }
   return describeObject(checker, [nonNull], depth)
 }
 
@@ -696,6 +695,7 @@ function buildSchema() {
                 parents: { type: "array", items: { type: "string" } },
                 ancestors: { type: "array", items: { type: "string" } },
                 children: { type: "array", items: { type: "string" } },
+                singleChild: { type: "boolean" },
                 notInside: { type: "array", items: { type: "string" } },
               },
             },
@@ -903,6 +903,9 @@ export async function buildRegistry({ root = ROOT, check = false } = {}) {
 
     // Validate composition component references
     const validateCompNames = (compObj, labelPrefix) => {
+      if (compObj.singleChild !== undefined && typeof compObj.singleChild !== "boolean") {
+        throw makeRegistryError(fileRel, `${labelPrefix}singleChild must be a boolean`, `Use true for a single component child or omit singleChild in ${fileRel}`)
+      }
       for (const parent of compObj.parents ?? []) {
         if (!allKnownComponents.has(parent)) {
           throw makeRegistryError(fileRel, `${labelPrefix}parents references unknown component "${parent}"`, `Use a real component name in ${fileRel}`)
@@ -979,6 +982,7 @@ export async function buildRegistry({ root = ROOT, check = false } = {}) {
         parents: [...contract.composition.parents].sort(),
         ...(ancestorsSorted.length > 0 ? { ancestors: ancestorsSorted } : {}),
         children: [...contract.composition.children].sort(),
+        ...(contract.composition.singleChild ? { singleChild: true } : {}),
         notInside: [...contract.composition.notInside].sort(),
       },
       layout: {
@@ -1053,6 +1057,7 @@ export async function buildRegistry({ root = ROOT, check = false } = {}) {
           parents: [...(partComp.parents ?? [])].sort(),
           ...(partAncestors.length > 0 ? { ancestors: partAncestors } : {}),
           children: partChildren,
+          ...(partComp.singleChild ? { singleChild: true } : {}),
           notInside: [...(partComp.notInside ?? [])].sort(),
         },
         layout: {

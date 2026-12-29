@@ -1,5 +1,25 @@
 # Migration
 
+## Overlay trees
+
+In registry trees, group menu items inside one `DropdownMenuContent` under `DropdownMenuPortal`. Remove `asChild` from `TooltipContent`, which adds its own arrow. `TooltipProvider` still accepts multiple children.
+
+## Phone controls
+
+To adopt [phone patterns](mobile.md#phone-patterns), add `css/mobile-patterns.css` after the mobile styles. Existing imports and defaults stay the same. Opt into [Archive and Undo](mobile.md#archive-a-row) with `MobileListItem.archive` and retain the row until Undo expires. To roll back, use `FloatingTabBar`, remove the toolbar and optional sheet, search and list props, then drop the extra stylesheet.
+
+Swift switches over `DesignTokens.DynamicTypeStyle` need a `case .callout` for the new list typography. Return `.callout` when mapping to SwiftUI or UIKit text styles. If you group styles by size, you can handle `.body` and `.callout` together.
+
+Version 1 registry trees now require nonblank control labels. Supply `MobileSheet.actions` as an array of objects with a label and an `onClick` action. For `MobileListItem.secondaryAction`, text such as `"Edit"` still works as a caption. For a button, use `{ "label": "Edit", "onClick": { "$action": "edit" } }`. Move decorative nodes to `trailing`. Omit `MobileEditorToolbar.editorRef` from JSON and supply the ref in React for selection restoration.
+
+## Empty states
+
+Compact actions inside `Sidebar` now use `--sidebar-foreground`, `--sidebar`, `--sidebar-hover` and `--sidebar-border`. Remove local button color overrides that compensated for the page background.
+
+## Suggestions and related documents
+
+Existing imports still work. Add `ProposalBlock` and `DocumentLink` from `react` or their [small entries](API.md#suggestions-and-related-documents) with `react/desktop.css`. On iOS, import `MobileUI` for `MobileProposalBlock` and `MobileDocumentLink`. No stored data changes.
+
 ## Opt in to selection checks
 
 No migration is required. `validateTree(tree, registry)` and calls with only `maxDepth` or `maxNodes` still return `RegistryIssue[]`. Add `semantic: true` to check a generated screen before drawing it. After a refresh, pass the previous tree instead:
@@ -37,7 +57,7 @@ Nothing was removed, and an app written for 0.1.0 compiles without a change. Som
 +import "@phil8-li/open-design-system/react/desktop.css"
 ```
 
-A page with only Button loads `react/button.css`, and one with only the six small components loads `react/primitives.css`. A page with mobile parts needs `react/desktop.css` or another sheet of [this list](STYLES.md#pages-with-mobile-parts).
+A page with only Button loads `react/button.css`, and one with only the small primitives loads `react/primitives.css`. A page with mobile parts needs `react/desktop.css` or another sheet of [this list](STYLES.md#pages-with-mobile-parts).
 
 Keep the old pair if your own markup uses a class of [this list](STYLES.md#host-only-classes-not-included-in-the-tiers) or any Tailwind utility from the compiled sheet. The small sheets hold only what our components write.
 

@@ -16,6 +16,14 @@ type Drag = {
   velocity: number
 }
 
+export type MobileSheetAction = {
+  label: string
+  icon?: React.ReactNode
+  onClick: () => void
+  disabled?: boolean
+  destructive?: boolean
+}
+
 export type MobileSheetProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -28,19 +36,22 @@ export type MobileSheetProps = {
   closeLabel?: string
   expandLabel?: string
   shrinkLabel?: string
-  children: React.ReactNode
+  children?: React.ReactNode
+  layout?: "grid" | "actions"
+  actions?: readonly MobileSheetAction[]
   defaultDetent?: "medium" | "large"
   pane?: "left" | "right"
 }
 
 export function MobileSheet({
-  open, onOpenChange, title, children, defaultDetent = "medium", pane = "right",
+  open, onOpenChange, title, children, actions, layout, defaultDetent = "medium", pane = "right",
   description, statusMessage, errorMessage, initialFocusRef, returnFocusRef,
   closeLabel = "Close", expandLabel = "Expand", shrinkLabel = "Shrink",
 }: MobileSheetProps) {
   useMobileViewport()
   const posture = useDevicePosture()
-  const single = posture === "duo-closed" || posture === "duo-open"
+  const fit = layout === "actions"
+  const single = fit || posture === "duo-closed" || posture === "duo-open"
   const [detent, setDetent] = React.useState(defaultDetent)
   const dialog = React.useRef<HTMLDialogElement>(null)
   // The dialog paints in the browser's top layer, above everything in `body`.
@@ -133,7 +144,7 @@ export function MobileSheet({
   return (
     <dialog ref={attach} aria-labelledby={titleId} aria-describedby={description ? `${titleId}-desc` : undefined}
       className="ods-mobile-sheet"
-      data-detent={large ? "large" : "medium"} data-pane={posture === "duo-open" ? pane : undefined}
+      data-layout={layout} data-detent={fit ? "content" : large ? "large" : "medium"} data-pane={posture === "duo-open" ? pane : undefined}
       onCancel={event => { event.preventDefault(); onOpenChange(false) }}
       onClose={event => { if (open && !event.currentTarget.open) onOpenChange(false) }}
       onPointerDown={event => { backdropDown.current = event.target === event.currentTarget }}
@@ -159,7 +170,17 @@ export function MobileSheet({
           <div className={errorMessage ? undefined : "ods-sr-only"} aria-live="assertive" aria-atomic="true">
             {errorMessage && <p role="alert">{errorMessage}</p>}
           </div>
-          <PortalContainerProvider container={container}>{children}</PortalContainerProvider>
+          <PortalContainerProvider container={container}>
+            {actions && <div className="ods-sheet-actions">
+              {actions.map(({ label, icon, disabled, destructive, onClick }) => label?.trim() && (
+                <button type="button" key={label} disabled={disabled} data-destructive={destructive} onClick={onClick}>
+                  {icon && <span aria-hidden="true">{icon}</span>}
+                  {label}
+                </button>
+              ))}
+            </div>}
+            {children}
+          </PortalContainerProvider>
         </div>
       </div>
     </dialog>

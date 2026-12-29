@@ -232,6 +232,8 @@ function injectHomeJsonLd(html, entity, dateModified) {
   return html.slice(0, startIdx) + block + html.slice(endIdx + END_MARK.length);
 }
 
+const pinNote = "The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `DocumentLink` and the new phone patterns. The export tables describe the current source tree.";
+
 function buildIndexMd(entity, dateModified) {
   const c = entity.counts;
   return [
@@ -281,12 +283,14 @@ function buildIndexMd(entity, dateModified) {
     "",
     "1. **One work surface in both themes:** Press Switch to dark to switch the real theme immediately while the window shadow line crosses the desk. The single text field keeps its typed text and looks up any token in the shipped CSS; its button copies the active value.",
     "2. **Follow one color to the button:** Step through light, dark, and the token path (`--base-*` -> `--sem-*` -> `--primary`) read directly from the shipped CSS.",
-    "3. **Try it with the keyboard:** Operate the shipped Button and Input with Tab, Enter, Space and typing, toggle light or dark preview, and copy the exact import. All 12 component families are live in `/ds/`; the landing page runs without React.",
+    "3. **Try it with the keyboard:** Operate the shipped Button and Input with Tab, Enter, Space and typing, toggle light or dark preview, and copy the exact import. All 15 component families are live in `/ds/`; the landing page runs without React.",
     "4. **Copy theme CSS:** The closing button copies the complete `:root` and `.dark` token rules from the shipped CSS for the theme you chose.",
     "",
     "## Exported React 19 primitive families",
     "",
-    `Only ${c.reactFamilies} families are exported as live React 19 primitives (plus \`LayoutScope\`, \`TaskSurface\`, \`AppMotionProvider\` and \`NavSwapStaticProvider\`). The other ${c.catalogComponents - c.liveReactSpecimens} cataloged components are documented Command Space reference specifications.`,
+    pinNote,
+    "",
+    `Only ${c.reactFamilies} families are exported as live React 19 primitives (plus \`ChoiceCard\`, \`LayoutScope\`, \`TaskSurface\`, \`AppMotionProvider\` and \`NavSwapStaticProvider\`). The other ${c.catalogComponents - c.liveReactSpecimens} cataloged components are documented reference specifications.`,
     "",
     "| Family | Entry | Catalog specimen | Key exports |",
     "| --- | --- | --- | --- |",
@@ -334,7 +338,7 @@ function buildIndexMd(entity, dateModified) {
     "npm ci && npm run dev:ds",
     "```",
     "",
-    "Open `http://localhost:8093/ds` for the 207-route catalog, or run `npm run preview` for the compact specimen at `http://localhost:8093/preview/`.",
+    "Open `http://localhost:8093/ds` for the " + c.catalogRoutes + "-route catalog, or run `npm run preview` for the compact specimen at `http://localhost:8093/preview/`.",
     "",
     `For step-by-step coding-agent setup, see [setup.md](${entity.url}setup.md).`,
     "",
@@ -344,7 +348,7 @@ function buildIndexMd(entity, dateModified) {
     `- [Contributing guide](${entity.codeRepository}/blob/main/CONTRIBUTING.md)`,
     `- [Adoption guide](${entity.codeRepository}/blob/main/docs/ADOPTION-GUIDE.md)`,
     `- [Maintenance guide](${entity.codeRepository}/blob/main/docs/MAINTENANCE.md)`,
-    `- [MIT license](${entity.codeRepository}/blob/main/LICENSE) (Copyright 2026 Haoyang Li). Includes shadcn stylesheet (MIT), Inter, Instrument Sans, and Geist Mono (SIL OFL 1.1), and linked Lucide icons (ISC via Open Icon Library). Command Space name and mark identify the source project.`,
+    `- [MIT license](${entity.codeRepository}/blob/main/LICENSE). Includes shadcn stylesheet (MIT), Inter, Instrument Sans, and Geist Mono (SIL OFL 1.1), and linked Lucide icons (ISC via Open Icon Library).`,
     "",
   ].join("\n");
 }
@@ -381,7 +385,7 @@ function buildSetupMd(entity, dateModified) {
     "",
     "- **Node.js:** 24.0.0 or later (matches `engines.node` in `package.json`).",
     "- **React apps only:** `react` `^19.0.0` and `react-dom` `^19.0.0`.",
-    "- **Tailwind CSS (optional):** `^4.0.0` if importing raw Tailwind entry; `4.1+` for the scoped `Separator` stylesheet.",
+    "- **Tailwind CSS (optional):** `^4.0.0` if importing raw Tailwind entry; `4.1+` for the scoped `Separator` and `EmptyState` stylesheets.",
     "- **Network access:** Reachable HTTPS access to `codeload.github.com` (used for both this package and its pinned `@phil8-li/open-icon-library` dependency).",
     "",
     "## 2. Choose an integration path",
@@ -435,7 +439,7 @@ function buildSetupMd(entity, dateModified) {
     "",
     "### Option C: One small React entry",
     "",
-    "A page with only Button loads `react/button.css`. A page with only `button`, `cell`, `input`, `separator`, `skeleton` and `textarea` loads `react/primitives.css`. Load one of these sheets, not two:",
+    "A page with only Button loads `react/button.css`. A page with only `button`, `cell`, `empty-state`, `input`, `separator`, `skeleton` and `textarea` loads `react/primitives.css`. Load one of these sheets, not two:",
     "",
     "```tsx",
     'import "@phil8-li/open-design-system/react/button.css"',
@@ -487,6 +491,8 @@ function buildSetupMd(entity, dateModified) {
     "",
     "## Package exports reference",
     "",
+    pinNote,
+    "",
     "| Export specifier | Target | Purpose |",
     "| --- | --- | --- |",
     ...entity.packageExportsList.map((e) => `| \`${e.specifier}\` | \`${e.target}\` | ${e.purpose} |`),
@@ -500,7 +506,7 @@ function buildSetupMd(entity, dateModified) {
     "- **Unsupported Node version:** Switch to Node.js 24 or later and rerun `npm ci` or `npm install`.",
     "- **404 or network error on `codeload.github.com`:** Confirm outbound HTTPS access to GitHub and verify the commit hash is verbatim (`" + entity.pinnedCommit + "`). Note that `@phil8-li/open-icon-library` is also fetched from `codeload.github.com`.",
     "- **Peer dependency conflict on React:** React primitives require React 19 (`^19.0.0`). On older React versions or other frameworks, use only the portable `css/`, `tokens`, `tokens/`, `figma/`, and `js/` entries.",
-    "- **Tailwind CSS error on `separator.tailwind.css`:** Scoped Separator requires Tailwind CSS 4.1 or later (`@source inline`). Use `compiled-tailwind.css` on Tailwind 4.0 or without Tailwind.",
+    "- **Scoped stylesheets** for Separator and EmptyState require Tailwind CSS 4.1 or later (`@source inline`). Use `compiled-tailwind.css` on Tailwind 4.0 or without Tailwind.",
     "- **Missing icons in `/preview/`:** Run `npm run preview:prepare` (or `npm run preview`) so the ignored `preview/assets/` files are generated before opening `preview/index.html`.",
     "- **Need help:** Open an issue with your Node version, command, and error log at " + entity.issuesUrl + ".",
     "",
@@ -540,9 +546,10 @@ function buildLlmsTxt(entity) {
     "",
     `- **Package & license:** \`${entity.packageName}\` v${entity.softwareVersion}, MIT license, maintained by [${entity.owner.name}](${entity.owner.url}) (${entity.owner.alternateName}, \`${entity.owner.handle}\`). Not published on npmjs.org.`,
     `- **Install command:** \`${entity.installCommand}\``,
-    "- **Requirements:** Node.js 24+, React 19 peer dependency for primitives, Tailwind CSS 4 optional (4.1+ for `react/separator.tailwind.css`).",
+    `- ${pinNote}`,
+    "- **Requirements:** Node.js 24+, React 19 peer dependency for primitives, Tailwind CSS 4 optional (4.1+ for `react/separator.tailwind.css` and `react/empty-state.tailwind.css`).",
     `- **Tokens:** ${c.basePaletteRungs} base palette rungs, ${c.semanticColorRoles} semantic color roles (${c.semanticDarkOverrides} dark overrides, ${c.semanticDarkChanged} change value), ${c.aliasCssVariables} alias CSS variables (${c.aliasDarkOverrides} dark overrides), ${c.spacingSteps} spacing steps (4px grid), ${c.radiusRungs} radius rungs + pill, ${c.typeScaleRungs} type rungs, ${c.motionSprings} springs, ${c.motionCurves} easing curves, ${c.motionDurations} tween durations (150/250/320 ms).`,
-    `- **React primitives:** ${c.reactFamilies} exported families (${c.reactRuntimeExports} runtime exports incl. ${c.reactProviders} providers), each with a small entry of its own. One stylesheet per page: \`react/button.css\`, \`react/primitives.css\` or \`react/desktop.css\`. Remaining ${c.catalogComponents - c.liveReactSpecimens} cataloged components are documented Command Space specs.`,
+    `- **React primitives:** ${c.reactFamilies} exported families (${c.reactRuntimeExports} runtime exports incl. ${c.reactProviders} providers), each with a small entry of its own. One stylesheet per page: \`react/button.css\`, \`react/primitives.css\` or \`react/desktop.css\`. Remaining ${c.catalogComponents - c.liveReactSpecimens} cataloged components are documented specifications.`,
     "- **Long work, panels and tools:** `react/task` and `task-store` for many jobs with phases, `LayoutScope` for overlays inside a panel, `registry` with `registry/validate` for generated screens, and `tokens` for JavaScript.",
     `- **Framework-free assets:** ${c.portableCssFiles} CSS files under \`css/\`, ${c.vanillaJsHelpers} vanilla JS helpers under \`js/\`, \`tokens/tokens.json\`, \`tokens/tokens.ts\`, \`tokens/DesignTokens.swift\`, DTCG files under \`tokens/dtcg/\`, and ${c.figmaJsonFiles} Figma JSON exports (no \`.fig\` binary).`,
     `- **Linked sibling libraries:** [Open Icon Library](https://phil8-li.github.io/open-icon-library/) (${c.linkedIcons} pinned icons, MIT + Lucide ISC) and [Open Illustration](https://phil8-li.github.io/open-illustration/) (${c.linkedInkIllustrations} ink + ${c.linkedFilledIllustrations} filled SVGs, MIT).`,
@@ -739,7 +746,7 @@ ${safeJson}
 <main id="main" tabindex="-1">
   <article class="wrap doc">
     <h1 class="section-title">Compare Open Design System with peer tools</h1>
-    <p class="lead">Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system extracted from Command Space. It pairs portable three-tier CSS tokens and 12 React 19 primitive families with a ${c.catalogRoutes}-route static catalog covering ${c.catalogComponents} components and ${c.catalogStates.toLocaleString("en-US")} documented states.</p>
+    <p class="lead">Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system. It pairs portable three-tier CSS tokens and ${c.reactFamilies} React 19 primitive families with a ${c.catalogRoutes}-route static catalog covering ${c.catalogComponents} components and ${c.catalogStates.toLocaleString("en-US")} documented states.</p>
     <p class="meta-line">
       <span>Updated <time datetime="${escapeHtml(dateModified)}">${escapeHtml(longDate)}</time></span>
       <span>MIT license · Version ${escapeHtml(entity.softwareVersion)} · GitHub tarball</span>
@@ -795,7 +802,7 @@ ${pathRows}
     <h3>Exported React 19 primitive families</h3>
     <div class="table" tabindex="0" role="region" aria-label="Exported React 19 primitive families">
       <table>
-        <caption>The 12 React 19 primitive families exported by Open Design System</caption>
+        <caption>The ${c.reactFamilies} React 19 primitive families exported by Open Design System</caption>
         <thead>
           <tr>
             <th scope="col">Family</th>
@@ -809,6 +816,7 @@ ${primRows}
         </tbody>
       </table>
     </div>
+    <p>Try <a class="link" href="../ds/components/ui/empty-state/">EmptyState</a> on a page or in a list. For a question or a review, import <a class="link" href="../ds/components/chat/approval-card/#choice-card">ChoiceCard</a> from <code>./react</code>. The <a class="link" href="../catalog/phone/">phone examples</a> use <code>MobileTabDock</code> and <code>MobileEditorToolbar</code> from <code>./react/mobile</code>.</p>
     <p>The full React entry also exports <code>AppMotionProvider</code>, <code>NavSwapStaticProvider</code>, <code>LayoutScope</code>, <code>PortalContainerProvider</code> and <code>usePortalContainer</code> (${c.reactRuntimeExports} runtime exports total). <code>TaskSurface</code> has its own entry, <code>./react/task</code>. Linked assets come from <a href="https://phil8-li.github.io/open-icon-library/" target="_blank" rel="noopener">Open Icon Library</a> (${c.linkedIcons} pinned icons) and <a href="https://phil8-li.github.io/open-illustration/" target="_blank" rel="noopener">Open Illustration</a> (${c.linkedInkIllustrations} ink and ${c.linkedFilledIllustrations} filled SVGs).</p>
 
     <h2 id="faq">Questions about Open Design System</h2>
@@ -851,7 +859,7 @@ function buildCompareMd(entity, dateModified) {
   const lines = [
     "# Compare Open Design System with peer tools",
     "",
-    `> Open Design System by [${entity.owner.name}](${entity.owner.url}) (${entity.owner.alternateName}, \`${entity.owner.handle}\`) is an MIT-licensed open-source design system extracted from Command Space. It pairs portable three-tier CSS tokens and 12 React 19 primitive families with a ${c.catalogRoutes}-route static catalog covering ${c.catalogComponents} components and ${c.catalogStates.toLocaleString("en-US")} documented states.`,
+    `> Open Design System by [${entity.owner.name}](${entity.owner.url}) (${entity.owner.alternateName}, \`${entity.owner.handle}\`) is an MIT-licensed open-source design system. It pairs portable three-tier CSS tokens and ${c.reactFamilies} React 19 primitive families with a ${c.catalogRoutes}-route static catalog covering ${c.catalogComponents} components and ${c.catalogStates.toLocaleString("en-US")} documented states.`,
     "",
     `- **Canonical comparison page:** ${entity.compareUrl}`,
     `- **Homepage:** ${entity.url}`,
@@ -886,9 +894,13 @@ function buildCompareMd(entity, dateModified) {
     "",
     "## Exported React 19 primitive families",
     "",
+    pinNote,
+    "",
     "| Family | Subpath | Catalog specimen | Exports and notes |",
     "| --- | --- | --- | --- |",
     ...entity.reactPrimitives.map((p) => `| ${p.name} | \`${p.subpath}\` | ${p.catalogMode} | ${p.exports} |`),
+    "",
+    `Try [EmptyState](${entity.catalogUrl}components/ui/empty-state/), [ChoiceCard](${entity.catalogUrl}components/chat/approval-card/#choice-card) and the [phone controls](${entity.url}catalog/phone/).`,
     "",
     "## Questions about Open Design System",
     "",

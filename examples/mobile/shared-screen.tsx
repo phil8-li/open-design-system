@@ -1,4 +1,5 @@
 import { useId, useMemo, useRef, useState, type ReactNode } from "react"
+import "@phil8-li/open-design-system/react/desktop.css"
 import "@phil8-li/open-design-system/css/liquid-glass.css"
 import "@phil8-li/open-design-system/css/mobile-first.css"
 import {
@@ -340,6 +341,7 @@ export function SharedMobileScreen(props: SharedMobileScreenProps) {
   const [innerVoiceOpen, setInnerVoiceOpen] = useState(false)
   const [innerSelectedId, setInnerSelectedId] = useState<string | null>(null)
   const [filter, setFilter] = useState<FilterValue>("all")
+  const [lastArchived, setLastArchived] = useState<string | null>(null)
   const [notes, setNotes] = useState<readonly NoteItem[]>(INITIAL_NOTES)
   const [draft, setDraft] = useState("")
   const [fieldError, setFieldError] = useState<string | undefined>()
@@ -368,12 +370,12 @@ export function SharedMobileScreen(props: SharedMobileScreenProps) {
   const visibleNotes = useMemo(() => {
     return notes.filter((item) => {
       if (tab === "archive") return Boolean(item.archived)
-      if (item.archived) return false
+      if (item.archived && item.id !== lastArchived) return false
       if (tab === "saved" && !item.saved) return false
       if (filter !== "all" && item.status !== filter) return false
       return true
     })
-  }, [notes, tab, filter])
+  }, [notes, tab, filter, lastArchived])
 
   const tabChoices = useMemo<readonly MobileChoice[]>(
     () => MOBILE_TABS.map((item) => ({ ...item, icon: TAB_ICONS[item.value as DemoTab] })),
@@ -406,6 +408,12 @@ export function SharedMobileScreen(props: SharedMobileScreenProps) {
     setListError(undefined)
     if (tab === "archive") setTab("notes")
     return true
+  }
+
+  function archiveNote(id: string, archived: boolean) {
+    setNotes(previous => previous.map(item => item.id === id ? { ...item, archived } : item))
+    setLastArchived(archived ? id : null)
+    if (archived && selectedId === id) setSelectedId(null)
   }
 
   function toggleSaved(id: string) {
@@ -528,6 +536,11 @@ export function SharedMobileScreen(props: SharedMobileScreenProps) {
                     const next = item.id === selectedId ? null : item.id
                     setSelectedId(next)
                     setListStatus(next ? `Selected ${item.title}.` : `Cleared selection.`)
+                  }}
+                  archive={{
+                    archived: !!item.archived,
+                    onArchive: () => archiveNote(item.id, true),
+                    onUndo: () => archiveNote(item.id, false),
                   }}
                   onLongPress={() => toggleSaved(item.id)}
                   secondaryAction={{

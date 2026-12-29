@@ -745,6 +745,16 @@ test("fault cases: every ODS_TOKEN_* code fails closed with path/reason/fix and 
   }
 
   // ODS_TOKEN_PLATFORM
+  for (const [group, name, key, invalid] of [
+    ["listType", "rowName", "style", "unknown"],
+    ["listType", "time", "lineHeight", -1],
+    ["spring", "swipe", "response", 0],
+    ["spring", "sheet", "dampingFraction", "fast"],
+  ]) {
+    const bad = structuredClone(base)
+    bad.$platform.ios[group][name][key] = invalid
+    assertCode(() => compileTokens(bad, { files: templates }), "ODS_TOKEN_PLATFORM")
+  }
   {
     const bad = structuredClone(base); bad.$platform.ios.accessibility.doesNotExist = 10
     assertCode(() => compileTokens(bad, { files: templates }), "ODS_TOKEN_PLATFORM")
@@ -810,6 +820,11 @@ test("DTCG 2025.10 files have >= 250 tokens, acyclic aliases, valid resolver, an
   const light = JSON.parse(readRepo("tokens/dtcg/light.tokens.json"))
   const dark = JSON.parse(readRepo("tokens/dtcg/dark.tokens.json"))
   const ios = JSON.parse(readRepo("tokens/dtcg/ios.tokens.json"))
+  const platform = JSON.parse(readRepo("tokens/tokens.json")).$platform.ios
+  const mapping = Object.values(ios.$extensions).find(entry => entry.dynamicType)
+  assert.deepEqual(mapping.listType, platform.listType)
+  assert.deepEqual(mapping.spring, platform.spring)
+  assert.deepEqual(Object.keys(mapping.spring).sort(), ["sheet", "stretch", "swipe"])
   const resolver = JSON.parse(readRepo("tokens/dtcg/design.resolver.json"))
   const figmaRgba = JSON.parse(readRepo("figma/token-rgba.json"))
 

@@ -429,6 +429,22 @@ The asymmetry is the point: dismissal hands control back promptly.
 
 **Test widths:** 393, 820, 1180, 1280, 1440, 1536, 1728, 1920, 2560.
 
+### Task lines
+
+Load `css/task-line.css` after `css/index.css` or `react/desktop.css`. Put the checkbox and text in one label. Its sibling button can open the card without checking the box.
+
+```html
+<div class="ui-task">
+  <label><input type="checkbox">Pack the kitchen</label>
+  <button type="button" aria-label="Hide packing list" aria-expanded="true">
+    <svg width="16" height="16" aria-hidden="true"><use href="#invite-person"></use></svg>
+  </button>
+  <div class="ui-task-card">Wrap the dishes in towels.</div>
+</div>
+```
+
+Use the matching symbol ID from your icon sprite. Wire the button to toggle the card and update its name and `aria-expanded`, or leave it out. Put a [ChoiceCard](API.md#choicecard) or a short note in the last div. The checkbox and gap reserve 24 px at the inline start. The label sets the line height. The 44 px button is centered over that line, with space above and below for its hit area. In a pane under 37.5rem the card also uses the empty space under the button. Both directions use the same markup.
+
 ---
 
 ## 10. Content design

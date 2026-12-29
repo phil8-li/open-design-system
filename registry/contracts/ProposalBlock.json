@@ -1,0 +1,39 @@
+{
+  "module": "src/components/ui/proposal-block.tsx",
+  "import": "@phil8-li/open-design-system/react/proposal-block",
+  "styles": ["@phil8-li/open-design-system/react/desktop.css"],
+  "purpose": "Review suggested text, to-dos and tables before applying a change.",
+  "parts": [],
+  "capabilities": ["read-only preview", "promoted title", "folder choice", "receipt", "conflict refresh", "expand", "secondary choices", "retry", "undo"],
+  "nativeProps": [],
+  "actions": [
+    { "name": "apply", "prop": "primary", "keys": ["Enter", "Space"] },
+    { "name": "choose", "prop": "secondary", "keys": ["Enter", "Space"] },
+    { "name": "folder", "prop": "folder", "keys": ["ArrowUp", "ArrowDown"] },
+    { "name": "refresh", "prop": "onRefresh", "keys": ["Enter", "Space"] },
+    { "name": "retry", "prop": "onRetry", "keys": ["Enter", "Space"] },
+    { "name": "undo", "prop": "onUndo", "keys": ["Enter", "Space"] }
+  ],
+  "accessibility": {
+    "role": "region", "name": "required", "required": ["label"], "targetMin": 44,
+    "wcag": ["1.3.1", "1.4.10", "2.1.1", "2.4.7", "4.1.3"],
+    "automated": ["Status and disabled controls", "Table headers", "Keyboard focus"],
+    "manual": ["Check phase announcements with a screen reader"]
+  },
+  "composition": { "parents": [], "children": [], "notInside": ["Button", "DropdownMenuItem"] },
+  "layout": { "minInlineSize": 240, "responds": "container" },
+  "states": ["ready", "working", "done", "edited", "already", "conflict", "failed", "unavailable"],
+  "transitions": [
+    { "from": "ready", "to": "working", "trigger": "action:apply" },
+    { "from": "working", "to": "done", "trigger": "prop:state" },
+    { "from": "working", "to": "failed", "trigger": "prop:state" },
+    { "from": "working", "to": "conflict", "trigger": "prop:state" },
+    { "from": "conflict", "to": "working", "trigger": "action:refresh" },
+    { "from": "done", "to": "edited", "trigger": "prop:state" },
+    { "from": "ready", "to": "already", "trigger": "prop:state" },
+    { "from": "failed", "to": "working", "trigger": "action:retry" },
+    { "from": "done", "to": "ready", "trigger": "action:undo" },
+    { "from": "ready", "to": "unavailable", "trigger": "prop:state" }
+  ],
+  "example": "<ProposalBlock label=\"Suggested edit\" state=\"ready\" parts={[{ kind: 'text', text: 'Bring a map' }]} primary={{ label: 'Apply', onSelect: () => {} }} onUndo={() => {}} />"
+}

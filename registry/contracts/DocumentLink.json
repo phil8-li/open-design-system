@@ -1,0 +1,27 @@
+{
+  "module": "src/components/ui/document-link.tsx",
+  "import": "@phil8-li/open-design-system/react/document-link",
+  "styles": ["@phil8-li/open-design-system/react/desktop.css"],
+  "purpose": "Open a related document from a row or choose a document in a header.",
+  "parts": [],
+  "capabilities": ["link", "document menu", "archive status", "additional count"],
+  "nativeProps": [],
+  "actions": [{ "name": "open", "prop": "onOpen", "keys": ["Enter"] }],
+  "accessibility": {
+    "role": ["link", "button"], "name": "optional", "required": [], "targetMin": 44,
+    "wcag": ["2.1.1", "2.4.4", "2.4.7", "2.5.8", "4.1.2"],
+    "automated": ["Full title and additional count", "Keyboard menu", "Caption height"],
+    "manual": ["Verify that the parent leaves the full touch target clear"]
+  },
+  "composition": { "parents": [], "children": [], "notInside": ["Button", "DropdownMenuItem"] },
+  "layout": { "minInlineSize": 120, "responds": "none" },
+  "states": ["empty", "single", "multiple", "archived", "open"],
+  "transitions": [
+    { "from": "empty", "to": "single", "trigger": "prop:documents" },
+    { "from": "single", "to": "multiple", "trigger": "prop:documents" },
+    { "from": "single", "to": "archived", "trigger": "prop:documents" },
+    { "from": "multiple", "to": "open", "trigger": "Enter" },
+    { "from": "open", "to": "multiple", "trigger": "Escape" }
+  ],
+  "example": "<DocumentLink documents={[{ title: 'Field guide', href: '#guide' }]} />"
+}

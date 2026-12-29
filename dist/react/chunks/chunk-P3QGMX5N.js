@@ -28,6 +28,8 @@ function MobileSheet({
   onOpenChange,
   title,
   children,
+  actions,
+  layout,
   defaultDetent = "medium",
   pane = "right",
   description,
@@ -41,7 +43,8 @@ function MobileSheet({
 }) {
   useMobileViewport();
   const posture = useDevicePosture();
-  const single = posture === "duo-closed" || posture === "duo-open";
+  const fit = layout === "actions";
+  const single = fit || posture === "duo-closed" || posture === "duo-open";
   const [detent, setDetent] = React.useState(defaultDetent);
   const dialog = React.useRef(null);
   const [container, setContainer] = React.useState(null);
@@ -133,7 +136,8 @@ function MobileSheet({
       "aria-labelledby": titleId,
       "aria-describedby": description ? `${titleId}-desc` : void 0,
       className: "ods-mobile-sheet",
-      "data-detent": large ? "large" : "medium",
+      "data-layout": layout,
+      "data-detent": fit ? "content" : large ? "large" : "medium",
       "data-pane": posture === "duo-open" ? pane : void 0,
       onCancel: (event) => {
         event.preventDefault();
@@ -173,7 +177,13 @@ function MobileSheet({
           description && /* @__PURE__ */ jsx("p", { id: `${titleId}-desc`, children: description }),
           /* @__PURE__ */ jsx("div", { className: statusMessage ? void 0 : "ods-sr-only", "aria-live": "polite", "aria-atomic": "true", children: statusMessage && /* @__PURE__ */ jsx("p", { role: "status", children: statusMessage }) }),
           /* @__PURE__ */ jsx("div", { className: errorMessage ? void 0 : "ods-sr-only", "aria-live": "assertive", "aria-atomic": "true", children: errorMessage && /* @__PURE__ */ jsx("p", { role: "alert", children: errorMessage }) }),
-          /* @__PURE__ */ jsx(PortalContainerProvider, { container, children })
+          /* @__PURE__ */ jsxs(PortalContainerProvider, { container, children: [
+            actions && /* @__PURE__ */ jsx("div", { className: "ods-sheet-actions", children: actions.map(({ label, icon, disabled, destructive, onClick }) => label?.trim() && /* @__PURE__ */ jsxs("button", { type: "button", disabled, "data-destructive": destructive, onClick, children: [
+              icon && /* @__PURE__ */ jsx("span", { "aria-hidden": "true", children: icon }),
+              label
+            ] }, label)) }),
+            children
+          ] })
         ] })
       ] })
     }

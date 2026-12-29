@@ -12,7 +12,7 @@ import { buildDs } from "../scripts/build-ds.mjs"
 import { buildReact } from "../scripts/build-react.mjs"
 import { realRoot } from "../scripts/entry.mjs"
 import { preparePreview } from "../scripts/prepare-preview.mjs"
-import { setInstallPin } from "../scripts/set-install-pin.mjs"
+import { missingLandingImports, setInstallPin } from "../scripts/set-install-pin.mjs"
 
 const execFileAsync = promisify(execFile)
 const REPO_ROOT = realRoot(resolve(fileURLToPath(new URL("..", import.meta.url))))
@@ -122,6 +122,18 @@ test("buildReact forced failure after bundling leaves every old chunk untouched"
   const afterRecovery = await snapshotDir(chunkDir)
   assert.equal(afterRecovery["stale-DEAD1234.js"], undefined, "stale sentinel should be cleaned after successful build")
   assert.ok(Object.keys(afterRecovery).length > 0)
+})
+
+test("landing snippets require the pinned file and its named exports", () => {
+  const snippets = [
+    'import "${PACKAGE}/css/missing.css"',
+    'import { EmptyState } from "${PACKAGE}/react/empty-state"',
+    'import { Button, ChoiceCard } from "${PACKAGE}/react"',
+    'import { Input } from &quot;@phil8-li/open-design-system/react&quot;',
+  ].join("\n")
+  const entries = { "./react": { default: "./dist/react.js" }, "./css/*": "./css/*" }
+  const read = file => file === "./dist/react.js" ? "export const Button = 1, Input = 2" : undefined
+  assert.deepEqual(missingLandingImports(snippets, entries, read), ["./css/missing.css", "./react/empty-state", "./react (ChoiceCard)"])
 })
 
 test("setInstallPin refuses revisions missing documented exports and updates README, entity.json and the landing page when complete", async t => {

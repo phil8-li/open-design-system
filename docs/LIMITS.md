@@ -8,11 +8,21 @@ Test `error.code`, not the text of the message. A message starts with the reason
 
 | Part | Limit | At the limit |
 | --- | --- | --- |
+| ChoiceCard | Two to four labeled options and one recommended index in range, or nonblank review text | Invalid data shows a failure without actions. `validateTree` reports `ODS_PROP_VALUE` for an invalid count, index or variant combination. Supply valid data before drawing |
+| Native `MobileSheet` | One system navigation stack, medium and large detents | Supply the form content directly and let the host own presentation |
+| `MobileActionRow` (iOS) | Start at 12 pt. Reveal past 60 pt or with outward velocity above 200 pt/s. Arm 80 pt beyond the trailing controls | Only the enabled trailing command matching `longSwipeID` fires on release. Reverse below the threshold to disarm |
+| Fixed phone dock | Allow 44 pt per destination plus the separate button and margins | The tabs scroll when they cannot fit. The separate action stays visible |
+| `ProposalBlock` | Ten lines before expansion. Generated trees allow up to 10,000 combined parts, columns, rows and cells by default | Show all expands the preview. Wide tables scroll horizontally. Conflicts require Refresh. Edited receipts cannot be undone. Invalid parts in a tree report `ODS_PROP_TYPE` |
+| `MobileListItem` (web) | Reserve the leading 20 px for Back. Lock at 12 px with 1.25× axis dominance. Above 200 px/s, a flick toward the leading edge opens Archive and a reverse flick closes it. Otherwise, open only past 60 px of reveal | Release at 224 px or more to archive (144 px action width plus 80 px). From an open row, swipe another 80 px. Moving back below the threshold disarms Archive. Cancellation restores the previous position |
+| `DocumentLink` | One caption line and a 44 px target starting at its top | Long titles truncate visually. Keep the target clear of clipping and other controls. Use distinct, trusted destinations |
 | Task store | 500 tasks, or `maxTasks`. Ids of 1 to 256 characters. `attempt` stops at `Number.MAX_SAFE_INTEGER` | Drops the task that came to rest first, if nobody watches it and it is not recoverable. Else it throws |
 | Task snapshot | At most `maxTasks` tasks, also counting tasks that `restore` skips, because each one must be in the store afterwards | Throws, and changes nothing |
 | Task notices | One per task and frame for chunks and progress | The newest state wins. `get()` is always current |
 | `validateTree` | Depth 64, 10,000 nodes with text counted, 1,000 issues, object props 32 levels deep | Stops with `ODS_LIMIT`. The tree counts as invalid |
 | `tokens.json` | 1 MB, 16 levels | The build stops and writes nothing |
+| EmptyState | One short heading, one optional sentence and at most one action. The drawing is decorative and page only. | Use a separate loading or error state until you know the list is empty. |
+| `MobileTabDock` | 3 to 5 icons | Other counts use labeled tabs. Supply a distinct name and a nonempty icon for every destination |
+| `MobileEditorToolbar` | Seven commands per mode and Hide keyboard | The commands scroll horizontally on narrow screens |
 | Lists, menus and tabs | No limit, and no component is virtualized. The cost grows in line with the number of items | See the times in [Performance](PERFORMANCE.md). Show fewer items, or draw the rows with [`list-window`](API.md#long-lists) |
 | `list-window` | Remembers the height and the neighbor of 50,000 rows that left the list. Heights are rounded to 1/64 px | Forgets the oldest ones. They come back with the estimate |
 | Stylesheets | One per page. A small one lacks the classes that only host pages use | See [Styles](STYLES.md#host-only-classes-not-included-in-the-tiers) |
@@ -59,7 +69,7 @@ It returns a list of `{ path, code, message, fix }` and does not throw for a bad
 | `ODS_PROP_TYPE` | Wrong type, also of a field inside an object or list prop. An action is not `{ "$action": "name" }`. Plain data has a field `component` or `$action`, which are reserved. A prop needs a function, a ref or a DOM element, which JSON cannot hold | Pass the type that `fix` names, or set the prop in code |
 | `ODS_PROP_VALUE` | Not one of the allowed values, or a required prop or field is missing. `as` takes a short list of elements, and never `script`, `style` or `img` | Use a listed value |
 | `ODS_MISSING_NAME` | No accessible name | Add `aria-label`, `label` or visible text |
-| `ODS_NESTING` | Wrong parent, child or ancestor. A node with `asChild` does not have exactly one component as its child | Move the node, or remove `asChild` |
+| `ODS_NESTING` | Wrong parent, child or ancestor. A node with `composition.singleChild` or `asChild` set to true needs exactly one component child | Correct the nesting or wrap the children in one component |
 | `ODS_LIMIT` | Too deep, too many nodes, or a cycle | Send a smaller tree. The check stopped here, so there can be more issues |
 
 The one error that it throws is `ODS_REGISTRY_VERSION`: the registry is newer than the validator. Install both from one version.

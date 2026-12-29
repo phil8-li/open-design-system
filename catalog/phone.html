@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Phone patterns · Open Design System</title>
+  <link rel="stylesheet" href="../../css/index.css">
+  <link rel="stylesheet" href="../../css/liquid-glass.css">
+  <link rel="stylesheet" href="../../css/mobile-first.css">
+  <link rel="stylesheet" href="../../css/mobile-patterns.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { background: var(--canvas); }
+    main { max-width: 540px; margin: auto; padding-bottom: calc(160px + var(--mobile-safe-area-bottom)); }
+    h2, main > p, main > .ods-mobile-field { margin: 12px 16px; }
+    main > h2 { margin-top: 24px; font: inherit; font-weight: 650; }
+    main > p { color: var(--muted-foreground); }
+    .empty { display: grid; justify-items: center; gap: 4px; padding: 48px 16px; }
+    .empty p { margin: 0 0 12px; color: var(--muted-foreground); }
+    .ods-mobile-list svg { color: var(--muted-foreground); flex: none; }
+    .ods-mobile-list li:active { background: var(--row-hover); }
+    .ods-mobile-field :is(input, textarea) { color: inherit; border-color: var(--border); background: var(--card); }
+    .ods-input-bar input { border-radius: var(--radius-pill); padding-inline: 18px; }
+    .ods-mobile-field textarea { resize: vertical; }
+    .ods-mobile-header > button { grid-column: 1; }
+    .ods-mobile-header > button:last-child { grid-column: 3; }
+  </style>
+</head>
+<body>
+  <div id="phone"></div>
+  <script src="../phone.js" defer></script>
+</body>
+</html>

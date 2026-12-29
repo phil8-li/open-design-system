@@ -4,6 +4,9 @@ import {
   tabStep
 } from "./chunk-XD4U5VGU.js";
 import {
+  useImeGuard
+} from "./chunk-42VIIGBL.js";
+import {
   beginDragActivation
 } from "./chunk-3I7M7N2L.js";
 import {
@@ -11,7 +14,7 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger
-} from "./chunk-WJSC4MOQ.js";
+} from "./chunk-ZO72KVOA.js";
 import {
   useAppReducedMotion
 } from "./chunk-VFLZVBBY.js";
@@ -25,7 +28,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger
-} from "./chunk-4JCSWAMF.js";
+} from "./chunk-HHHLHOEE.js";
 import {
   radiusTokens
 } from "./chunk-VLU4N4PZ.js";
@@ -38,14 +41,11 @@ import {
 import {
   cn
 } from "./chunk-47LU6E6M.js";
-import {
-  useImeGuard
-} from "./chunk-42VIIGBL.js";
 
 // src/components/ui/browser-tab-strip.tsx
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Reorder, frame as motionFrame, cancelFrame, animate, useMotionValue } from "motion/react";
+import { Reorder, frame as motionFrame, cancelFrame, animateSingleValue, useMotionValue } from "motion/react";
 
 // src/lib/use-press-drag-controls.ts
 import { useEffect, useState } from "react";
@@ -216,7 +216,7 @@ function DraggableTab({ id, active, pinned, disabled, list, children, onStart, o
     controls.stop();
     x.stop();
     if (reduced) x.set(0);
-    else animate(x, 0, motionTokens.calm);
+    else animateSingleValue(x, 0, motionTokens.calm);
     setMoving(false);
     onFinish(cancel);
     onTrack();

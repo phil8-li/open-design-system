@@ -139,6 +139,7 @@ test("buildRegistry fails on every invalid contract condition", async t => {
 
   // 7-11. Contract references: accessibility.required, transition prop trigger, import subpath, invalid aria-*, wrong-component example
   const refCases = [
+    ["invalid child constraint", c => { c.composition.singleChild = "yes" }, /singleChild must be a boolean/],
     ["accessibility.required unknown prop", c => c.accessibility.required.push("noSuchProp"), /accessibility\.required references unknown prop/],
     ["transition prop: trigger unknown prop", c => { c.transitions[0].trigger = "prop:noSuchProp" }, /transition trigger.*unknown prop/],
     ["unexported import subpath", c => { c.import = "@phil8-li/open-design-system/react/no-such-entry" }, /is not exported in package\.json/],
@@ -260,6 +261,28 @@ test("validateTree blocks unsafe props (including inside objects), enforces ance
   const strip = { ariaLabel: "Views", layoutIdScope: "views", activeIndex: 0, onSelect: { $action: "open" } }
   assert.deepEqual(typeIssues({ component: "TabStrip", props: { ...strip, items: {} } }), ["$.props.items ODS_PROP_TYPE"])
   assert.deepEqual(typeIssues({ component: "TabStrip", props: { ...strip, items: [{ id: "a", label: "Plan" }] } }), [])
+  const sheet = { component: "MobileSheet", props: { open: true, title: "Share", onOpenChange: { $action: "toggle" } } }
+  const action = { label: "Copy", icon: { component: "Skeleton" }, onClick: { $action: "copy" } }
+  const sheetActions = actions => typeIssues({ ...sheet, props: { ...sheet.props, actions } })
+  assert.deepEqual(typeIssues({ ...sheet, children: ["Details"] }), [])
+  assert.deepEqual(sheetActions("Label"), ["$.props.actions ODS_PROP_TYPE"])
+  assert.deepEqual(sheetActions([{ label: "Copy" }]), ["$.props.actions[0].onClick ODS_PROP_VALUE"])
+  assert.deepEqual(sheetActions([action]), [])
+  const row = secondaryAction => typeIssues({ component: "MobileList", children: [{ component: "MobileListItem", props: { title: "File", secondaryAction } }] })
+  assert.deepEqual(row("Edit"), [])
+  assert.deepEqual(row(action), [])
+  assert.deepEqual(row({ label: "Edit" }), ["$.children[0].props.secondaryAction.onClick ODS_PROP_VALUE"])
+  const toolbar = props => typeIssues({ component: "MobileEditorToolbar", props: { label: "Edit", mode: "selection", onCommand: { $action: "edit" }, ...props } })
+  assert.deepEqual(toolbar({}), [])
+  assert.deepEqual(toolbar({ editorRef: {} }), ["$.props.editorRef ODS_PROP_TYPE"])
+  for (const label of ["", "  "]) {
+    assert.deepEqual(sheetActions([{ ...action, label }]), ["$.props.actions[0].label ODS_PROP_VALUE"])
+    assert.deepEqual(row({ ...action, label }), ["$.children[0].props.secondaryAction.label ODS_PROP_VALUE"])
+    assert.deepEqual(toolbar({ labels: { toggleBold: label } }), ["$.props.labels.toggleBold ODS_PROP_VALUE"])
+    assert.deepEqual(typeIssues({ component: "EmptyState", props: { heading: "Notes", action: { label } } }), ["$.props.action.label ODS_PROP_VALUE"])
+    assert.deepEqual(typeIssues({ component: "MobileTabDock", props: { label: "Views", value: "a",
+      onValueChange: { $action: "go" }, items: [{ value: "a", label, icon: action.icon }] } }), ["$.props.items[0].label ODS_PROP_VALUE"])
+  }
   assert.deepEqual(typeIssues({ component: "PortalContainerProvider", props: { container: {} }, children: ["x"] }), ["$.props.container ODS_PROP_TYPE"])
   assert.deepEqual(typeIssues({ component: "DropdownMenu", children: [{ component: "DropdownMenuPortal", props: { container: {} }, children: [{ component: "DropdownMenuContent", props: { collisionBoundary: [{}] } }] }] }),
     ["$.children[0].props.container ODS_PROP_TYPE", "$.children[0].children[0].props.collisionBoundary ODS_PROP_TYPE"])
@@ -311,6 +334,17 @@ test("validateTree blocks unsafe props (including inside objects), enforces ance
   assert.deepEqual(bar({ type: "svg" }), ["$.props.items[0].icon ODS_UNKNOWN_COMPONENT"])
   assert.deepEqual(typeIssues({ component: "DuoSplitView", props: { masterRef: {}, master: "M" }, children: ["D"] }), ["$.props.masterRef ODS_PROP_TYPE"])
 
+  const answer = { question: "Lunch?", onAction: { $action: "answer" } }
+  const choice = props => validateTree({ component: "ChoiceCard", props: { ...answer, ...props } }, registry)
+  const options = [{ label: "Soup", reason: "Ready now" }, { label: "Rice" }]
+  assert.deepEqual(choice({ options, recommended: 1 }), [])
+  assert.deepEqual(choice({ variant: "review", review: "Pack cups" }), [])
+  for (const props of [{ options: [], recommended: 0 }, { options, recommended: 2 }, { options },
+    { variant: "review" }, { variant: "review", review: "Pack cups", options }]) {
+    assert.equal(choice(props)[0].code, "ODS_PROP_VALUE")
+  }
+  assert.equal(choice({ options: [...options, { label: "Pie", reason: 1 }], recommended: 0 })[0].code, "ODS_PROP_TYPE")
+
   // SidebarInput without an accessible name fails with ODS_MISSING_NAME
   const namelessSidebarInput = validateTree({ component: "SidebarProvider", children: [{ component: "SidebarInput", props: {} }] }, registry)
   assert.ok(namelessSidebarInput.some(i => i.code === "ODS_MISSING_NAME"))
@@ -323,6 +357,52 @@ test("validateTree blocks unsafe props (including inside objects), enforces ance
   for (const bad of [null, undefined, 42, "hello", [], { component: 123 }, { component: "Button", props: "bad", children: "bad" }]) {
     const res = validateTree(bad, registry)
     assert.ok(Array.isArray(res) && res.length > 0)
+  }
+})
+
+test("DropdownMenuPortal needs one component, even without asChild", async () => {
+  const registry = JSON.parse(await readFile(join(ROOT, "registry/components.json"), "utf8"))
+  const content = { component: "DropdownMenuContent" }
+  const check = portal => validateTree({ component: "DropdownMenu", props: { open: true }, children: [
+    { component: "DropdownMenuPortal", ...portal },
+  ] }, registry).map(({ path, code }) => [path, code])
+  for (const portal of [{}, { children: [] }, { children: ["Text"] }, { props: { children: "Text" } },
+    { children: [content, content] }, { children: [content, "Text"] }]) {
+    assert.deepEqual(check(portal), [["$.children[0]", "ODS_NESTING"]], JSON.stringify(portal))
+  }
+  assert.deepEqual(check({ children: [content] }), [])
+  assert.deepEqual(check({ props: { children: content } }), [])
+  assert.equal(registry.components.find(c => c.name === "DropdownMenuPortal").composition.singleChild, true)
+})
+
+test("TooltipProvider accepts siblings and TooltipContent owns the arrow beside its children", async () => {
+  const registry = JSON.parse(await readFile(join(ROOT, "registry/components.json"), "utf8"))
+  const hint = { component: "TooltipContent", children: [{ component: "LayoutScope", children: ["Hint"] }] }
+  const tree = { component: "TooltipProvider", children: [
+    { component: "Tooltip", props: { open: true }, children: [hint] }, { component: "Skeleton" },
+  ] }
+  assert.deepEqual(validateTree(tree, registry), [])
+  hint.props = { asChild: true }
+  assert.deepEqual(validateTree(tree, registry).map(({ path, code }) => [path, code]),
+    [["$.children[0].children[0].props.asChild", "ODS_UNKNOWN_PROP"]])
+})
+
+test("each published asChild slot needs one component when enabled", async () => {
+  const registry = JSON.parse(await readFile(join(ROOT, "registry/components.json"), "utf8"))
+  const byName = new Map(registry.components.map(c => [c.name, c]))
+  const child = { component: "LayoutScope", children: ["Action"] }
+  for (const entry of registry.components.filter(c => c.props.some(p => p.name === "asChild"))) {
+    const slot = { component: entry.name, props: { asChild: true }, children: [child] }
+    let tree = slot, path = "$"
+    while (byName.get(tree.component).composition.ancestors?.length) {
+      tree = { component: byName.get(tree.component).composition.ancestors[0], children: [tree] }
+      path += ".children[0]"
+    }
+    assert.deepEqual(validateTree(tree, registry), [], entry.name)
+    for (const children of [[], ["Text"], [child, child]]) {
+      slot.children = children
+      assert.ok(validateTree(tree, registry).some(i => i.code === "ODS_NESTING" && i.path === path), entry.name)
+    }
   }
 })
 

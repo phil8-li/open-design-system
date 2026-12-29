@@ -62,7 +62,24 @@ test("the standalone catalog covers the entire source tree and serves every publ
     }
   }
   await Promise.all([...assetPaths].map(async path => assert.ok((await stat(join(output,path))).isFile(), path)))
-  assert.equal([...pages.values()].filter(html => html.includes("data-react-specimen=")).length, 12)
+  assert.equal([...pages.values()].filter(html => html.includes("data-react-specimen=")).length, 16)
+  for (const [slug, label] of [["proposal-block", "Suggested checklist"], ["document-link", "Trail map"]]) {
+    const html = pages.get("/ds/components/ui/" + slug)
+    assert.ok(html.includes(`data-react-specimen="ui/${slug}"`))
+    assert.ok(html.includes(label))
+    assert.ok(html.includes(`/blob/main/catalog/specimens/ui-${slug}.mjs`))
+  }
+  const empty = pages.get("/ds/components/ui/empty-state")
+  for (const phrase of ["No notes yet", "Create note", "This folder is empty", "Use when", "Avoid when", "one short heading", "one action"]) {
+    assert.ok(empty.includes(phrase), phrase)
+  }
+  assert.match(empty, /<button[^>]* disabled=""[^>]*>Create note<\/button>/)
+  const approval = pages.get("/ds/components/chat/approval-card")
+  assert.match(approval, /data-react-specimen="chat\/approval-card"/)
+  assert.match(approval, /aria-label="What should we order\?"[^>]*><svg/)
+  assert.match(approval, /class="ui-task-card".*data-slot="choice-card".*data-variant="review"/s)
+  assert.match(approval, /data-chat-specimen="chat\/approval-card"/)
+  assert.equal(searchCatalog(entries, "choice card")[0].href, "/ds/components/chat/approval-card")
   assert.ok(assetPaths.has("/catalog/hydrate.js"))
   assert.equal([...assetPaths].filter(path => path.startsWith("/studies/")).length, published.assetCounts.studyCaptures)
   assert.equal([...assetPaths].filter(path => path.startsWith("/icons/svg/")).length, published.assetCounts.icons)

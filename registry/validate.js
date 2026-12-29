@@ -247,6 +247,26 @@ function inspectObjectPropSafety(rootVal, rootPath, maxSteps, nestedNodes, pushI
   return "ok"
 }
 
+// Version 1 fields describe one object shape. A proposal list mixes three shapes.
+function validProposalParts(parts, remaining) {
+  function list(value, accepts) {
+    if (!safeIsArray(value)) return false
+    const length = safeGet(value, "length").value
+    if (!Number.isSafeInteger(length) || length < 0 || length > remaining) return false
+    remaining -= length
+    for (let i = 0; i < length; i++) if (!accepts(safeGet(value, i).value)) return false
+    return true
+  }
+  const strings = row => list(row, cell => typeof cell === "string")
+  return list(parts, part => {
+    if (!isPlainObject(part) || safeGet(part, "component").value !== undefined) return false
+    const kind = safeGet(part, "kind").value
+    if (kind === "table") return strings(safeGet(part, "columns").value) && list(safeGet(part, "rows").value, strings)
+    return typeof safeGet(part, "text").value === "string"
+      && (kind === "text" || (kind === "todo" && typeof safeGet(part, "checked").value === "boolean"))
+  })
+}
+
 /** Checks the declared fields of an object prop, or of each item of a list prop. Other fields only pass the safety check. */
 function validateFields(spec, val, path, compName, pushIssue, maxSteps) {
   if (!Array.isArray(spec.fields)) return
@@ -287,8 +307,9 @@ function validatePropValue(spec, key, val, propPath, compName, maxObjSteps, nest
   if (typeof val === "boolean" && allows("boolean")) return "ok"
   if (typeof val === "number" && Number.isFinite(val) && allows("number")) return "ok"
   if (typeof val === "string" && allows("string")) {
-    if (spec.required && nestedNodeProps && !val.trim()) {
-      pushIssue(issue(propPath, "ODS_PROP_VALUE", `Required string prop "${key}" on "${compName}" must not be empty`, `Provide a non-empty "${key}" string`))
+    const needsText = nestedNodeProps ? spec.required : key === "label" || compName === "MobileEditorToolbar"
+    if (needsText && !val.trim()) {
+      pushIssue(issue(propPath, "ODS_PROP_VALUE", `String prop "${key}" on "${compName}" must not be empty`, `Provide a non-empty "${key}" string`))
     }
     return "ok"
   }
@@ -328,6 +349,10 @@ function validatePropValue(spec, key, val, propPath, compName, maxObjSteps, nest
     if (nestedNodeProps) {
       const status = inspectObjectPropSafety(val, propPath, maxObjSteps, nestedNodeProps, pushIssue)
       if (status === "limit") return status
+    }
+    if (compName === "ProposalBlock" && key === "parts" && !validProposalParts(val, maxObjSteps)) {
+      pushIssue(issue(propPath, "ODS_PROP_TYPE", "ProposalBlock parts have an invalid shape or exceed the traversal limit",
+        "Use a shorter array of text, todo or table parts with string cells and boolean checked values"))
     }
     validateFields(spec, val, propPath, compName, pushIssue, maxObjSteps)
     return "ok"
@@ -381,6 +406,29 @@ function ownData(object, key, fallback) {
     return descriptor ? descriptor.value : fallback
   } catch {
     return undefined
+  }
+}
+
+// The registry describes individual props. A choice and a review require different sets.
+function checkChoiceCard(props, path, pushIssue) {
+  const invalid = (key, message, fix) => pushIssue(issue(`${path}.props.${key}`, "ODS_PROP_VALUE", message, fix))
+  if (props.get("variant") === "review") {
+    if (!isNonEmptyString(props.get("review"))) invalid("review", "The review has no text", "Pass the text to review")
+    for (const key of ["options", "recommended"]) {
+      if (props.has(key)) invalid(key, "A review has no options", `Remove "${key}"`)
+    }
+    return
+  }
+  if (props.has("review")) invalid("review", "A choice cannot show review text", 'Use variant "review" or remove "review"')
+  const options = props.get("options")
+  const length = ownData(options, "length")
+  if (!safeIsArray(options) || !Number.isInteger(length) || length < 2 || length > 4) {
+    invalid("options", "ChoiceCard needs two to four options", "Pass two to four labeled options")
+    return
+  }
+  const index = props.get("recommended")
+  if (!Number.isInteger(index) || index < 0 || index >= length) {
+    invalid("recommended", "No option at this position", `Pass an index from 0 to ${length - 1}`)
   }
 }
 
@@ -836,6 +884,7 @@ export function validateTree(tree, registry, limits = {}) {
         }
       }
 
+      if (compName === "ChoiceCard" && !capped) checkChoiceCard(readProps, path, pushIssue)
       if (checkChoices && !capped) checkSelection(compName, readProps, path, previous, maxObjSteps, pushIssue)
 
       // Inspect children field safely
@@ -873,16 +922,17 @@ export function validateTree(tree, registry, limits = {}) {
         }
       }
 
-      // asChild gives the markup to the child, so React needs exactly one element there.
+      // Some components always slot their child. Others do so only with asChild.
       const asChild = readProps.get("asChild") === true
-      if (asChild) {
+      if (composition.singleChild || asChild) {
         const only = childrenLen > 0 ? (childrenLen === 1 ? safeGet(childrenArr, 0).value : undefined) : readProps.get("children")
         if (!isPlainObject(only)) {
           pushIssue(issue(
             path,
             "ODS_NESTING",
-            `"${comp.name}" with asChild needs exactly one child, and the child must be a component`,
-            `Pass one component as the child of "${comp.name}", or remove asChild`,
+            `"${comp.name}"${asChild ? " with asChild" : ""} needs exactly one component child`,
+            composition.singleChild ? `Pass one component as the child of "${comp.name}"` :
+              `Pass one component as the child of "${comp.name}", or remove asChild`,
           ))
         }
       }

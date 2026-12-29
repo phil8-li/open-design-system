@@ -14,7 +14,7 @@ npm ci
 
 | Command | Opens |
 | --- | --- |
-| `npm run dev:ds` | The catalog with 207 pages at `http://localhost:8093/ds`, and the phone and foldable view at `/mobile-studio/` |
+| `npm run dev:ds` | The catalog with 210 pages at `http://localhost:8093/ds`, and the phone and foldable view at `/mobile-studio/` |
 | `npm run preview` | One page with all tokens at `http://localhost:8093/preview/` |
 
 Both use port 8093, so run one at a time. Neither rebuilds when you save. The complete site, as it is published:

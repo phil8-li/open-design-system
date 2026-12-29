@@ -836,6 +836,85 @@ export async function loadCatalogSource({
     })),
   }))
 
+  // Public additions live outside the frozen reference.
+  const ui = groups.find(group => group.surface === "ui")
+  const folder = ui.folders.find(folder => folder.components.includes("skeleton"))
+  ui.folders = ui.folders.map(item => item === folder
+    ? { ...item, components: [...item.components, "empty-state"] }
+    : item)
+  const afterSkeleton = ui.sections.findIndex(item => item.component === "skeleton") + 1
+  ui.sections.splice(afterSkeleton, 0, {
+    surface: "ui", component: "empty-state", title: "Empty state", label: "Empty state",
+    category: "Feedback & Status", folder: folder.title, composes: ["ui/button"], usedBy: [],
+    states: ["page", "compact", "pending"],
+    specimen: {
+      file: "src/components/ui/empty-state.tsx",
+      stateNotes: {
+        page: "Center the group slightly above the middle. A decorative drawing can sit above the heading.",
+        compact: "Use small text without a drawing inside a panel, list or dialog.",
+        pending: "Keep the heading visible. Hide the sentence and action while reserving their space.",
+      },
+    },
+    guidance: {
+      summary: "Explain why a page or list is empty and what to do next.",
+      usage: {
+        use: ["A notes page has no notes yet.", "A folder is empty after its last note moved."],
+        avoid: ["Notes are still loading or a request failed.", "A drop target needs a dashed frame."],
+      },
+      placement: [
+        "Write one short heading and at most one sentence. Offer one action only when it helps.",
+        "Use “No notes yet” with “Create note”. Avoid vague headings like “Nothing here” and competing actions.",
+      ],
+      implementation: [
+        "Import EmptyState from @phil8-li/open-design-system/react/empty-state and load react/primitives.css.",
+        "Pass a decorative drawing that fills a 160 × 120 px slot on a page. The app supplies the artwork.",
+        "Keep body and action supplied while pending. Use action.busy while the action runs.",
+      ],
+      accessibility: {
+        keyboard: [{ keys: "Enter or Space", result: "Activate the focused button." }],
+        semantics: ["Choose h2, h3 or p to fit the surrounding content. Keep interactive content out of the sentence and drawing."],
+      },
+    },
+  })
+
+  const button = ui.sections.find(item => item.component === "button")
+  button.usedBy = [...button.usedBy, "ui/empty-state"]
+
+  const additions = [
+    {
+      surface: "ui", component: "proposal-block", title: "Proposal block", label: "Proposal block",
+      category: "Feedback & Status", folder: "Containers", composes: ["ui/button"], usedBy: [],
+      states: ["ready", "working", "done", "edited", "already", "conflict", "failed", "unavailable"],
+      specimen: { file: "catalog/specimens/ui-proposal-block.mjs", note: "Use ProposalBlock with the desktop stylesheet." },
+      guidance: {
+        summary: "Review suggested text, to-dos and tables before applying changes.",
+        usage: { use: ["Approve a suggested checklist or review a table before insertion."], avoid: ["The content needs inline editing."] },
+        interaction: [{ trigger: "Apply", result: "Keep the preview while working. Show a receipt with Undo until edited. Offer Refresh for conflicts and Retry for other failures." }],
+        implementation: ["Pass the proposal state, folder choices and actions from the host. Use a distinct label for each proposal."],
+        accessibility: { keyboard: [{ keys: "Enter or Space", result: "Run the focused action." }], semantics: ["Status changes are announced. To-dos are read-only."] },
+      },
+    },
+    {
+      surface: "ui", component: "document-link", title: "Document link", label: "Document link",
+      category: "Navigation", folder: "Rows & headings", composes: ["ui/dropdown-menu"], usedBy: [],
+      states: ["empty", "single", "multiple", "archived", "open"],
+      specimen: { file: "catalog/specimens/ui-document-link.mjs", note: "Use DocumentLink with the desktop stylesheet." },
+      guidance: {
+        summary: "Open a related document from a list row or pick one from a header.",
+        usage: { use: ["Link to source material from a list or a detail view."], avoid: ["A parent link already covers this area."] },
+        placement: ["Keep 44 px clear from the top of the caption. Place row actions beside the link."],
+        implementation: ["Pass distinct destinations in display order. Provide a fallback when there are no linked documents."],
+        interaction: [{ trigger: "Row", result: "Open the first document." }, { trigger: "Header", result: "Choose from multiple documents." }],
+        accessibility: { keyboard: [{ keys: "Enter", result: "Open the link or menu." }, { keys: "Arrow keys", result: "Move through documents." }, { keys: "Escape", result: "Close the menu." }], semantics: ["The name includes the full title, archive status and additional count."] },
+      },
+    },
+  ]
+  ui.sections.push(...additions)
+  ui.folders = ui.folders.map(folder => ({
+    ...folder,
+    components: [...folder.components, ...additions.filter(item => item.folder === folder.title).map(item => item.component)],
+  }))
+
   return {
     groups,
     pages,

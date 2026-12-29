@@ -245,6 +245,7 @@
         <summary aria-label="Choose catalog route"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 9h18M9 9v12"/></svg><span>Catalog home</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5-5 5 5m0 6-5 5-5-5"/></svg></summary>
         <div class="menu">
           <button data-route="/ds/">Catalog home</button>
+          <button data-route="/catalog/phone/">Phone patterns</button>
           <button data-route="/ds/components/ui/button/">Button</button>
           <button data-route="/ds/components/ui/tab-strip/">Tab strip</button>
           <button data-route="/ds/foundations/tokens-color/">Color tokens</button>
@@ -302,7 +303,7 @@
 
     function syncPreview({ frame, figure }) {
       const doc = frame.contentDocument
-      if (!doc?.URL.startsWith(location.origin + '/ds/')) return
+      if (!doc?.URL.startsWith(location.origin + '/ds/') && !doc?.URL.startsWith(location.origin + '/catalog/phone/')) return
       const root = doc.documentElement
       const posture = figure.dataset.device
       const { top, bottom } = devices[posture]

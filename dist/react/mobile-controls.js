@@ -4,8 +4,9 @@ import {
   DuoSplitView,
   FloatingTabBar,
   MobileNavHeader,
-  MobileSegmentedControl
-} from "./chunks/chunk-ICYOECSO.js";
+  MobileSegmentedControl,
+  MobileTabDock
+} from "./chunks/chunk-U3VDYLSI.js";
 import "./chunks/chunk-WII3YSEZ.js";
 import "./chunks/chunk-4TKCZUDQ.js";
 import "./chunks/chunk-VIMKGHWB.js";
@@ -14,5 +15,6 @@ export {
   DuoSplitView,
   FloatingTabBar,
   MobileNavHeader,
-  MobileSegmentedControl
+  MobileSegmentedControl,
+  MobileTabDock
 };

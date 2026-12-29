@@ -1,0 +1,35 @@
+{
+  "module": "src/components/ui/choice-card.tsx",
+  "import": "@phil8-li/open-design-system/react",
+  "styles": ["@phil8-li/open-design-system/react/desktop.css"],
+  "purpose": "Ask one question with two to four answers or review a short piece of text.",
+  "parts": [],
+  "capabilities": ["recommended answer", "free text", "review", "localized labels"],
+  "nativeProps": [],
+  "actions": [
+    { "name": "respond", "prop": "onAction", "keys": ["Enter", "Space"] }
+  ],
+  "accessibility": {
+    "role": "region",
+    "name": "required",
+    "required": ["question"],
+    "targetMin": 44,
+    "wcag": ["1.4.4", "1.4.10", "2.1.1", "2.5.8", "4.1.2", "4.1.3"],
+    "automated": ["Named question, buttons and text input", "Keyboard submission and cancellation", "Compact layout and enlarged text"],
+    "manual": ["Listen for the question, reasons and receipt with a screen reader"]
+  },
+  "composition": {
+    "parents": [],
+    "children": [],
+    "notInside": ["Button", "DropdownMenuContent", "TabStrip"]
+  },
+  "layout": { "minInlineSize": 240, "responds": "none" },
+  "states": ["asking", "submitting", "settled", "failed"],
+  "transitions": [
+    { "from": "asking", "to": "submitting", "trigger": "action:respond" },
+    { "from": "submitting", "to": "settled", "trigger": "prop:state" },
+    { "from": "submitting", "to": "failed", "trigger": "prop:state" },
+    { "from": "failed", "to": "submitting", "trigger": "action:respond" }
+  ],
+  "example": "<ChoiceCard question=\"What should we order for lunch?\" options={[{ label: \"Soup\", reason: \"Ready by noon\" }, { label: \"Pasta\" }]} recommended={0} onAction={() => {}} />"
+}

@@ -7,9 +7,9 @@ Load **one** stylesheet for a page. There are three small ones, each inside the 
 | Entry | Covers | Size as shipped, gzip | When to use |
 | --- | --- | --- | --- |
 | `@phil8-li/open-design-system/react/button.css` | `Button` | 5.1 kB | A page that mounts only `Button` |
-| `@phil8-li/open-design-system/react/primitives.css` | `Button`, `Cell`, `Input`, `Separator`, `Skeleton`, `Textarea` | 6.5 kB | Forms and lightweight views that use the six portable primitives |
-| `@phil8-li/open-design-system/react/desktop.css` | All 12 desktop component families, `LayoutScope` and `TaskSurface` | 14.7 kB | Full desktop apps |
-| `@phil8-li/open-design-system/compiled-tailwind.css` with `@phil8-li/open-design-system/react.css` | The same, all utilities in the compiled sheet and the classes for host pages | 23.1 kB | Pages that use those classes in their own markup |
+| `@phil8-li/open-design-system/react/primitives.css` | `Button`, `Cell`, `EmptyState`, `Input`, `Separator`, `Skeleton`, `Textarea` | 6.8 kB | Forms and lightweight views that use the seven portable primitives |
+| `@phil8-li/open-design-system/react/desktop.css` | All 15 desktop component families, `ChoiceCard`, `LayoutScope` and `TaskSurface` | 14.9 kB | Full desktop apps |
+| `@phil8-li/open-design-system/compiled-tailwind.css` with `@phil8-li/open-design-system/react.css` | The same, all utilities in the compiled sheet and the classes for host pages | 23.2 kB | Pages that use those classes in their own markup |
 
 ## Tokens for your own CSS
 
@@ -17,10 +17,10 @@ A small stylesheet has only the variables that its components read. **A `var()` 
 
 | Names | `css/tokens.css` | `react/button.css` | `react/primitives.css` | `react/desktop.css` | `compiled-tailwind.css` |
 | --- | --- | --- | --- | --- | --- |
-| All | 242 | 19 | 19 | 52 | 190 |
-| `--space-` | 11 | 0 | 0 | 11 | 11 |
+| All | 242 | 19 | 28 | 57 | 190 |
+| `--space-` | 11 | 0 | 4 | 11 | 11 |
 | `--radius-` | 14 | 1 | 1 | 13 | 14 |
-| `--type-`, text sizes | 67 | 0 | 0 | 0 | 67 |
+| `--type-`, text sizes | 67 | 0 | 4 | 4 | 67 |
 | `--icon-` | 8 | 0 | 0 | 0 | 8 |
 | `--duration-`, `--ease-` | 10 | 0 | 0 | 1 | 10 |
 | `--elev-` | 9 | 0 | 0 | 2 | 8 |
@@ -54,7 +54,11 @@ for (const [, name] of mine.matchAll(/var\(\s*(--[\w-]+)/g)) if (!defined.has(na
 // --page-gutter
 ```
 
+For [task lines](ADOPTION-GUIDE.md#task-lines), add `css/task-line.css` after the desktop sheet. The card alone needs only the desktop sheet.
+
 ## Pages with mobile parts
+
+For the [phone patterns](mobile.md#phone-patterns), add `css/mobile-patterns.css` after the base mobile styles.
 
 Load `@phil8-li/open-design-system/css/liquid-glass.css` and `@phil8-li/open-design-system/css/mobile-first.css`, and before them **one** stylesheet that defines the colors:
 
@@ -84,6 +88,8 @@ For Separator alone, with Tailwind 4.1 or later, load only its classes and give 
 @reference "./globals.css";
 @import "@phil8-li/open-design-system/react/separator.tailwind.css";
 ```
+
+For EmptyState, use `react/empty-state.tailwind.css` in the same way. It includes the Button utilities. Load the palette and token aliases in your theme.
 
 For plain CSS with Tailwind and without our components, import `tailwindcss`, then `css/index.css`, then `css/tailwind-theme.css`.
 

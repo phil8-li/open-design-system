@@ -13,10 +13,10 @@ import * as ui from "@phil8-li/open-design-system/react"
 import icons from "@phil8-li/open-icon-library/icons.json" with { type: "json" }
 import illustrations from "@phil8-li/open-illustration/styles/command-space-ink/catalog.json" with { type: "json" }
 
-const atoms = ["Button", "Cell", "Collapsible", "DropdownMenu", "Input", "Separator",
+const atoms = ["Button", "Cell", "Collapsible", "DocumentLink", "DropdownMenu", "EmptyState", "Input", "ProposalBlock", "Separator",
   "Sheet", "Sidebar", "Skeleton", "TabStrip", "Textarea", "Tooltip"]
 
-test("the package exposes 12 component families and both linked catalogs", async () => {
+test("the package exposes 15 component families and both linked catalogs", async () => {
   for (const name of atoms) assert.ok(ui[name], name)
   assert.ok(icons.find(item => item.aliases.includes("SearchIcon")))
   const asset = import.meta.resolve(`@phil8-li/open-illustration/styles/command-space-ink/${illustrations["add-note-micro"].src}`)
@@ -83,9 +83,9 @@ test("source CSS can resolve the host's Tailwind v4 as an optional peer", async 
   assert.equal(peerDependenciesMeta.tailwindcss.optional, true)
 })
 
-test("the public Separator stylesheet emits only its utilities with the host theme", async t => {
+for (const [name, sources] of [["separator", ["separator"]], ["empty-state", ["empty-state", "button"]]]) test(`the public ${name} stylesheet emits only its utilities with the host theme`, async t => {
   const repoRoot = await realpath(fileURLToPath(new URL("../", import.meta.url)))
-  const fixture = await realpath(await mkdtemp(join(tmpdir(), ".separator-tailwind-")))
+  const fixture = await realpath(await mkdtemp(join(tmpdir(), `.${name}-tailwind-`)))
   t.after(() => rm(fixture, { recursive: true, force: true }))
   const twRoot = dirname(fileURLToPath(import.meta.resolve("tailwindcss/package.json")))
   await mkdir(join(fixture, "node_modules/@phil8-li"), { recursive: true })
@@ -97,7 +97,10 @@ test("the public Separator stylesheet emits only its utilities with the host the
   const { bin } = JSON.parse(await readFile(cliManifest, "utf8"))
   const cli = fileURLToPath(new URL(bin.tailwindcss, cliManifest))
   const reference = '@reference "./host-theme.css";'
-  const separatorSource = relative(fixture, join(repoRoot, "src/components/ui/separator.tsx")).replaceAll("\\", "/")
+  const directSources = sources.map(source => {
+    const path = relative(fixture, join(repoRoot, `src/components/ui/${source}.tsx`)).replaceAll("\\", "/")
+    return `@source ${JSON.stringify(path)};`
+  }).join("\n")
   const themeColors = { border: "ink", muted: "band" }
   const declarations = Object.entries(themeColors).map(([name, value]) => `--color-${name}: var(--divider-${value});`)
   await Promise.all([
@@ -107,11 +110,11 @@ test("the public Separator stylesheet emits only its utilities with the host the
     ].join("\n")),
     writeFile(join(fixture, "host.html"), `<div class="${["bg", "red", "500"].join("-")}"></div>`),
     writeFile(join(fixture, "public.css"), `${reference}
-@import "@phil8-li/open-design-system/react/separator.tailwind.css";
+@import "@phil8-li/open-design-system/react/${name}.tailwind.css";
 `),
     writeFile(join(fixture, "direct.css"), `${reference}
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
-@source ${JSON.stringify(separatorSource)};
+${directSources}
 `),
   ])
   const run = promisify(execFile)
@@ -120,7 +123,12 @@ test("the public Separator stylesheet emits only its utilities with the host the
   ))
   const scoped = await readFile(join(fixture, "public.out.css"), "utf8")
   assert.equal(scoped, await readFile(join(fixture, "direct.out.css"), "utf8"))
-  assert.match(scoped, /background-color: var\(--divider-ink\)/u)
-  assert.match(scoped, /background-color: var\(--divider-band\)/u)
+  if (name === "separator") {
+    assert.match(scoped, /background-color: var\(--divider-ink\)/u)
+    assert.match(scoped, /background-color: var\(--divider-band\)/u)
+  } else {
+    assert.match(scoped, /min-height: var\(--touch-target\)/u)
+    assert.match(scoped, /white-space: normal/u)
+  }
   assert.doesNotMatch(scoped, /\.bg-red-500|@layer (theme|base)/u)
 })

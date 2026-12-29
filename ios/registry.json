@@ -1,0 +1,35 @@
+{
+  "module": "MobileUI",
+  "components": [
+    {
+      "name": "MobileActionRow",
+      "source": "MobileActionRow.swift",
+      "purpose": "Open a row or invoke its commands by swipe, context menu or accessibility action.",
+      "example": "PhoneList.swift"
+    },
+    {
+      "name": "MobileCardStatus",
+      "source": "PhoneStyles.swift",
+      "purpose": "Choose the status of a card without opening its row.",
+      "example": "PhoneList.swift"
+    },
+    {
+      "name": "MobileSheet",
+      "source": "Surfaces.swift",
+      "purpose": "Present a titled form or picker with system detents and dismissal.",
+      "example": "StudioControls.swift"
+    },
+    {
+      "name": "MobileProposalBlock",
+      "source": "MobileProposalBlock.swift",
+      "purpose": "Review suggested changes, choose a destination and undo a completed action.",
+      "example": "SuggestionReview.swift"
+    },
+    {
+      "name": "MobileDocumentLink",
+      "source": "MobileDocumentLink.swift",
+      "purpose": "Open a related document or choose from several documents.",
+      "example": "SuggestionReview.swift"
+    }
+  ]
+}

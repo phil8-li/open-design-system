@@ -42,6 +42,7 @@ export const VALID_DYNAMIC_TYPE_STYLES = new Set([
   "title3",
   "headline",
   "body",
+  "callout",
   "subheadline",
   "caption",
   "caption2",
@@ -360,6 +361,7 @@ const CORE_TYPES = `    public struct RGBA: Equatable, Hashable, Sendable {
         case title3
         case headline
         case body
+        case callout
         case subheadline
         case caption
         case caption2
@@ -412,6 +414,13 @@ const CORE_TYPES = `    public struct RGBA: Equatable, Hashable, Sendable {
     public struct SpringSpec: Equatable, Hashable, Sendable {
         public let visualDuration: Double
         public let bounce: Double
+
+        public var response: Double { visualDuration }
+        public var dampingFraction: Double { 1 - bounce }
+
+        public init(response: Double, dampingFraction: Double) {
+            self.init(visualDuration: response, bounce: 1 - dampingFraction)
+        }
 
         public init(visualDuration: Double, bounce: Double) {
             self.visualDuration = visualDuration
@@ -486,6 +495,8 @@ extension DesignTokens.DynamicTypeStyle {
             return .headline
         case .body:
             return .body
+        case .callout:
+            return .callout
         case .subheadline:
             return .subheadline
         case .caption:
@@ -607,6 +618,8 @@ extension DesignTokens.DynamicTypeStyle {
             return .headline
         case .body:
             return .body
+        case .callout:
+            return .callout
         case .subheadline:
             return .subheadline
         case .caption:
@@ -661,6 +674,18 @@ function fields(object, indent, path, ctx) {
     const nextPath = [...path, key]
 
     if (isPlainObject(value)) {
+      if (pathKey === "platform.listType") {
+        if (!VALID_DYNAMIC_TYPE_STYLES.has(value.style)) throw new Error("Invalid text style for " + key)
+        lines.push(`${indent}public static let \`${name}\`: TypographyRole = TypographyRole(`
+          + `pointSize: ${literal(value.size)}, lineHeightPt: ${literal(value.lineHeight)}, `
+          + `weight: ${literal(value.weight)}, trackingEm: 0, dynamicTypeStyle: .${value.style})`)
+        continue
+      }
+      if (pathKey === "platform.spring") {
+        lines.push(`${indent}public static let \`${name}\`: SpringSpec = SpringSpec(`
+          + `response: ${literal(value.response)}, dampingFraction: ${literal(value.dampingFraction)})`)
+        continue
+      }
       const childLines = fields(value, childIndent, nextPath, ctx)
       const childUsed = new Set(Object.keys(value).filter(k => !k.startsWith("$")).map(swiftName))
 
@@ -730,6 +755,14 @@ function fields(object, indent, path, ctx) {
       }
     }
   }
+  // Phone roles with an exact shared equivalent follow the shared token.
+  if (pathKey === "platform.spring") {
+    for (const [role, shared] of Object.entries({ press: "snappy", standard: "lively", fullScreen: "fullScreen", fade: "crossfade" })) {
+      if (!isSpringSpec(ctx.springs?.[shared])) continue
+      claimName(used, role, role)
+      lines.push(`${indent}public static let \`${role}\` = DesignTokens.motion.spring.${shared}.spec`)
+    }
+  }
   return lines
 }
 
@@ -740,6 +773,7 @@ export function generate(tokens, options = {}) {
     ? iosPlatform.dynamicType
     : DYNAMIC_TYPE_STYLES
   const ctx = {
+    springs: tokens?.motion?.spring,
     radiusLadder: isPlainObject(tokens?.radius) ? tokens.radius.ladder : undefined,
     dynamicTypeStyles,
     getBaseVars() {

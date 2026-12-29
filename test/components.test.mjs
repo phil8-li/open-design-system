@@ -182,6 +182,7 @@ const parts = {
   Collapsible: () => <DS.Collapsible defaultOpen><DS.CollapsibleTrigger>Details</DS.CollapsibleTrigger><DS.CollapsibleContent>{LONG}</DS.CollapsibleContent></DS.Collapsible>,
   DropdownMenu: () => <DS.DropdownMenu defaultOpen><DS.DropdownMenuTrigger>Menu</DS.DropdownMenuTrigger><DS.DropdownMenuContent><DS.DropdownMenuItem>{LONG}<DS.DropdownMenuShortcut>⌘M</DS.DropdownMenuShortcut></DS.DropdownMenuItem><DS.DropdownMenuItem>{"unbroken".repeat(12)}</DS.DropdownMenuItem></DS.DropdownMenuContent></DS.DropdownMenu>,
   Input: () => <DS.Input aria-label="Name" />,
+  EmptyState: () => <DS.EmptyState layout="page" heading="No notes yet" body={LONG} action={{ label: "Create note" }} />,
   Separator: () => <DS.Separator />,
   Sheet: () => <DS.Sheet defaultOpen><DS.SheetContent><DS.SheetHeader><DS.SheetTitle>Title</DS.SheetTitle><DS.SheetDescription>{LONG}</DS.SheetDescription></DS.SheetHeader></DS.SheetContent></DS.Sheet>,
   Sidebar: () => <DS.SidebarProvider><DS.Sidebar><DS.SidebarContent>nav</DS.SidebarContent></DS.Sidebar><section style={{ flex: 1, minWidth: 0 }}><DS.SidebarTrigger />{LONG}</section></DS.SidebarProvider>,
@@ -234,6 +235,15 @@ F.trees = function Trees() {
   window.draw = async next => { window.failure = null; flushSync(() => set(next)); await new Promise(done => setTimeout(done)); return window.failure }
   const actions = React.useMemo(() => new Map([["go", (...details) => log.push(details.length)]]), [])
   return <Edge key={JSON.stringify(tree)}>{tree && draw(tree, actions)}</Edge>
+}
+F.emptyState = function EmptyStateExample() {
+  const [pending, setPending] = React.useState(true)
+  window.reveal = () => flushSync(() => setPending(false))
+  return <div style={{ height: 600 }}>
+    <DS.EmptyState layout="page" heading="No notes yet" body="Use notes to keep ideas in one place."
+      drawing={<svg width="100%" height="100%" />} pending={pending}
+      action={{ label: "Create note", onAction: () => log.push("create") }} />
+  </div>
 }
 F.forced = function Forced() {
   const strip = (indicator, id) => <div id={id}><DS.TabStrip ariaLabel={id} layoutIdScope={id} indicator={indicator} activeIndex={P.active ?? 0} onSelect={() => {}} items={[{ id: "a", label: "Same" }, { id: "b", label: "Same " }]} /></div>
@@ -956,7 +966,7 @@ const misfits = (page, name) => page.evaluate(async name => {
   return found
 }, name)
 
-for (const [extra, css] of [["", ""], [", with a wide font and scrollbars that take space", WIDE]]) test(`18 components fit 9 widths, both directions, and 200% text${extra}`, browserTest, async t => {
+for (const [extra, css] of [["", ""], [", with a wide font and scrollbars that take space", WIDE]]) test(`19 components fit 9 widths, both directions, and 200% text${extra}`, browserTest, async t => {
   const failures = []
   let cells = 0
   await Promise.all(["100%", "200%"].flatMap(text => ["ltr", "rtl"].map(async dir => {
@@ -987,7 +997,7 @@ for (const [extra, css] of [["", ""], [", with a wide font and scrollbars that t
       }
     }
   })))
-  assert.equal(cells, 18 * 9 * 4)
+  assert.equal(cells, 19 * 9 * 4)
   assert.deepEqual(failures, [])
 })
 
@@ -998,6 +1008,28 @@ test("a part that moves in is measured where it stops, and a part that does not 
   assert.deepEqual(await misfits(page, "Sheet"), [])
   await page.evaluate(() => { document.head.append(Object.assign(document.createElement("style"), { textContent: "[data-slot=sheet-content]{right:-40px!important}" })) })
   assert.deepEqual(await misfits(page, "Sheet"), ["div sheet-content goes from 137.5 to 430 px, allowed 0 to 390"])
+})
+
+test("EmptyState reserves the action until it can be reached by keyboard", browserTest, async t => {
+  for (const theme of ["light", "dark"]) {
+    const page = await open(t, "emptyState", { theme }, { width: 320, media: { "forced-colors": "active" } })
+    const geometry = () => page.evaluate(() => ["svg", "h3", "p", "button"].map(selector => {
+      const { top, width, height } = document.querySelector(selector).getBoundingClientRect()
+      return { top, width, height }
+    }))
+    const before = await geometry()
+    assert.equal(before[0].width, 160)
+    assert.ok(before[3].height >= 44)
+    assert.ok((before[0].top + before[3].top + before[3].height) / 2 < 300)
+    await page.key("Tab")
+    assert.equal(await page.focused(), "body")
+    await page.evaluate(() => window.reveal())
+    assert.deepEqual(await geometry(), before)
+    await page.key("Tab")
+    assert.equal(await page.focused(), "Create note")
+    await page.key("Enter")
+    assert.deepEqual(await page.log(), ["create"])
+  }
 })
 
 test("forced colors: focus, selection, separator and skeleton each change pixels", browserTest, async t => {
