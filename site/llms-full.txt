@@ -11,14 +11,14 @@
 
 # Open Design System
 
-> MIT-licensed open-source design system with 81 semantic color roles, 15 React 19 primitive families, and a 210-route catalog.
+> MIT-licensed open-source design system with 81 semantic color roles, 15 React 19 primitive families, and a 207-route catalog.
 
-Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive families (each with its own small entry), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 210-route static catalog covering 190 components and 1,203 documented states.
+Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive families (each with its own small entry), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog covering 190 components and 1,203 documented states.
 
 - **Package:** `@phil8-li/open-design-system` (v0.2.0, MIT license, installed via GitHub commit tarball)
 - **Owner:** [Phil Li](https://www.haoyangli.com) (Haoyang Li, `phil8-li`)
 - **Website:** https://phil8-li.github.io/open-design-system/
-- **Static catalog (210 routes):** https://phil8-li.github.io/open-design-system/ds/
+- **Static catalog (207 routes):** https://phil8-li.github.io/open-design-system/ds/
 - **Compact specimen sheet:** https://phil8-li.github.io/open-design-system/preview/
 - **Compare with peer tools:** https://phil8-li.github.io/open-design-system/compare/ ([Markdown](https://phil8-li.github.io/open-design-system/compare/index.md))
 - **Coding-agent setup guide:** https://phil8-li.github.io/open-design-system/setup.md
@@ -30,11 +30,11 @@ Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive f
 
 - **190** cataloged components across **6** surfaces
 - **1,203** documented states with usage guidance
-- **210** static HTML catalog routes (4 overview, 9 foundations, 190 components, 7 studies)
+- **207** static HTML catalog routes (4 overview, 9 foundations, 190 components, 4 studies)
 - **15** exported React 19 primitive families (**79** runtime exports, including **3** providers) each with its own entry
 - **112** base palette rungs, **81** semantic color roles (**74** dark overrides, **68** change value), and **242** alias CSS variables (**14** dark overrides)
-- **305** tests across **27** files (`node --test`)
-- Package made with `npm pack`: **342** files, **591 KiB** packed, **2509 KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB
+- **307** tests across **28** files (`node --test`)
+- Package made with `npm pack`: **336** files, **521 KiB** packed, **2393 KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB
 
 ## Three-tier token architecture
 
@@ -84,17 +84,17 @@ Only 15 families are exported as live React 19 primitives (plus `ChoiceCard`, `L
 
 ## Static catalog and specimen routes
 
-- **Overview:** [Catalog home](https://phil8-li.github.io/open-design-system/ds/), [Component matrix (190)](https://phil8-li.github.io/open-design-system/ds/all/), [Content design (28 rules)](https://phil8-li.github.io/open-design-system/ds/content/), [Consolidation (5 clusters)](https://phil8-li.github.io/open-design-system/ds/consolidation/)
-- **Foundations (9):** Color, Theme, Spacing, Radius, Typography, Icons (175 linked), Illustrations (20 linked ink), Motion, Layout & responsive
+- **Overview:** [Catalog home](https://phil8-li.github.io/open-design-system/ds/), [Component matrix (190)](https://phil8-li.github.io/open-design-system/ds/all/), [Content design (28 rules)](https://phil8-li.github.io/open-design-system/ds/content/), [Compare components (5 pairs)](https://phil8-li.github.io/open-design-system/ds/consolidation/)
+- **Foundations (9):** Color, Theme, Spacing, Radius, Typography, Icons (174 linked), Illustrations (30 linked ink), Motion, Layout & responsive
 - **Surfaces (6):** Project details (63), UI primitives (34), Chat experience (31), Left panel (23), Right panel (21), Modals (18)
-- **Studies (7 routes):** Chat restyle (40 captures, plus frame), Team panel states (plus frame), Illustration study (ink and 4 filled), Memory study, Voice input (17 states)
+- **Studies (4 routes):** Team panel states (plus frame), Ink illustrations, Voice input (17 states)
 - **Compact specimen sheet:** [https://phil8-li.github.io/open-design-system/preview/](https://phil8-li.github.io/open-design-system/preview/)
 - **Figma JSON exports (no .fig binary):** [tokens.figma.json](https://github.com/phil8-li/open-design-system/blob/main/figma/tokens.figma.json) (3 collections) and [token-rgba.json](https://github.com/phil8-li/open-design-system/blob/main/figma/token-rgba.json) (82 sRGB entries)
 
 ## Linked sibling libraries
 
-- **[Open Icon Library](https://phil8-li.github.io/open-icon-library/)** ([repo](https://github.com/phil8-li/open-icon-library)): SVGs, sprite, React glyphs, and icon provenance. Pinned here: 175 catalog icons (109 authored, 66 Lucide) (MIT and Lucide ISC).
-- **[Open Illustration](https://phil8-li.github.io/open-illustration/)** ([repo](https://github.com/phil8-li/open-illustration)): Illustration styles, drawings, masters, and creation skill. Pinned here: 20 ink SVGs and 4 filled SVGs (MIT).
+- **[Open Icon Library](https://phil8-li.github.io/open-icon-library/)** ([repo](https://github.com/phil8-li/open-icon-library)): SVGs, sprite, React glyphs, and icon provenance. Pinned here: 174 catalog icons (108 authored, 66 Lucide) (MIT and Lucide ISC).
+- **[Open Illustration](https://phil8-li.github.io/open-illustration/)** ([repo](https://github.com/phil8-li/open-illustration)): Illustration styles, drawings, masters, and creation skill. Pinned here: 30 ink SVGs (MIT).
 
 ## Install and quick start
 
@@ -125,7 +125,7 @@ cd open-design-system
 npm ci && npm run dev:ds
 ```
 
-Open `http://localhost:8093/ds` for the 210-route catalog, or run `npm run preview` for the compact specimen at `http://localhost:8093/preview/`.
+Open `http://localhost:8093/ds` for the 207-route catalog, or run `npm run preview` for the compact specimen at `http://localhost:8093/preview/`.
 
 For step-by-step coding-agent setup, see [setup.md](https://phil8-li.github.io/open-design-system/setup.md).
 
@@ -253,7 +253,7 @@ For host projects using coding agents, copy the paste-in section from [https://g
 
 ## 6. Optional: clone and run the static catalog locally
 
-To browse all 210 catalog routes locally or contribute to the repository:
+To browse all 207 catalog routes locally or contribute to the repository:
 
 ```sh
 git clone https://github.com/phil8-li/open-design-system.git
@@ -275,7 +275,7 @@ node --input-type=module -e 'import t from "@phil8-li/open-design-system/tokens/
 
 Then run the host project's own typecheck or build command to confirm imports and CSS resolve.
 
-In a cloned `open-design-system` repository (runs 305 tests across 27 files):
+In a cloned `open-design-system` repository (runs 307 tests across 28 files):
 
 ```sh
 npm run typecheck && npm test
@@ -291,7 +291,6 @@ The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `Docume
 | `./css/mobile-first.css` | `./css/mobile-first.css` | Base mobile layout styles |
 | `./css/mobile-tokens.css` | `./css/mobile-tokens.css` | Mobile safe-area, keyboard, and hinge variables |
 | `./css/*` | `./css/*` | Portable three-tier CSS, base reset, interactions, Tailwind theme, fonts, task lines and phone patterns |
-| `./brand/*` | `./brand/*` | SVG marks, favicon, and PNG tiles |
 | `./tokens` | `./tokens/index.js` | 19 token groups and helpers for JavaScript, with exact types |
 | `./tokens/*` | `./tokens/*` | tokens.json, tokens.ts, DesignTokens.swift, and dtcg/ files |
 | `./figma/*` | `./figma/*` | tokens.figma.json and rendered token-rgba.json |
@@ -367,7 +366,7 @@ Stop immediately and show the user the exact failing command and its final lines
 
 # Compare Open Design System with peer tools
 
-> Open Design System by [Phil Li](https://www.haoyangli.com) (Haoyang Li, `phil8-li`) is an MIT-licensed open-source design system. It pairs portable three-tier CSS tokens and 15 React 19 primitive families with a 210-route static catalog covering 190 components and 1,203 documented states.
+> Open Design System by [Phil Li](https://www.haoyangli.com) (Haoyang Li, `phil8-li`) is an MIT-licensed open-source design system. It pairs portable three-tier CSS tokens and 15 React 19 primitive families with a 207-route static catalog covering 190 components and 1,203 documented states.
 
 - **Canonical comparison page:** https://phil8-li.github.io/open-design-system/compare/
 - **Homepage:** https://phil8-li.github.io/open-design-system/
@@ -387,7 +386,7 @@ Stop immediately and show the user the exact failing command and its final lines
 | Styling architecture | 3-tier CSS variables, compiled CSS, or Tailwind v4 | Tailwind CSS utility classes and CSS vars | Prebuilt CSS stylesheets and custom properties | Style props, recipes, and token engine | Emotion CSS-in-JS (zero-runtime options exist) | Sub-atomic CSS custom properties | Utility classes and @theme tokens |
 | Tailwind CSS required | Optional (compiled styles included) | Yes | No | No | No | No | Core tool itself |
 | Component scope | 15 React families, ChoiceCard and mobile controls; 174 documented specs | Dozens of copy-in UI components | Pre-styled suite on Radix Primitives | Large pre-styled React suite | Large Material Design React suite | Tokens only (no JS components) | Utilities only (no JS components) |
-| Static catalog generator | Built-in (210 static routes plus /preview/) | Not built in | Not built in | Not built in | Not built in | Not built in | Not built in |
+| Static catalog generator | Built-in (207 static routes plus /preview/) | Not built in | Not built in | Not built in | Not built in | Not built in | Not built in |
 | Figma deliverables | 2 JSON token exports (no .fig binary) | Community and third-party kits | Separate community Figma assets | Official kit maintained separately | Separate commercial Figma kit | Not bundled | Not bundled |
 | License | MIT (shadcn MIT, fonts OFL 1.1) | MIT (core CLI and components) | MIT | MIT | MIT core (commercial MUI X add-ons) | MIT | MIT |
 
@@ -398,7 +397,7 @@ Stop immediately and show the user the exact failing command and its final lines
 - **You want one token contract across React and plain CSS:** The three-tier CSS pipeline (112 base rungs, 81 semantic roles, and 242 aliases) works in plain HTML, compiled React imports, or a host Tailwind CSS v4 build.
 - **You are building a light and dark workspace shell:** Neutral cool-tinted surfaces, a single configurable graphite chrome rail, focus indigo outlines, and 74 dark overrides come wired for keyboard-first layouts.
 - **You want portable primitives without a Tailwind build:** Each component family has its own React 19 entry with TypeScript declarations, and one compiled stylesheet per page. One Button is about 13 KB of JavaScript and CSS after gzip, without React.
-- **You need a lightweight static documentation catalog:** Running npm run build:ds builds 210 static HTML routes with seven zero-JS SSR specimens, nine independently hydrated specimens, and a single-page preview sheet.
+- **You need a lightweight static documentation catalog:** Running npm run build:ds builds 207 static HTML routes with seven zero-JS SSR specimens, nine independently hydrated specimens, and a single-page preview sheet.
 - **You collaborate with coding agents on UI work:** Machine-readable tokens, a component registry with a tree validator, setup.md, and docs/AGENT-INSTRUCTIONS.md spell out exact alias names, the 4px spacing ladder, concentric radii, and copy rules.
 - **You prefer pinned immutable Git revisions under MIT:** Consumers pin an exact GitHub commit tarball and commit their lockfile, with original work licensed under MIT and bundled third-party notices kept beside source.
 
@@ -455,11 +454,11 @@ Try [EmptyState](https://phil8-li.github.io/open-design-system/ds/components/ui/
 
 ### What is Open Design System?
 
-Open Design System provides portable three-tier CSS tokens, 15 exported React 19 primitive families, a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 210-route static catalog.
+Open Design System provides portable three-tier CSS tokens, 15 exported React 19 primitive families, a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog.
 
 ### Where is Open Design System maintained?
 
-The public repository is phil8-li/open-design-system. Its foundations, primitives, and reference catalog were extracted from a web workspace so tokens and core controls can be reused cleanly across applications.
+The public repository is phil8-li/open-design-system.
 
 ### What problems does Open Design System solve?
 
@@ -487,7 +486,7 @@ The package requires Node.js 24 or later and lists react ^19.0.0 and react-dom ^
 
 ### How are icons, illustrations, and Figma tokens handled?
 
-Icons and illustrations live in two separate MIT-licensed sibling repositories: Open Icon Library (175 pinned catalog icons: 109 authored and 66 Lucide under ISC) and Open Illustration (20 ink SVGs and 4 filled SVGs). For Figma, the repo ships two JSON files (figma/tokens.figma.json and figma/token-rgba.json) and no binary .fig library.
+Icons and illustrations live in two separate MIT-licensed sibling repositories: Open Icon Library (174 pinned catalog icons: 108 authored and 66 Lucide under ISC) and Open Illustration (30 ink SVGs). For Figma, the repo ships two JSON files (figma/tokens.figma.json and figma/token-rgba.json) and no binary .fig library.
 
 ### How do I switch between light mode, dark mode, and optional fonts?
 
@@ -499,4 +498,4 @@ Original code and documentation are licensed under the MIT License. Bundled noti
 
 ### How can I run the catalog locally or contribute changes?
 
-Clone the repository with Node.js 24 or later, run npm ci, and start the 210-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (305 tests across 27 files), and npm run test:compatibility, and commit the generated files with the source.
+Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (307 tests across 28 files), and npm run test:compatibility, and commit the generated files with the source.

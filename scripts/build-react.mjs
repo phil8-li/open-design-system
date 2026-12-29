@@ -425,7 +425,7 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
       }
     }
 
-    // Identify the dedicated BrowserTabStrip chunk for catalog-only pruning (Astra P1-02).
+    // Identify the dedicated BrowserTabStrip chunk for catalog-only pruning.
     browserTabStripChunk = null
     for (const file of keptJsFiles) {
       if (dirname(file.path) !== chunkDirectory) continue

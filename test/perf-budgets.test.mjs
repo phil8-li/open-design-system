@@ -29,7 +29,6 @@ function workspace() {
         cp(join(ROOT, name), join(dir, name), { recursive: true })),
       ...["package.json", "package-lock.json", "tsconfig.json", "tsconfig.types.json", "css-modules.d.ts", ".gitignore"].map(name =>
         cp(join(ROOT, name), join(dir, name))),
-      symlink(join(ROOT, "reference"), join(dir, "reference")),
       symlink(join(ROOT, "node_modules"), join(dir, "node_modules")),
     ])
     await buildDs({ root: dir })

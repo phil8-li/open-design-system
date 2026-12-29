@@ -244,7 +244,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 // ONE definition of the uppercase micro-label ("eyebrow") register — the small
-// caps kicker used on badges, artifact meta rows, and tables.
+// caps kicker used on badges, metadata rows, and tables.
 export const EYEBROW =
   "text-caption font-semibold uppercase tracking-[var(--eyebrow-tracking)]"
 

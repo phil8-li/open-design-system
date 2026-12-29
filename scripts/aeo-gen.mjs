@@ -298,10 +298,10 @@ function buildIndexMd(entity, dateModified) {
     "",
     "## Static catalog and specimen routes",
     "",
-    `- **Overview:** [Catalog home](${entity.catalogUrl}), [Component matrix (${c.catalogComponents})](${entity.catalogUrl}all/), [Content design (${c.contentRules} rules)](${entity.catalogUrl}content/), [Consolidation (${c.consolidationClusters} clusters)](${entity.catalogUrl}consolidation/)`,
+    `- **Overview:** [Catalog home](${entity.catalogUrl}), [Component matrix (${c.catalogComponents})](${entity.catalogUrl}all/), [Content design (${c.contentRules} rules)](${entity.catalogUrl}content/), [Compare components (${c.consolidationClusters} pairs)](${entity.catalogUrl}consolidation/)`,
     `- **Foundations (${c.foundationRoutes}):** Color, Theme, Spacing, Radius, Typography, Icons (${c.linkedIcons} linked), Illustrations (${c.linkedInkIllustrations} linked ink), Motion, Layout & responsive`,
     `- **Surfaces (${c.catalogSurfaces}):** ${entity.catalogSurfaces.map((s) => `${s.name} (${s.count})`).join(", ")}`,
-    `- **Studies (${c.studyRoutes} routes):** Chat restyle (${c.chatStudyCaptures} captures, plus frame), Team panel states (plus frame), Illustration study (ink and ${c.linkedFilledIllustrations} filled), Memory study, Voice input (17 states)`,
+    `- **Studies (${c.studyRoutes} routes):** Team panel states (plus frame), Ink illustrations, Voice input (17 states)`,
     `- **Compact specimen sheet:** [${entity.previewUrl}](${entity.previewUrl})`,
     `- **Figma JSON exports (no .fig binary):** [tokens.figma.json](${entity.codeRepository}/blob/main/figma/tokens.figma.json) (3 collections) and [token-rgba.json](${entity.codeRepository}/blob/main/figma/token-rgba.json) (${c.figmaRgbaEntries} sRGB entries)`,
     "",
@@ -552,7 +552,7 @@ function buildLlmsTxt(entity) {
     `- **React primitives:** ${c.reactFamilies} exported families (${c.reactRuntimeExports} runtime exports incl. ${c.reactProviders} providers), each with a small entry of its own. One stylesheet per page: \`react/button.css\`, \`react/primitives.css\` or \`react/desktop.css\`. Remaining ${c.catalogComponents - c.liveReactSpecimens} cataloged components are documented specifications.`,
     "- **Long work, panels and tools:** `react/task` and `task-store` for many jobs with phases, `LayoutScope` for overlays inside a panel, `registry` with `registry/validate` for generated screens, and `tokens` for JavaScript.",
     `- **Framework-free assets:** ${c.portableCssFiles} CSS files under \`css/\`, ${c.vanillaJsHelpers} vanilla JS helpers under \`js/\`, \`tokens/tokens.json\`, \`tokens/tokens.ts\`, \`tokens/DesignTokens.swift\`, DTCG files under \`tokens/dtcg/\`, and ${c.figmaJsonFiles} Figma JSON exports (no \`.fig\` binary).`,
-    `- **Linked sibling libraries:** [Open Icon Library](https://phil8-li.github.io/open-icon-library/) (${c.linkedIcons} pinned icons, MIT + Lucide ISC) and [Open Illustration](https://phil8-li.github.io/open-illustration/) (${c.linkedInkIllustrations} ink + ${c.linkedFilledIllustrations} filled SVGs, MIT).`,
+    `- **Linked sibling libraries:** [Open Icon Library](https://phil8-li.github.io/open-icon-library/) (${c.linkedIcons} pinned icons, MIT + Lucide ISC) and [Open Illustration](https://phil8-li.github.io/open-illustration/) (${c.linkedInkIllustrations} ink SVGs, MIT).`,
     `- **Tests:** ${c.testCases} tests across ${c.testFiles} files (\`npm test\`).`,
     "",
     "## Repository documentation",
@@ -817,7 +817,7 @@ ${primRows}
       </table>
     </div>
     <p>Try <a class="link" href="../ds/components/ui/empty-state/">EmptyState</a> on a page or in a list. For a question or a review, import <a class="link" href="../ds/components/chat/approval-card/#choice-card">ChoiceCard</a> from <code>./react</code>. The <a class="link" href="../catalog/phone/">phone examples</a> use <code>MobileTabDock</code> and <code>MobileEditorToolbar</code> from <code>./react/mobile</code>.</p>
-    <p>The full React entry also exports <code>AppMotionProvider</code>, <code>NavSwapStaticProvider</code>, <code>LayoutScope</code>, <code>PortalContainerProvider</code> and <code>usePortalContainer</code> (${c.reactRuntimeExports} runtime exports total). <code>TaskSurface</code> has its own entry, <code>./react/task</code>. Linked assets come from <a href="https://phil8-li.github.io/open-icon-library/" target="_blank" rel="noopener">Open Icon Library</a> (${c.linkedIcons} pinned icons) and <a href="https://phil8-li.github.io/open-illustration/" target="_blank" rel="noopener">Open Illustration</a> (${c.linkedInkIllustrations} ink and ${c.linkedFilledIllustrations} filled SVGs).</p>
+    <p>The full React entry also exports <code>AppMotionProvider</code>, <code>NavSwapStaticProvider</code>, <code>LayoutScope</code>, <code>PortalContainerProvider</code> and <code>usePortalContainer</code> (${c.reactRuntimeExports} runtime exports total). <code>TaskSurface</code> has its own entry, <code>./react/task</code>. Linked assets come from <a href="https://phil8-li.github.io/open-icon-library/" target="_blank" rel="noopener">Open Icon Library</a> (${c.linkedIcons} pinned icons) and <a href="https://phil8-li.github.io/open-illustration/" target="_blank" rel="noopener">Open Illustration</a> (${c.linkedInkIllustrations} ink SVGs).</p>
 
     <h2 id="faq">Questions about Open Design System</h2>
     <p>Direct answers about scope, installation, dependencies, theming, licensing, and local development.</p>

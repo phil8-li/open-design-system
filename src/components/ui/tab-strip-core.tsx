@@ -28,7 +28,7 @@ export type TabStripItem = {
   // Rename the active item in its existing header seat.
   onRename?: (title: string) => void
   // The ×'s accessible name. Defaults to `Close {label}`; pass one when the
-  // label alone is not what the reader is closing ("Close Reels H2 plan").
+  // label alone is not what the reader is closing ("Close notes").
   closeLabel?: string
   // Cap the label at N characters and ellipse the rest.
   maxLabelCh?: number

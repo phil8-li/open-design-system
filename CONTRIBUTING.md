@@ -14,7 +14,7 @@ npm ci
 
 | Command | Opens |
 | --- | --- |
-| `npm run dev:ds` | The catalog with 210 pages at `http://localhost:8093/ds`, and the phone and foldable view at `/mobile-studio/` |
+| `npm run dev:ds` | The catalog with 207 pages at `http://localhost:8093/ds`, and the phone and foldable view at `/mobile-studio/` |
 | `npm run preview` | One page with all tokens at `http://localhost:8093/preview/` |
 
 Both use port 8093, so run one at a time. Neither rebuilds when you save. The complete site, as it is published:
@@ -52,7 +52,7 @@ In the pull request, say what changed, which commands you ran, and what you did 
 - A new component needs a contract in `registry/contracts/`, and its names in [API](docs/API.md).
 - Text on screen follows section 10 of the [Adoption guide](docs/ADOPTION-GUIDE.md#10-content-design): sentence case, no em dashes, no period after a fragment.
 - Read [DESIGN.md](DESIGN.md) before you change the landing page.
-- Do not edit `reference/command-space/` without its `snapshot.json`.
+- Edit catalog entries in `catalog/source/` and verify them with `npm run build:ds`.
 - Do not put generated pages in `docs/`. That folder is in the package.
 - Use made-up data. Do not commit private names, addresses or local paths.
 

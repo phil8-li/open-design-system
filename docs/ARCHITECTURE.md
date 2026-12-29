@@ -12,7 +12,7 @@ src/**/*.tsx ───────build:react────> dist/react.js, dist/r
 src/app/tailwind.css ─build:css────> dist/tailwind.css
 dist/tailwind.css + dist/react.css ─build:styles──> dist/react/{button,primitives,desktop}.css
 src/ types + registry/contracts/*.json ─build:registry──> registry/components.json, components.schema.json
-catalog/, reference/ + the above ──build:ds──> .catalog-build/ (not committed)
+catalog/ + the above ──build:ds──> .catalog-build/ (not committed)
 scripts/entity.json + site/index.html ─aeo-gen.mjs──> the other files in site/, and the JSON-LD in index.html
 ```
 
@@ -30,7 +30,7 @@ scripts/entity.json + site/index.html ─aeo-gen.mjs──> the other files in s
 | `src/lib/` | Shared behavior: input-method guard (`ime.ts`), portal container, inert page, tab keys, `cn()` |
 | `scripts/build-styles.mjs` | Cuts each small stylesheet out of the complete one. It removes rules and never moves or writes one |
 | `registry/` | Contracts written by hand, a generated JSON file, and a validator without dependencies |
-| `catalog/`, `reference/`, `preview/` | The static catalog and its frozen source. They are not in the packed package |
+| `catalog/`, `preview/` | The static catalog and its JSON data. They are not in the packed package |
 | `site/` | The landing page, and pages generated from facts |
 
 Components share internal modules, so `dist/react/` holds shared chunks. This keeps one React context for one component, whichever entry you import.

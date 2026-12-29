@@ -1,6 +1,6 @@
 # Compare Open Design System with peer tools
 
-> Open Design System by [Phil Li](https://www.haoyangli.com) (Haoyang Li, `phil8-li`) is an MIT-licensed open-source design system. It pairs portable three-tier CSS tokens and 15 React 19 primitive families with a 210-route static catalog covering 190 components and 1,203 documented states.
+> Open Design System by [Phil Li](https://www.haoyangli.com) (Haoyang Li, `phil8-li`) is an MIT-licensed open-source design system. It pairs portable three-tier CSS tokens and 15 React 19 primitive families with a 207-route static catalog covering 190 components and 1,203 documented states.
 
 - **Canonical comparison page:** https://phil8-li.github.io/open-design-system/compare/
 - **Homepage:** https://phil8-li.github.io/open-design-system/
@@ -20,7 +20,7 @@
 | Styling architecture | 3-tier CSS variables, compiled CSS, or Tailwind v4 | Tailwind CSS utility classes and CSS vars | Prebuilt CSS stylesheets and custom properties | Style props, recipes, and token engine | Emotion CSS-in-JS (zero-runtime options exist) | Sub-atomic CSS custom properties | Utility classes and @theme tokens |
 | Tailwind CSS required | Optional (compiled styles included) | Yes | No | No | No | No | Core tool itself |
 | Component scope | 15 React families, ChoiceCard and mobile controls; 174 documented specs | Dozens of copy-in UI components | Pre-styled suite on Radix Primitives | Large pre-styled React suite | Large Material Design React suite | Tokens only (no JS components) | Utilities only (no JS components) |
-| Static catalog generator | Built-in (210 static routes plus /preview/) | Not built in | Not built in | Not built in | Not built in | Not built in | Not built in |
+| Static catalog generator | Built-in (207 static routes plus /preview/) | Not built in | Not built in | Not built in | Not built in | Not built in | Not built in |
 | Figma deliverables | 2 JSON token exports (no .fig binary) | Community and third-party kits | Separate community Figma assets | Official kit maintained separately | Separate commercial Figma kit | Not bundled | Not bundled |
 | License | MIT (shadcn MIT, fonts OFL 1.1) | MIT (core CLI and components) | MIT | MIT | MIT core (commercial MUI X add-ons) | MIT | MIT |
 
@@ -31,7 +31,7 @@
 - **You want one token contract across React and plain CSS:** The three-tier CSS pipeline (112 base rungs, 81 semantic roles, and 242 aliases) works in plain HTML, compiled React imports, or a host Tailwind CSS v4 build.
 - **You are building a light and dark workspace shell:** Neutral cool-tinted surfaces, a single configurable graphite chrome rail, focus indigo outlines, and 74 dark overrides come wired for keyboard-first layouts.
 - **You want portable primitives without a Tailwind build:** Each component family has its own React 19 entry with TypeScript declarations, and one compiled stylesheet per page. One Button is about 13 KB of JavaScript and CSS after gzip, without React.
-- **You need a lightweight static documentation catalog:** Running npm run build:ds builds 210 static HTML routes with seven zero-JS SSR specimens, nine independently hydrated specimens, and a single-page preview sheet.
+- **You need a lightweight static documentation catalog:** Running npm run build:ds builds 207 static HTML routes with seven zero-JS SSR specimens, nine independently hydrated specimens, and a single-page preview sheet.
 - **You collaborate with coding agents on UI work:** Machine-readable tokens, a component registry with a tree validator, setup.md, and docs/AGENT-INSTRUCTIONS.md spell out exact alias names, the 4px spacing ladder, concentric radii, and copy rules.
 - **You prefer pinned immutable Git revisions under MIT:** Consumers pin an exact GitHub commit tarball and commit their lockfile, with original work licensed under MIT and bundled third-party notices kept beside source.
 
@@ -88,11 +88,11 @@ Try [EmptyState](https://phil8-li.github.io/open-design-system/ds/components/ui/
 
 ### What is Open Design System?
 
-Open Design System provides portable three-tier CSS tokens, 15 exported React 19 primitive families, a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 210-route static catalog.
+Open Design System provides portable three-tier CSS tokens, 15 exported React 19 primitive families, a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog.
 
 ### Where is Open Design System maintained?
 
-The public repository is phil8-li/open-design-system. Its foundations, primitives, and reference catalog were extracted from a web workspace so tokens and core controls can be reused cleanly across applications.
+The public repository is phil8-li/open-design-system.
 
 ### What problems does Open Design System solve?
 
@@ -120,7 +120,7 @@ The package requires Node.js 24 or later and lists react ^19.0.0 and react-dom ^
 
 ### How are icons, illustrations, and Figma tokens handled?
 
-Icons and illustrations live in two separate MIT-licensed sibling repositories: Open Icon Library (175 pinned catalog icons: 109 authored and 66 Lucide under ISC) and Open Illustration (20 ink SVGs and 4 filled SVGs). For Figma, the repo ships two JSON files (figma/tokens.figma.json and figma/token-rgba.json) and no binary .fig library.
+Icons and illustrations live in two separate MIT-licensed sibling repositories: Open Icon Library (174 pinned catalog icons: 108 authored and 66 Lucide under ISC) and Open Illustration (30 ink SVGs). For Figma, the repo ships two JSON files (figma/tokens.figma.json and figma/token-rgba.json) and no binary .fig library.
 
 ### How do I switch between light mode, dark mode, and optional fonts?
 
@@ -132,4 +132,4 @@ Original code and documentation are licensed under the MIT License. Bundled noti
 
 ### How can I run the catalog locally or contribute changes?
 
-Clone the repository with Node.js 24 or later, run npm ci, and start the 210-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (305 tests across 27 files), and npm run test:compatibility, and commit the generated files with the source.
+Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (307 tests across 28 files), and npm run test:compatibility, and commit the generated files with the source.

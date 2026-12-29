@@ -1,6 +1,5 @@
 import assert from "node:assert/strict"
 import { execFile } from "node:child_process"
-import { createHash } from "node:crypto"
 import { readFile, stat } from "node:fs/promises"
 import { join } from "node:path"
 import test from "node:test"
@@ -10,30 +9,32 @@ import { ROOT, loadCatalogSource } from "../scripts/ds-source-index.mjs"
 
 const output = join(ROOT, ".catalog-build")
 const readOutput = name => readFile(join(output, name), "utf8")
-const digest = bytes => createHash("sha256").update(bytes).digest("hex")
 
 test("the standalone catalog covers the entire source tree and serves every published route and asset", async () => {
   const source = await loadCatalogSource()
-  const snapshot = JSON.parse(await readFile(join(ROOT, "reference/command-space/snapshot.json"), "utf8"))
-  const sourcePaths = Object.keys(snapshot.files).filter(file => file.startsWith("src/app/ds/"))
-  assert.deepEqual(sourcePaths.map(file => file.slice("src/app/ds/".length)).sort(), [...source.files].sort())
-  await Promise.all(Object.entries(snapshot.files).map(async ([file, hash]) => {
-    assert.equal(digest(await readFile(join(ROOT, "reference/command-space", file))), hash, file)
-  }))
-
   await promisify(execFile)(process.execPath, ["scripts/build-ds.mjs"], { cwd: ROOT })
   const published = JSON.parse(await readOutput("route-index.json"))
   const components = source.groups.flatMap(group => group.sections)
-  assert.ok(components.length > 150)
-  assert.deepEqual(published.sourcePages, source.pages.map(({ title, ...page }) => title ? { ...page, title } : page))
+  const { counts } = JSON.parse(await readFile(join(ROOT, "scripts/entity.json"), "utf8"))
+  assert.equal(published.routes.length, counts.catalogRoutes)
+  assert.equal(published.assetCounts.ink, counts.linkedInkIllustrations)
+  assert.equal(published.assetCounts.icons, counts.linkedIcons)
+  const sprite = await readOutput("icons/sprite.svg")
+  assert.equal((sprite.match(/<symbol\b/g) ?? []).length, counts.linkedIcons)
+  assert.doesNotMatch(sprite, /viewBox="174 162 910 910"/)
+  await assert.rejects(stat(join(output, "icons/svg/shared-space.svg")), { code: "ENOENT" })
+  assert.equal(source.content.flatMap(group => group.rules).length, counts.contentRules)
+  assert.equal(components.length, 190)
+  assert.equal(components.flatMap(item => item.states).length, 1203)
+  assert.deepEqual(published.sourcePages, source.pages)
   assert.deepEqual(published.routes, [
-    ...source.pages.filter(page => !page.route.includes("[")).map(page => page.route),
+    ...source.pages.map(page => page.route),
     ...source.foundations.map(foundation => "/ds/foundations/" + foundation.id),
     ...components.map(component => `/ds/components/${component.surface}/${component.component}`),
   ])
   assert.equal(new Set(published.routes).size, published.routes.length)
   assert.deepEqual(published.components.map(item => item.states), components.map(item => item.states))
-  for (const component of published.components) assert.ok(component.source, component.route)
+  for (const component of published.components) assert.ok((await stat(join(ROOT, component.source))).isFile(), component.route)
 
   const pages = new Map(await Promise.all(published.routes.map(async route => [route, await readOutput(route.slice(1) + "/index.html")])))
   const home = pages.get("/ds")
@@ -81,7 +82,7 @@ test("the standalone catalog covers the entire source tree and serves every publ
   assert.match(approval, /data-chat-specimen="chat\/approval-card"/)
   assert.equal(searchCatalog(entries, "choice card")[0].href, "/ds/components/chat/approval-card")
   assert.ok(assetPaths.has("/catalog/hydrate.js"))
-  assert.equal([...assetPaths].filter(path => path.startsWith("/studies/")).length, published.assetCounts.studyCaptures)
+  assert.equal([...assetPaths].filter(path => path.startsWith("/studies/")).length, 0)
   assert.equal([...assetPaths].filter(path => path.startsWith("/icons/svg/")).length, published.assetCounts.icons)
-  assert.equal([...assetPaths].filter(path => path.startsWith("/artwork/") && !path.includes("banner-in-context")).length, published.assetCounts.ink)
+  assert.equal([...assetPaths].filter(path => path.startsWith("/artwork/")).length, published.assetCounts.ink)
 })

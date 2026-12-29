@@ -11,7 +11,7 @@ import React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import * as ui from "@phil8-li/open-design-system/react"
 import icons from "@phil8-li/open-icon-library/icons.json" with { type: "json" }
-import illustrations from "@phil8-li/open-illustration/styles/command-space-ink/catalog.json" with { type: "json" }
+import illustrations from "@phil8-li/open-illustration/styles/ink-illustration/catalog.json" with { type: "json" }
 
 const atoms = ["Button", "Cell", "Collapsible", "DocumentLink", "DropdownMenu", "EmptyState", "Input", "ProposalBlock", "Separator",
   "Sheet", "Sidebar", "Skeleton", "TabStrip", "Textarea", "Tooltip"]
@@ -19,7 +19,7 @@ const atoms = ["Button", "Cell", "Collapsible", "DocumentLink", "DropdownMenu", 
 test("the package exposes 15 component families and both linked catalogs", async () => {
   for (const name of atoms) assert.ok(ui[name], name)
   assert.ok(icons.find(item => item.aliases.includes("SearchIcon")))
-  const asset = import.meta.resolve(`@phil8-li/open-illustration/styles/command-space-ink/${illustrations["add-note-micro"].src}`)
+  const asset = import.meta.resolve(`@phil8-li/open-illustration/styles/ink-illustration/${illustrations["add-note-micro"].src}`)
   assert.match(await readFile(new URL(asset), "utf8"), /<path\b/)
   assert.match(renderToStaticMarkup(
     React.createElement(ui.AppMotionProvider, null, React.createElement(ui.Button, null, "New project")),
@@ -32,6 +32,8 @@ test("the package exposes 15 component families and both linked catalogs", async
 test("every public export exists and is in the packed file list", async () => {
   const root = fileURLToPath(new URL("../", import.meta.url))
   const { exports, files } = JSON.parse(await readFile(join(root, "package.json"), "utf8"))
+  assert.ok(!Object.hasOwn(exports, "./brand/*"))
+  assert.ok(!files.includes("brand"))
   for (const [name, target] of Object.entries(exports)) {
     for (const file of typeof target === "string" ? [target] : Object.values(target)) {
       if (!file.includes("*")) await access(join(root, file)).catch(() => assert.fail(`${name} points to ${file}, which does not exist`))

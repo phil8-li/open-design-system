@@ -1,5 +1,9 @@
 # Migration
 
+## Brand assets
+
+The package no longer includes `./brand/*`. Replace those imports and favicon URLs with files hosted by your app. The catalog icons are site assets. React and CSS imports are unchanged.
+
 ## Overlay trees
 
 In registry trees, group menu items inside one `DropdownMenuContent` under `DropdownMenuPortal`. Remove `asChild` from `TooltipContent`, which adds its own arrow. `TooltipProvider` still accepts multiple children.

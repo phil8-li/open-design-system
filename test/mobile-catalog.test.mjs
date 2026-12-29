@@ -615,7 +615,7 @@ test("built mobile catalog meets >=20% gzip reduction, contrast, sprite dedupe, 
   await Promise.all([
     cp(join(ROOT, "catalog"), join(dir, "catalog"), { recursive: true }),
     cp(join(ROOT, "dist"), join(dir, "dist"), { recursive: true }),
-    ...["src", "css", "brand", "tokens", "scripts", "reference", "node_modules"].map(name =>
+    ...["src", "css", "brand", "tokens", "scripts", "node_modules"].map(name =>
       symlink(join(ROOT, name), join(dir, name))),
     ...["package.json", "package-lock.json", "tsconfig.json", "tsconfig.types.json", "css-modules.d.ts", ".gitignore"].map(name =>
       cp(join(ROOT, name), join(dir, name))),

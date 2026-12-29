@@ -338,13 +338,7 @@ function submenuWidth(panel: HTMLElement, windowWidth: number) {
 /**
  * A submenu's panel — same treatment as the menu's own, including its HEIGHT.
  *
- * The available-height cap and the scroll are not decoration: a plain
- * `overflow-hidden` panel that outgrows the window CLIPS, silently, with no
- * scrollbar and no hint that the list continues. The menu above has always
- * carried the cap; the submenu did not, and a submenu is exactly where a long
- * list turns up — a roster grouped by owner (the composer's Model dial lists
- * every harness's models) is many rows on a short laptop window. Fixing it at
- * the one owner means a submenu cannot be written that clips.
+ * Cap the submenu height and allow scrolling so long lists remain reachable.
  *
  * `data-[state=closed]:overflow-hidden` restores the clip for the closing
  * zoom-out, so a scrollbar cannot flash over the animation.

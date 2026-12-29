@@ -1,0 +1,65 @@
+[
+  {
+    "id": "purpose", "title": "Purpose",
+    "rules": [
+      ["CD-22", "Give each action one outcome", "Save draft", "Save and continue or exit"],
+      ["CD-23", "Use the heading to identify the object", "Invoice 52", "Invoice details and actions"],
+      ["CD-24", "Confirm only completed work", "Uploading", "Uploaded"],
+      ["CD-25", "Choose familiar verbs", "Start", "Initiate"],
+      ["CD-26", "Make links clear out of context", "Read the setup guide", "Click here"],
+      ["CD-27", "Explain how to get started", "Create your first note", "There is nothing here"],
+      ["CD-28", "Put distinguishing words first", "March report", "Monthly report for March"]
+    ]
+  },
+  {
+    "id": "volume", "title": "Tone",
+    "rules": [
+      ["CD-01", "Keep confirmations brief", "Saved", "Your changes have been successfully saved!"],
+      ["CD-02", "Describe the problem without blame", "Enter a valid date", "You entered the wrong date"],
+      ["CD-19", "Explain why results are empty", "No matches for these filters", "Oops!"]
+    ]
+  },
+  {
+    "id": "person", "title": "People",
+    "rules": [
+      ["CD-03", "Address the reader directly", "Your files", "The user’s files"],
+      ["CD-04", "Identify who can make a change", "Only owners can edit", "Editing is disabled"],
+      ["CD-05", "Leave decisions to the reader", "Delete file", "Yes, I am sure"],
+      ["CD-06", "Name the destination", "Open in Calendar", "Open externally"]
+    ]
+  },
+  {
+    "id": "emphasis", "title": "Emphasis",
+    "rules": [
+      ["CD-07", "Reserve emphasis for the important value", "3 days left", "ONLY 3 DAYS LEFT"]
+    ]
+  },
+  {
+    "id": "numbers", "title": "Numbers and dates",
+    "rules": [
+      ["CD-08", "Round estimates", "About 2,400", "About 2,398.17"],
+      ["CD-09", "Use a date for a deadline", "Due 5 May", "Due soon"],
+      ["CD-10", "Use the same units in comparisons", "60 s and 90 s", "1 min and 90 s"],
+      ["CD-11", "Avoid implying that time has elapsed early", "Less than a minute ago", "1 minute ago"],
+      ["CD-12", "Spell out ambiguous months", "3 April", "03/04"],
+      ["CD-20", "Format quantities for the reader’s locale", "1,000 files", "1000.00 files"]
+    ]
+  },
+  {
+    "id": "mechanics", "title": "Mechanics",
+    "rules": [
+      ["CD-13", "Use sentence case", "Add a note", "Add A Note"],
+      ["CD-14", "Omit periods on short labels", "View history", "View history."],
+      ["CD-15", "Use an ellipsis when a menu action needs more input", "Save as…", "Close…"],
+      ["CD-21", "Separate instructions into sentences", "Select a file. Choose Open.", "Select a file — then choose Open."]
+    ]
+  },
+  {
+    "id": "naming", "title": "Actions",
+    "rules": [
+      ["CD-16", "Name the object of the action", "Copy link", "Copy"],
+      ["CD-17", "Repeat the dialog verb on its button", "Archive", "OK"],
+      ["CD-18", "Give a recovery step", "Upload failed. Try again.", "Error 12"]
+    ]
+  }
+]

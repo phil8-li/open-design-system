@@ -68,17 +68,7 @@
 .close:hover { background: var(--muted); }
 .tab:focus-visible, .close:focus-visible, .rename:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .rename { height: 100%; width: 100%; min-width: 0; padding: calc(var(--spacing) * 2); padding-bottom: calc(var(--spacing) * 4); padding-inline-end: calc(var(--spacing) * 8); border-radius: inherit; background: transparent; }
-/* ONE type treatment for every seat in the strip, at EVERY sizing: the header
-   breadcrumb's, read live off `--header-crumb-size` (the "Project details ›
-   Header › breadcrumb font size" knob that `HEADER_CRUMB_TEXT` in
-   `layout/content-container.tsx` reads), with the trail's own leading (x4/3),
-   Semibold and zero tracking. The strip only ever seats in a canvas header
-   band, beside that trail, so a tab label and the breadcrumb next to it are the
-   same line of chrome and must be set the same. It used to take `--tab-sm-text`
-   (12.5px / Medium), the POPOVER tab tier, which set the panel's tabs a rung
-   and a weight below the header they sit in. The rename field takes it too, so
-   committing a title does not resize the label under the caret.
-   Enforced by tests/unit/panel-tab-header-parity.test.mjs. */
+
 .tab,
 .rename {
   font-size: var(--header-crumb-size, 0.875rem);
@@ -117,12 +107,6 @@
   .close > svg { position: relative; }
 }
 
-/* The strip shares the content plane; the selected tab is drawn by its outline.
-   The band's FILL is not restated here: the host header wears
-   `workspace-canvas-header` like every other canvas band (enforced for the right
-   panel by tests/unit/canvas-header-surface.test.mjs), and this file only takes
-   what it needs to draw on top of it. A second fill expression here is how the
-   band and the body it opens into end up one rung apart again. */
 :global(header):has(.root) { --tab-canvas-left: var(--radius-xl); --tab-canvas-right: var(--radius-xl); position: relative; padding-left: 0; }
 /* The content container's header rule, borrowed whole: one hairline on the band's
    bottom edge. `z-index: 1` puts it under the selected tab (2) and its opaque

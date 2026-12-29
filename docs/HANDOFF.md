@@ -23,6 +23,6 @@ For the next maintainer. The rules are in [AGENTS.md](../AGENTS.md), the reasons
 - `BrowserTabStrip` costs about 9 ms per update with 100 tabs. An earlier rewrite was taken back for its risk.
 - `aria-busy` in `TaskSurface` is on the content and not on the group. A screen reader may hold back messages inside a busy element.
 - A submenu measures the width it wants before the library makes it narrow. A test holds 48 cases at 320 px.
-- `reference/command-space/` is a frozen copy with a list of digests. Tests compare them.
+- `catalog/source/` holds catalog entries. The build reads foundation values from `tokens/tokens.json`.
 
 When you hand over a change, write down the commit, the system, the exact commands and what you did not test. Use only made-up examples, without private names or local paths.

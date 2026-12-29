@@ -28,7 +28,7 @@ Tokens, React 19 components and CSS for dense work apps, with a registry that to
 | `site/landing/ods.css` | From `scripts/build-landing.mjs`: the shipped CSS, scoped for the landing page | never |
 | `site/` other files | From `scripts/aeo-gen.mjs` | never |
 | `catalog/`, `preview/` | Catalog and specimen page | yes |
-| `reference/command-space/` | Frozen source with digests | never |
+| `catalog/source/` | Public component metadata, studies and writing examples | yes |
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) shows how data flows, who owns what, and the 11 rules that must stay true.
 

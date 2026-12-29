@@ -1,8 +1,8 @@
 # Open Design System
 
-> MIT-licensed open-source design system with 81 semantic color roles, 15 React 19 primitive families, and a 210-route catalog.
+> MIT-licensed open-source design system with 81 semantic color roles, 15 React 19 primitive families, and a 207-route catalog.
 
-Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive families (each with its own small entry), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 210-route static catalog covering 190 components and 1,203 documented states.
+Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive families (each with its own small entry), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog covering 190 components and 1,203 documented states.
 
 ## Start here
 
@@ -10,7 +10,7 @@ Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive f
 - [Homepage (index.md)](https://phil8-li.github.io/open-design-system/index.md): Full Markdown mirror of the landing page, token counts, interactive demo descriptions, primitive table, and catalog directory.
 - [Compare with peer tools (compare/index.md)](https://phil8-li.github.io/open-design-system/compare/index.md): Side-by-side matrix against shadcn/ui, Radix Themes, Chakra UI, Material UI, Open Props, and Tailwind CSS, plus fit guidance and 12 FAQs.
 - [Full single-file docs (llms-full.txt)](https://phil8-li.github.io/open-design-system/llms-full.txt): Combined Markdown bundle of index.md, setup.md, and compare/index.md in one request.
-- [Static catalog (/ds/)](https://phil8-li.github.io/open-design-system/ds/): 210 static HTML routes covering 190 components, 9 foundations, 28 content rules, and 7 studies.
+- [Static catalog (/ds/)](https://phil8-li.github.io/open-design-system/ds/): 207 static HTML routes covering 190 components, 9 foundations, 28 content rules, and 4 studies.
 - [Compact specimen sheet (/preview/)](https://phil8-li.github.io/open-design-system/preview/): Single-page specimen with live chrome tint picker, WCAG contrast readout, and interaction recipes.
 
 ## Core verified facts
@@ -23,8 +23,8 @@ Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive f
 - **React primitives:** 15 exported families (79 runtime exports incl. 3 providers), each with a small entry of its own. One stylesheet per page: `react/button.css`, `react/primitives.css` or `react/desktop.css`. Remaining 174 cataloged components are documented specifications.
 - **Long work, panels and tools:** `react/task` and `task-store` for many jobs with phases, `LayoutScope` for overlays inside a panel, `registry` with `registry/validate` for generated screens, and `tokens` for JavaScript.
 - **Framework-free assets:** 15 CSS files under `css/`, 2 vanilla JS helpers under `js/`, `tokens/tokens.json`, `tokens/tokens.ts`, `tokens/DesignTokens.swift`, DTCG files under `tokens/dtcg/`, and 2 Figma JSON exports (no `.fig` binary).
-- **Linked sibling libraries:** [Open Icon Library](https://phil8-li.github.io/open-icon-library/) (175 pinned icons, MIT + Lucide ISC) and [Open Illustration](https://phil8-li.github.io/open-illustration/) (20 ink + 4 filled SVGs, MIT).
-- **Tests:** 305 tests across 27 files (`npm test`).
+- **Linked sibling libraries:** [Open Icon Library](https://phil8-li.github.io/open-icon-library/) (174 pinned icons, MIT + Lucide ISC) and [Open Illustration](https://phil8-li.github.io/open-illustration/) (30 ink SVGs, MIT).
+- **Tests:** 307 tests across 28 files (`npm test`).
 
 ## Repository documentation
 

@@ -1,0 +1,243 @@
+{
+  "groups": [
+    {
+      "surface": "ui",
+      "title": "UI primitives"
+    },
+    {
+      "surface": "left-panel",
+      "title": "Left panel"
+    },
+    {
+      "surface": "project-details",
+      "title": "Project details"
+    },
+    {
+      "surface": "right-panel",
+      "title": "Right panel"
+    },
+    {
+      "surface": "chat",
+      "title": "Chat experience"
+    },
+    {
+      "surface": "modals",
+      "title": "Modals"
+    }
+  ],
+  "pages": [
+    {
+      "route": "/ds/all",
+      "title": "All components"
+    },
+    {
+      "route": "/ds/consolidation",
+      "title": "Design reviews"
+    },
+    {
+      "route": "/ds/content",
+      "title": "Content design"
+    },
+    {
+      "route": "/ds",
+      "title": "Design system"
+    },
+    {
+      "route": "/ds/studies/illustrations/preview",
+      "title": "Illustration study"
+    },
+    {
+      "route": "/ds/studies/team-states/frame",
+      "title": "Team panel specimen"
+    },
+    {
+      "route": "/ds/studies/team-states",
+      "title": "Team panel states"
+    },
+    {
+      "route": "/ds/studies/voice-input",
+      "title": "Voice input"
+    }
+  ],
+  "foundations": [
+    {
+      "id": "tokens-color",
+      "title": "Color",
+      "description": "Semantic colors."
+    },
+    {
+      "id": "tokens-theme",
+      "title": "Theme",
+      "description": "Try a different theme."
+    },
+    {
+      "id": "tokens-spacing",
+      "title": "Spacing",
+      "description": "The space within and between elements."
+    },
+    {
+      "id": "tokens-radius",
+      "title": "Radius",
+      "description": "Corner shapes for controls and surfaces."
+    },
+    {
+      "id": "tokens-typography",
+      "title": "Typography",
+      "description": "Text sizes and styles."
+    },
+    {
+      "id": "tokens-icons",
+      "title": "Icons",
+      "description": "Icons and their sizes."
+    },
+    {
+      "id": "illustrations",
+      "title": "Illustrations",
+      "description": "Ink drawings."
+    },
+    {
+      "id": "tokens-motion",
+      "title": "Motion",
+      "description": "How elements move and settle."
+    },
+    {
+      "id": "layout-responsive",
+      "title": "Layout & responsive",
+      "description": "How the layout adapts to available space."
+    }
+  ],
+  "team": [
+    {
+      "label": "Access",
+      "states": [
+        {
+          "id": "admin-populated",
+          "label": "Admin"
+        },
+        {
+          "id": "member-populated",
+          "label": "Member"
+        },
+        {
+          "id": "with-join-requests",
+          "label": "Pending requests"
+        },
+        {
+          "id": "requests-hidden-from-member",
+          "label": "Requests hidden from member"
+        }
+      ]
+    },
+    {
+      "label": "Roster",
+      "states": [
+        {
+          "id": "members-empty",
+          "label": "No additional members"
+        },
+        {
+          "id": "solo-roster",
+          "label": "One person"
+        },
+        {
+          "id": "all-assigned",
+          "label": "All assigned"
+        },
+        {
+          "id": "assignees-empty",
+          "label": "Members only"
+        },
+        {
+          "id": "nobody-admin",
+          "label": "Empty, can invite"
+        },
+        {
+          "id": "nobody-read-only",
+          "label": "Empty, read only"
+        },
+        {
+          "id": "nobody-with-requests",
+          "label": "Empty, pending requests"
+        },
+        {
+          "id": "initial-roster",
+          "label": "Roster unavailable"
+        }
+      ]
+    }
+  ],
+  "voice": [
+    {
+      "name": "Idle"
+    },
+    {
+      "name": "Prewarm"
+    },
+    {
+      "name": "Starting",
+      "row": true
+    },
+    {
+      "name": "Listening, no words",
+      "row": true
+    },
+    {
+      "name": "Connecting",
+      "row": true,
+      "status": "connecting"
+    },
+    {
+      "name": "Partial",
+      "row": true,
+      "partial": true
+    },
+    {
+      "name": "Hold",
+      "row": true,
+      "partial": true,
+      "status": "hold"
+    },
+    {
+      "name": "Finalizing",
+      "row": true,
+      "partial": true,
+      "status": "finishing"
+    },
+    {
+      "name": "Final in draft",
+      "text": "Review the draft"
+    },
+    {
+      "name": "Discarded"
+    },
+    {
+      "name": "No speech",
+      "error": "no-speech"
+    },
+    {
+      "name": "Connection lost",
+      "error": "network",
+      "text": "Review the draft"
+    },
+    {
+      "name": "Mic denied",
+      "error": "permission-denied"
+    },
+    {
+      "name": "Mic busy",
+      "error": "busy"
+    },
+    {
+      "name": "No mic",
+      "error": "no-microphone"
+    },
+    {
+      "name": "Offline",
+      "error": "offline"
+    },
+    {
+      "name": "Unavailable",
+      "error": "unavailable"
+    }
+  ]
+}

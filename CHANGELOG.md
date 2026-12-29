@@ -4,6 +4,8 @@ Dates are year-month-day. How to upgrade, and how to go back: [Migration](docs/M
 
 ## Unreleased
 
+- Removed the `./brand/*` package export, bundled marks and tiles. The catalog now uses public JSON data and ink illustrations.
+
 - `validateTree` requires one component child for `DropdownMenuPortal` and rejects `asChild` on `TooltipContent`.
 - Added `EmptyState` for empty pages and compact lists, with an optional drawing slot and one optional action.
 - Added [ChoiceCard](docs/API.md#choicecard) to `react` for single answers, free text and review, plus [task lines](docs/ADOPTION-GUIDE.md#task-lines) in `css/task-line.css`.

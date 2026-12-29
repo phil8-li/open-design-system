@@ -2544,8 +2544,7 @@ span.ods-floating-row-action {
   background: transparent;
 }
 
-[data-chat-specimen],
-[data-chat-study] {
+[data-chat-specimen] {
   min-width: 0;
 }
 

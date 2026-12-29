@@ -17,7 +17,7 @@ import { missingLandingImports, setInstallPin } from "../scripts/set-install-pin
 const execFileAsync = promisify(execFile)
 const REPO_ROOT = realRoot(resolve(fileURLToPath(new URL("..", import.meta.url))))
 
-async function createLinkedWorkspace(t, { includeReference = false, includePreview = false } = {}) {
+async function createLinkedWorkspace(t, { includePreview = false } = {}) {
   const base = await mkdtemp(join(tmpdir(), "ods-build-paths-"))
   t.after(() => rm(base, { recursive: true, force: true }))
   const realDir = join(base, "real")
@@ -31,7 +31,6 @@ async function createLinkedWorkspace(t, { includeReference = false, includePrevi
       cp(join(REPO_ROOT, name), join(realDir, name)),
     ),
     symlink(join(REPO_ROOT, "node_modules"), join(realDir, "node_modules")),
-    ...(includeReference ? [symlink(join(REPO_ROOT, "reference"), join(realDir, "reference"))] : []),
     ...(includePreview ? [cp(join(REPO_ROOT, "preview/index.html"), join(realDir, "preview/index.html"))] : []),
   ])
   await symlink(realDir, linkDir)
@@ -82,7 +81,7 @@ test("build-react, build-css and prepare-preview work via symlinked root in both
 })
 
 test("build-ds works via symlinked root in both import and CLI forms", async t => {
-  const { realDir, linkDir } = await createLinkedWorkspace(t, { includeReference: true })
+  const { realDir, linkDir } = await createLinkedWorkspace(t)
 
   const dsRes = await buildDs({ root: linkDir, force: true })
   assert.equal(dsRes.skipped, false)

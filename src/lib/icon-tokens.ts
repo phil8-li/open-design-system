@@ -74,19 +74,14 @@ export const iconSize: Record<IconSizeToken, IconSizeDef> = {
 } as const
 
 // Stroke weight for the quiet badge/eyebrow register (pairs with EYEBROW text).
-// The artifact TYPE badges use the action size at this softer stroke so the card
+// File badges use the action size at this softer stroke so the card
 // top band (badge + action icons) reads as one weight, not two.
 // @tokens icon-stroke
 export const ICON_STROKE_QUIET = 1.75
 // @tokens end
 export const HEADER_ICON_CLASS = "size-[var(--header-icon-size,20px)]"
 
-// The card top-band icons — the category badge glyph, the Google-Doc provenance
-// glyph, and the top-right action cluster (overflow / drag / pin) — read their
-// size from ONE CSS variable so a single design control resizes the whole band
-// together. It's published on the card grid container; wherever the variable
-// isn't set (e.g. the conversation view's object-cards) the icons fall back to
-// the action tier (16px), so no other surface changes.
+// Use the action size unless the host supplies a card icon size.
 export const CARD_BAND_ICON_SIZE_VAR = "--card-band-icon-size"
 export const cardBandIconStyle = {
   width: `var(${CARD_BAND_ICON_SIZE_VAR}, ${iconSize.action.px}px)`,

@@ -1,24 +1,20 @@
-// Progressive-enhancement controller for live Open Design System chat specimens and studies.
+// Progressive-enhancement controller for live Open Design System chat specimens.
 // Strictly DOM-node APIs (no HTML string injection) and zero external runtime imports.
 
 const SVG_NS = "http://www.w3.org/2000/svg"
 const SPRITE_URL = new URL("../icons/sprite.svg", import.meta.url).pathname
-const MODELS = ["Auto", "Codex · Fast", "Codex · Deep"]
+const MODELS = ["Auto", "Fast", "Deep"]
 const EXTRA_SOURCES = [
   { title: "Design tokens v4", meta: "Synced just now · Tokens", badge: "Input", kind: "Token sheet", summary: "Semantic surface ladder, radius tokens, and hairline elevation roles shared across desktop and mobile chat." },
-  { title: "Mobile nav telemetry", meta: "Updated 8m ago · Sheet", badge: "Input", kind: "Dataset", summary: "Cohort breakdown comparing thumb reach and overlay dismissal latency across 390px viewports." },
+  { title: "Photo sizes", meta: "Updated 8m ago · Sheet", badge: "Input", kind: "Dataset", summary: "Image widths and heights for the sample album." },
   { title: "Accessibility audit", meta: "Updated 1h ago · Checklist", badge: "Input", kind: "Audit", summary: "Keyboard navigation, focus restoration, and polite status region checks for chat transcripts." },
-  { title: "Sprint 14 review notes", meta: "Updated 2h ago · Doc", badge: "Input", kind: "Document", summary: "Decisions on top-right floating context clearance and voice dictation row stability." },
+  { title: "Layout notes", meta: "Updated 2h ago · Doc", badge: "Input", kind: "Document", summary: "Caption lengths and thumbnail spacing." },
 ]
-const EXTRA_ATTACHMENTS = [
-  "d1-cohorts.csv",
-  "onboarding-flow.fig",
-  "header-spec.md",
-]
+const EXTRA_ATTACHMENTS = ["photos.csv", "gallery.fig", "captions.md"]
 const DICTATED_PROMPTS = [
-  "Compare Focus mode against the horizontal rail for new workspaces.",
-  "Summarize the top retention risks from the Q3 readout.",
-  "Draft an approval checklist before touching the Planning demo folder.",
+  "Compare a grid and a list for this album.",
+  "Summarize the layout notes.",
+  "Check the photo captions.",
 ]
 
 const initialized = new WeakSet()
@@ -166,14 +162,14 @@ function setApprovalState(card, nextState) {
   setHidden(statusWrap, normalized === "pending")
   if (statusText) {
     if (normalized === "approved") {
-      setText(statusText, card.dataset.approvedNote || "Approved — agent can now read and edit files in Planning demo.")
+      setText(statusText, card.dataset.approvedNote || "Approved — agent can now read and edit files in Sample album.")
     } else if (normalized === "declined") {
       setText(statusText, card.dataset.declinedNote || "Declined — agent continues answering without reading local files.")
     } else {
       setText(statusText, "")
     }
   }
-  const specimen = card.closest("[data-chat-specimen], [data-chat-study]")
+  const specimen = card.closest("[data-chat-specimen]")
   if (specimen) {
     for (const preset of specimen.querySelectorAll("[data-approval-preset]")) {
       setAttr(preset, "aria-pressed", String(preset.dataset.approvalPreset === normalized))
@@ -561,23 +557,6 @@ function initSpecimen(root) {
 
   let addedSourceCursor = 0
 
-  const studyKey = root.dataset.chatStudy || root.querySelector("[data-chat-study]")?.dataset.chatStudy
-  if (studyKey === "chat-bubbles-frame") {
-    const params = new URLSearchParams(location.search)
-    const reqMode = params.get("mode")
-    if (reqMode === "desktop" || reqMode === "overlay" || reqMode === "mobile") {
-      setChatMode(root, reqMode)
-    }
-    const embed = params.get("embed")
-    if (embed === "1" || embed === "true") {
-      root.setAttribute("data-embed", "true")
-      for (const stage of root.querySelectorAll(".ods-chat-stage")) {
-        stage.setAttribute("data-embed", "true")
-      }
-      root.querySelector(".ods-chat-mobile-frame")?.setAttribute("data-embed", "true")
-    }
-  }
-
   for (const composer of root.querySelectorAll(".ods-composer")) {
     initComposer(root, composer)
   }
@@ -775,6 +754,6 @@ function initSpecimen(root) {
   })
 }
 
-for (const el of document.querySelectorAll("[data-chat-specimen], [data-chat-study]")) {
+for (const el of document.querySelectorAll("[data-chat-specimen]")) {
   initSpecimen(el)
 }
