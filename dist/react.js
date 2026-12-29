@@ -2,7 +2,7 @@
 "use client";
 import {
   TabStrip
-} from "./react/chunks/chunk-LBAFXLX6.js";
+} from "./react/chunks/chunk-POCDADN7.js";
 import {
   LayoutScope
 } from "./react/chunks/chunk-ACHYAUDF.js";
@@ -18,7 +18,7 @@ import {
 import {
   NavSwapStaticProvider
 } from "./react/chunks/chunk-OMRASEKP.js";
-import "./react/chunks/chunk-7M7GJYOY.js";
+import "./react/chunks/chunk-WFRL2GYJ.js";
 import "./react/chunks/chunk-XD4U5VGU.js";
 import {
   useImeGuard

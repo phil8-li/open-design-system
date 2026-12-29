@@ -4,7 +4,7 @@ import {
   BrowserTabStrip,
   tabAfterClose,
   tabCornerRadius
-} from "./chunks/chunk-7M7GJYOY.js";
+} from "./chunks/chunk-WFRL2GYJ.js";
 import "./chunks/chunk-XD4U5VGU.js";
 import "./chunks/chunk-42VIIGBL.js";
 import "./chunks/chunk-3I7M7N2L.js";

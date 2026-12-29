@@ -92,7 +92,7 @@
     "linkedInkIllustrations": 20,
     "linkedFilledIllustrations": 4,
     "testFiles": 28,
-    "testCases": 316,
+    "testCases": 318,
     "packedFiles": 343,
     "packedKib": 591,
     "unpackedKib": 2509
@@ -589,7 +589,7 @@
     },
     {
       "q": "How can I run the catalog locally or contribute changes?",
-      "a": "Clone the repository with Node.js 24 or later, run npm ci, and start the 210-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (316 tests across 28 files), and npm run test:compatibility, and commit the generated files with the source."
+      "a": "Clone the repository with Node.js 24 or later, run npm ci, and start the 210-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (318 tests across 28 files), and npm run test:compatibility, and commit the generated files with the source."
     }
   ]
 }

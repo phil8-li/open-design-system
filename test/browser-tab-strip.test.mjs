@@ -143,16 +143,21 @@ function DragApp({ count, sizing, dir, initialWidth, useCounting }) {
   const [active, setActive] = React.useState(0)
   const [width, setWidth] = React.useState(initialWidth)
   const [mounted, setMounted] = React.useState(true)
-  const items = React.useMemo(() => Array.from({ length: count }, (_, i) => ({
-    id: "r" + i,
+  const [ids, setIds] = React.useState(() => Array.from({ length: count }, (_, i) => "r" + i))
+  const items = React.useMemo(() => ids.map((id, i) => ({
+    id,
     label: "Release " + (i + 1) + ".0",
-    ...(useCounting ? { icon: iconFor("r" + i) } : {}),
+    ...(useCounting ? { icon: iconFor(id) } : {}),
     onClose: () => {},
-  })), [count, useCounting])
+  })), [ids, useCounting])
   const onSelect = React.useCallback(idx => setActive(idx), [])
 
   window.setBoxWidth = w => {
     flushSync(() => setWidth(w))
+    document.body.offsetHeight
+  }
+  window.setDragIds = next => {
+    flushSync(() => setIds(next))
     document.body.offsetHeight
   }
   window.unmountStrip = () => {
@@ -233,11 +238,15 @@ function CloseApp() {
 
 function TooltipApp() {
   const [active, setActive] = React.useState(0)
-  const items = React.useMemo(() => [
-    { id: "r0", label: "Release 1.0", onClose: () => {} },
-    { id: "r1", label: "Release 2.0", onClose: () => {} },
-    { id: "r2", label: "Release 3.0", onClose: () => {} },
-  ], [])
+  const [labels, setLabels] = React.useState(["Release 1.0", "Release 2.0", "Release 3.0"])
+  const items = React.useMemo(() => labels.map((label, i) => ({
+    id: "r" + i,
+    label,
+    onClose: () => {},
+  })), [labels])
+  window.setTipLabel = (idx, text) => {
+    flushSync(() => setLabels(prev => { const next = prev.slice(); next[idx] = text; return next }))
+  }
   return React.createElement(
     "div",
     { style: { width: 840, padding: 20 } },
@@ -875,15 +884,16 @@ test("C11: compact close button is 16px visual with >=24px mouse / >=44px touch 
   }
 })
 
-test("C12: single tooltip on hover/focus, shows label and close hint, none during drag", browserTest, async t => {
+test("C12: single tooltip respects 450ms hover delay, warm handoff, immediate focus, aria-describedby, live sync, and drag suppression", browserTest, async t => {
   const page = await open(t, { fixture: "tooltip" })
-  const waitTips = async pred => {
-    for (let i = 0; i < 40; i++) {
-      const tips = await page.evaluate(() => [...document.querySelectorAll('[data-slot="tooltip-content"]')].map(n => n.textContent))
+  const waitTips = async (pred, maxMs = 1200) => {
+    const start = Date.now()
+    while (Date.now() - start < maxMs) {
+      const tips = await page.evaluate(() => [...document.querySelectorAll('[data-slot="tooltip-content"]')].map(n => ({ id: n.id, text: n.textContent })))
       if (pred(tips)) return tips
       await wait(15)
     }
-    return page.evaluate(() => [...document.querySelectorAll('[data-slot="tooltip-content"]')].map(n => n.textContent))
+    return page.evaluate(() => [...document.querySelectorAll('[data-slot="tooltip-content"]')].map(n => ({ id: n.id, text: n.textContent })))
   }
   const rects = await page.evaluate(() => {
     const t0 = document.querySelector('[data-browser-tab="r0"] [role="tab"]').getBoundingClientRect()
@@ -896,34 +906,147 @@ test("C12: single tooltip on hover/focus, shows label and close hint, none durin
     }
   })
 
-  // Hover tab 0 -> shows Release 1.0, at most 1 tooltip.
+  // Cold hover respects 450 ms delay.
   await page.mouse("mouseMoved", rects.t0.x, rects.t0.y)
-  let tips = await waitTips(list => list.length === 1)
-  assert.equal(tips.length, 1, `expected 1 tooltip on hover tab 0, got ${JSON.stringify(tips)}`)
-  assert.match(tips[0], /Release 1\.0/)
+  await wait(150)
+  let tips = await page.evaluate(() => [...document.querySelectorAll('[data-slot="tooltip-content"]')])
+  assert.equal(tips.length, 0, "cold hover tooltip should not open before 450 ms delay")
 
-  // Hover close button -> shows close hint, at most 1 tooltip.
+  tips = await waitTips(list => list.length === 1, 1000)
+  assert.equal(tips.length, 1, `expected 1 tooltip on hover tab 0, got ${JSON.stringify(tips)}`)
+  assert.match(tips[0].text, /Release 1\.0/)
+  assert.ok(tips[0].id, "tooltip content must have an id")
+  const t0Described = await page.evaluate(() => {
+    const btn = document.querySelector('[data-browser-tab="r0"] [role="tab"]')
+    const id = btn.getAttribute("aria-describedby")
+    return { id, matches: id ? document.querySelectorAll(`#${CSS.escape(id)}`).length : 0 }
+  })
+  assert.equal(t0Described.id, tips[0].id)
+  assert.equal(t0Described.matches, 1)
+
+  // Warm hover handoff to close button opens promptly with aria-describedby.
   await page.mouse("mouseMoved", rects.c0.x, rects.c0.y)
-  tips = await waitTips(list => list.length === 1 && /Close tab/.test(list[0]))
-  assert.equal(tips.length, 1, `expected 1 tooltip on hover close, got ${JSON.stringify(tips)}`)
-  assert.match(tips[0], /Close tab/)
+  tips = await waitTips(list => list.length === 1 && /Close tab/.test(list[0].text), 200)
+  assert.equal(tips.length, 1, `expected warm hover tooltip on close button, got ${JSON.stringify(tips)}`)
+  assert.match(tips[0].text, /Close tab/)
+  const c0Described = await page.evaluate(() => document.querySelector('[data-browser-tab="r0"] [data-icon-button]').getAttribute("aria-describedby"))
+  assert.equal(c0Described, tips[0].id)
 
   // Dragging suppresses tooltip.
   await page.mouse("mouseMoved", rects.t0.x, rects.t0.y)
-  await waitTips(list => list.length === 1)
+  await waitTips(list => list.length === 1 && /Release 1\.0/.test(list[0].text), 300)
   await page.mouse("mousePressed", rects.t0.x, rects.t0.y)
   await page.mouse("mouseMoved", rects.t1.x, rects.t0.y, { buttons: 1 })
-  tips = await waitTips(list => list.length === 0)
+  tips = await waitTips(list => list.length === 0, 300)
   assert.equal(tips.length, 0, `expected 0 tooltips during drag, got ${JSON.stringify(tips)}`)
   await page.key("Escape", "Escape", 27)
   await page.mouse("mouseReleased", rects.t1.x, rects.t0.y)
   await page.mouse("mouseMoved", 1, 1)
   await page.raf(3)
 
-  // Focus shows tooltip.
+  // Keyboard focus opens tooltip immediately with aria-describedby.
   await page.evaluate(() => document.querySelector('[data-browser-tab="r1"] [role="tab"]').focus())
-  tips = await waitTips(list => list.length === 1 && /Release 2\.0/.test(list[0]))
-  assert.equal(tips.length, 1, `expected 1 tooltip on focus, got ${JSON.stringify(tips)}`)
-  assert.match(tips[0], /Release 2\.0/)
+  tips = await waitTips(list => list.length === 1 && /Release 2\.0/.test(list[0].text), 200)
+  assert.equal(tips.length, 1, `expected immediate tooltip on focus, got ${JSON.stringify(tips)}`)
+  assert.match(tips[0].text, /Release 2\.0/)
+  const t1Described = await page.evaluate(() => document.querySelector('[data-browser-tab="r1"] [role="tab"]').getAttribute("aria-describedby"))
+  assert.equal(t1Described, tips[0].id)
+
+  // Live label update keeps open tooltip text synced.
+  await page.evaluate(() => window.setTipLabel(1, "Release 2.0-hotfix"))
+  tips = await waitTips(list => list.length === 1 && /Release 2\.0-hotfix/.test(list[0].text), 200)
+  assert.equal(tips.length, 1)
+  assert.match(tips[0].text, /Release 2\.0-hotfix/)
+  assert.deepEqual(page.errors, [])
+})
+
+test("C13: concurrent list change during drag cancels cleanly without reordering the wrong tab", browserTest, async t => {
+  const page = await open(t, { fixture: "drag", count: 6, sizing: "fill", initialWidth: 900 })
+  const beforeListeners = await page.evaluate(() => window.getListenerCounts())
+  const [start, target] = await page.evaluate(() => {
+    const a = document.querySelector('[data-browser-tab="r2"] [role="tab"]').getBoundingClientRect()
+    const b = document.querySelectorAll("[data-browser-tab]")[4].getBoundingClientRect()
+    return [{ x: a.left + a.width / 2, y: a.top + a.height / 2 }, { x: b.left + b.width / 2, y: b.top + b.height / 2 }]
+  })
+  await page.mouse("mouseMoved", start.x, start.y)
+  await page.mouse("mousePressed", start.x, start.y)
+  await page.mouse("mouseMoved", target.x, start.y, { buttons: 1 })
+  await page.raf(2)
+
+  // Remove r0 while r2 is actively dragged (shifts every index by -1).
+  await page.evaluate(() => window.setDragIds(["r1", "r2", "r3", "r4", "r5"]))
+  await page.raf(2)
+
+  // Releasing must NOT reorder r3 into r4/r5's seat.
+  await page.mouse("mouseReleased", target.x, start.y)
+  await page.mouse("mouseMoved", 1, 1)
+  await page.evaluate(() => { document.activeElement?.blur?.() })
+  await page.raf(3)
+
+  const state = await page.evaluate(() => {
+    const nodes = [...document.querySelectorAll("[data-browser-tab]")]
+    return {
+      order: nodes.map(n => n.dataset.browserTab),
+      translate: nodes.filter(n => n.style.translate).length,
+      transform: nodes.filter(n => n.style.transform).length,
+      dragging: nodes.filter(n => n.dataset.dragging === "true").length,
+      listeners: window.getListenerCounts(),
+    }
+  })
+  assert.deepEqual(state.order, ["r1", "r2", "r3", "r4", "r5"])
+  assert.equal(state.translate, 0)
+  assert.equal(state.transform, 0)
+  assert.equal(state.dragging, 0)
+  assert.deepEqual(state.listeners, beforeListeners)
+  assert.deepEqual(page.errors, [])
+})
+
+test("C14: second pointer during active drag does not hijack drag or leak listeners", browserTest, async t => {
+  const page = await open(t, { fixture: "drag", count: 6, sizing: "fill", initialWidth: 900 })
+  const beforeListeners = await page.evaluate(() => window.getListenerCounts())
+  const [start, other, target] = await page.evaluate(() => {
+    const a = document.querySelector('[data-browser-tab="r1"] [role="tab"]').getBoundingClientRect()
+    const o = document.querySelector('[data-browser-tab="r4"] [role="tab"]').getBoundingClientRect()
+    const b = document.querySelectorAll("[data-browser-tab]")[3].getBoundingClientRect()
+    return [
+      { x: a.left + a.width / 2, y: a.top + a.height / 2 },
+      { x: o.left + o.width / 2, y: o.top + o.height / 2 },
+      { x: b.left + b.width / 2, y: b.top + b.height / 2 },
+    ]
+  })
+  await page.mouse("mouseMoved", start.x, start.y)
+  await page.mouse("mousePressed", start.x, start.y)
+  await page.mouse("mouseMoved", start.x + 20, start.y, { buttons: 1 })
+  await page.raf(2)
+
+  // Secondary pointer attempts to press and drag r4 while r1 is held.
+  await page.evaluate(pt => {
+    const tab = document.querySelector('[data-browser-tab="r4"] [role="tab"]')
+    tab.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0, pointerId: 99, isPrimary: true, clientX: pt.x, clientY: pt.y }))
+    window.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 99, isPrimary: true, clientX: pt.x - 100, clientY: pt.y }))
+    window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 99, isPrimary: true, clientX: pt.x - 100, clientY: pt.y }))
+  }, other)
+  await page.raf(2)
+
+  // r1 must still be the sole dragged tab.
+  const midDragging = await page.evaluate(() => [...document.querySelectorAll('[data-dragging="true"]')].map(n => n.dataset.browserTab))
+  assert.deepEqual(midDragging, ["r1"])
+
+  // Move original pointer to seat 3 and release.
+  await page.mouse("mouseMoved", target.x, start.y, { buttons: 1 })
+  await page.raf(2)
+  await page.mouse("mouseReleased", target.x, start.y)
+  await page.mouse("mouseMoved", 1, 1)
+  await page.evaluate(() => { document.activeElement?.blur?.() })
+  await page.raf(3)
+
+  const state = await page.evaluate(() => ({
+    order: [...document.querySelectorAll("[data-browser-tab]")].map(n => n.dataset.browserTab),
+    listeners: window.getListenerCounts(),
+    dragging: document.querySelectorAll('[data-dragging="true"]').length,
+  }))
+  assert.deepEqual(state.order, ["r0", "r2", "r3", "r1", "r4", "r5"])
+  assert.equal(state.dragging, 0)
+  assert.deepEqual(state.listeners, beforeListeners)
   assert.deepEqual(page.errors, [])
 })

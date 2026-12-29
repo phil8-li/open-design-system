@@ -24,7 +24,7 @@ Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive f
 - **Long work, panels and tools:** `react/task` and `task-store` for many jobs with phases, `LayoutScope` for overlays inside a panel, `registry` with `registry/validate` for generated screens, and `tokens` for JavaScript.
 - **Framework-free assets:** 15 CSS files under `css/`, 2 vanilla JS helpers under `js/`, `tokens/tokens.json`, `tokens/tokens.ts`, `tokens/DesignTokens.swift`, DTCG files under `tokens/dtcg/`, and 2 Figma JSON exports (no `.fig` binary).
 - **Linked sibling libraries:** [Open Icon Library](https://phil8-li.github.io/open-icon-library/) (175 pinned icons, MIT + Lucide ISC) and [Open Illustration](https://phil8-li.github.io/open-illustration/) (20 ink + 4 filled SVGs, MIT).
-- **Tests:** 316 tests across 28 files (`npm test`).
+- **Tests:** 318 tests across 28 files (`npm test`).
 
 ## Repository documentation
 

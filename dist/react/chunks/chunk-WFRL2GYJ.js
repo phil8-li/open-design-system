@@ -102,6 +102,8 @@ var SHIFT_DURATION_MS = motionTokens.calm.visualDuration * 1e3;
 var SHIFT_EASING = `cubic-bezier(${motionEase.reveal[0]},${motionEase.reveal[1]},${motionEase.reveal[2]},${motionEase.reveal[3]})`;
 var DRAG_THRESHOLD_PX = 4;
 var EDGE_SCROLL_PX = 40;
+var TIP_HOVER_DELAY_MS = 450;
+var TIP_SKIP_DELAY_MS = 300;
 var identity = (item) => item.id ?? item.label;
 var shiftExpr = (signed) => `translateX(calc(${signed} * (100% + var(--tab-seat-gap))))`;
 function tabAfterClose(items, active, closing) {
@@ -130,6 +132,7 @@ var BrowserTabItem = React.memo(function BrowserTabItem2({
   isRenaming,
   renameDraft,
   compactClose,
+  tipKind,
   textClose,
   titleFieldLabel,
   handlers
@@ -174,6 +177,7 @@ var BrowserTabItem = React.memo(function BrowserTabItem2({
             role: "tab",
             "aria-selected": active,
             "aria-controls": panelId,
+            "aria-describedby": tipKind === "tab" ? `${tabId}-tip` : void 0,
             tabIndex: isSeat ? 0 : -1,
             "data-tab-identity": id,
             "aria-label": label,
@@ -192,6 +196,7 @@ var BrowserTabItem = React.memo(function BrowserTabItem2({
             type: "button",
             "data-icon-button": "primary",
             "aria-label": closeLabel ?? textClose(label),
+            "aria-describedby": tipKind === "close" ? `${tabId}-tip` : void 0,
             tabIndex: isSeat ? 0 : -1,
             className: browser_tab_strip_default.close,
             style: compactClose ? COMPACT_CLOSE_STYLE : void 0,
@@ -347,6 +352,9 @@ function BrowserTabStrip({
   const focusedTab = React.useRef(null);
   const cornerRaf = React.useRef(0);
   const cornerUntil = React.useRef(0);
+  const tipTimerRef = React.useRef(null);
+  const tipWarmUntilRef = React.useRef(0);
+  const tipOpenRef = React.useRef(false);
   const paddingLeftRef = React.useRef(0);
   const paddingReadRef = React.useRef(false);
   const reducedRef = React.useRef(reduced);
@@ -369,6 +377,7 @@ function BrowserTabStrip({
   });
   useIsomorphicLayoutEffect(() => {
     reducedRef.current = reduced;
+    tipOpenRef.current = tip !== null;
     stateRef.current = {
       items,
       liveSet,
@@ -385,11 +394,13 @@ function BrowserTabStrip({
       history,
       text
     };
-  }, [reduced, items, liveSet, ranked, byId, indexById, pinnedSet, pinCount, activeId, seatId, menuOpen, onSelect, renaming, history, text]);
+  }, [reduced, tip, items, liveSet, ranked, byId, indexById, pinnedSet, pinCount, activeId, seatId, menuOpen, onSelect, renaming, history, text]);
   const clearSettle = React.useCallback(() => {
     const active = settleRef.current;
     if (!active) return;
     settleRef.current = null;
+    active.anim.onfinish = null;
+    active.anim.oncancel = null;
     active.anim.cancel();
     const node = itemNodes.current.get(active.id);
     if (node) node.style.translate = "";
@@ -406,13 +417,28 @@ function BrowserTabStrip({
       easing: SHIFT_EASING
     });
     const done = () => {
-      if (settleRef.current?.anim === anim) settleRef.current = null;
+      if (settleRef.current?.anim !== anim) return;
+      settleRef.current = null;
       el.style.translate = "";
     };
     anim.onfinish = done;
     anim.oncancel = done;
     settleRef.current = { id, anim };
   }, [clearSettle]);
+  const cancelTipTimer = React.useCallback(() => {
+    if (tipTimerRef.current !== null) {
+      clearTimeout(tipTimerRef.current);
+      tipTimerRef.current = null;
+    }
+  }, []);
+  const clearTip = React.useCallback((resetWarm = false) => {
+    cancelTipTimer();
+    if (resetWarm) tipWarmUntilRef.current = 0;
+    setTip((prev) => {
+      if (prev && !resetWarm) tipWarmUntilRef.current = performance.now() + TIP_SKIP_DELAY_MS;
+      return prev ? null : prev;
+    });
+  }, [cancelTipTimer]);
   const sampleCorners = React.useCallback(() => {
     const strip = list.current;
     const header = strip?.closest("header");
@@ -495,12 +521,53 @@ function BrowserTabStrip({
     if (nextShift === 0 && !anim) drag.shifts.delete(tid);
     else drag.shifts.set(tid, { shift: nextShift, anim, from: curSigned, to: targetSigned });
   }, []);
+  const matchesDragSnapshot = React.useCallback((drag, curRanked, curPinCount) => {
+    if (drag.pinCount !== curPinCount || drag.rankedIds.length !== curRanked.length) return false;
+    for (let i = 0; i < curRanked.length; i++) if (curRanked[i].id !== drag.rankedIds[i]) return false;
+    return true;
+  }, []);
+  const endDrag = React.useCallback(
+    (cancel) => {
+      const drag = dragRef.current;
+      if (!drag) return;
+      dragRef.current = null;
+      drag.dispose();
+      const s = stateRef.current;
+      const el = itemNodes.current.get(drag.id);
+      const snapshotValid = !cancel && matchesDragSnapshot(drag, s.ranked, s.pinCount);
+      const changed = snapshotValid && drag.target !== drag.origin;
+      if (changed) {
+        const lastVisualLeft = el ? el.getBoundingClientRect().left : 0;
+        const next = drag.rankedIds.slice();
+        const [moved] = next.splice(drag.origin, 1);
+        if (moved !== void 0) next.splice(drag.target, 0, moved);
+        pendingDropRef.current = { id: drag.id, lastVisualLeft, shifts: drag.shifts };
+        setOrder(next);
+      } else {
+        clearShifts(drag.shifts);
+        if (el) {
+          el.dataset.dragging = "false";
+          if (cancel || !snapshotValid) el.style.translate = "";
+          else startSettle(drag.id, el, drag.lastDx);
+        }
+        trackCorners();
+      }
+      requestAnimationFrame(() => {
+        suppressClick.current = false;
+      });
+    },
+    [clearShifts, matchesDragSnapshot, startSettle, trackCorners]
+  );
   const updateDrag = React.useCallback(() => {
     const drag = dragRef.current;
     const strip = list.current;
     if (!drag || !strip) return;
-    const el = itemNodes.current.get(drag.id);
     const s = stateRef.current;
+    if (!matchesDragSnapshot(drag, s.ranked, s.pinCount)) {
+      endDrag(true);
+      return;
+    }
+    const el = itemNodes.current.get(drag.id);
     if (!el || drag.zoneEnd >= s.ranked.length) return;
     const firstEl = itemNodes.current.get(s.ranked[drag.zoneStart].id);
     const lastEl = itemNodes.current.get(s.ranked[drag.zoneEnd].id);
@@ -535,42 +602,18 @@ function BrowserTabStrip({
       drag.target = newTarget;
     }
     trackCorners();
-  }, [applyShift, trackCorners]);
-  const endDrag = React.useCallback(
-    (cancel) => {
-      const drag = dragRef.current;
-      if (!drag) return;
-      dragRef.current = null;
-      drag.dispose();
-      const el = itemNodes.current.get(drag.id);
-      const changed = !cancel && drag.target !== drag.origin;
-      if (changed) {
-        const lastVisualLeft = el ? el.getBoundingClientRect().left : 0;
-        const next = stateRef.current.ranked.map((entry) => entry.id);
-        const [moved] = next.splice(drag.origin, 1);
-        if (moved !== void 0) next.splice(drag.target, 0, moved);
-        pendingDropRef.current = { id: drag.id, lastVisualLeft, shifts: drag.shifts };
-        setOrder(next);
-      } else {
-        clearShifts(drag.shifts);
-        if (el) {
-          el.dataset.dragging = "false";
-          if (cancel) el.style.translate = "";
-          else startSettle(drag.id, el, drag.lastDx);
-        }
-        trackCorners();
-      }
-      requestAnimationFrame(() => {
-        suppressClick.current = false;
-      });
-    },
-    [clearShifts, startSettle, trackCorners]
-  );
+  }, [applyShift, endDrag, matchesDragSnapshot, trackCorners]);
   const startDrag = React.useCallback(
     (id, el, pointerId, clientX, anchorFraction) => {
       const strip = list.current;
       const s = stateRef.current;
       if (!strip || !el.isConnected || s.renaming) return;
+      if (dragRef.current) {
+        if (dragRef.current.pointerId !== pointerId) return;
+        endDrag(true);
+      }
+      pendingActivationRef.current?.();
+      pendingActivationRef.current = null;
       const origin = s.indexById.get(id);
       if (origin === void 0) return;
       clearSettle();
@@ -579,7 +622,7 @@ function BrowserTabStrip({
       const zoneEnd = isPinned ? s.pinCount - 1 : s.ranked.length - 1;
       if (zoneEnd < zoneStart) return;
       const dir = getComputedStyle(strip).direction === "rtl" ? -1 : 1;
-      setTip((prev) => prev ? null : prev);
+      clearTip(true);
       suppressClick.current = true;
       el.dataset.dragging = "true";
       el.style.transform = "";
@@ -607,17 +650,20 @@ function BrowserTabStrip({
           d.scrollRaf = 0;
         }
       };
+      const maybeStartEdgeScroll = (x) => {
+        const d = dragRef.current;
+        if (!d || d.scrollRaf || !list.current) return;
+        const sr = list.current.getBoundingClientRect();
+        if (x < sr.left + EDGE_SCROLL_PX || x > sr.right - EDGE_SCROLL_PX) {
+          d.scrollRaf = requestAnimationFrame(stepScroll);
+        }
+      };
       const onMove = (ev) => {
         const d = dragRef.current;
         if (!d || ev.pointerId !== d.pointerId) return;
         d.clientX = ev.clientX;
         updateDrag();
-        if (!d.scrollRaf && list.current) {
-          const sr = list.current.getBoundingClientRect();
-          if (ev.clientX < sr.left + EDGE_SCROLL_PX || ev.clientX > sr.right - EDGE_SCROLL_PX) {
-            d.scrollRaf = requestAnimationFrame(stepScroll);
-          }
-        }
+        maybeStartEdgeScroll(ev.clientX);
       };
       const onUp = (ev) => {
         if (ev.pointerId === pointerId) endDrag(false);
@@ -657,6 +703,8 @@ function BrowserTabStrip({
         target: origin,
         zoneStart,
         zoneEnd,
+        pinCount: s.pinCount,
+        rankedIds: s.ranked.map((entry) => entry.id),
         dir,
         anchorFraction,
         clientX,
@@ -673,8 +721,9 @@ function BrowserTabStrip({
       window.addEventListener("keydown", onKey);
       strip.addEventListener("scroll", onScroll);
       updateDrag();
+      maybeStartEdgeScroll(clientX);
     },
-    [clearSettle, endDrag, updateDrag]
+    [clearSettle, clearTip, endDrag, updateDrag]
   );
   const focusTab = React.useCallback((id) => {
     if (id === void 0) return false;
@@ -748,12 +797,12 @@ function BrowserTabStrip({
     const node = id !== null ? itemNodes.current.get(id) : void 0;
     const box = (node ?? list.current)?.getBoundingClientRect();
     menuReturnFocus.current = id ?? s.seatId;
-    setTip((prev) => prev ? null : prev);
+    clearTip(true);
     setContextId(id);
     setRtl(Boolean(list.current) && getComputedStyle(list.current).direction === "rtl");
     setMenuPoint(point ?? { x: box?.left ?? 0, y: box?.bottom ?? 0 });
     setMenuOpen(true);
-  }, []);
+  }, [clearTip]);
   const finishRename = React.useCallback((commit, keepFocus) => {
     const s = stateRef.current;
     if (!s.renaming) return;
@@ -762,9 +811,9 @@ function BrowserTabStrip({
     if (keepFocus) focusPending.current = s.renaming.id;
     setRenaming(null);
   }, []);
-  const showTipFor = React.useCallback((btn) => {
+  const commitTip = React.useCallback((btn) => {
     const s = stateRef.current;
-    if (dragRef.current || s.menuOpen) return;
+    if (dragRef.current || s.menuOpen || !btn.isConnected) return;
     const row = btn.closest("[data-browser-tab]");
     const id = row?.dataset.browserTab;
     if (id === void 0) return;
@@ -774,12 +823,25 @@ function BrowserTabStrip({
     const label = kind === "tab" ? `${entry.item.label}${s.pinnedSet.has(id) ? ` \xB7 ${s.text.pinned}` : ""}` : s.text.closeHint;
     const rect = btn.getBoundingClientRect();
     setTip((prev) => {
-      if (prev && prev.id === id && prev.kind === kind && prev.text === label && Math.abs(prev.left - rect.left) < 0.5 && Math.abs(prev.top - rect.top) < 0.5) {
+      if (prev && prev.id === id && prev.kind === kind && prev.text === label && Math.abs(prev.left - rect.left) < 0.5 && Math.abs(prev.top - rect.top) < 0.5 && Math.abs(prev.width - rect.width) < 0.5 && Math.abs(prev.height - rect.height) < 0.5) {
         return prev;
       }
       return { id, kind, text: label, left: rect.left, top: rect.top, width: rect.width, height: rect.height };
     });
   }, []);
+  const showTipFor = React.useCallback((btn, immediate) => {
+    const s = stateRef.current;
+    if (dragRef.current || s.menuOpen) return;
+    cancelTipTimer();
+    if (immediate || tipOpenRef.current || performance.now() < tipWarmUntilRef.current) {
+      commitTip(btn);
+      return;
+    }
+    tipTimerRef.current = setTimeout(() => {
+      tipTimerRef.current = null;
+      commitTip(btn);
+    }, TIP_HOVER_DELAY_MS);
+  }, [cancelTipTimer, commitTip]);
   useIsomorphicLayoutEffect(() => {
     const strip = list.current;
     if (!strip) return;
@@ -787,19 +849,21 @@ function BrowserTabStrip({
       paddingLeftRef.current = Number.parseFloat(getComputedStyle(strip).paddingLeft) || 0;
       paddingReadRef.current = true;
       if (dragRef.current) updateDrag();
+      clearTip(true);
       trackCorners();
     };
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onResize);
     observer?.observe(strip);
     const onScroll = () => {
       trackCorners();
-      setTip((prev) => prev ? null : prev);
+      clearTip(true);
     };
     strip.addEventListener("scroll", onScroll);
     sampleCorners();
     return () => {
       observer?.disconnect();
       strip.removeEventListener("scroll", onScroll);
+      cancelTipTimer();
       if (cornerRaf.current) {
         cancelAnimationFrame(cornerRaf.current);
         cornerRaf.current = 0;
@@ -817,8 +881,11 @@ function BrowserTabStrip({
       }
       clearSettle();
     };
-  }, [clearSettle, clearShifts, sampleCorners, trackCorners, updateDrag]);
+  }, [cancelTipTimer, clearSettle, clearShifts, clearTip, sampleCorners, trackCorners, updateDrag]);
   useIsomorphicLayoutEffect(() => {
+    if (dragRef.current && !matchesDragSnapshot(dragRef.current, ranked, pinCount)) {
+      endDrag(true);
+    }
     let wasDrop = false;
     const drop = pendingDropRef.current;
     if (drop) {
@@ -873,10 +940,39 @@ function BrowserTabStrip({
       sampleCorners();
       trackCorners();
     }
-  }, [activeId, seatId, focusActiveTab, renaming, nextOrder, liveSet, clearShifts, startSettle, focusTab, sampleCorners, trackCorners]);
+  }, [activeId, seatId, focusActiveTab, renaming, nextOrder, nextPinned, ranked, pinCount, liveSet, clearShifts, endDrag, focusTab, matchesDragSnapshot, sampleCorners, startSettle, trackCorners]);
   useIsomorphicLayoutEffect(() => {
-    if (tip && !byId.has(tip.id)) setTip(null);
-  }, [tip, byId]);
+    if (!tip) return;
+    if (menuOpen || renamingId === tip.id || dragRef.current) {
+      clearTip(true);
+      return;
+    }
+    const entry = byId.get(tip.id);
+    if (!entry || tip.kind === "close" && (!entry.item.onClose || pinnedSet.has(tip.id))) {
+      clearTip(true);
+      return;
+    }
+    const expectedText = tip.kind === "tab" ? `${entry.item.label}${pinnedSet.has(tip.id) ? ` \xB7 ${text.pinned}` : ""}` : text.closeHint;
+    const btn = itemNodes.current.get(tip.id)?.querySelector(tip.kind === "tab" ? '[role="tab"]' : "[data-icon-button]");
+    if (!btn) {
+      clearTip(true);
+      return;
+    }
+    const rect = btn.getBoundingClientRect();
+    if (expectedText !== tip.text || Math.abs(rect.left - tip.left) >= 0.5 || Math.abs(rect.top - tip.top) >= 0.5 || Math.abs(rect.width - tip.width) >= 0.5 || Math.abs(rect.height - tip.height) >= 0.5) {
+      setTip({ ...tip, text: expectedText, left: rect.left, top: rect.top, width: rect.width, height: rect.height });
+    }
+  }, [tip, byId, pinnedSet, text, renamingId, menuOpen, ranked, pinCount, clearTip]);
+  React.useEffect(() => {
+    if (!tip) return;
+    const dismiss = () => clearTip(true);
+    window.addEventListener("scroll", dismiss, true);
+    window.addEventListener("resize", dismiss);
+    return () => {
+      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("resize", dismiss);
+    };
+  }, [tip, clearTip]);
   const handlers = React.useMemo(
     () => ({
       registerItem: (id, node) => {
@@ -912,8 +1008,8 @@ function BrowserTabStrip({
       requestAnimationFrame(() => {
         pointerDownRef.current = false;
       });
-      setTip((prev) => prev ? null : prev);
-      if (stateRef.current.renaming || event.button !== 0 || event.isPrimary === false) return;
+      clearTip(true);
+      if (dragRef.current || stateRef.current.renaming || event.button !== 0 || event.isPrimary === false) return;
       const target = event.target;
       if (!target?.closest('[role="tab"]')) return;
       const row = target.closest("[data-browser-tab]");
@@ -960,7 +1056,7 @@ function BrowserTabStrip({
       });
       if (isTouch) pendingActivationRef.current = disposeActivation;
     },
-    [startDrag]
+    [clearTip, startDrag]
   );
   const handleListClick = React.useCallback(
     (event) => {
@@ -1010,7 +1106,7 @@ function BrowserTabStrip({
       const id = target?.closest("[data-browser-tab]")?.dataset.browserTab;
       if (id !== void 0) focusedTab.current = id;
       const btn = target?.closest('[role="tab"], [data-icon-button]');
-      if (btn && !pointerDownRef.current) showTipFor(btn);
+      if (btn && !pointerDownRef.current) showTipFor(btn, true);
     },
     [showTipFor]
   );
@@ -1018,7 +1114,7 @@ function BrowserTabStrip({
     (event) => {
       if (event.pointerType === "touch") return;
       const btn = event.target?.closest('[role="tab"], [data-icon-button]');
-      if (btn) showTipFor(btn);
+      if (btn) showTipFor(btn, false);
     },
     [showTipFor]
   );
@@ -1027,11 +1123,11 @@ function BrowserTabStrip({
     if (!fromBtn) return;
     const toBtn = event.relatedTarget?.closest('[role="tab"], [data-icon-button]');
     if (toBtn === fromBtn) return;
-    if (!toBtn || !list.current?.contains(toBtn)) setTip((prev) => prev ? null : prev);
-  }, []);
+    if (!toBtn || !list.current?.contains(toBtn)) clearTip(false);
+  }, [clearTip]);
   const handleListKeyDown = React.useCallback(
     (event) => {
-      if (event.key === "Escape") setTip((prev) => prev ? null : prev);
+      if (event.key === "Escape") clearTip(true);
       const tabBtn = event.target?.closest('[role="tab"]');
       if (!tabBtn) return;
       const id = tabBtn.closest("[data-browser-tab]")?.dataset.browserTab;
@@ -1084,14 +1180,14 @@ function BrowserTabStrip({
         focusTab(s.ranked[next].id);
       }
     },
-    [actions, close, focusTab, move, reopen, select]
+    [actions, clearTip, close, focusTab, move, reopen, select]
   );
   const handleRootBlur = React.useCallback((event) => {
     focusedTab.current = null;
     if (!list.current?.contains(event.relatedTarget)) {
-      setTip((prev) => prev ? null : prev);
+      clearTip(true);
     }
-  }, []);
+  }, [clearTip]);
   const listStyle = React.useMemo(
     () => ({ "--tab-seats": ranked.length, "--tab-pins": pinCount }),
     [ranked.length, pinCount]
@@ -1238,6 +1334,7 @@ function BrowserTabStrip({
                   isRenaming,
                   renameDraft: isRenaming ? renaming.draft : "",
                   compactClose,
+                  tipKind: tip && tip.id === id ? tip.kind : null,
                   textClose,
                   titleFieldLabel,
                   handlers
@@ -1261,6 +1358,7 @@ function BrowserTabStrip({
             /* @__PURE__ */ jsx(
               TooltipContent,
               {
+                id: `${tabId}-tip`,
                 side: tip.kind === "tab" ? "bottom" : void 0,
                 align: tip.kind === "tab" ? "start" : void 0,
                 children: tip.kind === "tab" ? /* @__PURE__ */ jsx("span", { children: tip.text }) : tip.text
