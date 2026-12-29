@@ -134,7 +134,7 @@ node --input-type=module -e 'import t from "@phil8-li/open-design-system/tokens/
 
 Then run the host project's own typecheck or build command to confirm imports and CSS resolve.
 
-In a cloned `open-design-system` repository (runs 305 tests across 27 files):
+In a cloned `open-design-system` repository (runs 315 tests across 28 files):
 
 ```sh
 npm run typecheck && npm test
@@ -155,7 +155,7 @@ The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `Docume
 | `./tokens/*` | `./tokens/*` | tokens.json, tokens.ts, DesignTokens.swift, and dtcg/ files |
 | `./figma/*` | `./figma/*` | tokens.figma.json and rendered token-rgba.json |
 | `./js/*` | `./js/*` | scroll-autohide.js and warm-hover.js vanilla helpers |
-| `./react` | `./dist/react.js` | Full React entry (15 families, ChoiceCard, LayoutScope, 3 providers, 79 exports) |
+| `./react` | `./dist/react.js` | Full React entry (15 families, ChoiceCard, LayoutScope, 3 providers, 81 exports) |
 | `./react/mobile` | `./dist/react/mobile.js` | All mobile controls and hooks (22 exports) |
 | `./react/mobile-sheet` | `./dist/react/mobile-sheet.js` | MobileSheet and the MobileSheetAction type |
 | `./react/mobile-controls` | `./dist/react/mobile-controls.js` | Segmented control, tab bar, icon dock, header and split view |
@@ -190,6 +190,7 @@ The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `Docume
 | `./react/button.css` | `./dist/react/button.css` | Stylesheet for a page with only Button |
 | `./react/primitives.css` | `./dist/react/primitives.css` | Stylesheet for the seven small primitives |
 | `./react/desktop.css` | `./dist/react/desktop.css` | Stylesheet for all desktop components |
+| `./react/tooltip-motion.css` | `./dist/react/tooltip-motion.css` | Tooltip entry and exit motion for custom tooltips using tooltipMotionClassName |
 | `./react.css` | `./dist/react.css` | Compiled CSS modules; load with compiled-tailwind.css |
 | `./tailwind.css` | `./src/app/tailwind.css` | Raw Tailwind v4 entry with bundled shadcn stylesheet |
 | `./package.json` | `./package.json` | Package manifest |

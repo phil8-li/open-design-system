@@ -63,12 +63,12 @@
     "motionDurations": 3,
     "microInteractionRecipes": 21,
     "reactFamilies": 15,
-    "reactRuntimeExports": 79,
+    "reactRuntimeExports": 81,
     "reactProviders": 3,
     "portableSubpaths": 7,
     "catalogRuntimeExports": 6,
-    "packageExports": 51,
-    "portableCssFiles": 15,
+    "packageExports": 52,
+    "portableCssFiles": 18,
     "vanillaJsHelpers": 2,
     "figmaJsonFiles": 2,
     "figmaRgbaEntries": 82,
@@ -91,11 +91,11 @@
     "linkedIconsLucide": 66,
     "linkedInkIllustrations": 20,
     "linkedFilledIllustrations": 4,
-    "testFiles": 27,
-    "testCases": 305,
-    "packedFiles": 342,
-    "packedKib": 591,
-    "unpackedKib": 2509
+    "testFiles": 28,
+    "testCases": 315,
+    "packedFiles": 346,
+    "packedKib": 594,
+    "unpackedKib": 2520
   },
   "siblingLibraries": [
     {
@@ -119,10 +119,10 @@
   ],
   "featureList": [
     "Three-tier CSS token pipeline: 112 base palette rungs, 81 semantic color roles (74 dark overrides), and 242 alias variables",
-    "15 exported React 19 primitive families (79 runtime exports) built with Radix UI, Motion, and class-variance-authority",
+    "15 exported React 19 primitive families (81 runtime exports) built with Radix UI, Motion, and class-variance-authority",
     "One stylesheet per page (react/button.css, react/primitives.css, or react/desktop.css), and a small entry for each component family with TypeScript declarations",
     "Task store and TaskSurface for many loading, streaming, failed, stopped, and resumable jobs, LayoutScope for overlays inside panels, and a JSON component registry with a dependency-free tree validator",
-    "Framework-free portable CSS kit (15 files), optional Tailwind CSS v4 theme bridge, and scoped Tailwind 4.1+ stylesheets for Separator and EmptyState",
+    "Framework-free portable CSS kit (18 files), optional Tailwind CSS v4 theme bridge, and scoped Tailwind 4.1+ stylesheets for Separator and EmptyState",
     "Motion system with 7 named springs across 3 tiers, 6 easing curves, 3 bounded tween durations (150, 250, 320 ms), and 21 interaction recipes",
     "210-route static HTML catalog covering 190 components, 1,203 documented states, 9 foundations, 28 content rules, and 7 study routes",
     "Compact standalone single-page specimen sheet (/preview/) with live chrome tint picker and WCAG contrast readout",
@@ -290,7 +290,7 @@
       "name": "Tooltip",
       "subpath": "./react/tooltip",
       "catalogMode": "Hydrated interactive",
-      "exports": "4 exports with 0 ms delay and warm hover"
+      "exports": "6 exports with 0 ms delay, tooltipMotionClassName, and warm hover"
     }
   ],
   "packageExportsList": [
@@ -303,7 +303,7 @@
     { "specifier": "./tokens/*", "target": "./tokens/*", "purpose": "tokens.json, tokens.ts, DesignTokens.swift, and dtcg/ files" },
     { "specifier": "./figma/*", "target": "./figma/*", "purpose": "tokens.figma.json and rendered token-rgba.json" },
     { "specifier": "./js/*", "target": "./js/*", "purpose": "scroll-autohide.js and warm-hover.js vanilla helpers" },
-    { "specifier": "./react", "target": "./dist/react.js", "purpose": "Full React entry (15 families, ChoiceCard, LayoutScope, 3 providers, 79 exports)" },
+    { "specifier": "./react", "target": "./dist/react.js", "purpose": "Full React entry (15 families, ChoiceCard, LayoutScope, 3 providers, 81 exports)" },
     { "specifier": "./react/mobile", "target": "./dist/react/mobile.js", "purpose": "All mobile controls and hooks (22 exports)" },
     { "specifier": "./react/mobile-sheet", "target": "./dist/react/mobile-sheet.js", "purpose": "MobileSheet and the MobileSheetAction type" },
     { "specifier": "./react/mobile-controls", "target": "./dist/react/mobile-controls.js", "purpose": "Segmented control, tab bar, icon dock, header and split view" },
@@ -338,6 +338,7 @@
     { "specifier": "./react/button.css", "target": "./dist/react/button.css", "purpose": "Stylesheet for a page with only Button" },
     { "specifier": "./react/primitives.css", "target": "./dist/react/primitives.css", "purpose": "Stylesheet for the seven small primitives" },
     { "specifier": "./react/desktop.css", "target": "./dist/react/desktop.css", "purpose": "Stylesheet for all desktop components" },
+    { "specifier": "./react/tooltip-motion.css", "target": "./dist/react/tooltip-motion.css", "purpose": "Tooltip entry and exit motion for custom tooltips using tooltipMotionClassName" },
     { "specifier": "./react.css", "target": "./dist/react.css", "purpose": "Compiled CSS modules; load with compiled-tailwind.css" },
     { "specifier": "./tailwind.css", "target": "./src/app/tailwind.css", "purpose": "Raw Tailwind v4 entry with bundled shadcn stylesheet" },
     { "specifier": "./package.json", "target": "./package.json", "purpose": "Package manifest" },
@@ -561,11 +562,11 @@
     },
     {
       "q": "Are all 190 cataloged components exported as React components?",
-      "a": "No. Open Design System exports 15 React 19 primitive families (79 runtime exports, including three providers) and renders 16 live React specimens in the catalog (seven static SSR-only and nine independently hydrated). The remaining 174 cataloged components are documented specifications with state lists, guidance, and reference source."
+      "a": "No. Open Design System exports 15 React 19 primitive families (81 runtime exports, including three providers) and renders 16 live React specimens in the catalog (seven static SSR-only and nine independently hydrated). The remaining 174 cataloged components are documented specifications with state lists, guidance, and reference source."
     },
     {
       "q": "Can I use Open Design System without React or Tailwind CSS?",
-      "a": "Yes. The stylesheets under css/ (15 files, starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind load one stylesheet, react/desktop.css."
+      "a": "Yes. The stylesheets under css/ (18 files, starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind load one stylesheet, react/desktop.css."
     },
     {
       "q": "How do I install Open Design System and is it on npmjs.org?",
@@ -589,7 +590,7 @@
     },
     {
       "q": "How can I run the catalog locally or contribute changes?",
-      "a": "Clone the repository with Node.js 24 or later, run npm ci, and start the 210-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (305 tests across 27 files), and npm run test:compatibility, and commit the generated files with the source."
+      "a": "Clone the repository with Node.js 24 or later, run npm ci, and start the 210-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (315 tests across 28 files), and npm run test:compatibility, and commit the generated files with the source."
     }
   ]
 }

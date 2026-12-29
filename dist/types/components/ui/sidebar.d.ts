@@ -24,7 +24,7 @@ type SidebarContextProps = {
     collapseSpring: SidebarCollapseSpring;
     progress: MotionValue<number>;
 };
-declare function useSidebar(): SidebarContextProps;
+declare const useSidebar: () => SidebarContextProps;
 declare function useOptionalSidebar(): SidebarContextProps | null;
 /**
  * True for exactly the one commit in which the panel's collapse state flips.
@@ -49,7 +49,7 @@ declare function useOptionalSidebar(): SidebarContextProps | null;
  * cost anyway, and the next render for any reason reads false.
  */
 declare function useSidebarReflow(): boolean;
-declare function SidebarProvider({ defaultOpen, panelAvailable, navigationKey, open: openProp, onOpenChange: setOpenProp, collapseSpring, compactBelow, persistState, className, style, children, ref: forwardedRef, ...props }: React.ComponentProps<"div"> & {
+declare function SidebarProvider({ defaultOpen, panelAvailable, navigationKey, open: openProp, onOpenChange: setOpenProp, collapseSpring, compactBelow, persistState, registerShortcut, className, style, children, ref: forwardedRef, ...props }: React.ComponentProps<"div"> & {
     defaultOpen?: boolean;
     panelAvailable?: boolean;
     navigationKey?: string | null;
@@ -61,6 +61,8 @@ declare function SidebarProvider({ defaultOpen, panelAvailable, navigationKey, o
     compactBelow?: number;
     /** Write the open state to the `sidebar_state` cookie. */
     persistState?: boolean;
+    /** Give the shortcut to your own key handling. Gets the toggle, returns how to unregister. `false`: no shortcut. */
+    registerShortcut?: false | ((toggle: () => void) => void | (() => void));
 }): React.JSX.Element;
 declare function Sidebar({ side, variant, collapsible, className, style, children, edgeOverlay, mobileTitle, mobileDescription, dir, ...props }: React.ComponentProps<"div"> & {
     side?: "left" | "right";

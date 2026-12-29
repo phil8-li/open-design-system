@@ -1410,6 +1410,7 @@
         {
           "name": "modal",
           "type": "boolean",
+          "default": true,
           "required": false,
           "description": ""
         },
@@ -1538,6 +1539,13 @@
         {
           "name": "inset",
           "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "nowrap",
+          "type": "boolean",
+          "default": false,
           "required": false,
           "description": ""
         },
@@ -1724,6 +1732,16 @@
           "type": "boolean",
           "required": false,
           "description": "Whether keyboard navigation should loop around"
+        },
+        {
+          "name": "minWidth",
+          "type": "number",
+          "types": [
+            "number",
+            "string"
+          ],
+          "required": false,
+          "description": ""
         },
         {
           "name": "onClick",
@@ -1966,6 +1984,13 @@
         {
           "name": "inset",
           "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "nowrap",
+          "type": "boolean",
+          "default": false,
           "required": false,
           "description": ""
         },
@@ -2334,6 +2359,13 @@
           "description": ""
         },
         {
+          "name": "nowrap",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": ""
+        },
+        {
           "name": "onClick",
           "type": "action",
           "required": false,
@@ -2500,6 +2532,13 @@
           "type": "action",
           "required": false,
           "description": "Click action handler"
+        },
+        {
+          "name": "shrinkable",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": ""
         }
       ],
       "nativeProps": [
@@ -2742,6 +2781,16 @@
           "description": "Whether keyboard navigation should loop around"
         },
         {
+          "name": "minWidth",
+          "type": "number",
+          "types": [
+            "number",
+            "string"
+          ],
+          "required": false,
+          "description": ""
+        },
+        {
           "name": "onClick",
           "type": "action",
           "required": false,
@@ -2873,6 +2922,13 @@
         {
           "name": "inset",
           "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "nowrap",
+          "type": "boolean",
+          "default": false,
           "required": false,
           "description": ""
         },
@@ -3508,7 +3564,10 @@
           "values": [
             "both",
             "end",
+            "left",
+            "left-right",
             "none",
+            "right",
             "start"
           ],
           "required": false,
@@ -5736,6 +5795,12 @@
           "description": ""
         },
         {
+          "name": "postCheck",
+          "type": "object",
+          "required": false,
+          "description": ""
+        },
+        {
           "name": "progress",
           "type": "object",
           "fields": [
@@ -6046,6 +6111,12 @@
           "type": "action",
           "required": false,
           "description": ""
+        },
+        {
+          "name": "postCheck",
+          "type": "object",
+          "required": false,
+          "description": "The host checks the transcript, for example its spelling, and reports here."
         },
         {
           "name": "progress",
@@ -8423,7 +8494,10 @@
           "values": [
             "both",
             "end",
+            "left",
+            "left-right",
             "none",
+            "right",
             "start"
           ],
           "required": false,
@@ -9584,6 +9658,16 @@
           "default": true,
           "required": false,
           "description": "Write the open state to the `sidebar_state` cookie."
+        },
+        {
+          "name": "registerShortcut",
+          "type": "boolean",
+          "types": [
+            "boolean",
+            "action"
+          ],
+          "required": false,
+          "description": "Give the shortcut to your own key handling. Gets the toggle, returns how to unregister. `false`: no shortcut."
         }
       ],
       "nativeProps": [

@@ -22,6 +22,12 @@ Dates are year-month-day. How to upgrade, and how to go back: [Migration](docs/M
 - New entry `list-window`, without React: which rows of a long list to draw, a place that holds still while rows change, and a selection by id. [API](docs/API.md#long-lists) names two examples with 10,000 rows.
 - `validateTree` can [check selection](docs/REGISTRY.md#check-selection) without changing the default checks.
 - Mobile choices and tabs no longer leave extra buttons after repeated keys are corrected. Browser tabs distinguish empty ids from no selection and target just one tab on close. A floating bar with no match or no enabled choice stays expanded.
+- `Input` `adornment` accepts physical `"left"`, `"right"` and `"left-right"` values that stay fixed on their side in right-to-left text while `"start"`, `"end"` and `"both"` continue to flip.
+- `DropdownMenuContent` and `DropdownMenuSubContent` accept `minWidth`; menu items, checkbox/radio items and `DropdownMenuSubTrigger` accept `nowrap`; `DropdownMenuShortcut` accepts `shrinkable`. Behavior change: a modal menu opened inside a dialog, sheet or `LayoutScope` now makes only that container `inert` instead of the whole page.
+- `SidebarProvider` accepts `registerShortcut` (`false` or a host registration callback) and shares one centralized window `keydown` listener; nested sidebars toggle once on the inner provider. Behavior change: the sidebar shortcut calls `preventDefault()` only when a sidebar answers.
+- Exported `tooltipMotionClassName`, `useWarmHover` and `WarmHoverOptions` from `react` and `react/tooltip`, and added the `react/tooltip-motion.css` stylesheet entry.
+- Split `css/chat.css` into standalone `css/chat-bubbles.css`, `css/chat-cards.css` and `css/chat-composer.css` part stylesheets imported by `css/chat.css`.
+- Added optional `postCheck` (`MobileVoicePostCheck`) UI state to `MobileVoiceRecorder` and `MobileVoiceConfirmationPanel` for checking status, checked transcript updates and Undo without built-in speech recognition.
 
 ## 0.2.0, 2026-12-24
 
