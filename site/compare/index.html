@@ -35,11 +35,25 @@
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Person",
+      "@id": "https://phil8-li.github.io/open-design-system/#author",
+      "name": "Phil Li",
+      "alternateName": "Haoyang Li",
+      "url": "https://www.haoyangli.com",
+      "sameAs": [
+        "https://github.com/phil8-li",
+        "https://www.linkedin.com/in/haoyang-li/"
+      ]
+    },
+    {
       "@type": "WebSite",
       "@id": "https://phil8-li.github.io/open-design-system/#website",
       "url": "https://phil8-li.github.io/open-design-system/",
       "name": "Open Design System",
-      "inLanguage": "en"
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "https://phil8-li.github.io/open-design-system/#author"
+      }
     },
     {
       "@type": "SoftwareApplication",
@@ -74,6 +88,12 @@
         "Two vanilla JavaScript helpers (scroll-autohide and a typed warm-hover with windowMs, duration, and easing options), and one token source that generates CSS, Tailwind, TypeScript, JavaScript, Swift, Figma JSON, and DTCG 2025.10 files",
         "Bundled coding-agent instructions snippet (docs/AGENT-INSTRUCTIONS.md) and catalog search helper entry (@phil8-li/open-design-system/catalog)"
       ],
+      "author": {
+        "@id": "https://phil8-li.github.io/open-design-system/#author"
+      },
+      "publisher": {
+        "@id": "https://phil8-li.github.io/open-design-system/#author"
+      },
       "sameAs": [
         "https://github.com/phil8-li/open-design-system",
         "https://phil8-li.github.io/open-design-system/"
@@ -97,6 +117,9 @@
       "runtimePlatform": "Node.js 24 or later; React 19 and React DOM 19 for React primitives; Tailwind CSS 4 optional",
       "targetProduct": {
         "@id": "https://phil8-li.github.io/open-design-system/#software"
+      },
+      "author": {
+        "@id": "https://phil8-li.github.io/open-design-system/#author"
       },
       "url": "https://phil8-li.github.io/open-design-system/",
       "dateModified": "2026-12-28"
@@ -260,7 +283,7 @@
 <main id="main" tabindex="-1">
   <article class="wrap doc">
     <h1 class="section-title">Compare Open Design System with peer tools</h1>
-    <p class="lead">Open Design System pairs portable three-tier CSS tokens and 15 React 19 primitive families with a 210-route static catalog covering 190 components and 1,203 documented states.</p>
+    <p class="lead">Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system. It pairs portable three-tier CSS tokens and 15 React 19 primitive families with a 210-route static catalog covering 190 components and 1,203 documented states.</p>
     <p class="meta-line">
       <span>Updated <time datetime="2026-12-28">December 28, 2026</time></span>
       <span>MIT license · Version 0.2.0 · GitHub tarball</span>

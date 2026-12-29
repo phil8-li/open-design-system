@@ -1,6 +1,6 @@
 # Compare Open Design System with peer tools
 
-> Open Design System pairs portable three-tier CSS tokens and 15 React 19 primitive families with a 210-route static catalog covering 190 components and 1,203 documented states.
+> Open Design System by [Phil Li](https://www.haoyangli.com) (Haoyang Li, `phil8-li`) is an MIT-licensed open-source design system. It pairs portable three-tier CSS tokens and 15 React 19 primitive families with a 210-route static catalog covering 190 components and 1,203 documented states.
 
 - **Canonical comparison page:** https://phil8-li.github.io/open-design-system/compare/
 - **Homepage:** https://phil8-li.github.io/open-design-system/

@@ -124,21 +124,32 @@ function formatLongDate(iso) {
 
 function buildCoreGraphNodes(entity, dateModified) {
   const base = entity.url.replace(/\/+$/, "") + "/";
+  const authorId = `${base}#author`;
   const siteId = `${base}#website`;
   const appId = `${base}#software`;
   const sourceId = `${base}#source-code`;
 
   return {
     base,
+    authorId,
     siteId,
     appId,
     sourceId,
+    author: {
+      "@type": entity.owner.type,
+      "@id": authorId,
+      name: entity.owner.name,
+      alternateName: entity.owner.alternateName,
+      url: entity.owner.url,
+      sameAs: entity.owner.sameAs,
+    },
     website: {
       "@type": "WebSite",
       "@id": siteId,
       url: base,
       name: entity.siteName,
       inLanguage: "en",
+      publisher: { "@id": authorId },
     },
     app: {
       "@type": "SoftwareApplication",
@@ -158,6 +169,8 @@ function buildCoreGraphNodes(entity, dateModified) {
       downloadUrl: entity.downloadUrl,
       codeRepository: entity.codeRepository,
       featureList: entity.featureList,
+      author: { "@id": authorId },
+      publisher: { "@id": authorId },
       sameAs: entity.sameAs,
       dateModified,
     },
@@ -172,6 +185,7 @@ function buildCoreGraphNodes(entity, dateModified) {
       version: entity.softwareVersion,
       runtimePlatform: entity.softwareRequirements,
       targetProduct: { "@id": appId },
+      author: { "@id": authorId },
       url: base,
       dateModified,
     },
@@ -187,6 +201,7 @@ function buildHomeJsonLd(html, entity, dateModified) {
   return {
     "@context": "https://schema.org",
     "@graph": [
+      core.author,
       core.website,
       { ...core.app, description: desc },
       { ...core.sourceCode, description: desc },
@@ -599,6 +614,7 @@ function buildCompareJsonLd(entity, dateModified) {
     data: {
       "@context": "https://schema.org",
       "@graph": [
+        core.author,
         core.website,
         core.app,
         core.sourceCode,
@@ -728,7 +744,7 @@ ${safeJson}
 <main id="main" tabindex="-1">
   <article class="wrap doc">
     <h1 class="section-title">Compare Open Design System with peer tools</h1>
-    <p class="lead">Open Design System pairs portable three-tier CSS tokens and ${c.reactFamilies} React 19 primitive families with a ${c.catalogRoutes}-route static catalog covering ${c.catalogComponents} components and ${c.catalogStates.toLocaleString("en-US")} documented states.</p>
+    <p class="lead">Open Design System by Haoyang (Phil) Li (phil8-li) is an MIT-licensed open-source design system. It pairs portable three-tier CSS tokens and ${c.reactFamilies} React 19 primitive families with a ${c.catalogRoutes}-route static catalog covering ${c.catalogComponents} components and ${c.catalogStates.toLocaleString("en-US")} documented states.</p>
     <p class="meta-line">
       <span>Updated <time datetime="${escapeHtml(dateModified)}">${escapeHtml(longDate)}</time></span>
       <span>MIT license · Version ${escapeHtml(entity.softwareVersion)} · GitHub tarball</span>
@@ -842,7 +858,7 @@ function buildCompareMd(entity, dateModified) {
   const lines = [
     "# Compare Open Design System with peer tools",
     "",
-    `> Open Design System pairs portable three-tier CSS tokens and ${c.reactFamilies} React 19 primitive families with a ${c.catalogRoutes}-route static catalog covering ${c.catalogComponents} components and ${c.catalogStates.toLocaleString("en-US")} documented states.`,
+    `> Open Design System by [${entity.owner.name}](${entity.owner.url}) (${entity.owner.alternateName}, \`${entity.owner.handle}\`) is an MIT-licensed open-source design system. It pairs portable three-tier CSS tokens and ${c.reactFamilies} React 19 primitive families with a ${c.catalogRoutes}-route static catalog covering ${c.catalogComponents} components and ${c.catalogStates.toLocaleString("en-US")} documented states.`,
     "",
     `- **Canonical comparison page:** ${entity.compareUrl}`,
     `- **Homepage:** ${entity.url}`,
