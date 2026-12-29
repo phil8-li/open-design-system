@@ -20,10 +20,10 @@ Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive f
 - **190** cataloged components across **6** surfaces
 - **1,203** documented states with usage guidance
 - **210** static HTML catalog routes (4 overview, 9 foundations, 190 components, 7 studies)
-- **15** exported React 19 primitive families (**79** runtime exports, including **3** providers) each with its own entry
+- **15** exported React 19 primitive families (**81** runtime exports, including **3** providers) each with its own entry
 - **112** base palette rungs, **81** semantic color roles (**74** dark overrides, **68** change value), and **242** alias CSS variables (**14** dark overrides)
-- **318** tests across **28** files (`node --test`)
-- Package made with `npm pack`: **343** files, **591 KiB** packed, **2509 KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB
+- **351** tests across **31** files (`node --test`)
+- Package made with `npm pack`: **360** files, **636 KiB** packed, **2685 KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB
 
 ## Three-tier token architecture
 
@@ -69,7 +69,7 @@ Only 15 families are exported as live React 19 primitives (plus `ChoiceCard`, `L
 | Skeleton | `./react/skeleton` | Static SSR specimen | Skeleton, SKELETON_SHAPE_CLASS |
 | TabStrip | `./react/tab-strip` | Hydrated interactive | TabStrip, defaultTabStripColors (underline, pill; browser from ./react) |
 | Textarea | `./react/textarea` | Static SSR specimen | Textarea |
-| Tooltip | `./react/tooltip` | Hydrated interactive | 4 exports with 0 ms delay and warm hover |
+| Tooltip | `./react/tooltip` | Hydrated interactive | 6 exports with 0 ms delay, tooltipMotionClassName, and warm hover |
 
 ## Static catalog and specimen routes
 

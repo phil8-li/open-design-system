@@ -6,6 +6,9 @@ import {
   surface_motion_default
 } from "./chunk-I3N3M3JN.js";
 import {
+  useSharedRef
+} from "./chunk-KEIY7PP5.js";
+import {
   motionDuration,
   motionEase,
   surfaceMotionStyle
@@ -18,7 +21,6 @@ import {
 } from "./chunk-47LU6E6M.js";
 
 // src/components/ui/tooltip.tsx
-import * as React2 from "react";
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 
 // src/components/ui/use-warm-hover.ts
@@ -59,19 +61,16 @@ function mountWarmHover(node, scope, family, reduced) {
 function useWarmHover(family, { placed = false, reduced = false, enabled = true } = {}) {
   const container = usePortalContainer();
   const quiet = useAppReducedMotion() || reduced;
-  const node = React.useRef(null);
   const release = React.useRef(void 0);
-  const start = React.useCallback(() => {
-    if (!node.current || release.current || !enabled) return;
-    release.current = mountWarmHover(node.current, container ?? node.current.ownerDocument, family, quiet);
-  }, [container, family, quiet, enabled]);
   const observer = React.useRef(void 0);
-  const ref = React.useCallback((element) => {
+  return React.useCallback((element) => {
     observer.current?.disconnect();
     release.current?.();
     release.current = void 0;
-    node.current = element;
     if (!element || !enabled) return;
+    const start = () => {
+      if (!release.current) release.current = mountWarmHover(element, container ?? element.ownerDocument, family, quiet);
+    };
     if (placed) {
       start();
       return;
@@ -86,8 +85,7 @@ function useWarmHover(family, { placed = false, reduced = false, enabled = true 
     observer.current = new MutationObserver(ready);
     observer.current.observe(wrapper, { attributes: true, attributeFilter: ["style"] });
     ready();
-  }, [placed, start, enabled]);
-  return ref;
+  }, [container, family, quiet, placed, enabled]);
 }
 
 // src/components/ui/tooltip.tsx
@@ -126,17 +124,7 @@ function TooltipSurface({
   ref: forwardedRef,
   ...props
 }) {
-  const warmRef = useWarmHover("tooltip");
-  const ref = React2.useCallback((node) => {
-    warmRef(node);
-    if (typeof forwardedRef === "function") {
-      const cleanup = forwardedRef(node);
-      if (cleanup) return () => {
-        warmRef(null);
-        cleanup();
-      };
-    } else if (forwardedRef) forwardedRef.current = node;
-  }, [warmRef, forwardedRef]);
+  const ref = useSharedRef(useWarmHover("tooltip"), forwardedRef);
   return /* @__PURE__ */ jsxs(
     TooltipPrimitive.Content,
     {
@@ -157,10 +145,13 @@ function TooltipContent(props) {
   const container = usePortalContainer();
   return /* @__PURE__ */ jsx(TooltipPrimitive.Portal, { container, children: /* @__PURE__ */ jsx(TooltipSurface, { ...props }) });
 }
+var tooltipMotionClassName = surface_motion_default.tooltip;
 
 export {
+  useWarmHover,
   TooltipProvider,
   Tooltip,
   TooltipTrigger,
-  TooltipContent
+  TooltipContent,
+  tooltipMotionClassName
 };

@@ -2,7 +2,7 @@
 "use client";
 import {
   TabStrip
-} from "./react/chunks/chunk-POCDADN7.js";
+} from "./react/chunks/chunk-WXQ5VWNY.js";
 import {
   Collapsible,
   CollapsibleContent,
@@ -13,7 +13,7 @@ import {
 } from "./react/chunks/chunk-ACHYAUDF.js";
 import {
   DocumentLink
-} from "./react/chunks/chunk-Z5JF4H2V.js";
+} from "./react/chunks/chunk-WSANSN2J.js";
 import {
   ProposalBlock
 } from "./react/chunks/chunk-EHI3RBWW.js";
@@ -23,7 +23,7 @@ import {
 import {
   NavSwapStaticProvider
 } from "./react/chunks/chunk-OMRASEKP.js";
-import "./react/chunks/chunk-WFRL2GYJ.js";
+import "./react/chunks/chunk-LVBVC5OK.js";
 import "./react/chunks/chunk-XD4U5VGU.js";
 import {
   useImeGuard
@@ -56,15 +56,17 @@ import {
   useOptionalSidebar,
   useSidebar,
   useSidebarReflow
-} from "./react/chunks/chunk-SPP2WC4C.js";
+} from "./react/chunks/chunk-HM7IEHXB.js";
 import "./react/chunks/chunk-RTHUXRJU.js";
 import "./react/chunks/chunk-3I7M7N2L.js";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
-  TooltipTrigger
-} from "./react/chunks/chunk-ZO72KVOA.js";
+  TooltipTrigger,
+  tooltipMotionClassName,
+  useWarmHover
+} from "./react/chunks/chunk-UEPRGYKL.js";
 import {
   AppMotionProvider
 } from "./react/chunks/chunk-VFLZVBBY.js";
@@ -84,11 +86,11 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger
-} from "./react/chunks/chunk-HHHLHOEE.js";
+} from "./react/chunks/chunk-WO6GRDAH.js";
 import "./react/chunks/chunk-VLU4N4PZ.js";
 import "./react/chunks/chunk-CXMFTCV4.js";
-import "./react/chunks/chunk-KEIY7PP5.js";
 import "./react/chunks/chunk-I3N3M3JN.js";
+import "./react/chunks/chunk-KEIY7PP5.js";
 import "./react/chunks/chunk-S6HU3BIG.js";
 import {
   Sheet,
@@ -121,7 +123,7 @@ import {
 } from "./react/chunks/chunk-I2C2WBIF.js";
 import {
   Input
-} from "./react/chunks/chunk-OQ2NBDWI.js";
+} from "./react/chunks/chunk-A72WE2D3.js";
 import {
   Separator
 } from "./react/chunks/chunk-IS4CQ6DD.js";
@@ -397,8 +399,10 @@ export {
   TooltipTrigger,
   buttonVariants,
   defaultTabStripColors,
+  tooltipMotionClassName,
   useOptionalSidebar,
   usePortalContainer,
   useSidebar,
-  useSidebarReflow
+  useSidebarReflow,
+  useWarmHover
 };

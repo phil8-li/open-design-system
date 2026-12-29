@@ -31,10 +31,10 @@ Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive f
 - **190** cataloged components across **6** surfaces
 - **1,203** documented states with usage guidance
 - **210** static HTML catalog routes (4 overview, 9 foundations, 190 components, 7 studies)
-- **15** exported React 19 primitive families (**79** runtime exports, including **3** providers) each with its own entry
+- **15** exported React 19 primitive families (**81** runtime exports, including **3** providers) each with its own entry
 - **112** base palette rungs, **81** semantic color roles (**74** dark overrides, **68** change value), and **242** alias CSS variables (**14** dark overrides)
-- **318** tests across **28** files (`node --test`)
-- Package made with `npm pack`: **343** files, **591 KiB** packed, **2509 KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB
+- **351** tests across **31** files (`node --test`)
+- Package made with `npm pack`: **360** files, **636 KiB** packed, **2685 KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB
 
 ## Three-tier token architecture
 
@@ -80,7 +80,7 @@ Only 15 families are exported as live React 19 primitives (plus `ChoiceCard`, `L
 | Skeleton | `./react/skeleton` | Static SSR specimen | Skeleton, SKELETON_SHAPE_CLASS |
 | TabStrip | `./react/tab-strip` | Hydrated interactive | TabStrip, defaultTabStripColors (underline, pill; browser from ./react) |
 | Textarea | `./react/textarea` | Static SSR specimen | Textarea |
-| Tooltip | `./react/tooltip` | Hydrated interactive | 4 exports with 0 ms delay and warm hover |
+| Tooltip | `./react/tooltip` | Hydrated interactive | 6 exports with 0 ms delay, tooltipMotionClassName, and warm hover |
 
 ## Static catalog and specimen routes
 
@@ -289,7 +289,7 @@ node --input-type=module -e 'import t from "@phil8-li/open-design-system/tokens/
 
 Then run the host project's own typecheck or build command to confirm imports and CSS resolve.
 
-In a cloned `open-design-system` repository (runs 318 tests across 28 files):
+In a cloned `open-design-system` repository (runs 351 tests across 31 files):
 
 ```sh
 npm run typecheck && npm test
@@ -310,7 +310,7 @@ The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `Docume
 | `./tokens/*` | `./tokens/*` | tokens.json, tokens.ts, DesignTokens.swift, and dtcg/ files |
 | `./figma/*` | `./figma/*` | tokens.figma.json and rendered token-rgba.json |
 | `./js/*` | `./js/*` | scroll-autohide.js and warm-hover.js vanilla helpers |
-| `./react` | `./dist/react.js` | Full React entry (15 families, ChoiceCard, LayoutScope, 3 providers, 79 exports) |
+| `./react` | `./dist/react.js` | Full React entry (15 families, ChoiceCard, LayoutScope, 3 providers, 81 exports) |
 | `./react/mobile` | `./dist/react/mobile.js` | All mobile controls and hooks (22 exports) |
 | `./react/mobile-sheet` | `./dist/react/mobile-sheet.js` | MobileSheet and the MobileSheetAction type |
 | `./react/mobile-controls` | `./dist/react/mobile-controls.js` | Segmented control, tab bar, icon dock, header and split view |
@@ -321,6 +321,7 @@ The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `Docume
 | `./react/device-posture` | `./dist/react/device-posture.js` | Phone and foldable posture |
 | `./react/liquid-glass` | `./dist/react/liquid-glass.js` | Liquid Glass bar, pill, and action button |
 | `./react/button` | `./dist/react/button.js` | Standalone Button and buttonVariants |
+| `./react/button-styles` | `./dist/react/button-styles.js` | Button class helpers for Server Components without client code |
 | `./react/cell` | `./dist/react/cell.js` | Standalone Cell composition exports |
 | `./react/empty-state` | `./dist/react/empty-state.js` | Standalone EmptyState for pages and lists |
 | `./react/empty-state.tailwind.css` | `./dist/react/empty-state.tailwind.css` | Scoped Tailwind CSS 4.1+ stylesheet for EmptyState |
@@ -340,11 +341,13 @@ The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `Docume
 | `./react/document-link` | `./dist/react/document-link.js` | DocumentLink |
 | `./react/proposal-block` | `./dist/react/proposal-block.js` | ProposalBlock |
 | `./react/task` | `./dist/react/task.js` | TaskSurface, useTask, and the task store |
+| `./react/large-list` | `./dist/react/large-list.js` | LargeList and useLargeList for windowed long lists |
 | `./task-store` | `./dist/task-store.js` | Task states and store without React |
 | `./list-window` | `./dist/list-window.js` | Rows, anchor and selection of a long list, without React |
 | `./react/button.css` | `./dist/react/button.css` | Stylesheet for a page with only Button |
 | `./react/primitives.css` | `./dist/react/primitives.css` | Stylesheet for the seven small primitives |
 | `./react/desktop.css` | `./dist/react/desktop.css` | Stylesheet for all desktop components |
+| `./react/tooltip-motion.css` | `./dist/react/tooltip-motion.css` | Tooltip entry and exit motion for custom tooltips using tooltipMotionClassName |
 | `./react.css` | `./dist/react.css` | Compiled CSS modules; load with compiled-tailwind.css |
 | `./tailwind.css` | `./src/app/tailwind.css` | Raw Tailwind v4 entry with bundled shadcn stylesheet |
 | `./package.json` | `./package.json` | Package manifest |
@@ -461,7 +464,7 @@ The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `Docume
 | Skeleton | `./react/skeleton` | Static SSR specimen | Skeleton, SKELETON_SHAPE_CLASS |
 | TabStrip | `./react/tab-strip` | Hydrated interactive | TabStrip, defaultTabStripColors (underline, pill; browser from ./react) |
 | Textarea | `./react/textarea` | Static SSR specimen | Textarea |
-| Tooltip | `./react/tooltip` | Hydrated interactive | 4 exports with 0 ms delay and warm hover |
+| Tooltip | `./react/tooltip` | Hydrated interactive | 6 exports with 0 ms delay, tooltipMotionClassName, and warm hover |
 
 Try [EmptyState](https://phil8-li.github.io/open-design-system/ds/components/ui/empty-state/), [ChoiceCard](https://phil8-li.github.io/open-design-system/ds/components/chat/approval-card/#choice-card) and the [phone controls](https://phil8-li.github.io/open-design-system/catalog/phone/).
 
@@ -485,11 +488,11 @@ It is built for frontend engineers, design engineers, product designers, and cod
 
 ### Are all 190 cataloged components exported as React components?
 
-No. Open Design System exports 15 React 19 primitive families (79 runtime exports, including three providers) and renders 16 live React specimens in the catalog (seven static SSR-only and nine independently hydrated). The remaining 174 cataloged components are documented specifications with state lists, guidance, and reference source.
+No. Open Design System exports 15 React 19 primitive families (81 runtime exports, including three providers) and renders 16 live React specimens in the catalog (seven static SSR-only and nine independently hydrated). The remaining 174 cataloged components are documented specifications with state lists, guidance, and reference source.
 
 ### Can I use Open Design System without React or Tailwind CSS?
 
-Yes. The stylesheets under css/ (15 files, starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind load one stylesheet, react/desktop.css.
+Yes. The stylesheets under css/ (18 files, starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind load one stylesheet, react/desktop.css.
 
 ### How do I install Open Design System and is it on npmjs.org?
 
@@ -513,4 +516,4 @@ Original code and documentation are licensed under the MIT License. Bundled noti
 
 ### How can I run the catalog locally or contribute changes?
 
-Clone the repository with Node.js 24 or later, run npm ci, and start the 210-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (318 tests across 28 files), and npm run test:compatibility, and commit the generated files with the source.
+Clone the repository with Node.js 24 or later, run npm ci, and start the 210-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (351 tests across 31 files), and npm run test:compatibility, and commit the generated files with the source.

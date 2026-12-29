@@ -27,6 +27,12 @@ Dates are year-month-day. How to upgrade, and how to go back: [Migration](docs/M
 - Added `closeButtonSize?: "default" | "compact"` to `TabStrip` and `BrowserTabStrip`: `"compact"` draws a 16 px visual close control while keeping a 44 px touch target at `(max-width: 767px)` or coarse pointers.
 - Added `"react-server"` server-safe builds for `react/input`, `react/textarea`, `react/skeleton`, and the new `react/button-styles` entry (`buttonVariants`, `buttonClassName`, `ButtonStyleOptions`) without `"use client"` directives.
 - New optional entry `react/large-list` (`LargeList`, `useLargeList`, `emptySelection`, `reduceSelection`) for windowed lists and listboxes up to 100,000+ rows, with variable-height measurement, id-based selection and focus-neighbor preservation, scroll-anchor restore, a single live region, and 0 B added to `react` or `dist/tailwind.css`.
+- `Input` `adornment` accepts physical `"left"`, `"right"` and `"left-right"` values that stay fixed on their side in right-to-left text while `"start"`, `"end"` and `"both"` continue to flip.
+- `DropdownMenuContent` and `DropdownMenuSubContent` accept `minWidth`; menu items, checkbox/radio items and `DropdownMenuSubTrigger` accept `nowrap`; `DropdownMenuShortcut` accepts `shrinkable`. Behavior change: a modal menu opened inside a dialog, sheet or `LayoutScope` now makes only that container `inert` instead of the whole page.
+- `SidebarProvider` accepts `registerShortcut` (`false` or a host registration callback) and shares one centralized window `keydown` listener; nested sidebars toggle once on the inner provider. Behavior change: the sidebar shortcut calls `preventDefault()` only when a sidebar answers.
+- Exported `tooltipMotionClassName`, `useWarmHover` and `WarmHoverOptions` from `react` and `react/tooltip`, and added the `react/tooltip-motion.css` stylesheet entry.
+- Split `css/chat.css` into standalone `css/chat-bubbles.css`, `css/chat-cards.css` and `css/chat-composer.css` part stylesheets imported by `css/chat.css`.
+- Added optional `postCheck` (`MobileVoicePostCheck`) UI state to `MobileVoiceRecorder` and `MobileVoiceConfirmationPanel` for checking status, checked transcript updates and Undo without built-in speech recognition.
 
 ## 0.2.0, 2026-12-24
 

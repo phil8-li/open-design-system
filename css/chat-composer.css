@@ -1,0 +1,456 @@
+:is(.ods-chat-composer-dock, .ods-composer, .ods-voice-bar),
+:is(.ods-chat-composer-dock, .ods-composer, .ods-voice-bar) *,
+:is(.ods-chat-composer-dock, .ods-composer, .ods-voice-bar) *::before,
+:is(.ods-chat-composer-dock, .ods-composer, .ods-voice-bar) *::after {
+  box-sizing: border-box;
+}
+
+:is(.ods-composer, .ods-voice-bar) svg {
+  display: block;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+:is(.ods-composer, .ods-voice-bar) [hidden],
+.ods-voice-bar[hidden] {
+  display: none !important;
+}
+
+/* ── 7. Composer (Codex Docked vs Grok Floating 26px Capsule + Voice Bar) ── */
+.ods-chat-composer-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 12;
+  flex: 0 0 auto;
+  padding: var(--space-md) var(--space-2xl) max(var(--space-lg), env(safe-area-inset-bottom));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--canvas) 0%, transparent) 0%,
+    color-mix(in srgb, var(--canvas) 92%, transparent) 26%,
+    var(--canvas) 54%
+  );
+  transition: padding-right 220ms var(--ease-emphasized);
+}
+
+.ods-chat-stage:is([data-chat-mode="overlay"], [data-chat-mode="mobile"]) .ods-chat-composer-dock {
+  padding: var(--space-md) var(--space-md) max(var(--space-md), env(safe-area-inset-bottom));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--canvas) 0%, transparent) 0%,
+    color-mix(in srgb, var(--canvas) 94%, transparent) 24%,
+    var(--canvas) 50%
+  );
+}
+
+.ods-composer {
+  width: 100%;
+  max-width: var(--ods-chat-thread-max, 680px);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: 12px 14px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-3xl);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--ods-chat-pill-shadow, 0 1px 2px rgb(12 16 20 / 0.05), 0 4px 12px rgb(12 16 20 / 0.07));
+  min-width: 0;
+  transition: border-color 150ms var(--ease-strong-out),
+    box-shadow 150ms var(--ease-strong-out),
+    background-color 150ms var(--ease-strong-out);
+}
+
+.ods-composer > form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.dark .ods-composer {
+  border-color: var(--border);
+  box-shadow: var(--ods-chat-rim-top, inset 0 1px 0 var(--rim-light)), var(--elev-1);
+}
+
+.ods-composer:focus-within {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 22%, transparent), var(--elev-2);
+}
+
+/* Grok Frosted 26px Floating Capsule in Overlay & Mobile */
+.ods-chat-stage:is([data-chat-mode="overlay"], [data-chat-mode="mobile"]) .ods-composer,
+.ods-chat-overlay .ods-composer,
+.ods-chat-mobile-frame .ods-composer {
+  padding: 10px 10px 8px 14px;
+  border-color: var(--hairline);
+  border-radius: var(--radius-7xl);
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow: var(--elev-overlay);
+}
+
+.dark .ods-chat-stage:is([data-chat-mode="overlay"], [data-chat-mode="mobile"]) .ods-composer,
+.dark .ods-chat-overlay .ods-composer,
+.dark .ods-chat-mobile-frame .ods-composer {
+  border-color: var(--border);
+  box-shadow: var(--ods-chat-rim-top, inset 0 1px 0 var(--rim-light)), var(--elev-overlay);
+}
+
+.ods-chat-stage:is([data-chat-mode="overlay"], [data-chat-mode="mobile"]) .ods-composer:focus-within {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 24%, transparent), var(--elev-overlay);
+}
+
+.ods-composer-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 24px;
+  max-height: 160px;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  resize: none;
+  outline: none;
+}
+
+.ods-composer-input::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+.ods-chat-stage[data-chat-mode="mobile"] .ods-composer-input {
+  font-size: 16px;
+}
+
+.ods-composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.ods-composer-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.ods-composer-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1;
+  font-weight: 500;
+  white-space: nowrap;
+  user-select: none;
+  outline: none;
+  transition: background-color 150ms var(--ease-strong-out),
+    border-color 150ms var(--ease-strong-out),
+    color 150ms var(--ease-strong-out),
+    transform 150ms var(--ease-strong-out);
+}
+
+.ods-composer-chip[data-chip-kind="model"],
+.ods-composer-chip[data-attachment-chip] {
+  padding: 0 10px;
+  border-color: var(--hairline);
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.ods-composer-chip svg {
+  width: var(--icon-inline);
+  height: var(--icon-inline);
+  color: var(--muted-foreground);
+}
+
+.ods-composer-chip:is([aria-pressed="true"], [aria-expanded="true"]) {
+  background: var(--secondary-hover);
+  border-color: var(--hairline-strong);
+  color: var(--foreground);
+}
+
+.ods-composer-chip:is([aria-pressed="true"], [aria-expanded="true"]) svg {
+  color: var(--foreground);
+}
+
+.ods-composer-chip:active:not([aria-haspopup]) {
+  transform: scale(0.97);
+}
+
+.ods-composer-chip:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 30%, transparent);
+}
+
+.ods-composer-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted-foreground);
+  outline: none;
+  transition: background-color 150ms var(--ease-strong-out),
+    color 150ms var(--ease-strong-out);
+}
+
+.ods-composer-chip-remove svg {
+  width: var(--icon-marker);
+  height: var(--icon-marker);
+}
+
+.ods-composer-chip-remove:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+  color: var(--foreground);
+}
+
+.ods-composer-submit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-shrink: 0;
+}
+
+.ods-send-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  flex-shrink: 0;
+  outline: none;
+  transition: background-color 150ms var(--ease-strong-out),
+    opacity 150ms var(--ease-strong-out),
+    box-shadow 150ms var(--ease-strong-out),
+    transform 150ms var(--ease-strong-out);
+}
+
+.ods-send-btn svg {
+  width: var(--icon-action);
+  height: var(--icon-action);
+}
+
+.ods-send-btn:active {
+  transform: scale(0.96);
+}
+
+.ods-send-btn:focus-visible {
+  box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--ring);
+}
+
+.ods-send-btn:disabled,
+.ods-send-btn[aria-disabled="true"] {
+  opacity: 0.36;
+  pointer-events: none;
+}
+
+/* Live Voice Dictation Strip */
+.ods-voice-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  min-height: 44px;
+  padding: 6px 8px 6px 12px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-2xl);
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 500;
+  min-width: 0;
+  animation: ods-float-in 160ms var(--ease-reveal) both;
+}
+
+.ods-voice-bar-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.ods-voice-bars,
+.ods-voice-bar [data-wave] {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.ods-voice-bars span,
+.ods-voice-bar [data-wave] span {
+  display: block;
+  width: 3px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--record);
+  transform-origin: center;
+  animation: ods-wave-pulse 1.1s var(--ease-in-out) infinite;
+}
+
+.ods-voice-bars span:nth-child(2),
+.ods-voice-bar [data-wave] span:nth-child(2) {
+  animation-delay: 140ms;
+}
+
+.ods-voice-bars span:nth-child(3),
+.ods-voice-bar [data-wave] span:nth-child(3) {
+  animation-delay: 280ms;
+}
+
+.ods-voice-bars span:nth-child(4),
+.ods-voice-bar [data-wave] span:nth-child(4) {
+  animation-delay: 420ms;
+}
+
+.ods-voice-bars span:nth-child(5),
+.ods-voice-bar [data-wave] span:nth-child(5) {
+  animation-delay: 560ms;
+}
+
+.ods-voice-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-shrink: 0;
+}
+
+
+@media (hover: hover) and (pointer: fine) {
+  .ods-composer-chip:hover {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+
+  .ods-composer-chip:is([data-chip-kind="model"], [data-attachment-chip]):hover {
+    background: var(--secondary);
+    border-color: var(--hairline-strong);
+  }
+
+  .ods-composer-chip-remove:hover {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+
+  .ods-send-btn:hover {
+    background: color-mix(in srgb, var(--primary) 82%, transparent);
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .ods-composer-chip-remove {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+  }
+
+  .ods-composer-chip,
+  .ods-send-btn {
+    min-height: 40px;
+  }
+
+  .ods-send-btn {
+    min-width: 40px;
+  }
+}
+
+@supports (corner-shape: squircle) {
+  .ods-composer-chip,
+  .ods-composer-chip-remove,
+  .ods-send-btn,
+  .ods-voice-bars span,
+  .ods-voice-bar [data-wave] span {
+    corner-shape: round;
+  }
+}
+
+@keyframes ods-float-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ods-wave-pulse {
+  0%,
+  100% {
+    transform: scaleY(0.42);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ods-voice-bar,
+  .ods-voice-bars span,
+  .ods-voice-bar [data-wave] span {
+    animation: none !important;
+  }
+
+  .ods-voice-bars span,
+  .ods-voice-bar [data-wave] span {
+    transform: scaleY(0.72);
+    opacity: 0.85;
+  }
+
+  .ods-chat-composer-dock {
+    transition-duration: 0s !important;
+  }
+
+  :is(.ods-composer-chip, .ods-send-btn):active {
+    transform: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .ods-chat-stage:is([data-chat-mode="overlay"], [data-chat-mode="mobile"]) .ods-composer,
+  .ods-chat-overlay .ods-composer,
+  .ods-chat-mobile-frame .ods-composer {
+    background: var(--popover) !important;
+    border-color: var(--border);
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}

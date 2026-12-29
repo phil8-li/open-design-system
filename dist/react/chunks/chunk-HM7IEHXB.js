@@ -9,7 +9,7 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger
-} from "./chunk-ZO72KVOA.js";
+} from "./chunk-UEPRGYKL.js";
 import {
   useAppReducedMotion
 } from "./chunk-VFLZVBBY.js";
@@ -24,7 +24,7 @@ import {
 } from "./chunk-RWN5ODHI.js";
 import {
   Input
-} from "./chunk-OQ2NBDWI.js";
+} from "./chunk-A72WE2D3.js";
 import {
   Separator
 } from "./chunk-IS4CQ6DD.js";
@@ -171,19 +171,40 @@ function runRightPanelToggle() {
 
 // src/lib/app-commands.ts
 var stack2 = [];
-function registerAppCommand(id, handler, isActive = () => true) {
-  const claim = { id, handler, isActive };
+var listeners2 = 0;
+function onKeyDown(e) {
+  if (shouldIgnoreShortcut(e)) return;
+  if (matchesRightPanelShortcut(e)) {
+    if (runRightPanelToggle()) e.preventDefault();
+    return;
+  }
+  if (e.key === "b" && e.altKey && !e.shiftKey && (e.metaKey || e.ctrlKey) && runAppCommand()) e.preventDefault();
+}
+function registerAppCommand(_id, handler, isActive = () => true, el) {
+  const claim = { handler, isActive, el };
   stack2.push(claim);
   return () => {
-    const index = stack2.lastIndexOf(claim);
-    if (index !== -1) stack2.splice(index, 1);
+    const i = stack2.lastIndexOf(claim);
+    if (i !== -1) stack2.splice(i, 1);
   };
 }
-function runAppCommand(id) {
-  const claim = stack2.findLast((item) => item.id === id && item.isActive());
-  if (!claim) return false;
-  claim.handler();
+function runAppCommand(_id) {
+  let win;
+  for (const item of stack2) if (item.isActive() && (!win || !item.el?.contains(win.el ?? null))) win = item;
+  if (!win) return false;
+  win.handler();
   return true;
+}
+function mountSidebarShortcut(register, toggle, isActive, el) {
+  if (++listeners2 === 1) window.addEventListener("keydown", onKeyDown);
+  const off = register === false ? void 0 : typeof register === "function" ? register(toggle) : registerAppCommand("toggle-sidebar", toggle, isActive, el);
+  let on = true;
+  return () => {
+    if (!on) return;
+    on = false;
+    if (typeof off === "function") off();
+    if (--listeners2 === 0) window.removeEventListener("keydown", onKeyDown);
+  };
 }
 
 // src/components/icons/panel-glyph.tsx
@@ -315,7 +336,6 @@ var SIDEBAR_WIDTH = "16rem";
 var SIDEBAR_WIDTH_MOBILE = "18rem";
 var SIDEBAR_WIDTH_ICON = "3rem";
 var SIDEBAR_WIDTH_RAIL = "calc(3rem + var(--sidebar-pad-x, 2rem))";
-var SIDEBAR_KEYBOARD_SHORTCUT = "b";
 var SIDEBAR_GLASS_RADIUS = 18;
 var useIsomorphicLayoutEffect2 = typeof window !== "undefined" ? React2.useLayoutEffect : React2.useEffect;
 var noopSubscribe = () => () => {
@@ -349,7 +369,7 @@ function SidebarGlassSurface({
 }) {
   const glassMaterial = useLiquidGlassMaterial();
   const isClient = useIsClient();
-  const shellClass = className ? cn(sidebar_default.glassShell, className) : sidebar_default.glassShell;
+  const shellClass = cx(sidebar_default.glassShell, className);
   return /* @__PURE__ */ jsxs2("div", { "data-squircle": "", className: shellClass, children: [
     /* @__PURE__ */ jsx2("div", { className: sidebar_default.glassClip, "aria-hidden": true, children: isClient ? /* @__PURE__ */ jsx2(React2.Suspense, { fallback: null, children: /* @__PURE__ */ jsx2(SidebarGlassBackdrop, { glassMaterial }) }) : null }),
     /* @__PURE__ */ jsx2("div", { className: sidebar_default.glassContent, children })
@@ -365,20 +385,15 @@ var SIDEBAR_COLLAPSE_REST = {
 };
 var SidebarContext = React2.createContext(null);
 var SidebarActionsContext = React2.createContext(null);
-function useSidebar() {
-  const context = React2.useContext(SidebarContext);
+function requireSidebar(ctx) {
+  const context = React2.useContext(ctx);
   if (!context) {
     throw new Error("useSidebar must be used within a SidebarProvider.");
   }
   return context;
 }
-function useSidebarActions() {
-  const context = React2.useContext(SidebarActionsContext);
-  if (!context) {
-    throw new Error("useSidebar must be used within a SidebarProvider.");
-  }
-  return context;
-}
+var useSidebar = () => requireSidebar(SidebarContext);
+var useSidebarActions = () => requireSidebar(SidebarActionsContext);
 function useOptionalSidebar() {
   return React2.useContext(SidebarContext);
 }
@@ -399,6 +414,7 @@ function SidebarProvider({
   collapseSpring = SIDEBAR_COLLAPSE_SPRING,
   compactBelow = 600,
   persistState = true,
+  registerShortcut,
   className,
   style,
   children,
@@ -438,11 +454,7 @@ function SidebarProvider({
     (value) => {
       if (!panelAvailable) return;
       const openState = typeof value === "function" ? value(openRef.current) : value;
-      if (setOpenProp) {
-        setOpenProp(openState);
-      } else {
-        _setOpen(openState);
-      }
+      (setOpenProp ?? _setOpen)(openState);
       if (persistState) {
         document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
       }
@@ -460,84 +472,61 @@ function SidebarProvider({
   );
   const progress = useSpring2(collapseTarget, springConfig);
   const snapNextDesktopToggleRef = React2.useRef(false);
-  const previousNavigation = React2.useRef({ navigationKey, panelAvailable });
+  const prevNav = React2.useRef([navigationKey, panelAvailable]);
   React2.useLayoutEffect(() => {
     const target = state === "expanded" ? 1 : 0;
-    const routeChanged = previousNavigation.current.navigationKey !== navigationKey || previousNavigation.current.panelAvailable !== panelAvailable;
-    previousNavigation.current = { navigationKey, panelAvailable };
+    const routeChanged = prevNav.current[0] !== navigationKey || prevNav.current[1] !== panelAvailable;
+    prevNav.current = [navigationKey, panelAvailable];
     collapseTarget.set(target);
     if (routeChanged || snapNextDesktopToggleRef.current) {
       snapNextDesktopToggleRef.current = false;
       progress.jump(target);
     }
   }, [state, collapseTarget, progress, navigationKey, panelAvailable]);
-  const commandRef = React2.useRef({ isMobile, panelAvailable, toggleSidebar });
+  const cmdRef = React2.useRef([isMobile, panelAvailable, toggleSidebar]);
   useIsomorphicLayoutEffect2(() => {
-    commandRef.current = { isMobile, panelAvailable, toggleSidebar };
+    cmdRef.current = [isMobile, panelAvailable, toggleSidebar];
   });
-  React2.useEffect(
-    () => registerAppCommand(
-      "toggle-sidebar",
-      () => {
-        const { isMobile: isMobile2, toggleSidebar: toggleSidebar2 } = commandRef.current;
-        if (!isMobile2) snapNextDesktopToggleRef.current = true;
-        toggleSidebar2();
-      },
-      () => commandRef.current.panelAvailable
-    ),
-    []
-  );
-  React2.useEffect(() => {
-    const handleKeyDown = (event) => {
-      if (shouldIgnoreShortcut(event)) return;
-      if (matchesRightPanelShortcut(event)) {
-        if (runRightPanelToggle()) event.preventDefault();
-        return;
-      }
-      if (event.key === SIDEBAR_KEYBOARD_SHORTCUT && event.altKey && !event.shiftKey && (event.metaKey || event.ctrlKey)) {
-        event.preventDefault();
-        runAppCommand("toggle-sidebar");
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  React2.useEffect(() => mountSidebarShortcut(
+    registerShortcut,
+    () => {
+      if (!cmdRef.current[0]) snapNextDesktopToggleRef.current = true;
+      cmdRef.current[2]();
+    },
+    () => cmdRef.current[1],
+    wrapperRef.current
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- claim once per mount
+  ), []);
+  const setPanelOpen = isMobile ? setOpenMobile : setOpen;
   const actionsValue = React2.useMemo(
     () => ({
       setOpen,
       setOpenMobile,
-      setPanelOpen: isMobile ? setOpenMobile : setOpen,
+      setPanelOpen,
       toggleSidebar,
       progress
     }),
-    [setOpen, isMobile, toggleSidebar, progress]
+    [setOpen, setPanelOpen, toggleSidebar, progress]
   );
   const contextValue = React2.useMemo(
     () => ({
+      ...actionsValue,
       panelAvailable,
       state,
       open,
-      setOpen,
       isMobile,
       openMobile,
-      setOpenMobile,
       panelOpen: panelAvailable && (isMobile ? openMobile : open),
-      setPanelOpen: actionsValue.setPanelOpen,
-      toggleSidebar,
-      collapseSpring,
-      progress
+      collapseSpring
     }),
     [
+      actionsValue,
       panelAvailable,
       state,
       open,
-      setOpen,
       isMobile,
       openMobile,
-      actionsValue.setPanelOpen,
-      toggleSidebar,
-      collapseSpring,
-      progress
+      collapseSpring
     ]
   );
   const wrapperBase = "group/sidebar-wrapper flex min-h-svh w-full has-data-[variant=inset]:bg-sidebar";
@@ -554,7 +543,7 @@ function SidebarProvider({
         "--sidebar-width-rail": SIDEBAR_WIDTH_RAIL,
         ...style
       },
-      className: className ? cn(wrapperBase, className) : wrapperBase,
+      className: cx(wrapperBase, className),
       ...props,
       children
     }
@@ -592,14 +581,14 @@ function Sidebar({
   const containerRef = React2.useRef(null);
   useIsomorphicLayoutEffect2(() => {
     if (!useMotionCollapse || isMobile) return;
-    if (gapRef.current) gapRef.current.style.width = gapWidth.get();
-    if (containerRef.current) containerRef.current.style.width = containerWidth.get();
-    const unsubGap = gapWidth.on("change", (v) => {
-      if (gapRef.current) gapRef.current.style.width = v;
-    });
-    const unsubContainer = containerWidth.on("change", (v) => {
-      if (containerRef.current) containerRef.current.style.width = v;
-    });
+    const bind = (el, val) => {
+      if (el) el.style.width = val.get();
+      return val.on("change", (v) => {
+        if (el) el.style.width = v;
+      });
+    };
+    const unsubGap = bind(gapRef.current, gapWidth);
+    const unsubContainer = bind(containerRef.current, containerWidth);
     return () => {
       unsubGap();
       unsubContainer();
@@ -618,7 +607,7 @@ function Sidebar({
       "div",
       {
         "data-slot": "sidebar",
-        className: className ? cn(noneBase, className) : noneBase,
+        className: cx(noneBase, className),
         style,
         ...props,
         children
@@ -645,8 +634,9 @@ function Sidebar({
       }
     ) });
   }
-  const gapClass = `relative w-(--sidebar-width) bg-transparent${!useMotionCollapse ? " transition-[width] duration-300 ease-[var(--ease-emphasized)] group-data-[collapsible=offcanvas]:w-0" : ""} group-data-[side=right]:rotate-180 ${variant === "floating" || variant === "inset" ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]" : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)"}`;
-  const containerBase = `absolute inset-y-0 z-[120] hidden w-(--sidebar-width) md:flex ${variant === "panel" ? "h-full" : "h-svh"}${!useMotionCollapse ? " transition-[left,right,width] duration-300 ease-[var(--ease-emphasized)] data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]" : ""} ${variant === "floating" || variant === "inset" ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]" : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l"}`;
+  const padded = variant === "floating" || variant === "inset";
+  const gapClass = `relative w-(--sidebar-width) bg-transparent${!useMotionCollapse ? " transition-[width] duration-300 ease-[var(--ease-emphasized)] group-data-[collapsible=offcanvas]:w-0" : ""} group-data-[side=right]:rotate-180 ${padded ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]" : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)"}`;
+  const containerBase = `absolute inset-y-0 z-[120] hidden w-(--sidebar-width) md:flex ${variant === "panel" ? "h-full" : "h-svh"}${!useMotionCollapse ? " transition-[left,right,width] duration-300 ease-[var(--ease-emphasized)] data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]" : ""} ${padded ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]" : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l"}`;
   return /* @__PURE__ */ jsxs2(
     "div",
     {
@@ -673,7 +663,7 @@ function Sidebar({
             ref: containerRef,
             "data-slot": "sidebar-container",
             "data-side": side,
-            className: className ? cn(containerBase, className) : containerBase,
+            className: cx(containerBase, className),
             style: useMotionCollapse ? { ...style, width: containerWidth.get(), left: 0 } : style,
             ...props,
             children: [
@@ -720,7 +710,7 @@ function SidebarTrigger({
       size: "icon-sm",
       iconTone: "chrome",
       "data-auto-tone": props.iconTone ? "off" : "on",
-      className: className ? cn(SIDEBAR_TRIGGER_CLASS, className) : SIDEBAR_TRIGGER_CLASS,
+      className: cx(SIDEBAR_TRIGGER_CLASS, className),
       onClick: (event) => {
         onClick?.(event);
         toggleSidebar();
@@ -748,7 +738,7 @@ function SidebarRail({
       tabIndex: -1,
       onClick: toggleSidebar,
       title: label,
-      className: className ? cn(SIDEBAR_RAIL_CLASS, className) : SIDEBAR_RAIL_CLASS,
+      className: cx(SIDEBAR_RAIL_CLASS, className),
       ...props
     }
   );
@@ -758,11 +748,9 @@ var sidebarWidthPx = (wrapper) => {
   const value = parseFloat(raw);
   if (Number.isNaN(value)) return 256;
   if (!raw.endsWith("rem")) return value;
-  const rootSize = parseFloat(
-    getComputedStyle(document.documentElement).fontSize
-  );
-  return value * (Number.isNaN(rootSize) ? 16 : rootSize);
+  return value * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
 };
+var findSidebarWrapper = (el) => el?.closest('[data-slot="sidebar-wrapper"]') ?? null;
 function SidebarResizeHandle({
   min,
   max,
@@ -774,11 +762,8 @@ function SidebarResizeHandle({
   const ref = React2.useRef(null);
   const [reportedWidth, setReportedWidth] = React2.useState(null);
   React2.useEffect(() => {
-    const wrapper = ref.current?.closest(
-      '[data-slot="sidebar-wrapper"]'
-    );
-    if (!wrapper) return;
-    setReportedWidth(sidebarWidthPx(wrapper));
+    const wrapper = findSidebarWrapper(ref.current);
+    if (wrapper) setReportedWidth(sidebarWidthPx(wrapper));
   }, [state]);
   const activateResize = useDragActivation();
   const touchPress = React2.useRef(false);
@@ -786,15 +771,14 @@ function SidebarResizeHandle({
   React2.useEffect(() => () => endDrag.current?.(), []);
   if (isMobile) return null;
   const expanded = state === "expanded";
+  const clamp = (n) => Math.min(max, Math.max(min, n));
   const handlePointerDown = (press) => {
     touchPress.current = press.pointerType === "touch";
     activateResize(press, (event, target) => {
       touchPress.current = false;
       if (event.button !== 0 || endDrag.current) return;
       if (event.pointerType !== "touch") event.preventDefault();
-      const wrapper = target.closest(
-        '[data-slot="sidebar-wrapper"]'
-      );
+      const wrapper = findSidebarWrapper(target);
       if (!wrapper) return;
       const startX = event.clientX;
       const startWidth = sidebarWidthPx(wrapper);
@@ -804,42 +788,38 @@ function SidebarResizeHandle({
         const delta = moveEvent.clientX - startX;
         if (Math.abs(delta) > 4) moved = true;
         if (!expanded) return;
-        latest = Math.min(max, Math.max(min, startWidth + delta));
+        latest = clamp(startWidth + delta);
         wrapper.style.setProperty("--sidebar-width", `${latest}px`);
       };
       endDrag.current = beginPanelResize({ pointerId: event.pointerId, currentTarget: target }, onMove, (released) => {
         endDrag.current = null;
-        if (!moved && released) {
-          toggleSidebar();
-        } else if (moved && expanded) {
+        if (moved && expanded) {
           setReportedWidth(latest);
           onCommit(latest);
-        } else if (moved && released) {
+        } else if (released) {
           toggleSidebar();
         }
       });
     });
   };
-  const RESIZE_STEP = 16;
   const handleKeyDown = (event) => {
-    if (event.key === "Enter" || event.key === " ") {
+    const key = event.key;
+    if (key === "Enter" || key === " ") {
       event.preventDefault();
       toggleSidebar();
       return;
     }
-    const wrapper = event.currentTarget.closest(
-      '[data-slot="sidebar-wrapper"]'
-    );
+    const wrapper = findSidebarWrapper(event.currentTarget);
     if (!wrapper) return;
     const current = sidebarWidthPx(wrapper);
-    const next = event.key === "ArrowRight" ? current + RESIZE_STEP : event.key === "ArrowLeft" ? current - RESIZE_STEP : event.key === "End" ? max : event.key === "Home" ? min : null;
+    const next = key === "ArrowRight" ? current + 16 : key === "ArrowLeft" ? current - 16 : key === "End" ? max : key === "Home" ? min : null;
     if (next === null) return;
     event.preventDefault();
     if (!expanded) {
       toggleSidebar();
       return;
     }
-    const clamped = Math.min(max, Math.max(min, next));
+    const clamped = clamp(next);
     wrapper.style.setProperty("--sidebar-width", `${clamped}px`);
     setReportedWidth(clamped);
     onCommit(clamped);
@@ -851,16 +831,12 @@ function SidebarResizeHandle({
       "data-sidebar": "resize-handle",
       "data-slot": "sidebar-resize-handle",
       "data-panel-edge": "right",
-      ...expanded ? {
-        role: "separator",
-        "aria-orientation": "vertical",
-        "aria-label": "Resize sidebar",
-        ...reportedWidth !== null ? {
-          "aria-valuenow": Math.round(reportedWidth),
-          "aria-valuemin": min,
-          "aria-valuemax": max
-        } : {}
-      } : { "aria-label": "Expand sidebar" },
+      role: expanded ? "separator" : void 0,
+      "aria-orientation": expanded ? "vertical" : void 0,
+      "aria-label": expanded ? "Resize sidebar" : "Expand sidebar",
+      "aria-valuenow": expanded && reportedWidth !== null ? Math.round(reportedWidth) : void 0,
+      "aria-valuemin": expanded && reportedWidth !== null ? min : void 0,
+      "aria-valuemax": expanded && reportedWidth !== null ? max : void 0,
       onPointerDown: handlePointerDown,
       onClick: () => {
         const tap = touchPress.current;
@@ -869,12 +845,10 @@ function SidebarResizeHandle({
       },
       onKeyDown: handleKeyDown,
       title: expanded ? "Drag to resize \xB7 arrow keys to nudge \xB7 click to collapse" : "Expand sidebar",
-      className: className ? cn(
-        "absolute inset-y-0 right-0 z-30 hidden w-2.5 outline-none sm:block",
-        panel_resize_handle_default.handle,
-        expanded ? "cursor-col-resize" : "cursor-e-resize",
+      className: cx(
+        `absolute inset-y-0 right-0 z-30 hidden w-2.5 outline-none sm:block ${panel_resize_handle_default.handle ? `${panel_resize_handle_default.handle} ` : ""}${expanded ? "cursor-col-resize" : "cursor-e-resize"}`,
         className
-      ) : `absolute inset-y-0 right-0 z-30 hidden w-2.5 outline-none sm:block${panel_resize_handle_default.handle ? ` ${panel_resize_handle_default.handle}` : ""} ${expanded ? "cursor-col-resize" : "cursor-e-resize"}`,
+      ),
       ...props
     }
   );
@@ -898,12 +872,24 @@ var SIDEBAR_MENU_SKELETON_CLASS = "flex h-8 items-center gap-2 rounded-[var(--na
 var SIDEBAR_MENU_SUB_CLASS = "mx-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l border-sidebar-border px-3 py-0.5 group-data-[collapsible=icon]:hidden";
 var SIDEBAR_MENU_SUB_ITEM_CLASS = "group/menu-sub-item relative";
 var SIDEBAR_MENU_SUB_BUTTON_CLASS = "flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-[var(--nav-radius-item)] px-3 text-sidebar-foreground ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:hidden hover:bg-sidebar-hover hover:text-sidebar-hover-foreground focus-visible:ring-2 active:bg-sidebar-hover active:text-sidebar-hover-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-sm data-[size=sm]:text-xs data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-active:hover:bg-sidebar-accent data-active:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-current";
+var cx = (base, extra) => extra ? cn(base, extra) : base;
+function sidebarEl(Tag, slot, base, className, props) {
+  return /* @__PURE__ */ jsx2(
+    Tag,
+    {
+      "data-slot": `sidebar-${slot}`,
+      "data-sidebar": slot,
+      className: cx(base, className),
+      ...props
+    }
+  );
+}
 function SidebarInset({ className, ...props }) {
   return /* @__PURE__ */ jsx2(
     "main",
     {
       "data-slot": "sidebar-inset",
-      className: className ? cn(SIDEBAR_INSET_CLASS, className) : SIDEBAR_INSET_CLASS,
+      className: cx(SIDEBAR_INSET_CLASS, className),
       ...props
     }
   );
@@ -912,141 +898,51 @@ function SidebarInput({
   className,
   ...props
 }) {
-  return /* @__PURE__ */ jsx2(
-    Input,
-    {
-      "data-slot": "sidebar-input",
-      "data-sidebar": "input",
-      className: className ? cn(SIDEBAR_INPUT_CLASS, className) : SIDEBAR_INPUT_CLASS,
-      ...props
-    }
-  );
+  return sidebarEl(Input, "input", SIDEBAR_INPUT_CLASS, className, props);
 }
 function SidebarHeader({ className, ...props }) {
-  return /* @__PURE__ */ jsx2(
-    "div",
-    {
-      "data-slot": "sidebar-header",
-      "data-sidebar": "header",
-      className: className ? cn(SIDEBAR_HEADER_CLASS, className) : SIDEBAR_HEADER_CLASS,
-      ...props
-    }
-  );
+  return sidebarEl("div", "header", SIDEBAR_HEADER_CLASS, className, props);
 }
 function SidebarFooter({ className, ...props }) {
-  return /* @__PURE__ */ jsx2(
-    "div",
-    {
-      "data-slot": "sidebar-footer",
-      "data-sidebar": "footer",
-      className: className ? cn(SIDEBAR_FOOTER_CLASS, className) : SIDEBAR_FOOTER_CLASS,
-      ...props
-    }
-  );
+  return sidebarEl("div", "footer", SIDEBAR_FOOTER_CLASS, className, props);
 }
 function SidebarSeparator({
   className,
   ...props
 }) {
-  return /* @__PURE__ */ jsx2(
-    Separator,
-    {
-      "data-slot": "sidebar-separator",
-      "data-sidebar": "separator",
-      className: className ? cn(SIDEBAR_SEPARATOR_CLASS, className) : SIDEBAR_SEPARATOR_CLASS,
-      ...props
-    }
-  );
+  return sidebarEl(Separator, "separator", SIDEBAR_SEPARATOR_CLASS, className, props);
 }
 function SidebarContent({ className, ...props }) {
-  return /* @__PURE__ */ jsx2(
-    "div",
-    {
-      "data-slot": "sidebar-content",
-      "data-sidebar": "content",
-      className: className ? cn(SIDEBAR_CONTENT_CLASS, className) : SIDEBAR_CONTENT_CLASS,
-      ...props
-    }
-  );
+  return sidebarEl("div", "content", SIDEBAR_CONTENT_CLASS, className, props);
 }
 function SidebarGroup({ className, ...props }) {
-  return /* @__PURE__ */ jsx2(
-    "div",
-    {
-      "data-slot": "sidebar-group",
-      "data-sidebar": "group",
-      className: className ? cn(SIDEBAR_GROUP_CLASS, className) : SIDEBAR_GROUP_CLASS,
-      ...props
-    }
-  );
+  return sidebarEl("div", "group", SIDEBAR_GROUP_CLASS, className, props);
 }
 function SidebarGroupLabel({
   className,
   asChild = false,
   ...props
 }) {
-  const Comp = asChild ? Slot.Root : "div";
-  return /* @__PURE__ */ jsx2(
-    Comp,
-    {
-      "data-slot": "sidebar-group-label",
-      "data-sidebar": "group-label",
-      className: className ? cn(SIDEBAR_GROUP_LABEL_CLASS, className) : SIDEBAR_GROUP_LABEL_CLASS,
-      ...props
-    }
-  );
+  return sidebarEl(asChild ? Slot.Root : "div", "group-label", SIDEBAR_GROUP_LABEL_CLASS, className, props);
 }
 function SidebarGroupAction({
   className,
   asChild = false,
   ...props
 }) {
-  const Comp = asChild ? Slot.Root : "button";
-  return /* @__PURE__ */ jsx2(
-    Comp,
-    {
-      "data-slot": "sidebar-group-action",
-      "data-sidebar": "group-action",
-      className: className ? cn(SIDEBAR_GROUP_ACTION_CLASS, className) : SIDEBAR_GROUP_ACTION_CLASS,
-      ...props
-    }
-  );
+  return sidebarEl(asChild ? Slot.Root : "button", "group-action", SIDEBAR_GROUP_ACTION_CLASS, className, props);
 }
 function SidebarGroupContent({
   className,
   ...props
 }) {
-  return /* @__PURE__ */ jsx2(
-    "div",
-    {
-      "data-slot": "sidebar-group-content",
-      "data-sidebar": "group-content",
-      className: className ? cn(SIDEBAR_GROUP_CONTENT_CLASS, className) : SIDEBAR_GROUP_CONTENT_CLASS,
-      ...props
-    }
-  );
+  return sidebarEl("div", "group-content", SIDEBAR_GROUP_CONTENT_CLASS, className, props);
 }
 function SidebarMenu({ className, ...props }) {
-  return /* @__PURE__ */ jsx2(
-    "ul",
-    {
-      "data-slot": "sidebar-menu",
-      "data-sidebar": "menu",
-      className: className ? cn(SIDEBAR_MENU_CLASS, className) : SIDEBAR_MENU_CLASS,
-      ...props
-    }
-  );
+  return sidebarEl("ul", "menu", SIDEBAR_MENU_CLASS, className, props);
 }
 function SidebarMenuItem({ className, ...props }) {
-  return /* @__PURE__ */ jsx2(
-    "li",
-    {
-      "data-slot": "sidebar-menu-item",
-      "data-sidebar": "menu-item",
-      className: className ? cn(SIDEBAR_MENU_ITEM_CLASS, className) : SIDEBAR_MENU_ITEM_CLASS,
-      ...props
-    }
-  );
+  return sidebarEl("li", "menu-item", SIDEBAR_MENU_ITEM_CLASS, className, props);
 }
 var sidebarMenuButtonVariants = /* @__PURE__ */ cva(
   "peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-[var(--nav-radius-item)] px-3 py-2 text-left text-sm ring-sidebar-ring outline-hidden transition-[width,height,padding] group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! hover:bg-sidebar-hover hover:text-sidebar-hover-foreground focus-visible:ring-2 active:bg-sidebar-hover active:text-sidebar-hover-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:hover:bg-sidebar-hover data-open:hover:text-sidebar-hover-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground data-active:hover:bg-sidebar-accent data-active:hover:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-current [&>span:last-child]:truncate",
@@ -1119,7 +1015,7 @@ function SidebarMenuButton({
       "data-sidebar": "menu-button",
       "data-size": size,
       "data-active": isActive,
-      className: className ? cn(baseClass, className) : baseClass,
+      className: cx(baseClass, className),
       ...props
     }
   );
@@ -1134,31 +1030,19 @@ function SidebarMenuAction({
   showOnHover = false,
   ...props
 }) {
-  const Comp = asChild ? Slot.Root : "button";
-  const baseClass = showOnHover ? SIDEBAR_MENU_ACTION_HOVER : SIDEBAR_MENU_ACTION_BASE;
-  return /* @__PURE__ */ jsx2(
-    Comp,
-    {
-      "data-slot": "sidebar-menu-action",
-      "data-sidebar": "menu-action",
-      className: className ? cn(baseClass, className) : baseClass,
-      ...props
-    }
+  return sidebarEl(
+    asChild ? Slot.Root : "button",
+    "menu-action",
+    showOnHover ? SIDEBAR_MENU_ACTION_HOVER : SIDEBAR_MENU_ACTION_BASE,
+    className,
+    props
   );
 }
 function SidebarMenuBadge({
   className,
   ...props
 }) {
-  return /* @__PURE__ */ jsx2(
-    "div",
-    {
-      "data-slot": "sidebar-menu-badge",
-      "data-sidebar": "menu-badge",
-      className: className ? cn(SIDEBAR_MENU_BADGE_CLASS, className) : SIDEBAR_MENU_BADGE_CLASS,
-      ...props
-    }
-  );
+  return sidebarEl("div", "menu-badge", SIDEBAR_MENU_BADGE_CLASS, className, props);
 }
 function SidebarMenuSkeleton({
   className,
@@ -1173,7 +1057,7 @@ function SidebarMenuSkeleton({
     {
       "data-slot": "sidebar-menu-skeleton",
       "data-sidebar": "menu-skeleton",
-      className: className ? cn(SIDEBAR_MENU_SKELETON_CLASS, className) : SIDEBAR_MENU_SKELETON_CLASS,
+      className: cx(SIDEBAR_MENU_SKELETON_CLASS, className),
       ...props,
       children: [
         showIcon && /* @__PURE__ */ jsx2(
@@ -1199,29 +1083,13 @@ function SidebarMenuSkeleton({
   );
 }
 function SidebarMenuSub({ className, ...props }) {
-  return /* @__PURE__ */ jsx2(
-    "ul",
-    {
-      "data-slot": "sidebar-menu-sub",
-      "data-sidebar": "menu-sub",
-      className: className ? cn(SIDEBAR_MENU_SUB_CLASS, className) : SIDEBAR_MENU_SUB_CLASS,
-      ...props
-    }
-  );
+  return sidebarEl("ul", "menu-sub", SIDEBAR_MENU_SUB_CLASS, className, props);
 }
 function SidebarMenuSubItem({
   className,
   ...props
 }) {
-  return /* @__PURE__ */ jsx2(
-    "li",
-    {
-      "data-slot": "sidebar-menu-sub-item",
-      "data-sidebar": "menu-sub-item",
-      className: className ? cn(SIDEBAR_MENU_SUB_ITEM_CLASS, className) : SIDEBAR_MENU_SUB_ITEM_CLASS,
-      ...props
-    }
-  );
+  return sidebarEl("li", "menu-sub-item", SIDEBAR_MENU_SUB_ITEM_CLASS, className, props);
 }
 function SidebarMenuSubButton({
   asChild = false,
@@ -1230,18 +1098,11 @@ function SidebarMenuSubButton({
   className,
   ...props
 }) {
-  const Comp = asChild ? Slot.Root : "a";
-  return /* @__PURE__ */ jsx2(
-    Comp,
-    {
-      "data-slot": "sidebar-menu-sub-button",
-      "data-sidebar": "menu-sub-button",
-      "data-size": size,
-      "data-active": isActive,
-      className: className ? cn(SIDEBAR_MENU_SUB_BUTTON_CLASS, className) : SIDEBAR_MENU_SUB_BUTTON_CLASS,
-      ...props
-    }
-  );
+  return sidebarEl(asChild ? Slot.Root : "a", "menu-sub-button", SIDEBAR_MENU_SUB_BUTTON_CLASS, className, {
+    "data-size": size,
+    "data-active": isActive,
+    ...props
+  });
 }
 
 export {

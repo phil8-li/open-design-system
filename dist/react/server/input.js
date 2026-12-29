@@ -6,6 +6,15 @@ import {
 import { cva } from "class-variance-authority";
 import { jsx } from "react/jsx-runtime";
 var INLINE_INPUT = "rounded-none border-0 bg-transparent p-0 text-body md:pointer-fine:text-sm text-foreground shadow-none";
+var ADORNMENT_CLASS = {
+  none: "",
+  start: "ps-9",
+  end: "pe-9",
+  both: "ps-9 pe-9",
+  left: "pl-9",
+  right: "pr-9",
+  "left-right": "pl-9 pr-9"
+};
 var inputVariants = /* @__PURE__ */ cva("", {
   variants: {
     variant: {
@@ -22,12 +31,7 @@ var inputVariants = /* @__PURE__ */ cva("", {
       comfortable: "h-auto min-h-12 px-4 py-2 text-base leading-normal md:pointer-fine:text-base",
       code: "h-auto min-h-14 rounded-md px-0 text-center text-2xl leading-normal tabular-nums md:pointer-fine:text-2xl"
     },
-    adornment: {
-      none: "",
-      start: "ps-9",
-      end: "pe-9",
-      both: "ps-9 pe-9"
-    }
+    adornment: ADORNMENT_CLASS
   },
   defaultVariants: { variant: "default", controlSize: "default", adornment: "none" }
 });
@@ -35,11 +39,12 @@ var INPUT_BASE_CLASS = "h-9 w-full min-w-0 rounded-3xl border border-transparent
 var inputBaseClassCache = /* @__PURE__ */ new Map();
 var MAX_INPUT_BASE_CACHE = 256;
 function getInputBaseClass(variant, controlSize, adornment) {
-  if ((variant === void 0 || variant === null || variant === "default") && (controlSize === void 0 || controlSize === null || controlSize === "default")) {
-    if (adornment === void 0 || adornment === null || adornment === "none") {
-      return INPUT_BASE_CLASS;
+  if ((variant == null || variant === "default") && (controlSize == null || controlSize === "default")) {
+    if (adornment == null || adornment === "none") return INPUT_BASE_CLASS;
+    if (Object.hasOwn(ADORNMENT_CLASS, adornment)) {
+      return `${INPUT_BASE_CLASS} ${ADORNMENT_CLASS[adornment]}`;
     }
-    return adornment === "start" ? `${INPUT_BASE_CLASS} ps-9` : adornment === "end" ? `${INPUT_BASE_CLASS} pe-9` : adornment === "both" ? `${INPUT_BASE_CLASS} ps-9 pe-9` : cn(INPUT_BASE_CLASS, inputVariants({ variant, controlSize, adornment }));
+    return cn(INPUT_BASE_CLASS, inputVariants({ variant, controlSize, adornment }));
   }
   const key = `${variant === null ? "" : variant ?? "default"}\0${controlSize === null ? "" : controlSize ?? "default"}\0${adornment === null ? "" : adornment ?? "none"}`;
   let cached = inputBaseClassCache.get(key);

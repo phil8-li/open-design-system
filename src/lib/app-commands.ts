@@ -1,26 +1,51 @@
-type SidebarCommand = "toggle-sidebar"
-type Claim = { id: SidebarCommand; handler: () => void; isActive: () => boolean }
+import { shouldIgnoreShortcut } from "./keyboard-shortcuts.js"
+import { matchesRightPanelShortcut, runRightPanelToggle } from "./right-panel-shortcut.js"
 
-// A stack, like `right-panel-shortcut`: two sidebars can be mounted at once, and
-// when the newest one leaves, the one below it answers again.
+type Claim = { handler: () => void; isActive: () => boolean; el?: HTMLElement | null }
+
 const stack: Claim[] = []
+let listeners = 0
 
-export function registerAppCommand(
-  id: SidebarCommand,
-  handler: () => void,
-  isActive: () => boolean = () => true
-) {
-  const claim = { id, handler, isActive }
-  stack.push(claim)
-  return () => {
-    const index = stack.lastIndexOf(claim)
-    if (index !== -1) stack.splice(index, 1)
-  }
+function onKeyDown(e: KeyboardEvent) {
+  if (shouldIgnoreShortcut(e)) return
+  if (matchesRightPanelShortcut(e)) { if (runRightPanelToggle()) e.preventDefault(); return }
+  if (e.key === "b" && e.altKey && !e.shiftKey && (e.metaKey || e.ctrlKey) && runAppCommand()) e.preventDefault()
 }
 
-export function runAppCommand(id: SidebarCommand) {
-  const claim = stack.findLast((item) => item.id === id && item.isActive())
-  if (!claim) return false
-  claim.handler()
+export function registerAppCommand(
+  _id: "toggle-sidebar",
+  handler: () => void,
+  isActive: () => boolean = () => true,
+  el?: HTMLElement | null
+) {
+  const claim: Claim = { handler, isActive, el }
+  stack.push(claim)
+  return () => { const i = stack.lastIndexOf(claim); if (i !== -1) stack.splice(i, 1) }
+}
+
+export function runAppCommand(_id?: "toggle-sidebar") {
+  let win: Claim | undefined
+  for (const item of stack) if (item.isActive() && (!win || !item.el?.contains(win.el ?? null))) win = item
+  if (!win) return false
+  win.handler()
   return true
+}
+
+export function mountSidebarShortcut(
+  register: false | ((toggle: () => void) => void | (() => void)) | undefined,
+  toggle: () => void,
+  isActive: () => boolean,
+  el: HTMLElement | null
+) {
+  if (++listeners === 1) window.addEventListener("keydown", onKeyDown)
+  const off = register === false ? undefined
+    : typeof register === "function" ? register(toggle)
+    : registerAppCommand("toggle-sidebar", toggle, isActive, el)
+  let on = true
+  return () => {
+    if (!on) return
+    on = false
+    if (typeof off === "function") off()
+    if (--listeners === 0) window.removeEventListener("keydown", onKeyDown)
+  }
 }
