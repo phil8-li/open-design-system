@@ -62,7 +62,13 @@ test("the standalone catalog covers the entire source tree and serves every publ
     }
   }
   await Promise.all([...assetPaths].map(async path => assert.ok((await stat(join(output,path))).isFile(), path)))
-  assert.equal([...pages.values()].filter(html => html.includes("data-react-specimen=")).length, 14)
+  assert.equal([...pages.values()].filter(html => html.includes("data-react-specimen=")).length, 16)
+  for (const [slug, label] of [["proposal-block", "Suggested checklist"], ["document-link", "Trail map"]]) {
+    const html = pages.get("/ds/components/ui/" + slug)
+    assert.ok(html.includes(`data-react-specimen="ui/${slug}"`))
+    assert.ok(html.includes(label))
+    assert.ok(html.includes(`/blob/main/catalog/specimens/ui-${slug}.mjs`))
+  }
   const empty = pages.get("/ds/components/ui/empty-state")
   for (const phrase of ["No notes yet", "Create note", "This folder is empty", "Use when", "Avoid when", "one short heading", "one action"]) {
     assert.ok(empty.includes(phrase), phrase)

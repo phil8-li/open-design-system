@@ -3,7 +3,7 @@ import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 
 import { createRequire } from "node:module"
 import { basename, dirname, join, relative, resolve, sep } from "node:path"
 import { pathToFileURL } from "node:url"
-import { ROOT, filesUnder, loadCatalogSource, readJson } from "./ds-source-index.mjs"
+import { ROOT, SOURCE, filesUnder, loadCatalogSource, readJson } from "./ds-source-index.mjs"
 import { buildCss } from "./build-css.mjs"
 import { buildReact } from "./build-react.mjs"
 import { isEntry, realRoot } from "./entry.mjs"
@@ -46,6 +46,8 @@ const FOUNDATION_ICONS = {
 
 const DEFAULT_INTERACTIVE_SPECIMENS = new Set([
   "chat/approval-card",
+  "ui/document-link",
+  "ui/proposal-block",
   "ui/collapsible",
   "ui/sheet",
   "ui/tooltip",
@@ -55,12 +57,14 @@ const DEFAULT_INTERACTIVE_SPECIMENS = new Set([
 ])
 
 const DEFAULT_SPECIMEN_CSS_MODULES = new Set([
+  "ui/document-link",
   "ui/dropdown-menu",
   "ui/tooltip",
   "left-panel/a1-collapse-state",
 ])
 
 const SPECIMEN_CSS_MODULE_OUT = {
+  "ui/document-link": "catalog/specimens/surface-motion.css",
   "ui/dropdown-menu": "catalog/specimens/surface-motion.css",
   "ui/tooltip": "catalog/specimens/surface-motion.css",
   "left-panel/a1-collapse-state": "catalog/specimens/sidebar.css",
@@ -85,6 +89,15 @@ const SPECIMEN_CSS_CONFIG = {
   "ui/textarea": {},
   "ui/cell": {},
   "ui/empty-state": { iconInk: true, texture: true },
+  "ui/proposal-block": {
+    sources: ["src/components/ui/proposal-block.tsx", "src/components/ui/button.tsx"],
+    iconInk: true,
+    texture: true,
+  },
+  "ui/document-link": {
+    sources: ["src/components/ui/document-link.tsx", "src/components/ui/dropdown-menu.tsx"],
+    extra: ":root{--content-canvas-bg:var(--canvas)}",
+  },
   "ui/separator": {},
   "ui/skeleton": {},
   "ui/collapsible": {
@@ -221,7 +234,8 @@ const pairs = (entries = [], keyField, valField, { kbd = false, hrefField = null
     return `<div class="ds-kv-row"><dt>${keyHtml}</dt><dd>${prose(e[valField])}</dd></div>`
   }).join("")}</dl>`
   : ""
-const sourceUrl = (file, line) => `https://github.com/phil8-li/open-design-system/blob/main/${file.startsWith("src/") ? "" : "reference/command-space/src/app/ds/"}${file.split("/").map(encodeURIComponent).join("/")}${line ? "#L" + line : ""}`
+const referencePrefix = relative(ROOT, SOURCE).split(sep).join("/") + "/"
+const sourceUrl = (file, line) => `https://github.com/phil8-li/open-design-system/blob/main/${/^(src|catalog)\//.test(file) ? "" : referencePrefix}${file.split("/").map(encodeURIComponent).join("/")}${line ? "#L" + line : ""}`
 const details = (label, content, open, cls = "ds-source") => `<details${cls ? ` class="${cls}"` : ""}${open ? " open" : ""}><summary>${esc(label)}</summary>${content}</details>`
 const search = (label, id, placeholder = "") => `<div class="ds-controls"><label for="search-${id}">${esc(label)}</label><input class="ui-field" id="search-${id}" type="search" data-filter="${id}"${placeholder ? ` placeholder="${esc(placeholder)}"` : ""}><output aria-live="polite" class="ds-count" data-result-count="${id}"></output></div>`
 const titleFor = page => page.title ?? pretty(page.route.split("/").at(-2) ?? "Study") + " frame"
@@ -1154,7 +1168,7 @@ const VENDOR_CJS_SPECS = [
 // Pass 1 bundles one shared immutable `chunks/vendor-[HASH].js` (React + ReactDOM + scheduler +
 // tailwind-merge's `createTailwindMerge` only, NOT `getDefaultConfig`). Pass 2 builds each specimen
 // separately with virtual proxy modules importing from that vendor chunk, so each specimen stays
-// strictly tree-shaken to its own components while avoiding 5 duplicate copies of React/ReactDOM.
+// strictly tree-shaken to its own components while avoiding duplicate copies of React/ReactDOM.
 async function buildCatalogHydration(root, output, esbuild, browserTabStripChunkRel) {
   const dispatcherPath = join(root, "catalog/hydrate.mjs")
   const dispatcherSource = await readFile(dispatcherPath, "utf8")
@@ -2788,7 +2802,7 @@ ${stylesheets}<script>(()=>{${mobileHead}})()</script><script type="module" src=
   }
   await Promise.all(phase2Tasks)
 
-  // Phase 3: Build & publish all 208 HTML pages + route-index.json in parallel!
+  // Phase 3: Build & publish all HTML pages + route-index.json in parallel!
   const studyPhotos = studyImages.map(file => posixRelative(studyRoot, file))
   const homeSection = (item, body) => `<section id="${item.id}" class="catalog-home-section"><h2>${esc(item.title)}</h2>${paragraph(item.description)}${body}</section>`
 

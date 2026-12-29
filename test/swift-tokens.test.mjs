@@ -608,11 +608,12 @@ test("css/interactions.css keeps placeholder opacity 1 and light-mode destructiv
 test("native phone registry entries point to public views, examples, tests and docs", () => {
   const { module, components } = JSON.parse(readRepo("ios/registry.json"))
   assert.equal(module, "MobileUI")
-  assert.deepEqual(components.map(entry => entry.name).sort(), ["MobileActionRow", "MobileCardStatus", "MobileSheet"])
+  assert.deepEqual(components.map(entry => entry.name).sort(), ["MobileActionRow", "MobileCardStatus", "MobileDocumentLink", "MobileProposalBlock", "MobileSheet"])
   for (const { name, source, example } of components) {
     assert.ok(readRepo(`ios/Sources/${module}/${source}`).includes(`public struct ${name}`))
     assert.ok(readRepo(`ios/Examples/MobileUIStudio/App/${example}`).includes(`${name}(`))
-    for (const file of ["ios/Tests/MobileUITests/NavigationHostingTests.swift", "ios/README.md", "docs/API.md", "CHANGELOG.md"]) {
+    const tests = example === "SuggestionReview.swift" ? "ProposalAndLinkTests" : "NavigationHostingTests"
+    for (const file of [`ios/Tests/MobileUITests/${tests}.swift`, "ios/README.md", "docs/API.md", "CHANGELOG.md"]) {
       assert.ok(readRepo(file).includes(name), `${file} is missing ${name}`)
     }
   }

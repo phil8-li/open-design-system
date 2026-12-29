@@ -755,6 +755,14 @@ function fields(object, indent, path, ctx) {
       }
     }
   }
+  // Phone roles with an exact shared equivalent follow the shared token.
+  if (pathKey === "platform.spring") {
+    for (const [role, shared] of Object.entries({ press: "snappy", standard: "lively", fullScreen: "fullScreen", fade: "crossfade" })) {
+      if (!isSpringSpec(ctx.springs?.[shared])) continue
+      claimName(used, role, role)
+      lines.push(`${indent}public static let \`${role}\` = DesignTokens.motion.spring.${shared}.spec`)
+    }
+  }
   return lines
 }
 
@@ -765,6 +773,7 @@ export function generate(tokens, options = {}) {
     ? iosPlatform.dynamicType
     : DYNAMIC_TYPE_STYLES
   const ctx = {
+    springs: tokens?.motion?.spring,
     radiusLadder: isPlainObject(tokens?.radius) ? tokens.radius.ladder : undefined,
     dynamicTypeStyles,
     getBaseVars() {

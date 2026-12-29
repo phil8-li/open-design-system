@@ -2,17 +2,23 @@
 "use client";
 import {
   TabStrip
-} from "./react/chunks/chunk-EIOO7MY4.js";
+} from "./react/chunks/chunk-ZQJNAEOZ.js";
 import {
   LayoutScope
 } from "./react/chunks/chunk-ACHYAUDF.js";
+import {
+  DocumentLink
+} from "./react/chunks/chunk-Z5JF4H2V.js";
+import {
+  ProposalBlock
+} from "./react/chunks/chunk-7MK2H32R.js";
 import {
   defaultTabStripColors
 } from "./react/chunks/chunk-4TMF4RUH.js";
 import {
   NavSwapStaticProvider
 } from "./react/chunks/chunk-OMRASEKP.js";
-import "./react/chunks/chunk-7S6HHTCC.js";
+import "./react/chunks/chunk-UFPKSC63.js";
 import "./react/chunks/chunk-XD4U5VGU.js";
 import {
   useImeGuard
@@ -324,6 +330,7 @@ export {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
+  DocumentLink,
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
@@ -344,6 +351,7 @@ export {
   LayoutScope,
   NavSwapStaticProvider,
   PortalContainerProvider,
+  ProposalBlock,
   SKELETON_SHAPE_CLASS,
   Separator,
   Sheet,

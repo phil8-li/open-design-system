@@ -203,6 +203,26 @@ For both controls, give each item a distinct `value`. A duplicate emits the same
 | Error and Retry | When not `loading`, `error` renders `<p role="alert">{error}</p>` after the rows, which stay, and an optional keyboard-operable `onRetry` button (`>= 44x44px`, `retryLabel` default `"Retry"`). When the button leaves with the focus, the list takes the focus |
 | Long-press and keyboard parity | `onLongPress` uses `useLongPress` with `holdDelayMs: 500`, suppresses the trailing pointer `click` after a triggered or canceled press, prevents native `contextmenu`, and fires on `Shift+F10` or `ContextMenu`. Pass `secondaryAction={{ label, icon?, onClick }}` for an explicit `>= 44x44px` sibling button |
 
+#### Archive a row
+
+Use `archive` on a chat or document row. Swipe toward the leading edge to reveal Archive, or use the More menu with a keyboard or screen reader. A full swipe archives on release. The host confirms the write by setting `archived` and keeps the keyed row mounted for Undo. Leave it unchanged on failure. Set `disabled` while a write is pending. Supply `archive.labels` for localized `more`, `archive`, `archived` and `undo` strings. Include the row name in `more` for a non-text title.
+
+```tsx
+import { useState } from "react"
+import { MobileList, MobileListItem } from "@phil8-li/open-design-system/react/mobile-list"
+
+export function TrailList() {
+  const [archived, setArchived] = useState(false)
+  return <MobileList label="Trips">
+    <MobileListItem title="Trail map" archive={{
+      archived, onArchive: () => setArchived(true), onUndo: () => setArchived(false),
+    }} />
+  </MobileList>
+}
+```
+
+The swipe starts at 12 px. Reveal more than 60 px or flick faster than 200 px/s toward the leading edge to open Archive. To archive, release at least 80 px beyond the 144 px action width. Speed alone never archives. See [gesture limits](LIMITS.md#limits). On iOS, use [MobileActionRow](../ios/README.md#phone-lists) with an Archive command and an Undo toast.
+
 ### `MobileTextField`
 
 | State / behavior | Implementation contract |

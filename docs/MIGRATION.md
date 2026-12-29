@@ -2,11 +2,19 @@
 
 ## Phone controls
 
-To adopt [phone patterns](mobile.md#phone-patterns), add `css/mobile-patterns.css` after the mobile styles. Existing imports and defaults stay the same. To roll back, use `FloatingTabBar`, remove the toolbar and optional sheet, search and list props, then drop the extra stylesheet.
+To adopt [phone patterns](mobile.md#phone-patterns), add `css/mobile-patterns.css` after the mobile styles. Existing imports and defaults stay the same. Opt into [Archive and Undo](mobile.md#archive-a-row) with `MobileListItem.archive` and retain the row until Undo expires. To roll back, use `FloatingTabBar`, remove the toolbar and optional sheet, search and list props, then drop the extra stylesheet.
 
 Swift switches over `DesignTokens.DynamicTypeStyle` need a `case .callout` for the new list typography. Return `.callout` when mapping to SwiftUI or UIKit text styles. If you group styles by size, you can handle `.body` and `.callout` together.
 
 Version 1 registry trees now require nonblank control labels. Supply `MobileSheet.actions` as an array of objects with a label and an `onClick` action. For `MobileListItem.secondaryAction`, text such as `"Edit"` still works as a caption. For a button, use `{ "label": "Edit", "onClick": { "$action": "edit" } }`. Move decorative nodes to `trailing`. Omit `MobileEditorToolbar.editorRef` from JSON and supply the ref in React for selection restoration.
+
+## Empty states
+
+Compact actions inside `Sidebar` now use `--sidebar-foreground`, `--sidebar`, `--sidebar-hover` and `--sidebar-border`. Remove local button color overrides that compensated for the page background.
+
+## Suggestions and related documents
+
+Existing imports still work. Add `ProposalBlock` and `DocumentLink` from `react` or their [small entries](API.md#suggestions-and-related-documents) with `react/desktop.css`. On iOS, import `MobileUI` for `MobileProposalBlock` and `MobileDocumentLink`. No stored data changes.
 
 ## Opt in to selection checks
 

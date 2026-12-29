@@ -70,6 +70,10 @@ export function makePropsFor(rng, comp) {
       delete props.review
     }
   }
+  if (comp.name === "ProposalBlock") {
+    props.parts = [{ kind: "text", text: "Pack" }, { kind: "todo", text: "Map", checked: false },
+      { kind: "table", columns: ["Item"], rows: [["Bottle"]] }]
+  }
   if (comp.name === "Button" && typeof props.size === "string" && props.size.startsWith("icon")) {
     props["aria-label"] = "Icon action"
   }

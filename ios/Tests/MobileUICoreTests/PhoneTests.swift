@@ -31,6 +31,14 @@ final class PhoneTests: XCTestCase {
         XCTAssertFalse(RowSwipe(leadingCount: 1, trailingCount: 1, allowsLongSwipe: false).armed(at: -400))
     }
 
+    func testSingleArchiveCommandDisarmsOnReversal() {
+        let row = RowSwipe(leadingCount: 0, trailingCount: 1, allowsLongSwipe: true)
+        XCTAssertEqual(row.trailing, 70)
+        XCTAssertTrue(row.armed(at: -150))
+        XCTAssertFalse(row.armed(at: -149))
+        XCTAssertEqual(row.resting(at: -149, velocity: 0), -70)
+    }
+
     func testListRoles() {
         typealias T = DesignTokens.platform.listType
         let roles = [T.largeHeading, T.heading, T.section, T.label, T.rowName, T.rowText, T.time]
@@ -44,8 +52,9 @@ final class PhoneTests: XCTestCase {
     func testSpringRoles() {
         typealias S = DesignTokens.platform.spring
         typealias Shared = DesignTokens.motion.spring
-        let roles = [Shared.snappy.spec, Shared.lively.spec, S.swipe, S.stretch, S.sheet,
-                     Shared.fullScreen.spec, Shared.crossfade.spec]
+        let roles = [S.press, S.standard, S.swipe, S.stretch, S.sheet, S.fullScreen, S.fade]
+        XCTAssertEqual([S.press, S.standard, S.fullScreen, S.fade],
+                       [Shared.snappy.spec, Shared.lively.spec, Shared.fullScreen.spec, Shared.crossfade.spec])
         XCTAssertEqual(roles.map(\.response), [0.18, 0.30, 0.26, 0.25, 0.40, 0.45, 0.15])
         XCTAssertEqual(roles.map(\.dampingFraction), [0.92, 0.80, 0.88, 0.70, 0.86, 0.90, 1])
     }

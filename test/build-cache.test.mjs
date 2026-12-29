@@ -405,7 +405,7 @@ test("build-ds incremental invalidation matrix, contracts, pruning guard, and ex
   assert.ok(cold.writes > 400)
 
   const published = JSON.parse(await readFile(join(out, "route-index.json"), "utf8"))
-  assert.equal(published.routes.length, 208)
+  assert.equal(published.routes.length, 210)
 
   // Check Contract 4.2, 4.3, 4.4 & P1-02 assertions
   const coreCss = await readFile(join(out, "catalog/core.css"), "utf8")
@@ -425,11 +425,11 @@ test("build-ds incremental invalidation matrix, contracts, pruning guard, and ex
   assert.ok(libMatch, "home page must embed synchronous #catalog-library-data")
   const parsedLib = JSON.parse(libMatch[1])
   assert.ok(Array.isArray(parsedLib) && parsedLib.length > 0)
-  assert.equal(parsedLib.reduce((sum, [, items]) => sum + items.length, 0), 188)
+  assert.equal(parsedLib.reduce((sum, [, items]) => sum + items.length, 0), 190)
 
   const staticSpecimens = ["ui/button", "ui/input", "ui/textarea", "ui/cell", "ui/empty-state", "ui/separator", "ui/skeleton"]
-  const interactiveSpecimens = ["chat/approval-card", "ui/collapsible", "ui/sheet", "ui/tooltip", "ui/dropdown-menu", "ui/tab-strip", "left-panel/a1-collapse-state"]
-  const cssModuleSpecimens = new Set(["ui/dropdown-menu", "ui/tooltip", "left-panel/a1-collapse-state"])
+  const interactiveSpecimens = ["chat/approval-card", "ui/collapsible", "ui/sheet", "ui/tooltip", "ui/dropdown-menu", "ui/document-link", "ui/proposal-block", "ui/tab-strip", "left-panel/a1-collapse-state"]
+  const cssModuleSpecimens = new Set(["ui/document-link", "ui/dropdown-menu", "ui/tooltip", "left-panel/a1-collapse-state"])
   for (const name of staticSpecimens) {
     const html = await readFile(join(out, "ds/components", name, "index.html"), "utf8")
     assert.ok(html.includes(`data-react-specimen="${name}"`))
@@ -460,7 +460,7 @@ test("build-ds incremental invalidation matrix, contracts, pruning guard, and ex
     assert.ok(!code.includes("tabCornerRadius"), `${file} must not bundle BrowserTabStrip`)
   }
 
-  // Exhaustive aria-current="page" parity across ALL 208 routes
+  // Exhaustive aria-current="page" parity across ALL 210 routes
   const source = await loadCatalogSource({ root: dir })
   const sidebarRoutes = new Set([
     "/ds",

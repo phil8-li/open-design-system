@@ -246,6 +246,53 @@ test("list loading, empty, error, selected and secondary actions are accessible"
   assert.match(row, /disabled="" aria-label="Edit"/)
 })
 
+test("archive rows expose a named menu, then a confirmed receipt with Undo", () => {
+  const row = (archived, disabled = false) => renderToStaticMarkup(h(MobileListItem, {
+    title: "Packing list", disabled, archive: { archived, onArchive() {}, onUndo() {} },
+  }))
+  assert.match(row(false), /aria-label="More, Packing list".*aria-haspopup="menu"|aria-haspopup="menu".*aria-label="More, Packing list"/)
+  assert.match(row(false, true), /<button[^>]*disabled/)
+  assert.match(row(true), /role="status".*Archived.*Undo/)
+  assert.doesNotMatch(row(true), /aria-haspopup/)
+  for (const secondaryAction of ["Edit", { label: "Edit", onClick() {} }]) {
+    const html = renderToStaticMarkup(h(MobileListItem, {
+      title: "Notes", chevron: true, secondaryAction, archive: { archived: false, onArchive() {}, onUndo() {} },
+    }))
+    assert.match(html, /ods-row-chevron/)
+    assert.match(html, />Edit</)
+    assert.equal(html.includes('aria-label="Edit"'), typeof secondaryAction === "object")
+    assert.match(html, /aria-label="More, Notes"/)
+  }
+})
+
+test("archive thresholds separate a reveal, a full swipe and cancellation", async () => {
+  const { swipeAxis, swipeOffset, releaseSwipe } = await import("../src/components/mobile/archive-swipe.ts")
+  assert.equal(swipeAxis(-11, 0), "pending")
+  assert.equal(swipeAxis(12, 10), "pending")
+  assert.equal(swipeAxis(-12, 9), "horizontal")
+  assert.equal(swipeAxis(9, 12), "vertical")
+  assert.equal(swipeOffset(false, 20, 320), 3)
+  assert.equal(swipeOffset(false, -340, 320), -323)
+  const end = (dx, v = 0, open = false, cancel = false, width = 320) => releaseSwipe(open, dx, width, v, cancel)
+  assert.equal(end(-60), "closed")
+  assert.equal(end(-61), "open")
+  assert.equal(end(-25, -200), "closed")
+  assert.equal(end(-25, -201), "open")
+  assert.equal(end(12, -201), "closed")
+  assert.equal(end(-61, 200), "open")
+  assert.equal(end(-61, 201), "closed")
+  assert.equal(end(-223, -2000), "open")
+  assert.equal(end(-224), "archive")
+  assert.equal(end(-224, 0, false, false, 640), "archive")
+  assert.equal(end(-79, 0, true), "open")
+  assert.equal(end(-80, 0, true), "archive")
+  assert.equal(end(83, 0, true), "open")
+  assert.equal(end(84, 0, true), "closed")
+  assert.equal(end(-240, 0, true, true), "open")
+  assert.equal(end(-240, 0, false, true), "closed")
+  assert.equal(end(-240, 0, false, false, 0), "open")
+})
+
 test("field descriptions, disabled controls, recorder and recoverable voice errors", () => {
   const field = props => renderToStaticMarkup(h(MobileTextField, { label: "Note", clearable: true, defaultValue: "Hi", ...props }))
   const html = field({ id: "note", hint: "Hint", error: "Oops", status: "Saving", hideLabel: true, multiline: true })
@@ -633,6 +680,53 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   key(get("button"), "F10", { shiftKey: true })
   key(get("button"), "ContextMenu")
   check(secondary === 2, "long press keyboard alternatives")
+  let archived = 0, undone = 0, visits = 0
+  const archiveRow = (confirmed = false) => render(h("div", { style: { width: 320 } },
+    h(MobileList, { inset: false }, h(MobileListItem, {
+      title: "Trail kit", onClick: () => visits++,
+      archive: { archived: confirmed, onArchive: () => archived++, onUndo: () => undone++ },
+    }))))
+  archiveRow()
+  const row = get("li")
+  // Synthetic events have no native pointer to capture.
+  row.setPointerCapture = () => {}
+  function swipe(end, { start = 260, y = 30, move = end, cancel = false } = {}) {
+    const send = (type, x, y) => flushSync(() => row.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, isPrimary: true, pointerId: 2, pointerType: "touch", clientX: x, clientY: y,
+    })))
+    send("pointerdown", start, 30)
+    send("pointermove", move, y)
+    send(cancel ? "pointercancel" : "pointerup", end, y)
+  }
+  swipe(36, { y: 400 })
+  swipe(36, { cancel: true })
+  swipe(-210, { start: 15 })
+  check(!get("[data-archive]") && !archived, "ignore vertical scroll, cancellation and the back edge")
+  swipe(199, { move: 36 })
+  check(get("[data-archive]") && !archived, "reversing a full swipe disarms it")
+  get("li > button").dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }))
+  check(!visits, "drag cannot open the row")
+  flushSync(() => get("[data-archive]").click())
+  check(archived === 1 && !get("[role=status]"), "wait for archive confirmation")
+  archiveRow(true)
+  flushSync(() => get("button").click())
+  check(undone === 1, "undo the confirmed operation")
+  archiveRow()
+  swipe(36)
+  check(archived === 2, "144 px plus 80 px commits once")
+  swipe(68)
+  check(archived === 2 && get("[data-archive]"), "192 px only reveals Archive")
+  swipe(180)
+  check(archived === 3, "another 80 px archives an open row")
+  const more = get("[aria-haspopup=menu]")
+  more.focus()
+  key(more, "Enter")
+  await until(() => document.activeElement.matches("[role=menuitem]"), "archive menu focus")
+  key(document.activeElement, "Enter")
+  await until(() => archived === 4, "keyboard archive")
+  archiveRow(true)
+  check(document.activeElement.textContent === "Undo", "move focus to the receipt")
+  render(null)
   let submitted = 0
   render(h(MobileTextField, { label: "Note", defaultValue: "漢", clearable: true, onSubmit: () => submitted++ }))
   const input = get("input")

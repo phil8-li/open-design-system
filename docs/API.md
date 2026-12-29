@@ -14,6 +14,8 @@ Every public name, by entry. Put `@phil8-li/open-design-system/` before an entry
 | `react/button` | `Button`, `buttonVariants` | |
 | `react/cell` | `Cell`, `CellLeading`, `CellText`, `CellTrailing` | `CellType`, `CellSize` |
 | `react/collapsible` | `Collapsible`, `CollapsibleTrigger`, `CollapsibleContent` | |
+| `react/document-link` | `DocumentLink` | `DocumentLinkProps`, `LinkedDocument` |
+| `react/proposal-block` | `ProposalBlock` | `ProposalBlockProps`, `ProposalPart`, `ProposalState`, `ProposalChoice` |
 | `react/dropdown-menu` | See [DropdownMenu](#dropdownmenu) | |
 | `react/empty-state` | `EmptyState` | `EmptyStateAction` |
 | `react/input` | `Input` | |
@@ -27,6 +29,39 @@ Every public name, by entry. Put `@phil8-li/open-design-system/` before an entry
 | `react/textarea` | `Textarea` | |
 | `react/tooltip` | `Tooltip`, `TooltipTrigger`, `TooltipContent`, `TooltipProvider` | |
 
+### Suggestions and related documents
+
+Both components use `react/desktop.css` and accept only the props below. [SwiftUI examples](../ios/README.md#suggestions-and-related-documents) use the same states.
+
+- `ProposalBlock` previews an edit or a checklist. Pass a unique `label`, read-only `parts` (text, todo with checked, or table with columns and rows), `state`, one `primary` choice and `onUndo`. Each choice has a label and an `onSelect` callback. Optional `secondary` choices can open a destination picker or dismiss the suggestion.
+- Set `promotedTitle` to show matching first text as a bold title once. A leading Markdown heading marker and extra spaces are ignored for comparison. Other text stays intact. Pass `folder={{ value, options, onChange }}` with distinct string values and labels. Omit `onChange` for a fixed folder. A value missing from the options disables the primary action. The host supplies permitted destinations and uses the selected value when applying.
+- Set `state` to `working` while the host applies changes. The preview stays visible and action buttons are disabled. On `failed`, Retry calls `onRetry` or repeats the primary choice. Use `unavailable` to remove content and actions. Pass `status` for a specific message or `labels` for localized defaults.
+- Use `conflict` with `onRefresh` to offer only a secondary Refresh. After a successful write, `done` shows Undo and the optional `link` (label and href) and folder. If later edits prevent Undo, `edited` keeps the receipt and explains why. For a move that would change nothing, `already` shows the link followed by `status` (for example, “is already in Day trips.”) without actions.
+- `DocumentLink` accepts ordered `documents` with title, distinct href and optional archived flag. A row opens the first link. Set `header` for a menu when several documents are linked. Blank titles read “Untitled”. An empty list shows `fallback` or nothing. Optional `onOpen` handles ordinary activation while modified clicks keep browser navigation. Override `labels` for untitled, archived, menu and the more-count formatter.
+- Keep 44 px clear below the top of the caption. Put the row action beside the link. Tab reaches the link, Enter opens it, and arrow keys and Escape navigate and close the header menu.
+
+```tsx
+import { useState } from "react"
+import { DocumentLink, ProposalBlock, type ProposalState } from "@phil8-li/open-design-system/react"
+
+export function Checklist() {
+  const [state, set] = useState<ProposalState>("ready")
+  return <>
+    <ProposalBlock label="Packing list" state={state}
+      parts={[{ kind: "todo", text: "Fill water bottles", checked: false }]}
+      primary={{ label: "Add item", onSelect: () => set("done") }}
+      secondary={[{ label: "Skip", onSelect: () => set("unavailable") }]}
+      onUndo={() => set("ready")} />
+    <div style={{ minHeight: 44 }}>
+      <DocumentLink header documents={[
+        { title: "Map", href: "#map", archived: true },
+        { title: "Field guide", href: "#guide" },
+      ]} />
+    </div>
+  </>
+}
+```
+
 ### Small components
 
 | Component | Own props, default first |
@@ -36,7 +71,7 @@ Every public name, by entry. Put `@phil8-li/open-design-system/` before an entry
 | `Cell` | `cellSize` (required): `"44"`, `"50"`, `"52"`, `"56"`, `"68"`. `cellType`: `"List cell"`, `"People cell"`. `selected`, `as`. The parts `CellLeading`, `CellText` and `CellTrailing` take `as` |
 | `Collapsible` | `open`, `defaultOpen`, `onOpenChange`, `disabled` |
 | `Input` | `variant`: `default`, `outline`, `inline`, `inline-edit`, `sidebar`, `title`. `controlSize`: `default`, `sm`, `code`, `comfortable`. `adornment`: `none`, `start`, `end`, `both` reserves room for an icon that you place |
-| `EmptyState` | Required `heading`, optional `body` and one `action` with `label`, `onAction`, `disabled` and `busy`. Choose `as` from `h2`, `h3` (default) or `p`. The default `compact` layout omits the drawing. Set `layout="page"` for a primary button and an optional decorative `drawing` sized to fill 160 × 120 px. Use `fill` for a page without a sized parent. Keep the body and action supplied while `pending` hides both. Accepts `className`, no other native props. |
+| `EmptyState` | Required `heading`, optional `body` and one `action` with `label`, `onAction`, `disabled` and `busy`. Choose `as` from `h2`, `h3` (default) or `p`. The default `compact` layout omits the drawing. Its outline action uses the local sidebar foreground, surface and hover colors inside `Sidebar`. Set `layout="page"` for a primary button and an optional decorative `drawing` sized to fill 160 × 120 px. Use `fill` for a page without a sized parent. Keep the body and action supplied while `pending` hides both. Accepts `className`, no other native props. |
 | `Separator` | `orientation`: `horizontal`, `vertical`. `weight`: `hairline`, `thick`. `inset`. `decorative` is `true` |
 | `Skeleton` | `shape`: `content`, `surface`, `button`, `circle`, `device`, `flush`. `shimmer`. `as`: `div`, `span`. `SKELETON_SHAPE_CLASS` maps a shape to its class |
 | `Textarea` | `variant`: `default`, `code`, `table`, `title`. `size`: `default`, `sm`, `sm-reading` |
@@ -48,7 +83,7 @@ An icon-only Button needs an `aria-label`. An `Input` or `Textarea` needs a labe
 
 ### ChoiceCard
 
-Import `ChoiceCard` and the types `ChoiceCardProps`, `ChoiceOption` and `ChoiceAction` from `react`. The card takes just the props below. Use it to pick a lunch or to review a packing list.
+Import `ChoiceCard` and the types `ChoiceCardProps`, `ChoiceOption` and `ChoiceAction` from `react`. The card takes just the props below. Use it for a single answer or a short text review. Use [ProposalBlock](#suggestions-and-related-documents) for structured changes with a destination, progress and Undo.
 
 ```tsx
 import { ChoiceCard, type ChoiceCardProps } from "@phil8-li/open-design-system/react"
@@ -199,7 +234,7 @@ See [Registry](REGISTRY.md).
 | `react/device-posture` | `getDevicePosture`, `useDevicePosture` | `DevicePosture` |
 | `react/liquid-glass` | `LiquidGlassBar`, `LiquidGlassPill`, `LiquidGlassActionButton` | `LiquidGlassBarProps` |
 
-`useIsMobile` and `useMobileViewport` are only in `react/mobile`. See [Mobile](mobile.md) for all states and [Phone patterns](mobile.md#phone-patterns) for dock items, detail navigation, toolbar commands, sheet actions, `onSearch`, `dividers` and `chevron`.
+`useIsMobile` and `useMobileViewport` are only in `react/mobile`. See [Mobile](mobile.md) for [Archive and Undo](mobile.md#archive-a-row) and [Phone patterns](mobile.md#phone-patterns) for dock items, detail navigation, toolbar commands, sheet actions, `onSearch`, `dividers` and `chevron`.
 
 ## Catalog
 
@@ -247,6 +282,8 @@ They need no framework. Import them with the file name.
 `tokens/*`, `figma/*`, `brand/*`, `css/*` and `js/*` are open by file name, for example `tokens/tokens.json` or `tokens/dtcg/light.tokens.json`. `package.json` is open too.
 
 ## Swift
+
+Use `MobileProposalBlock` and `MobileDocumentLink` for [suggestions and related documents](../ios/README.md#suggestions-and-related-documents).
 
 Use `MobileSheet` for a titled native form. `MobileBottomInputBar` accepts optional `onAttach` and `onDictate` callbacks. Add search and a footer with `AdaptiveNavigationShell.sidebarContent(header:footer:)`. See [Phone controls](../ios/README.md#phone-controls).
 

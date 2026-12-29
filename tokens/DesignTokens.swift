@@ -1120,6 +1120,10 @@ public enum DesignTokens {
             public static let `swipe`: SpringSpec = SpringSpec(response: 0.26, dampingFraction: 0.88)
             public static let `stretch`: SpringSpec = SpringSpec(response: 0.25, dampingFraction: 0.7)
             public static let `sheet`: SpringSpec = SpringSpec(response: 0.4, dampingFraction: 0.86)
+            public static let `press` = DesignTokens.motion.spring.snappy.spec
+            public static let `standard` = DesignTokens.motion.spring.lively.spec
+            public static let `fullScreen` = DesignTokens.motion.spring.fullScreen.spec
+            public static let `fade` = DesignTokens.motion.spring.crossfade.spec
         }
     }
 }

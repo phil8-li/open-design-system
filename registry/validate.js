@@ -247,6 +247,26 @@ function inspectObjectPropSafety(rootVal, rootPath, maxSteps, nestedNodes, pushI
   return "ok"
 }
 
+// Version 1 fields describe one object shape. A proposal list mixes three shapes.
+function validProposalParts(parts, remaining) {
+  function list(value, accepts) {
+    if (!safeIsArray(value)) return false
+    const length = safeGet(value, "length").value
+    if (!Number.isSafeInteger(length) || length < 0 || length > remaining) return false
+    remaining -= length
+    for (let i = 0; i < length; i++) if (!accepts(safeGet(value, i).value)) return false
+    return true
+  }
+  const strings = row => list(row, cell => typeof cell === "string")
+  return list(parts, part => {
+    if (!isPlainObject(part) || safeGet(part, "component").value !== undefined) return false
+    const kind = safeGet(part, "kind").value
+    if (kind === "table") return strings(safeGet(part, "columns").value) && list(safeGet(part, "rows").value, strings)
+    return typeof safeGet(part, "text").value === "string"
+      && (kind === "text" || (kind === "todo" && typeof safeGet(part, "checked").value === "boolean"))
+  })
+}
+
 /** Checks the declared fields of an object prop, or of each item of a list prop. Other fields only pass the safety check. */
 function validateFields(spec, val, path, compName, pushIssue, maxSteps) {
   if (!Array.isArray(spec.fields)) return
@@ -329,6 +349,10 @@ function validatePropValue(spec, key, val, propPath, compName, maxObjSteps, nest
     if (nestedNodeProps) {
       const status = inspectObjectPropSafety(val, propPath, maxObjSteps, nestedNodeProps, pushIssue)
       if (status === "limit") return status
+    }
+    if (compName === "ProposalBlock" && key === "parts" && !validProposalParts(val, maxObjSteps)) {
+      pushIssue(issue(propPath, "ODS_PROP_TYPE", "ProposalBlock parts have an invalid shape or exceed the traversal limit",
+        "Use a shorter array of text, todo or table parts with string cells and boolean checked values"))
     }
     validateFields(spec, val, propPath, compName, pushIssue, maxObjSteps)
     return "ok"

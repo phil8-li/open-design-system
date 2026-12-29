@@ -14,7 +14,7 @@ import { ROOT } from "../scripts/ds-source-index.mjs"
 const br = buf => brotliCompressSync(buf, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }).length
 const gz = buf => gzipSync(buf, { level: 9 }).length
 const STATIC_SPECIMENS = ["ui/button", "ui/input", "ui/textarea", "ui/cell", "ui/empty-state", "ui/separator", "ui/skeleton"]
-const INTERACTIVE_SPECIMENS = ["chat/approval-card", "ui/collapsible", "ui/sheet", "ui/tooltip", "ui/dropdown-menu", "ui/tab-strip", "left-panel/a1-collapse-state"]
+const INTERACTIVE_SPECIMENS = ["chat/approval-card", "ui/collapsible", "ui/sheet", "ui/tooltip", "ui/dropdown-menu", "ui/document-link", "ui/proposal-block", "ui/tab-strip", "left-panel/a1-collapse-state"]
 
 let workspacePromise
 // One shared isolated build for every budget test, removed once the whole file finishes.
@@ -76,6 +76,8 @@ test("catalog first-load budgets: site.js, hydration, CSS, sprite and HTML", asy
     "ui-sheet": 24_000,
     "ui-tooltip": 31_000,
     "ui-dropdown-menu": 44_000,
+    "ui-document-link": 44_000,
+    "ui-proposal-block": 14_000,
     "ui-tab-strip": 14_000,
     "left-panel-a1-collapse-state": 42_000,
   }
@@ -93,7 +95,7 @@ test("catalog first-load budgets: site.js, hydration, CSS, sprite and HTML", asy
     const text = (await read(`catalog/chunks/${chunkNames.find(n => n.startsWith(slug + "-"))}`)).toString()
     assert.ok(!text.includes("data-radix-popper-content-wrapper"), `${slug} must not carry popper (menu/tooltip) code`)
   }
-  assert.equal(chunkNames.length, INTERACTIVE_SPECIMENS.length + 1, "7 specimen bundles plus 1 shared vendor chunk")
+  assert.equal(chunkNames.length, INTERACTIVE_SPECIMENS.length + 1, "9 specimen bundles plus 1 shared vendor chunk")
 
   // One flattened stylesheet on non-specimen pages — baseline 62,264 B raw before ODS-02 trim.
   const coreCss = await read("catalog/core.css")
@@ -210,6 +212,11 @@ test("public package budgets: barrel tree-shaking, compiled CSS and utils chunk"
   assert.ok(gz(taskStore) <= 3_270, `task-store ${gz(taskStore)} B gz`)
   assert.ok(gz(taskSurface) <= 13_300, `task ${gz(taskSurface)} B gz`)
   assert.ok(gz(everything) <= 116_600, `every desktop export ${gz(everything)} B gz`)
+
+  const proposal = await probe("ProposalBlock", "./dist/react/proposal-block.js")
+  const documentLink = await probe("DocumentLink", "./dist/react/document-link.js")
+  assert.ok(gz(proposal) <= 11_000, `proposal-block ${gz(proposal)} B gz`)
+  assert.ok(gz(documentLink) <= 38_000, `document-link ${gz(documentLink)} B gz`)
 
   // Measured 1,900 B, plus about 1%. Only an app that imports it pays for it: no component carries a byte of it.
   const listWindow = await probe(Object.keys(await import(join(dir, "dist/list-window.js"))).join(", "), "./dist/list-window.js")

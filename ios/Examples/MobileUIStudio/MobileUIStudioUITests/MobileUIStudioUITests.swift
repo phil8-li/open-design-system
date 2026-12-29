@@ -60,6 +60,22 @@ final class MobileUIStudioUITests: XCTestCase {
     }
 
     @MainActor
+    func testReviewChecklistAndOpenRelatedDocument() {
+        let app = launch("width-390", "reduce-motion")
+        tap(app.buttons["mobile.destination.section.controls"])
+        tap(app.buttons["Suggestion review"])
+        tap(app.buttons["Folder"])
+        tap(app.buttons["Weekends"])
+        tap(app.buttons["Add checklist"])
+        XCTAssertTrue(app.staticTexts["Done"].waitForExistence(timeout: 3))
+        tap(app.buttons["Undo"])
+        XCTAssertTrue(app.buttons["Add checklist"].waitForExistence(timeout: 3))
+        tap(app.buttons["Trail guide, 1 more document"])
+        tap(app.buttons["Equipment notes, Archived"])
+        XCTAssertTrue(app.staticTexts["The spare map is in the front pocket."].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
     func testSearchUsesCurrentTextAndClears() {
         let app = launch("width-390")
         let field = app.textFields.firstMatch

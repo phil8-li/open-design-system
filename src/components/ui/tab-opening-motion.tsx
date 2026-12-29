@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { animate } from "motion/react"
+import { animateSingleValue } from "motion/react"
 import { useAppReducedMotion } from "../motion-preferences.js"
 import { motionTokens, motionDuration, motionEase } from "../../lib/motion-tokens.js"
 
@@ -173,7 +173,7 @@ export function useTabOpeningMotion(panel: React.RefObject<HTMLElement | null>, 
       document.body.append(layer)
       target.style.opacity = "0"
       paint(0)
-      const playback = animate(0, 1, { ...motionTokens.navigation, onUpdate: paint, onComplete: cleanup })
+      const playback = animateSingleValue(0, 1, { ...motionTokens.navigation, onUpdate: paint, onComplete: cleanup })
       cleanups.push(() => { playback.stop(); cleanup() })
     }
     return () => cleanups.forEach(cleanup => cleanup())

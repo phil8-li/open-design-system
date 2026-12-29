@@ -157,6 +157,14 @@
       "types": "./dist/types/components/ui/layout-scope.d.ts",
       "default": "./dist/react/layout-scope.js"
     },
+    "./react/document-link": {
+      "types": "./dist/types/components/ui/document-link.d.ts",
+      "default": "./dist/react/document-link.js"
+    },
+    "./react/proposal-block": {
+      "types": "./dist/types/components/ui/proposal-block.d.ts",
+      "default": "./dist/react/proposal-block.js"
+    },
     "./react/task": {
       "types": "./dist/types/components/ui/task-surface.d.ts",
       "default": "./dist/react/task.js"
@@ -230,7 +238,7 @@
     "test": "node --test",
     "test:smoke": "npm run typecheck && npm run build:tokens -- --check && node --test test/public-package.test.mjs test/public-types.test.mjs test/tokens.test.mjs",
     "test:regression": "npm test",
-    "test:integration": "node --test test/components.test.mjs test/task-surface.test.mjs test/styles.test.mjs test/preview-page.test.mjs test/mobile-react.test.mjs test/mobile-visual-a11y.test.mjs test/mobile-voice-hardening.test.mjs test/list-window.test.mjs",
+    "test:integration": "node --test test/components.test.mjs test/proposal-and-link.test.mjs test/task-surface.test.mjs test/styles.test.mjs test/preview-page.test.mjs test/mobile-react.test.mjs test/mobile-visual-a11y.test.mjs test/mobile-voice-hardening.test.mjs test/list-window.test.mjs",
     "test:performance": "node --test test/perf-budgets.test.mjs test/styles.test.mjs",
     "test:stress": "ODS_STRESS=1 node --test test/task-store.test.mjs test/mobile-voice-hardening.test.mjs",
     "test:soak": "ODS_SOAK_SECONDS=${ODS_SOAK_SECONDS:-60} node --test --test-name-pattern=\"soak\" test/task-store.test.mjs",

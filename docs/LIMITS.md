@@ -10,8 +10,11 @@ Test `error.code`, not the text of the message. A message starts with the reason
 | --- | --- | --- |
 | ChoiceCard | Two to four labeled options and one recommended index in range, or nonblank review text | Invalid data shows a failure without actions. `validateTree` reports `ODS_PROP_VALUE` for an invalid count, index or variant combination. Supply valid data before drawing |
 | Native `MobileSheet` | One system navigation stack, medium and large detents | Supply the form content directly and let the host own presentation |
-| Phone row | One enabled trailing command can arm | A missing or disabled ID leaves only explicit actions |
+| `MobileActionRow` (iOS) | Start at 12 pt. Reveal past 60 pt or with outward velocity above 200 pt/s. Arm 80 pt beyond the trailing controls | Only the enabled trailing command matching `longSwipeID` fires on release. Reverse below the threshold to disarm |
 | Fixed phone dock | Allow 44 pt per destination plus the separate button and margins | The tabs scroll when they cannot fit. The separate action stays visible |
+| `ProposalBlock` | Ten lines before expansion. Generated trees allow up to 10,000 combined parts, columns, rows and cells by default | Show all expands the preview. Wide tables scroll horizontally. Conflicts require Refresh. Edited receipts cannot be undone. Invalid parts in a tree report `ODS_PROP_TYPE` |
+| `MobileListItem` (web) | Reserve the leading 20 px for Back. Lock at 12 px with 1.25× axis dominance. Above 200 px/s, a flick toward the leading edge opens Archive and a reverse flick closes it. Otherwise, open only past 60 px of reveal | Release at 224 px or more to archive (144 px action width plus 80 px). From an open row, swipe another 80 px. Moving back below the threshold disarms Archive. Cancellation restores the previous position |
+| `DocumentLink` | One caption line and a 44 px target starting at its top | Long titles truncate visually. Keep the target clear of clipping and other controls. Use distinct, trusted destinations |
 | Task store | 500 tasks, or `maxTasks`. Ids of 1 to 256 characters. `attempt` stops at `Number.MAX_SAFE_INTEGER` | Drops the task that came to rest first, if nobody watches it and it is not recoverable. Else it throws |
 | Task snapshot | At most `maxTasks` tasks, also counting tasks that `restore` skips, because each one must be in the store afterwards | Throws, and changes nothing |
 | Task notices | One per task and frame for chunks and progress | The newest state wins. `get()` is always current |

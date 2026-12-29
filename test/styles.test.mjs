@@ -70,6 +70,14 @@ test("tier stylesheets satisfy subsequence, nesting, variable closure, ceilings,
     assert.ok(stylesDoc.includes(`.${cls}`), `docs/STYLES.md is missing host-only class ".${cls}"`)
   }
 
+  // The compact action may sit on a sidebar with the opposite theme.
+  for (const css of [desk1, fullReact]) {
+    const action = css.match(/\[data-slot=sidebar\] \[data-empty-state=compact\]>\[data-variant=outline\]\{([^}]+)\}/)?.[1]
+    assert.ok(action, "missing compact sidebar action")
+    assert.match(action, /color:var\(--sidebar-foreground\)/)
+    assert.match(action, /background-color:var\(--sidebar\)/)
+  }
+
   // Byte ceilings (gzip -9)
   const btnGz = gz(btn1)
   const primGz = gz(prim1)
@@ -327,6 +335,13 @@ function buildSpecimenJsx(registry) {
           <DS.SheetFooter><DS.SheetClose>Close</DS.SheetClose></DS.SheetFooter>
         </DS.SheetContent>
       </DS.Sheet>
+    ))}
+    <DS.DocumentLink documents={[{ title: "Map", href: "#map", archived: true }, { title: "Guide", href: "#guide" }]} />
+    {${J(vals("ProposalBlock", "state"))}.map(state => (
+      <DS.ProposalBlock key={state} label="Review" state={state} onUndo={() => {}}
+        primary={{ label: "Apply", onSelect: () => {} }}
+        parts={[{ kind: "text", text: "Pack" }, { kind: "todo", checked: true, text: "Map" },
+          { kind: "table", columns: ["Item"], rows: [["Bottle"]] }]} />
     ))}
     <DS.LayoutScope style={{ width: 320, height: 200 }}><DS.Input aria-label="In a panel" /></DS.LayoutScope>
     {[["loading", "none"], ["pending", "none"], ["streaming", "partial"], ["done", "complete"], ["done", "none"], ["interrupted", "partial"], ["failed", "partial"], ["cancelled", "none"]].map(([phase, content], index) => (
@@ -977,3 +992,43 @@ function checkTaskLayout(width, dark, rtl, scale) {
   task.insertBefore(tool, task.lastElementChild)
   return errors
 }
+
+test("compact EmptyState actions use the sidebar palette independently of the page theme", browserTest, async t => {
+  const browser = await launch()
+  t.after(browser.close)
+  const { sessionId } = await browser.attach()
+  const send = (method, params) => browser.send(method, params, sessionId)
+  const css = await readAll(["dist/react/desktop.css"])
+  const script = await bundleSpecimen(`<DS.SidebarProvider persistState={false}>
+    <DS.Sidebar collapsible="none"><DS.SidebarContent>
+      <DS.EmptyState heading="No notes" action={{ label: "Add note" }} />
+    </DS.SidebarContent></DS.Sidebar>
+  </DS.SidebarProvider>`)
+  await writePage(browser, sessionId, `<style>${css}${PAUSE_CSS}</style><div id="root"></div>`)
+  const evaluate = async expression => {
+    const { result, exceptionDetails } = await send("Runtime.evaluate", { expression, returnByValue: true })
+    assert.equal(exceptionDetails, undefined, exceptionDetails?.exception?.description)
+    return result.value
+  }
+  await evaluate(script)
+  for (const dark of [false, true]) {
+    const ink = dark ? "rgb(20, 20, 20)" : "rgb(255, 255, 255)"
+    const surface = dark ? "rgb(250, 250, 250)" : "rgb(24, 24, 24)"
+    const hover = dark ? "rgb(220, 220, 220)" : "rgb(50, 50, 50)"
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 0, y: 0 })
+    const point = await evaluate(`(() => {
+      document.documentElement.classList.toggle("dark", ${dark})
+      document.querySelector('[data-slot="sidebar"]').style.cssText =
+        "--sidebar:${surface};--sidebar-foreground:${ink};--sidebar-hover:${hover};--foreground:${ink}"
+      const box = document.querySelector('[data-empty-state] button').getBoundingClientRect()
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    })()`)
+    const colors = () => evaluate(`(() => {
+      const style = getComputedStyle(document.querySelector('[data-empty-state] button'))
+      return [style.color, style.backgroundColor]
+    })()`)
+    assert.deepEqual(await colors(), [ink, surface])
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...point })
+    assert.deepEqual(await colors(), [ink, hover])
+  }
+})

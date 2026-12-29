@@ -32,6 +32,8 @@ const STATIC_SPECIMENS = [
 
 const INTERACTIVE_LIST = [
   "chat/approval-card",
+  "ui/document-link",
+  "ui/proposal-block",
   "ui/collapsible",
   "ui/sheet",
   "ui/tooltip",
@@ -44,6 +46,14 @@ const SPECIMEN_MODULES = {
   "chat/approval-card": {
     file: "catalog/specimens/chat-approval-card.mjs",
     imports: ["AppMotionProvider", "Button", "ChoiceCard"],
+  },
+  "ui/document-link": {
+    file: "catalog/specimens/ui-document-link.mjs",
+    imports: ["AppMotionProvider", "DocumentLink"],
+  },
+  "ui/proposal-block": {
+    file: "catalog/specimens/ui-proposal-block.mjs",
+    imports: ["AppMotionProvider", "Button", "ProposalBlock"],
   },
   "ui/collapsible": {
     file: "catalog/specimens/ui-collapsible.mjs",
@@ -140,11 +150,12 @@ test("installScrollAutohide sets data-scrolling once across rapid scroll events,
 })
 
 test("catalog/specimens.mjs exports complete registry, interactive split, CSS-module set, and exact SSR parity with per-specimen client modules", async () => {
-  assert.equal(INTERACTIVE_SPECIMENS.size, 7)
+  assert.equal(INTERACTIVE_SPECIMENS.size, 9)
   assert.deepEqual([...INTERACTIVE_SPECIMENS].sort(), [...INTERACTIVE_LIST].sort())
-  assert.equal(SPECIMEN_CSS_MODULES.size, 3)
+  assert.equal(SPECIMEN_CSS_MODULES.size, 4)
   assert.deepEqual([...SPECIMEN_CSS_MODULES].sort(), [
     "left-panel/a1-collapse-state",
+    "ui/document-link",
     "ui/dropdown-menu",
     "ui/tooltip",
   ])
@@ -178,7 +189,7 @@ test("catalog/specimens.mjs exports complete registry, interactive split, CSS-mo
   }
 })
 
-test("catalog/hydrate.mjs is a React-free dispatcher whose 7 loader targets each self-hydrate", async () => {
+test("catalog/hydrate.mjs is a React-free dispatcher whose 9 loader targets each self-hydrate", async () => {
   // Production (scripts/build-ds.mjs) bundles each loader target as a standalone bundle and the
   // dispatcher separately; test/perf-budgets.test.mjs checks those real outputs. This test pins
   // the source contract the build relies on.
@@ -186,7 +197,7 @@ test("catalog/hydrate.mjs is a React-free dispatcher whose 7 loader targets each
   assert.doesNotMatch(dispatcher, /from\s+"react|import\("react/, "dispatcher must not import React")
   const targets = [...dispatcher.matchAll(/import\("(\.\/specimens\/[^"]+\.mjs)"\)/g)].map(m => m[1])
   assert.deepEqual(targets.map(t => t.replace("./specimens/", "").replace(".mjs", "")).sort(), [
-    "chat-approval-card", "left-panel-a1-collapse-state", "ui-collapsible", "ui-dropdown-menu", "ui-sheet", "ui-tab-strip", "ui-tooltip",
+    "chat-approval-card", "left-panel-a1-collapse-state", "ui-collapsible", "ui-document-link", "ui-dropdown-menu", "ui-proposal-block", "ui-sheet", "ui-tab-strip", "ui-tooltip",
   ])
   assert.match(dispatcher, /\.hydrate\(mount\)/)
   for (const target of targets) {

@@ -75,11 +75,11 @@ MobileActionRow(
 }
 ```
 
-Give each `MobileCommand` a unique ID across both edges. Provide a reversible trailing command for `longSwipeID` or omit it to disable arming. Check permission in the handler. Store the original position or retain the original ordering and hide the item until Undo. Use `MobileToastAction(label: "Undo")` with the existing toast controller. A new toast replaces the previous action.
+Give each `MobileCommand` a unique ID across both edges. Provide a reversible trailing command for `longSwipeID` or omit it to disable arming. With one trailing command, release at 150 pt to run it (70 pt of controls plus 80 pt). From the open position, drag another 80 pt. Reversing below the threshold disarms the command. Check permission in the handler. Store the original position or retain the original ordering and hide the item until Undo. Use `MobileToastAction(label: "Undo")` with the existing toast controller. A new toast replaces the previous action.
 
 Place `MobileCardStatus` beside the row button. Pass the selected command and choices, then update the selection by ID. Install `MobileDock` with `fixedAction` in a bottom safe-area inset for up to four phone destinations. Only `onIntent` requests navigation. The separate button calls `onAction`. Omit the action to retain the scrolling dock.
 
-Use `DesignTokens.platform.spring.swipe.animation` for a snap. Phone-specific roles are `swipe`, `stretch` and `sheet`. For press, standard, full-screen and fade animations, use `snappy`, `lively`, `fullScreen` and `crossfade` under `DesignTokens.motion.spring`, for example `DesignTokens.motion.spring.snappy.spec.animation`. Pass a nil animation when Reduce Motion is enabled.
+Use `DesignTokens.platform.spring.swipe.animation` for a snap. Phone-specific roles are `swipe`, `stretch` and `sheet`. The Swift aliases `press`, `standard`, `fullScreen` and `fade` reuse `snappy`, `lively`, `fullScreen` and `crossfade` under `DesignTokens.motion.spring`, for example `DesignTokens.platform.spring.press.animation`. Pass a nil animation when Reduce Motion is enabled.
 
 ## Phone controls
 
@@ -97,6 +97,37 @@ The [native registry](registry.json) lists the new SwiftUI views and their Studi
 - Use `mobileBottomCommandBar` once **inside each page**, around the scrolling content. A bar outside `NavigationStack` can cover the end of a pushed page and intercept taps on its overlays. Supply stable command and group IDs, selection states, an optional pinned dismiss command and an inline panel (`EmptyView()` for none). The host handles keyboard dismissal. The inset follows the system safe area; do not add keyboard padding.
 - Build one `MobileContextActionPresenter(layers: layers)` per group of targets. Use unique, opaque target and action IDs: they appear in test identifiers. `mobileContextActions` uses one list for More, long press, accessibility and keyboard. By default More sits beside the target. For a card with a reserved 44 pt corner, set `morePlacement: .overlayTopTrailing` to keep its full width. Set `moreButtonIdentifier` to preserve a host automation ID across layouts. A destructive action must provide `MobileConfirmation`. Recheck permission at execution; dismiss the presenter if its target goes away. Escape removes the last registered layer. A second sheet request returns `false`, not a queued request.
 - Attach `mobileToast` once in the existing window. Put it **before** `mobileBottomCommandBar` in the modifier chain, or, for one toast overlay outside a navigation stack, supply the measured bar and panel height as `bottomClearance`. Never do both. Studio measures the difference between page height before and after the inset, so the measurement excludes the keyboard and home indicator. Each event gets a new UUID. A replacement cancels the previous timer. Durations are 4 seconds normally, 6 for errors, 8 with an action or accessibility text size, and manual dismissal with VoiceOver. Inactive scenes pause the clock. Set the active scope when the account changes; dismiss any document-specific event by ID when its document closes. An action can immediately show another event.
+
+## Suggestions and related documents
+
+Open **Controls → Suggestion review** to try `MobileProposalBlock` and `MobileDocumentLink` together. Choose a folder, add the checklist, then use Undo or open a related document.
+
+The host owns the proposal phase, actions, and destinations. Set `.working` during a write, `.failed` for Retry, `.done` for Undo and an optional link, or `.unavailable` to withdraw the suggestion. Use `status` for feedback and `mobileUIStrings` for localization. A secondary choice can present a search sheet. Long previews expand and tables scroll horizontally.
+
+Use `promotedTitle` to show a matching initial heading once. Pass `folder: .init(value: folder, options: [("day", "Day trips"), ("week", "Weekends")]) { folder = $0 }` or omit the closure for a fixed destination. The one-line Done receipt includes the selected folder and keeps Undo visible. Use `.edited` to keep the link and explain why Undo is unavailable, `.already` for a link and a status such as “is already in Day trips.”, and `.conflict` with `onRefresh` for Refresh.
+
+```swift
+import SwiftUI
+import MobileUI
+
+struct Checklist: View {
+    @State private var phase = MobileProposalBlock.Phase.ready
+    let open: (MobileDocumentLink.Document) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            MobileProposalBlock(label: "Packing list", parts: [.todo("Fill water bottles", checked: false)],
+                phase: phase, primary: .init("Add item") { phase = .done },
+                secondary: [.init("Skip") { phase = .unavailable }], onUndo: { phase = .ready })
+            MobileDocumentLink(documents: [.init(id: "map", title: "Map", archived: true),
+                                           .init(id: "guide", title: "Field guide")],
+                               header: true, open: open)
+        }
+    }
+}
+```
+
+A row opens the first document. A header offers a menu when there are several. Use distinct IDs and keep the 44 pt target clear from the top of the caption. The overlay leaves the caption height unchanged. Show your own subtitle for an empty array.
 
 ## Verification
 

@@ -124,32 +124,21 @@ function formatLongDate(iso) {
 
 function buildCoreGraphNodes(entity, dateModified) {
   const base = entity.url.replace(/\/+$/, "") + "/";
-  const authorId = `${base}#author`;
   const siteId = `${base}#website`;
   const appId = `${base}#software`;
   const sourceId = `${base}#source-code`;
 
   return {
     base,
-    authorId,
     siteId,
     appId,
     sourceId,
-    author: {
-      "@type": entity.owner.type,
-      "@id": authorId,
-      name: entity.owner.name,
-      alternateName: entity.owner.alternateName,
-      url: entity.owner.url,
-      sameAs: entity.owner.sameAs,
-    },
     website: {
       "@type": "WebSite",
       "@id": siteId,
       url: base,
       name: entity.siteName,
       inLanguage: "en",
-      publisher: { "@id": authorId },
     },
     app: {
       "@type": "SoftwareApplication",
@@ -169,8 +158,6 @@ function buildCoreGraphNodes(entity, dateModified) {
       downloadUrl: entity.downloadUrl,
       codeRepository: entity.codeRepository,
       featureList: entity.featureList,
-      author: { "@id": authorId },
-      publisher: { "@id": authorId },
       sameAs: entity.sameAs,
       dateModified,
     },
@@ -185,7 +172,6 @@ function buildCoreGraphNodes(entity, dateModified) {
       version: entity.softwareVersion,
       runtimePlatform: entity.softwareRequirements,
       targetProduct: { "@id": appId },
-      author: { "@id": authorId },
       url: base,
       dateModified,
     },
@@ -201,7 +187,6 @@ function buildHomeJsonLd(html, entity, dateModified) {
   return {
     "@context": "https://schema.org",
     "@graph": [
-      core.author,
       core.website,
       { ...core.app, description: desc },
       { ...core.sourceCode, description: desc },
@@ -232,7 +217,7 @@ function injectHomeJsonLd(html, entity, dateModified) {
   return html.slice(0, startIdx) + block + html.slice(endIdx + END_MARK.length);
 }
 
-const pinNote = "The pinned install predates `EmptyState`, `ChoiceCard` and the new phone patterns. The export tables describe the current source tree.";
+const pinNote = "The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `DocumentLink` and the new phone patterns. The export tables describe the current source tree.";
 
 function buildIndexMd(entity, dateModified) {
   const c = entity.counts;
@@ -347,7 +332,7 @@ function buildIndexMd(entity, dateModified) {
     `- [Contributing guide](${entity.codeRepository}/blob/main/CONTRIBUTING.md)`,
     `- [Adoption guide](${entity.codeRepository}/blob/main/docs/ADOPTION-GUIDE.md)`,
     `- [Maintenance guide](${entity.codeRepository}/blob/main/docs/MAINTENANCE.md)`,
-    `- [MIT license](${entity.codeRepository}/blob/main/LICENSE) (Copyright 2026 Haoyang Li). Includes shadcn stylesheet (MIT), Inter, Instrument Sans, and Geist Mono (SIL OFL 1.1), and linked Lucide icons (ISC via Open Icon Library). Command Space name and mark identify the source project.`,
+    `- [MIT license](${entity.codeRepository}/blob/main/LICENSE). Includes shadcn stylesheet (MIT), Inter, Instrument Sans, and Geist Mono (SIL OFL 1.1), and linked Lucide icons (ISC via Open Icon Library).`,
     "",
   ].join("\n");
 }
@@ -614,7 +599,6 @@ function buildCompareJsonLd(entity, dateModified) {
     data: {
       "@context": "https://schema.org",
       "@graph": [
-        core.author,
         core.website,
         core.app,
         core.sourceCode,

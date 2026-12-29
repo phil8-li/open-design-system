@@ -25,10 +25,10 @@ const tabs = [
   </svg> },
 ]
 const pages = {
-  notes: ["Garden plan", "Weekend walks", "Packing list", "Reading log", "Sketches", "Seed order", "Recipe ideas",
+  notes: ["Garden notes", "Weekend walks", "Packing list", "Reading log", "Sketches", "Seed order", "Recipe ideas",
     "Picnic menu", "Groceries", "Trail map", "Book club", "Spring dates", "Library holds", "Rainy days", "Wish list", "Field notes"],
   alerts: ["New comment", "Shared list", "Reminder"],
-  messages: ["Walking group", "Garden club", "Weekend plans"],
+  messages: ["Walking group", "Garden club", "Weekend walks"],
   boards: ["To read", "In progress", "Finished"],
   account: ["Profile", "Notifications", "Privacy"],
 }
@@ -40,6 +40,7 @@ function PhonePatterns() {
   const [tab, setTab] = React.useState("notes")
   const [detail, setDetail] = React.useState("")
   const [query, setQuery] = React.useState("")
+  const [archived, setArchived] = React.useState([])
   const [draft, setDraft] = React.useState("")
   const [sheet, setSheet] = React.useState("")
   const [editing, setEditing] = React.useState(false)
@@ -77,7 +78,12 @@ function PhonePatterns() {
           {pages[tab].map((name, index) => {
             const Icon = account ? [Settings, Bell, ShieldCheck][index] : FileText
             return name.toLowerCase().includes(query.toLowerCase()) &&
-              <MobileListItem key={name} leading={<Icon size={20} aria-hidden />} title={name} chevron onClick={() => open(name)} />
+              <MobileListItem key={name} leading={<Icon size={20} aria-hidden />} title={name} chevron onClick={() => open(name)}
+                archive={tab === "notes" ? {
+                  archived: archived.includes(name),
+                  onArchive: () => setArchived(rows => [...rows, name]),
+                  onUndo: () => setArchived(rows => rows.filter(row => row !== name)),
+                } : undefined} />
           })}
         </MobileList>
       </>}

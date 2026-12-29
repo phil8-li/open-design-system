@@ -112,7 +112,7 @@ For host projects using coding agents, copy the paste-in section from [https://g
 
 ## 6. Optional: clone and run the static catalog locally
 
-To browse all 208 catalog routes locally or contribute to the repository:
+To browse all 210 catalog routes locally or contribute to the repository:
 
 ```sh
 git clone https://github.com/phil8-li/open-design-system.git
@@ -134,7 +134,7 @@ node --input-type=module -e 'import t from "@phil8-li/open-design-system/tokens/
 
 Then run the host project's own typecheck or build command to confirm imports and CSS resolve.
 
-In a cloned `open-design-system` repository (runs 293 tests across 26 files):
+In a cloned `open-design-system` repository (runs 302 tests across 27 files):
 
 ```sh
 npm run typecheck && npm test
@@ -142,7 +142,7 @@ npm run typecheck && npm test
 
 ## Package exports reference
 
-The pinned install predates `EmptyState`, `ChoiceCard` and the new phone patterns. The export tables describe the current source tree.
+The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `DocumentLink` and the new phone patterns. The export tables describe the current source tree.
 
 | Export specifier | Target | Purpose |
 | --- | --- | --- |
@@ -150,12 +150,12 @@ The pinned install predates `EmptyState`, `ChoiceCard` and the new phone pattern
 | `./css/mobile-first.css` | `./css/mobile-first.css` | Base mobile layout styles |
 | `./css/mobile-tokens.css` | `./css/mobile-tokens.css` | Mobile safe-area, keyboard, and hinge variables |
 | `./css/*` | `./css/*` | Portable three-tier CSS, base reset, interactions, Tailwind theme, fonts |
-| `./brand/*` | `./brand/*` | Command Space SVG marks, favicon, and PNG tiles |
+| `./brand/*` | `./brand/*` | SVG marks, favicon, and PNG tiles |
 | `./tokens` | `./tokens/index.js` | 19 token groups and helpers for JavaScript, with exact types |
 | `./tokens/*` | `./tokens/*` | tokens.json, tokens.ts, DesignTokens.swift, and dtcg/ files |
 | `./figma/*` | `./figma/*` | tokens.figma.json and rendered token-rgba.json |
 | `./js/*` | `./js/*` | scroll-autohide.js and warm-hover.js vanilla helpers |
-| `./react` | `./dist/react.js` | Full React entry (13 families, ChoiceCard, LayoutScope, 3 providers, 77 exports) |
+| `./react` | `./dist/react.js` | Full React entry (15 families, ChoiceCard, LayoutScope, 3 providers, 79 exports) |
 | `./react/mobile` | `./dist/react/mobile.js` | All mobile controls and hooks (22 exports) |
 | `./react/mobile-sheet` | `./dist/react/mobile-sheet.js` | MobileSheet |
 | `./react/mobile-controls` | `./dist/react/mobile-controls.js` | Segmented control, tab bar, icon dock, header and split view |
@@ -182,6 +182,8 @@ The pinned install predates `EmptyState`, `ChoiceCard` and the new phone pattern
 | `./react/sheet` | `./dist/react/sheet.js` | Sheet family |
 | `./react/collapsible` | `./dist/react/collapsible.js` | Collapsible family |
 | `./react/layout-scope` | `./dist/react/layout-scope.js` | Keeps overlays inside a panel |
+| `./react/document-link` | `./dist/react/document-link.js` | DocumentLink |
+| `./react/proposal-block` | `./dist/react/proposal-block.js` | ProposalBlock |
 | `./react/task` | `./dist/react/task.js` | TaskSurface, useTask, and the task store |
 | `./task-store` | `./dist/task-store.js` | Task states and store without React |
 | `./list-window` | `./dist/list-window.js` | Rows, anchor and selection of a long list, without React |

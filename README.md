@@ -7,9 +7,10 @@ Design tokens, React 19 components and plain CSS for light and dark work apps. M
 ## What it does
 
 - **Tokens from one file.** `tokens/tokens.json` holds color, type, space, radius, icon size, motion, target size and container widths. One command writes CSS, Tailwind, TypeScript, JavaScript, Swift, Figma JSON and DTCG 2025.10 files from it.
-- **13 component families for React 19:** Button, Cell, Collapsible, DropdownMenu, EmptyState, Input, Separator, Sheet, Sidebar, Skeleton, TabStrip, Textarea and Tooltip. A second entry holds mobile controls.
+- **15 component families for React 19:** Button, Cell, Collapsible, DocumentLink, DropdownMenu, EmptyState, Input, ProposalBlock, Separator, Sheet, Sidebar, Skeleton, TabStrip, Textarea and Tooltip. A second entry holds mobile controls.
 - **Choices.** [ChoiceCard](docs/API.md#choicecard) asks a question or shows text for review. Attach it to a [task line](docs/ADOPTION-GUIDE.md#task-lines).
 - **Panels.** `LayoutScope` keeps menus, sheets and fixed bars inside a split view or a side pane.
+- **Review suggestions.** [ProposalBlock and DocumentLink](docs/API.md#suggestions-and-related-documents) preview changes and open related documents. Both have SwiftUI counterparts.
 - **Long work.** `TaskSurface` and a small store show many tasks that load, stream, fail, stop and continue. Old content stays on screen.
 - **A registry for tools.** JSON describes each component, and `validateTree` checks a generated screen before you draw it.
 - **Without React:** CSS files and two small JavaScript helpers.
@@ -26,7 +27,7 @@ You need Node.js 24 or later and React 19. Tailwind is optional.
 npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/b04d0f4884ffd5b347573ae1c07748378b5bc932 react@19 react-dom@19
 ```
 
-The address names one commit, so your app and your CI get the same files. Commit your lockfile. The source previews of `EmptyState`, `ChoiceCard` and the [phone patterns](docs/mobile.md#phone-patterns) require a newer revision than this install command.
+The address names one commit, so your app and your CI get the same files. Commit your lockfile. The source previews of `EmptyState`, `ChoiceCard`, `ProposalBlock`, `DocumentLink` and the [phone patterns](docs/mobile.md#phone-patterns) require a newer revision than this install command.
 
 ## Quick start
 
@@ -108,4 +109,4 @@ With Swift 6 and iOS 18 or later, add the repository root as a Swift package. Ch
 
 ## License
 
-[MIT](LICENSE) for original work (Copyright 2026 Haoyang Li). The [shadcn](licenses/shadcn.txt) stylesheet is MIT. [Inter](licenses/inter.txt) and [Geist Mono](licenses/geist-mono.txt) are SIL OFL 1.1, and so are Instrument Sans and Fragment Mono on the landing page. Icons follow the MIT and Lucide ISC notices of Open Icon Library. The Command Space name and mark identify the project that this system comes from.
+[MIT](LICENSE) for original work. The [shadcn](licenses/shadcn.txt) stylesheet is MIT. [Inter](licenses/inter.txt) and [Geist Mono](licenses/geist-mono.txt) are SIL OFL 1.1, and so are Instrument Sans and Fragment Mono on the landing page. Icons follow the MIT and Lucide ISC notices of Open Icon Library.

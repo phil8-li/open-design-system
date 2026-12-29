@@ -45,7 +45,7 @@ import {
 // src/components/ui/browser-tab-strip.tsx
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Reorder, frame as motionFrame, cancelFrame, animate, useMotionValue } from "motion/react";
+import { Reorder, frame as motionFrame, cancelFrame, animateSingleValue, useMotionValue } from "motion/react";
 
 // src/lib/use-press-drag-controls.ts
 import { useEffect, useState } from "react";
@@ -216,7 +216,7 @@ function DraggableTab({ id, active, pinned, disabled, list, children, onStart, o
     controls.stop();
     x.stop();
     if (reduced) x.set(0);
-    else animate(x, 0, motionTokens.calm);
+    else animateSingleValue(x, 0, motionTokens.calm);
     setMoving(false);
     onFinish(cancel);
     onTrack();

@@ -26,6 +26,7 @@ struct StudioControls: View {
     @State private var draft = ""
     @State private var showsList = false
     @State private var showsAttachments = false
+    @State private var showsReview = false
 
     private var issues: [MobileDestinationIssue] {
         StudioDomain.allCases.flatMap { domain in
@@ -43,6 +44,8 @@ struct StudioControls: View {
         }
         Button("Phone list") { showsList = true }
             .sheet(isPresented: $showsList) { PhoneList() }
+        Button("Suggestion review") { showsReview = true }
+            .sheet(isPresented: $showsReview) { SuggestionReview() }
         Text("Surface state").font(DesignTokens.typography.scale.h4.role.font())
         Picker("Surface state", selection: $sample) {
             ForEach(Sample.allCases, id: \.self) { item in

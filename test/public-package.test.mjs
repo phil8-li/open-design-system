@@ -13,10 +13,10 @@ import * as ui from "@phil8-li/open-design-system/react"
 import icons from "@phil8-li/open-icon-library/icons.json" with { type: "json" }
 import illustrations from "@phil8-li/open-illustration/styles/command-space-ink/catalog.json" with { type: "json" }
 
-const atoms = ["Button", "Cell", "Collapsible", "DropdownMenu", "EmptyState", "Input", "Separator",
+const atoms = ["Button", "Cell", "Collapsible", "DocumentLink", "DropdownMenu", "EmptyState", "Input", "ProposalBlock", "Separator",
   "Sheet", "Sidebar", "Skeleton", "TabStrip", "Textarea", "Tooltip"]
 
-test("the package exposes 13 component families and both linked catalogs", async () => {
+test("the package exposes 15 component families and both linked catalogs", async () => {
   for (const name of atoms) assert.ok(ui[name], name)
   assert.ok(icons.find(item => item.aliases.includes("SearchIcon")))
   const asset = import.meta.resolve(`@phil8-li/open-illustration/styles/command-space-ink/${illustrations["add-note-micro"].src}`)

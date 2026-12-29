@@ -35,32 +35,18 @@
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "Person",
-      "@id": "https://phil8-li.github.io/open-design-system/#author",
-      "name": "Phil Li",
-      "alternateName": "Haoyang Li",
-      "url": "https://www.haoyangli.com",
-      "sameAs": [
-        "https://github.com/phil8-li",
-        "https://www.linkedin.com/in/haoyang-li/"
-      ]
-    },
-    {
       "@type": "WebSite",
       "@id": "https://phil8-li.github.io/open-design-system/#website",
       "url": "https://phil8-li.github.io/open-design-system/",
       "name": "Open Design System",
-      "inLanguage": "en",
-      "publisher": {
-        "@id": "https://phil8-li.github.io/open-design-system/#author"
-      }
+      "inLanguage": "en"
     },
     {
       "@type": "SoftwareApplication",
       "@id": "https://phil8-li.github.io/open-design-system/#software",
       "name": "Open Design System",
-      "description": "MIT-licensed open-source design system with 81 semantic color roles, 13 React 19 primitive families, and a 208-route catalog.",
-      "disambiguatingDescription": "Open Design System ships portable three-tier CSS tokens, 13 React 19 primitive families (each with its own small entry), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 208-route static catalog covering 188 components and 1,190 documented states.",
+      "description": "MIT-licensed open-source design system with 81 semantic color roles, 15 React 19 primitive families, and a 210-route catalog.",
+      "disambiguatingDescription": "Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive families (each with its own small entry), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 210-route static catalog covering 190 components and 1,203 documented states.",
       "applicationCategory": "DeveloperApplication",
       "applicationSubCategory": "Design system and UI component library",
       "operatingSystem": "macOS, Linux",
@@ -78,22 +64,16 @@
       "codeRepository": "https://github.com/phil8-li/open-design-system",
       "featureList": [
         "Three-tier CSS token pipeline: 112 base palette rungs, 81 semantic color roles (74 dark overrides), and 242 alias variables",
-        "13 exported React 19 primitive families (77 runtime exports) built with Radix UI, Motion, and class-variance-authority",
+        "15 exported React 19 primitive families (79 runtime exports) built with Radix UI, Motion, and class-variance-authority",
         "One stylesheet per page (react/button.css, react/primitives.css, or react/desktop.css), and a small entry for each component family with TypeScript declarations",
         "Task store and TaskSurface for many loading, streaming, failed, stopped, and resumable jobs, LayoutScope for overlays inside panels, and a JSON component registry with a dependency-free tree validator",
         "Framework-free portable CSS kit (15 files), optional Tailwind CSS v4 theme bridge, and scoped Tailwind 4.1+ stylesheets for Separator and EmptyState",
         "Motion system with 7 named springs across 3 tiers, 6 easing curves, 3 bounded tween durations (150, 250, 320 ms), and 21 interaction recipes",
-        "208-route static HTML catalog covering 188 components, 1,190 documented states, 9 foundations, 28 content rules, and 7 study routes",
+        "210-route static HTML catalog covering 190 components, 1,203 documented states, 9 foundations, 28 content rules, and 7 study routes",
         "Compact standalone single-page specimen sheet (/preview/) with live chrome tint picker and WCAG contrast readout",
         "Two vanilla JavaScript helpers (scroll-autohide and a typed warm-hover with windowMs, duration, and easing options), and one token source that generates CSS, Tailwind, TypeScript, JavaScript, Swift, Figma JSON, and DTCG 2025.10 files",
         "Bundled coding-agent instructions snippet (docs/AGENT-INSTRUCTIONS.md) and catalog search helper entry (@phil8-li/open-design-system/catalog)"
       ],
-      "author": {
-        "@id": "https://phil8-li.github.io/open-design-system/#author"
-      },
-      "publisher": {
-        "@id": "https://phil8-li.github.io/open-design-system/#author"
-      },
       "sameAs": [
         "https://github.com/phil8-li/open-design-system",
         "https://phil8-li.github.io/open-design-system/"
@@ -104,7 +84,7 @@
       "@type": "SoftwareSourceCode",
       "@id": "https://phil8-li.github.io/open-design-system/#source-code",
       "name": "Open Design System",
-      "description": "MIT-licensed open-source design system with 81 semantic color roles, 13 React 19 primitive families, and a 208-route catalog.",
+      "description": "MIT-licensed open-source design system with 81 semantic color roles, 15 React 19 primitive families, and a 210-route catalog.",
       "codeRepository": "https://github.com/phil8-li/open-design-system",
       "programmingLanguage": [
         "TypeScript",
@@ -117,9 +97,6 @@
       "runtimePlatform": "Node.js 24 or later; React 19 and React DOM 19 for React primitives; Tailwind CSS 4 optional",
       "targetProduct": {
         "@id": "https://phil8-li.github.io/open-design-system/#software"
-      },
-      "author": {
-        "@id": "https://phil8-li.github.io/open-design-system/#author"
       },
       "url": "https://phil8-li.github.io/open-design-system/",
       "dateModified": "2026-12-28"
@@ -169,15 +146,15 @@
           "name": "What is Open Design System?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Open Design System provides portable three-tier CSS tokens, 13 exported React 19 primitive families, a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 208-route static catalog."
+            "text": "Open Design System provides portable three-tier CSS tokens, 15 exported React 19 primitive families, a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 210-route static catalog."
           }
         },
         {
           "@type": "Question",
-          "name": "Who maintains Open Design System and where did it come from?",
+          "name": "Where is Open Design System maintained?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Haoyang (Phil) Li maintains Open Design System in the public GitHub repository phil8-li/open-design-system. Its foundations, primitives, and reference catalog were extracted from the Command Space web workspace so tokens and core controls can be reused cleanly across applications."
+            "text": "The public repository is phil8-li/open-design-system. Its foundations, primitives, and reference catalog were extracted from a web workspace so tokens and core controls can be reused cleanly across applications."
           }
         },
         {
@@ -185,7 +162,7 @@
           "name": "What problems does Open Design System solve?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "It solves token drift between CSS, TypeScript, Tailwind CSS v4, and Figma JSON, avoids forcing a Tailwind build on consumers who only want compiled styles, and pairs reusable primitives with a static catalog covering 188 components and 1,190 documented states."
+            "text": "It solves token drift between CSS, TypeScript, Tailwind CSS v4, and Figma JSON, avoids forcing a Tailwind build on consumers who only want compiled styles, and pairs reusable primitives with a static catalog covering 190 components and 1,203 documented states."
           }
         },
         {
@@ -198,10 +175,10 @@
         },
         {
           "@type": "Question",
-          "name": "Are all 188 cataloged components exported as React components?",
+          "name": "Are all 190 cataloged components exported as React components?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Open Design System exports 13 React 19 primitive families (77 runtime exports, including three providers) and renders 14 live React specimens in the catalog (seven static SSR-only and seven independently hydrated). The remaining 174 cataloged components are documented specifications with state lists, guidance, and reference source."
+            "text": "No. Open Design System exports 15 React 19 primitive families (79 runtime exports, including three providers) and renders 16 live React specimens in the catalog (seven static SSR-only and nine independently hydrated). The remaining 174 cataloged components are documented specifications with state lists, guidance, and reference source."
           }
         },
         {
@@ -249,7 +226,7 @@
           "name": "What licenses cover Open Design System and included assets?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Original code and documentation are licensed under the MIT License (Copyright 2026 Haoyang Li). Bundled notices cover the vendored shadcn stylesheet (MIT), Inter, Instrument Sans (used on the landing page), and Geist Mono (SIL OFL 1.1), and linked Lucide icons (ISC via Open Icon Library). The Command Space name and mark identify the source project."
+            "text": "Original code and documentation are licensed under the MIT License. Bundled notices cover the vendored shadcn stylesheet (MIT), Inter, Instrument Sans (used on the landing page), and Geist Mono (SIL OFL 1.1), and linked Lucide icons (ISC via Open Icon Library)."
           }
         },
         {
@@ -257,7 +234,7 @@
           "name": "How can I run the catalog locally or contribute changes?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Clone the repository with Node.js 24 or later, run npm ci, and start the 208-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (293 tests across 26 files), and npm run test:compatibility, and commit the generated files with the source."
+            "text": "Clone the repository with Node.js 24 or later, run npm ci, and start the 210-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (302 tests across 27 files), and npm run test:compatibility, and commit the generated files with the source."
           }
         }
       ]
@@ -283,7 +260,7 @@
 <main id="main" tabindex="-1">
   <article class="wrap doc">
     <h1 class="section-title">Compare Open Design System with peer tools</h1>
-    <p class="lead">Open Design System pairs portable three-tier CSS tokens and 13 React 19 primitive families with a 208-route static catalog covering 188 components and 1,190 documented states.</p>
+    <p class="lead">Open Design System pairs portable three-tier CSS tokens and 15 React 19 primitive families with a 210-route static catalog covering 190 components and 1,203 documented states.</p>
     <p class="meta-line">
       <span>Updated <time datetime="2026-12-28">December 28, 2026</time></span>
       <span>MIT license · Version 0.2.0 · GitHub tarball</span>
@@ -350,7 +327,7 @@
           </tr>
           <tr>
             <th scope="row">Component scope</th>
-            <td>13 React families, ChoiceCard and mobile controls; 174 documented specs</td>
+            <td>15 React families, ChoiceCard and mobile controls; 174 documented specs</td>
             <td>Dozens of copy-in UI components</td>
             <td>Pre-styled suite on Radix Primitives</td>
             <td>Large pre-styled React suite</td>
@@ -360,7 +337,7 @@
           </tr>
           <tr>
             <th scope="row">Static catalog generator</th>
-            <td>Built-in (208 static routes plus /preview/)</td>
+            <td>Built-in (210 static routes plus /preview/)</td>
             <td>Not built in</td>
             <td>Not built in</td>
             <td>Not built in</td>
@@ -391,7 +368,7 @@
         </tbody>
       </table>
     </div>
-    <p>This matrix compares public architecture, runtime requirements, and licensing. No commercial pricing is quoted because paid add-on and kit terms change upstream. Open Design System exports 13 React primitive families plus ChoiceCard and mobile controls; the other 174 entries in its 188-component catalog are documented reference specifications.</p>
+    <p>This matrix compares public architecture, runtime requirements, and licensing. No commercial pricing is quoted because paid add-on and kit terms change upstream. Open Design System exports 15 React primitive families plus ChoiceCard and mobile controls; the other 174 entries in its 190-component catalog are documented reference specifications.</p>
 
     <h2 id="fit">When Open Design System fits well</h2>
     <p>Choose this repository when its token structure, small primitive footprint, and static catalog match how your team ships web interfaces.</p>
@@ -409,7 +386,7 @@
     </article>
     <article class="fit-item">
       <h3>You need a lightweight static documentation catalog</h3>
-      <p>Running npm run build:ds builds 208 static HTML routes with seven zero-JS SSR specimens, seven independently hydrated specimens, and a single-page preview sheet.</p>
+      <p>Running npm run build:ds builds 210 static HTML routes with seven zero-JS SSR specimens, nine independently hydrated specimens, and a single-page preview sheet.</p>
     </article>
     <article class="fit-item">
       <h3>You collaborate with coding agents on UI work</h3>
@@ -444,7 +421,7 @@
     </article>
     <article class="fit-item">
       <h3>Non-React component suites</h3>
-      <p>Open Design System's exported CSS tokens work in any stack, while its 13 component primitives target React 19. Teams wanting native Vue, Svelte, or Angular components should pair those tokens with a framework-native library.</p>
+      <p>Open Design System's exported CSS tokens work in any stack, while its 15 component primitives target React 19. Teams wanting native Vue, Svelte, or Angular components should pair those tokens with a framework-native library.</p>
     </article>
     <article class="fit-item">
       <h3>Teams needing npmjs.org publishing or binary .fig files</h3>
@@ -452,7 +429,7 @@
     </article>
 
     <h2 id="support">Supported runtimes, styling paths, and React primitives</h2>
-    <p>Open Design System separates framework-free CSS and JSON tokens from its 13 React 19 primitive families so teams can adopt only the layer they need.</p>
+    <p>Open Design System separates framework-free CSS and JSON tokens from its 15 React 19 primitive families so teams can adopt only the layer they need.</p>
     <h3>Integration paths and runtimes</h3>
     <div class="table" tabindex="0" role="region" aria-label="Integration paths and runtimes">
       <table>
@@ -472,7 +449,7 @@
               <td>React 19, React DOM 19</td>
               <td>Not required</td>
               <td><code>@phil8-li/open-design-system/react + react/desktop.css</code></td>
-              <td>All 13 families, ChoiceCard, LayoutScope, and TaskSurface. The older pair compiled-tailwind.css + react.css still works</td>
+              <td>All 15 families, ChoiceCard, LayoutScope, and TaskSurface. The older pair compiled-tailwind.css + react.css still works</td>
             </tr>
             <tr>
               <th scope="row">React 19 with host Tailwind v4</th>
@@ -493,14 +470,14 @@
               <td>React 19, React DOM 19</td>
               <td>Not required</td>
               <td><code>./react/mobile</code></td>
-              <td>MobileTabDock and MobileEditorToolbar use css/mobile-patterns.css after the base mobile styles.</td>
+              <td>Load css/mobile-patterns.css after the base mobile styles for MobileTabDock and MobileEditorToolbar. MobileListItem supports Archive and Undo.</td>
             </tr>
             <tr>
               <th scope="row">Native phone controls</th>
               <td>iOS 18 or later</td>
               <td>Not required</td>
               <td><code>MobileUI</code></td>
-              <td>MobileActionRow, MobileCardStatus, MobileDock, MobileBottomInputBar and MobileSheet use the local Swift package.</td>
+              <td>The local Swift package includes MobileActionRow, MobileCardStatus, MobileDock, MobileBottomInputBar, MobileSheet, MobileProposalBlock and MobileDocumentLink.</td>
             </tr>
             <tr>
               <th scope="row">Plain HTML and CSS</th>
@@ -543,7 +520,7 @@
     <h3>Exported React 19 primitive families</h3>
     <div class="table" tabindex="0" role="region" aria-label="Exported React 19 primitive families">
       <table>
-        <caption>The 13 React 19 primitive families exported by Open Design System</caption>
+        <caption>The 15 React 19 primitive families exported by Open Design System</caption>
         <thead>
           <tr>
             <th scope="col">Family</th>
@@ -570,6 +547,18 @@
               <td><code>./react/collapsible</code></td>
               <td>Hydrated interactive</td>
               <td>Collapsible, CollapsibleTrigger, CollapsibleContent</td>
+            </tr>
+            <tr>
+              <th scope="row">DocumentLink</th>
+              <td><code>./react/document-link</code></td>
+              <td>Hydrated interactive</td>
+              <td>DocumentLink</td>
+            </tr>
+            <tr>
+              <th scope="row">ProposalBlock</th>
+              <td><code>./react/proposal-block</code></td>
+              <td>Hydrated interactive</td>
+              <td>ProposalBlock</td>
             </tr>
             <tr>
               <th scope="row">DropdownMenu</th>
@@ -635,29 +624,29 @@
       </table>
     </div>
     <p>Try <a class="link" href="../ds/components/ui/empty-state/">EmptyState</a> on a page or in a list. For a question or a review, import <a class="link" href="../ds/components/chat/approval-card/#choice-card">ChoiceCard</a> from <code>./react</code>. The <a class="link" href="../catalog/phone/">phone examples</a> use <code>MobileTabDock</code> and <code>MobileEditorToolbar</code> from <code>./react/mobile</code>.</p>
-    <p>The full React entry also exports <code>AppMotionProvider</code>, <code>NavSwapStaticProvider</code>, <code>LayoutScope</code>, <code>PortalContainerProvider</code> and <code>usePortalContainer</code> (77 runtime exports total). <code>TaskSurface</code> has its own entry, <code>./react/task</code>. Linked assets come from <a href="https://phil8-li.github.io/open-icon-library/" target="_blank" rel="noopener">Open Icon Library</a> (175 pinned icons) and <a href="https://phil8-li.github.io/open-illustration/" target="_blank" rel="noopener">Open Illustration</a> (20 ink and 4 filled SVGs).</p>
+    <p>The full React entry also exports <code>AppMotionProvider</code>, <code>NavSwapStaticProvider</code>, <code>LayoutScope</code>, <code>PortalContainerProvider</code> and <code>usePortalContainer</code> (79 runtime exports total). <code>TaskSurface</code> has its own entry, <code>./react/task</code>. Linked assets come from <a href="https://phil8-li.github.io/open-icon-library/" target="_blank" rel="noopener">Open Icon Library</a> (175 pinned icons) and <a href="https://phil8-li.github.io/open-illustration/" target="_blank" rel="noopener">Open Illustration</a> (20 ink and 4 filled SVGs).</p>
 
     <h2 id="faq">Questions about Open Design System</h2>
     <p>Direct answers about scope, installation, dependencies, theming, licensing, and local development.</p>
           <article class="qa-item">
             <h3>What is Open Design System?</h3>
-            <p class="qa-a">Open Design System provides portable three-tier CSS tokens, 13 exported React 19 primitive families, a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 208-route static catalog.</p>
+            <p class="qa-a">Open Design System provides portable three-tier CSS tokens, 15 exported React 19 primitive families, a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 210-route static catalog.</p>
           </article>
           <article class="qa-item">
-            <h3>Who maintains Open Design System and where did it come from?</h3>
-            <p class="qa-a">Haoyang (Phil) Li maintains Open Design System in the public GitHub repository phil8-li/open-design-system. Its foundations, primitives, and reference catalog were extracted from the Command Space web workspace so tokens and core controls can be reused cleanly across applications.</p>
+            <h3>Where is Open Design System maintained?</h3>
+            <p class="qa-a">The public repository is phil8-li/open-design-system. Its foundations, primitives, and reference catalog were extracted from a web workspace so tokens and core controls can be reused cleanly across applications.</p>
           </article>
           <article class="qa-item">
             <h3>What problems does Open Design System solve?</h3>
-            <p class="qa-a">It solves token drift between CSS, TypeScript, Tailwind CSS v4, and Figma JSON, avoids forcing a Tailwind build on consumers who only want compiled styles, and pairs reusable primitives with a static catalog covering 188 components and 1,190 documented states.</p>
+            <p class="qa-a">It solves token drift between CSS, TypeScript, Tailwind CSS v4, and Figma JSON, avoids forcing a Tailwind build on consumers who only want compiled styles, and pairs reusable primitives with a static catalog covering 190 components and 1,203 documented states.</p>
           </article>
           <article class="qa-item">
             <h3>Who is Open Design System built for?</h3>
             <p class="qa-a">It is built for frontend engineers, design engineers, product designers, and coding agents creating light and dark, keyboard-first web workspaces in React 19 with optional Tailwind CSS v4, or in framework-free HTML and CSS.</p>
           </article>
           <article class="qa-item">
-            <h3>Are all 188 cataloged components exported as React components?</h3>
-            <p class="qa-a">No. Open Design System exports 13 React 19 primitive families (77 runtime exports, including three providers) and renders 14 live React specimens in the catalog (seven static SSR-only and seven independently hydrated). The remaining 174 cataloged components are documented specifications with state lists, guidance, and reference source.</p>
+            <h3>Are all 190 cataloged components exported as React components?</h3>
+            <p class="qa-a">No. Open Design System exports 15 React 19 primitive families (79 runtime exports, including three providers) and renders 16 live React specimens in the catalog (seven static SSR-only and nine independently hydrated). The remaining 174 cataloged components are documented specifications with state lists, guidance, and reference source.</p>
           </article>
           <article class="qa-item">
             <h3>Can I use Open Design System without React or Tailwind CSS?</h3>
@@ -681,11 +670,11 @@
           </article>
           <article class="qa-item">
             <h3>What licenses cover Open Design System and included assets?</h3>
-            <p class="qa-a">Original code and documentation are licensed under the MIT License (Copyright 2026 Haoyang Li). Bundled notices cover the vendored shadcn stylesheet (MIT), Inter, Instrument Sans (used on the landing page), and Geist Mono (SIL OFL 1.1), and linked Lucide icons (ISC via Open Icon Library). The Command Space name and mark identify the source project.</p>
+            <p class="qa-a">Original code and documentation are licensed under the MIT License. Bundled notices cover the vendored shadcn stylesheet (MIT), Inter, Instrument Sans (used on the landing page), and Geist Mono (SIL OFL 1.1), and linked Lucide icons (ISC via Open Icon Library).</p>
           </article>
           <article class="qa-item">
             <h3>How can I run the catalog locally or contribute changes?</h3>
-            <p class="qa-a">Clone the repository with Node.js 24 or later, run npm ci, and start the 208-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (293 tests across 26 files), and npm run test:compatibility, and commit the generated files with the source.</p>
+            <p class="qa-a">Clone the repository with Node.js 24 or later, run npm ci, and start the 210-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (302 tests across 27 files), and npm run test:compatibility, and commit the generated files with the source.</p>
           </article>
   </article>
 </main>

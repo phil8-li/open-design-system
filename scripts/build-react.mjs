@@ -26,6 +26,8 @@ const INTERACTIVE_ENTRIES = {
   "react/sheet": "src/components/ui/sheet.tsx",
   "react/collapsible": "src/components/ui/collapsible.tsx",
   "react/layout-scope": "src/components/ui/layout-scope.tsx",
+  "react/document-link": "src/components/ui/document-link.tsx",
+  "react/proposal-block": "src/components/ui/proposal-block.tsx",
   "react/task": "src/components/ui/task-surface.tsx",
 }
 const INTERNAL_SPLIT_ENTRIES = {

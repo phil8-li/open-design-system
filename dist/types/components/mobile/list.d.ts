@@ -23,10 +23,21 @@ export type MobileListItemProps = {
     disabled?: boolean;
     onClick?: () => void;
     onLongPress?: () => void;
+    archive?: {
+        archived: boolean;
+        onArchive: () => void;
+        onUndo: () => void;
+        labels?: {
+            more?: string;
+            archive?: string;
+            archived?: string;
+            undo?: string;
+        };
+    };
     secondaryAction?: string | {
         label: string;
         icon?: React.ReactNode;
         onClick: () => void;
     };
 };
-export declare function MobileListItem({ title, subtitle, leading, trailing, chevron, selected, current, disabled, onClick, onLongPress, secondaryAction, }: MobileListItemProps): React.JSX.Element;
+export declare function MobileListItem({ title, subtitle, leading, trailing, chevron, selected, current, disabled, onClick, onLongPress, secondaryAction, archive, }: MobileListItemProps): React.JSX.Element;

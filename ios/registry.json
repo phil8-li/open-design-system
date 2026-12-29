@@ -18,6 +18,18 @@
       "source": "Surfaces.swift",
       "purpose": "Present a titled form or picker with system detents and dismissal.",
       "example": "StudioControls.swift"
+    },
+    {
+      "name": "MobileProposalBlock",
+      "source": "MobileProposalBlock.swift",
+      "purpose": "Review suggested changes, choose a destination and undo a completed action.",
+      "example": "SuggestionReview.swift"
+    },
+    {
+      "name": "MobileDocumentLink",
+      "source": "MobileDocumentLink.swift",
+      "purpose": "Open a related document or choose from several documents.",
+      "example": "SuggestionReview.swift"
     }
   ]
 }

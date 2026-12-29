@@ -10,12 +10,12 @@
   "parts": ["MobileListItem"],
   "partSpecs": {
     "MobileListItem": {
-      "purpose": "Touch-sized row item inside a MobileList.",
+      "purpose": "Touch-sized row with optional Archive menu and Undo receipt. Swiping starts at 12 px. Reveal Archive past 60 px or with a flick faster than 200 px/s toward the leading edge. Release at least 80 px beyond the 144 px action width to archive. For native iOS swipe actions, use MobileActionRow.",
       "accessibility": { "role": "listitem", "name": "optional", "required": ["title"] },
       "composition": { "children": [] }
     }
   },
-  "capabilities": ["list", "loading-state", "empty-state", "error-retry"],
+  "capabilities": ["list", "swipe-to-archive", "archive menu", "undo", "loading-state", "empty-state", "error-retry"],
   "nativeProps": [
     "aria-describedby",
     "data-testid"
@@ -49,5 +49,5 @@
     { "from": "loading", "to": "error", "trigger": "prop:error" },
     { "from": "error", "to": "loading", "trigger": "action:retry" }
   ],
-  "example": "<MobileList label=\"Notes\"><MobileListItem title=\"Design review\" /></MobileList>"
+  "example": "<MobileList label=\"Notes\"><MobileListItem title=\"Trail map\" archive={{ archived: false, onArchive() {}, onUndo() {} }} /></MobileList>"
 }

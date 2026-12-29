@@ -78,7 +78,7 @@ body { min-height: 100dvh; }
 @media (pointer: coarse) { .ds-sidebar details summary svg:last-child { opacity: .78; } }
 .catalog-canvas { margin: 10px 10px 10px 0; border: var(--b); border-radius: 18px; overflow: hidden; background: var(--canvas); box-shadow: var(--elev-1); }
 .catalog-scrollport { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; contain: layout style; }
-.ds-main { max-width: var(--catalog-reading-width); & :is(p,li) { overflow-wrap: anywhere; } & :is(p,.ds-list li) { max-width: 72ch; } & a { color: var(--doc-link); text-underline-offset: .18em; } }
+.ds-main { max-width: var(--catalog-reading-width); & :is(p,li) { overflow-wrap: anywhere; } & :is(p,.ds-list li) { max-width: 72ch; } & a:not([data-slot="document-link"]) { color: var(--doc-link); text-underline-offset: .18em; } }
 .catalog-page-title { padding: 40px var(--g) 22px; &[data-home] .catalog-title { font-size: clamp(34px,4.2vw,44px); line-height: 1.08; letter-spacing: -.035em; } & .eyebrow { margin-bottom: 10px; } }
 .catalog-title { font-size: clamp(28px,3.2vw,36px); line-height: 1.1; font-weight: 650; letter-spacing: -.03em; text-wrap: balance; }
 .catalog-lede { margin-top: 12px; max-width: 60ch; font-size: 16px; line-height: 26px; }

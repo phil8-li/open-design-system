@@ -18,6 +18,16 @@ test("the React entry exposes typed primitives to strict NodeNext consumers", ()
     import { createElement, type ComponentProps, type JSX } from "react"
     import { AppMotionProvider, Button, NavSwapStaticProvider, TabStrip } from "@phil8-li/open-design-system/react"
     import { validateTree, type Registry, type RegistryIssue, type RegistryIssueCode, type RegistrySemanticIssue } from "@phil8-li/open-design-system/registry/validate"
+    import { DocumentLink, type LinkedDocument } from "@phil8-li/open-design-system/react/document-link"
+    import { ProposalBlock, type ProposalPart } from "@phil8-li/open-design-system/react/proposal-block"
+    const documents: readonly LinkedDocument[] = [{ title: "Map", href: "#map" }]
+    const parts: readonly ProposalPart[] = [{ kind: "table", columns: ["Item"], rows: [["Map"]] }]
+    export const link = createElement(DocumentLink, { documents, header: true })
+    export const proposal = createElement(ProposalBlock, {
+      label: "List", state: "ready", parts, primary: { label: "Add", onSelect() {} }, onUndo() {},
+    })
+    // @ts-expect-error A to-do needs its completion state.
+    const incomplete: ProposalPart = { kind: "todo", text: "Pack" }
     declare const registry: Registry
     const legacy: RegistryIssue[] = validateTree({}, registry)
     const limited: RegistryIssue[] = validateTree({}, registry, { maxNodes: 10 })

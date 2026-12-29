@@ -7,9 +7,9 @@ Load **one** stylesheet for a page. There are three small ones, each inside the 
 | Entry | Covers | Size as shipped, gzip | When to use |
 | --- | --- | --- | --- |
 | `@phil8-li/open-design-system/react/button.css` | `Button` | 5.1 kB | A page that mounts only `Button` |
-| `@phil8-li/open-design-system/react/primitives.css` | `Button`, `Cell`, `EmptyState`, `Input`, `Separator`, `Skeleton`, `Textarea` | 6.7 kB | Forms and lightweight views that use the seven portable primitives |
-| `@phil8-li/open-design-system/react/desktop.css` | All 13 desktop component families, `ChoiceCard`, `LayoutScope` and `TaskSurface` | 14.9 kB | Full desktop apps |
-| `@phil8-li/open-design-system/compiled-tailwind.css` with `@phil8-li/open-design-system/react.css` | The same, all utilities in the compiled sheet and the classes for host pages | 23.1 kB | Pages that use those classes in their own markup |
+| `@phil8-li/open-design-system/react/primitives.css` | `Button`, `Cell`, `EmptyState`, `Input`, `Separator`, `Skeleton`, `Textarea` | 6.8 kB | Forms and lightweight views that use the seven portable primitives |
+| `@phil8-li/open-design-system/react/desktop.css` | All 15 desktop component families, `ChoiceCard`, `LayoutScope` and `TaskSurface` | 14.9 kB | Full desktop apps |
+| `@phil8-li/open-design-system/compiled-tailwind.css` with `@phil8-li/open-design-system/react.css` | The same, all utilities in the compiled sheet and the classes for host pages | 23.2 kB | Pages that use those classes in their own markup |
 
 ## Tokens for your own CSS
 

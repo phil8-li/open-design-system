@@ -1190,6 +1190,177 @@
       "transitions": []
     },
     {
+      "name": "DocumentLink",
+      "module": "src/components/ui/document-link.tsx",
+      "import": "@phil8-li/open-design-system/react/document-link",
+      "styles": [
+        "@phil8-li/open-design-system/react/desktop.css"
+      ],
+      "purpose": "Open a related document from a row or choose a document in a header.",
+      "parts": [],
+      "props": [
+        {
+          "name": "documents",
+          "type": "object",
+          "shape": "array",
+          "fields": [
+            {
+              "name": "archived",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "href",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": true
+            }
+          ],
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "fallback",
+          "type": "node",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "header",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "labels",
+          "type": "object",
+          "fields": [
+            {
+              "name": "archived",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "menu",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "more",
+              "type": "object",
+              "shape": "function",
+              "required": false
+            },
+            {
+              "name": "untitled",
+              "type": "string",
+              "required": false
+            }
+          ],
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "onOpen",
+          "type": "action",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "nativeProps": [],
+      "capabilities": [
+        "additional count",
+        "archive status",
+        "document menu",
+        "link"
+      ],
+      "actions": [
+        {
+          "name": "open",
+          "prop": "onOpen",
+          "keys": [
+            "Enter"
+          ]
+        }
+      ],
+      "accessibility": {
+        "role": [
+          "link",
+          "button"
+        ],
+        "name": "optional",
+        "required": [],
+        "targetMin": 44,
+        "wcag": [
+          "2.1.1",
+          "2.4.4",
+          "2.4.7",
+          "2.5.8",
+          "4.1.2"
+        ],
+        "automated": [
+          "Full title and additional count",
+          "Keyboard menu",
+          "Caption height"
+        ],
+        "manual": [
+          "Verify that the parent leaves the full touch target clear"
+        ]
+      },
+      "composition": {
+        "parents": [],
+        "children": [],
+        "notInside": [
+          "Button",
+          "DropdownMenuItem"
+        ]
+      },
+      "layout": {
+        "minInlineSize": 120,
+        "responds": "none"
+      },
+      "states": [
+        "empty",
+        "single",
+        "multiple",
+        "archived",
+        "open"
+      ],
+      "transitions": [
+        {
+          "from": "empty",
+          "to": "single",
+          "trigger": "prop:documents"
+        },
+        {
+          "from": "single",
+          "to": "multiple",
+          "trigger": "prop:documents"
+        },
+        {
+          "from": "single",
+          "to": "archived",
+          "trigger": "prop:documents"
+        },
+        {
+          "from": "multiple",
+          "to": "open",
+          "trigger": "Enter"
+        },
+        {
+          "from": "open",
+          "to": "multiple",
+          "trigger": "Escape"
+        }
+      ],
+      "example": "<DocumentLink documents={[{ title: 'Field guide', href: '#guide' }]} />"
+    },
+    {
       "name": "DropdownMenu",
       "module": "src/components/ui/dropdown-menu.tsx",
       "import": "@phil8-li/open-design-system/react/dropdown-menu",
@@ -4202,10 +4373,13 @@
         "data-testid"
       ],
       "capabilities": [
+        "archive menu",
         "empty-state",
         "error-retry",
         "list",
-        "loading-state"
+        "loading-state",
+        "swipe-to-archive",
+        "undo"
       ],
       "actions": [
         {
@@ -4284,7 +4458,7 @@
           "trigger": "action:retry"
         }
       ],
-      "example": "<MobileList label=\"Notes\"><MobileListItem title=\"Design review\" /></MobileList>"
+      "example": "<MobileList label=\"Notes\"><MobileListItem title=\"Trail map\" archive={{ archived: false, onArchive() {}, onUndo() {} }} /></MobileList>"
     },
     {
       "name": "MobileListItem",
@@ -4296,9 +4470,59 @@
         "@phil8-li/open-design-system/css/mobile-first.css",
         "@phil8-li/open-design-system/css/mobile-patterns.css"
       ],
-      "purpose": "Touch-sized row item inside a MobileList.",
+      "purpose": "Touch-sized row with optional Archive menu and Undo receipt. Swiping starts at 12 px. Reveal Archive past 60 px or with a flick faster than 200 px/s toward the leading edge. Release at least 80 px beyond the 144 px action width to archive. For native iOS swipe actions, use MobileActionRow.",
       "parts": [],
       "props": [
+        {
+          "name": "archive",
+          "type": "object",
+          "fields": [
+            {
+              "name": "archived",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "name": "labels",
+              "type": "object",
+              "fields": [
+                {
+                  "name": "archive",
+                  "type": "string",
+                  "required": false
+                },
+                {
+                  "name": "archived",
+                  "type": "string",
+                  "required": false
+                },
+                {
+                  "name": "more",
+                  "type": "string",
+                  "required": false
+                },
+                {
+                  "name": "undo",
+                  "type": "string",
+                  "required": false
+                }
+              ],
+              "required": false
+            },
+            {
+              "name": "onArchive",
+              "type": "action",
+              "required": true
+            },
+            {
+              "name": "onUndo",
+              "type": "action",
+              "required": true
+            }
+          ],
+          "required": false,
+          "description": ""
+        },
         {
           "name": "chevron",
           "type": "boolean",
@@ -4406,10 +4630,13 @@
         "data-testid"
       ],
       "capabilities": [
+        "archive menu",
         "empty-state",
         "error-retry",
         "list",
-        "loading-state"
+        "loading-state",
+        "swipe-to-archive",
+        "undo"
       ],
       "actions": [
         {
@@ -6228,6 +6455,406 @@
         "default"
       ],
       "transitions": []
+    },
+    {
+      "name": "ProposalBlock",
+      "module": "src/components/ui/proposal-block.tsx",
+      "import": "@phil8-li/open-design-system/react/proposal-block",
+      "styles": [
+        "@phil8-li/open-design-system/react/desktop.css"
+      ],
+      "purpose": "Review suggested text, to-dos and tables before applying a change.",
+      "parts": [],
+      "props": [
+        {
+          "name": "folder",
+          "type": "object",
+          "fields": [
+            {
+              "name": "onChange",
+              "type": "action",
+              "required": false
+            },
+            {
+              "name": "options",
+              "type": "object",
+              "shape": "array",
+              "fields": [
+                {
+                  "name": "label",
+                  "type": "string",
+                  "required": true
+                },
+                {
+                  "name": "value",
+                  "type": "string",
+                  "required": true
+                }
+              ],
+              "required": true
+            },
+            {
+              "name": "value",
+              "type": "string",
+              "required": true
+            }
+          ],
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "labels",
+          "type": "object",
+          "fields": [
+            {
+              "name": "already",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "collapse",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "conflict",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "done",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "edited",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "expand",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "failed",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "folder",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "refresh",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "retry",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "table",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "unavailable",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "undo",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "working",
+              "type": "string",
+              "required": false
+            }
+          ],
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "link",
+          "type": "object",
+          "fields": [
+            {
+              "name": "href",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "required": true
+            }
+          ],
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "onRefresh",
+          "type": "action",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "onRetry",
+          "type": "action",
+          "required": false,
+          "description": "Defaults to repeating the primary action."
+        },
+        {
+          "name": "onUndo",
+          "type": "action",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "parts",
+          "type": "object",
+          "shape": "array",
+          "required": true,
+          "description": "Ordered text, to-do and table parts. Table columns and cells are plain strings."
+        },
+        {
+          "name": "primary",
+          "type": "object",
+          "fields": [
+            {
+              "name": "label",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "onSelect",
+              "type": "action",
+              "required": true
+            }
+          ],
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "promotedTitle",
+          "type": "string",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "secondary",
+          "type": "object",
+          "shape": "array",
+          "fields": [
+            {
+              "name": "label",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "onSelect",
+              "type": "action",
+              "required": true
+            }
+          ],
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "state",
+          "type": "enum",
+          "values": [
+            "already",
+            "conflict",
+            "done",
+            "edited",
+            "failed",
+            "ready",
+            "unavailable",
+            "working"
+          ],
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "nativeProps": [],
+      "capabilities": [
+        "conflict refresh",
+        "expand",
+        "folder choice",
+        "promoted title",
+        "read-only preview",
+        "receipt",
+        "retry",
+        "secondary choices",
+        "undo"
+      ],
+      "actions": [
+        {
+          "name": "apply",
+          "prop": "primary",
+          "keys": [
+            "Enter",
+            "Space"
+          ]
+        },
+        {
+          "name": "choose",
+          "prop": "secondary",
+          "keys": [
+            "Enter",
+            "Space"
+          ]
+        },
+        {
+          "name": "folder",
+          "prop": "folder",
+          "keys": [
+            "ArrowUp",
+            "ArrowDown"
+          ]
+        },
+        {
+          "name": "refresh",
+          "prop": "onRefresh",
+          "keys": [
+            "Enter",
+            "Space"
+          ]
+        },
+        {
+          "name": "retry",
+          "prop": "onRetry",
+          "keys": [
+            "Enter",
+            "Space"
+          ]
+        },
+        {
+          "name": "undo",
+          "prop": "onUndo",
+          "keys": [
+            "Enter",
+            "Space"
+          ]
+        }
+      ],
+      "accessibility": {
+        "role": "region",
+        "name": "required",
+        "required": [
+          "label"
+        ],
+        "targetMin": 44,
+        "wcag": [
+          "1.3.1",
+          "1.4.10",
+          "2.1.1",
+          "2.4.7",
+          "4.1.3"
+        ],
+        "automated": [
+          "Status and disabled controls",
+          "Table headers",
+          "Keyboard focus"
+        ],
+        "manual": [
+          "Check phase announcements with a screen reader"
+        ]
+      },
+      "composition": {
+        "parents": [],
+        "children": [],
+        "notInside": [
+          "Button",
+          "DropdownMenuItem"
+        ]
+      },
+      "layout": {
+        "minInlineSize": 240,
+        "responds": "container"
+      },
+      "states": [
+        "ready",
+        "working",
+        "done",
+        "edited",
+        "already",
+        "conflict",
+        "failed",
+        "unavailable"
+      ],
+      "transitions": [
+        {
+          "from": "ready",
+          "to": "working",
+          "trigger": "action:apply"
+        },
+        {
+          "from": "working",
+          "to": "done",
+          "trigger": "prop:state"
+        },
+        {
+          "from": "working",
+          "to": "failed",
+          "trigger": "prop:state"
+        },
+        {
+          "from": "working",
+          "to": "conflict",
+          "trigger": "prop:state"
+        },
+        {
+          "from": "conflict",
+          "to": "working",
+          "trigger": "action:refresh"
+        },
+        {
+          "from": "done",
+          "to": "edited",
+          "trigger": "prop:state"
+        },
+        {
+          "from": "ready",
+          "to": "already",
+          "trigger": "prop:state"
+        },
+        {
+          "from": "failed",
+          "to": "working",
+          "trigger": "action:retry"
+        },
+        {
+          "from": "done",
+          "to": "ready",
+          "trigger": "action:undo"
+        },
+        {
+          "from": "ready",
+          "to": "unavailable",
+          "trigger": "prop:state"
+        }
+      ],
+      "example": "<ProposalBlock label=\"Suggested edit\" state=\"ready\" parts={[{ kind: 'text', text: 'Bring a map' }]} primary={{ label: 'Apply', onSelect: () => {} }} onUndo={() => {}} />"
     },
     {
       "name": "Separator",
