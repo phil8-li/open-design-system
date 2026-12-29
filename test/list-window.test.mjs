@@ -388,29 +388,29 @@ function installHelpers() {
     const node = row(id)
     return node ? node.getBoundingClientRect().top - view().getBoundingClientRect().top : null
   }
-  /** After the frame was drawn, so that it sees what the person sees. */
+  /** Keep the next scroll write out of the current rendering pass. */
   const frame = () => new Promise(done => requestAnimationFrame(() => {
     const { port1, port2 } = new MessageChannel()
     port1.onmessage = () => done()
     port2.postMessage(0)
   }))
   const seen = { frames: 0, most: 0, lost: [], empty: 0 }
-  const watch = async () => {
-    for (;;) {
-      await frame()
-      const list = view()
-      if (!list) continue
-      seen.frames++
-      const drawn = rows()
-      seen.most = Math.max(seen.most, drawn.length)
-      const id = list.getAttribute("aria-activedescendant")
-      const option = id && document.getElementById(id)
-      if (id && !(option?.role === "option" && list.contains(option))) seen.lost.push(id)
-      const box = list.getBoundingClientRect()
-      if (drawn.length && !drawn.some(node => node.getBoundingClientRect().bottom > box.top && node.getBoundingClientRect().top < box.bottom)) seen.empty++
-      const order = drawn.map(node => Number(node.getAttribute("aria-posinset")))
-      if (order.some((place, i) => i && place <= order[i - 1])) seen.lost.push("the rows are out of order")
-    }
+  // Scroll events run before animation callbacks. Read once here, before the
+  // driver's message task can change scrollTop, even if tasks fall behind.
+  const watch = () => {
+    requestAnimationFrame(watch)
+    const list = view()
+    if (!list) return
+    seen.frames++
+    const drawn = rows()
+    seen.most = Math.max(seen.most, drawn.length)
+    const id = list.getAttribute("aria-activedescendant")
+    const option = id && document.getElementById(id)
+    if (id && !(option?.role === "option" && list.contains(option))) seen.lost.push(id)
+    const box = list.getBoundingClientRect()
+    if (drawn.length && !drawn.some(node => node.getBoundingClientRect().bottom > box.top && node.getBoundingClientRect().top < box.bottom)) seen.empty++
+    const order = drawn.map(node => Number(node.getAttribute("aria-posinset")))
+    if (order.some((place, i) => i && place <= order[i - 1])) seen.lost.push("the rows are out of order")
   }
   /** Scrolls like a person who looks for a row: by its place, then again with the measured heights. */
   const find = async id => {
@@ -431,7 +431,7 @@ function installHelpers() {
   window.listTest = { view, rows, row, topOf, frame, seen, find, overlaps, quiet: async () => { await frame(); await settled(); await frame() } }
   window.pageErrors = []
   addEventListener("error", event => window.pageErrors.push(event.message))
-  watch()
+  requestAnimationFrame(watch)
 }
 
 let serverPromise
@@ -1043,6 +1043,21 @@ test("controls: a selection by place, or one that a filter changes, fails the mo
     compareSelection(steps)
     t.diagnostic(JSON.stringify({ control: name, seed: `0x${(SEED + 1).toString(16)}`, node: process.version, steps }))
   }
+})
+
+test("control in the browser: a deferred scroll redraw leaves a frame without rows", browserTest, async t => {
+  const build = "deferred-scroll"
+  await bundle(build, {
+    file: "use-list-window.ts",
+    changes: [["if (view && view.scrollTop !== settled?.top) flushSync(redraw)", "if (view && view.scrollTop !== settled?.top) redraw()"]],
+  })
+  await withPage("/queue", { width: 390, build }, async page => {
+    assert.equal((await queueNow(page)).seen.empty, 0, "the initial rows are visible")
+    await QUEUE_STEPS["scroll far away"](page)
+    const { seen } = await queueNow(page)
+    assert.ok(seen.empty > 0, "the watcher catches a blank frame without a synchronous redraw")
+    t.diagnostic(`${seen.empty} frames without rows`)
+  })
 })
 
 const BROKEN_PAGES = [
