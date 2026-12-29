@@ -1,8 +1,11 @@
 import { execFile } from "node:child_process"
+import { existsSync } from "node:fs"
 import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
+import { pathToFileURL } from "node:url"
 import { promisify } from "node:util"
+import { findChrome, launch, until } from "../test-support/chromium.mjs"
 import { isEntry, realRoot } from "./entry.mjs"
 
 const execFileAsync = promisify(execFile)
@@ -344,6 +347,233 @@ async function verifyInstalledPackage(root, consumerDir, pkgDest, { checkAllExpo
   }
 }
 
+function parseQuickStart(readmeText) {
+  const heading = /^## Quick start[ \t]*$/m.exec(readmeText)
+  if (!heading) throw new Error("README.md is missing the '## Quick start' section")
+  const afterHeading = readmeText.slice(heading.index + heading[0].length)
+  const nextSection = /^## /m.exec(afterHeading)
+  const section = nextSection ? afterHeading.slice(0, nextSection.index) : afterHeading
+
+  const tsxMatch = /^```tsx\r?\n([\s\S]*?)^```[ \t]*$/m.exec(section)
+  if (!tsxMatch) throw new Error("README.md '## Quick start' is missing a ```tsx code block")
+
+  const htmlMatch = /^```html\r?\n([\s\S]*?)^```[ \t]*$/m.exec(section)
+  if (!htmlMatch) throw new Error("README.md '## Quick start' is missing an ```html code block")
+
+  let esbuildArgs = null
+  for (const shMatch of section.matchAll(/^```(?:sh|bash|shell)\r?\n([\s\S]*?)^```[ \t]*$/gm)) {
+    for (const rawLine of shMatch[1].split(/\r?\n/)) {
+      const line = rawLine.trim()
+      if (/^npx\s+esbuild\s+/.test(line)) {
+        const argStr = line.replace(/^npx\s+esbuild\s+/, "")
+        esbuildArgs = [...argStr.matchAll(/(?:"([^"]*)"|'([^']*)'|(\S+))/g)].map(m => m[1] ?? m[2] ?? m[3])
+        break
+      }
+    }
+    if (esbuildArgs) break
+  }
+  if (!esbuildArgs || esbuildArgs.length === 0) {
+    throw new Error("README.md '## Quick start' is missing a shell block with an 'npx esbuild' command")
+  }
+
+  return { appTsx: tsxMatch[1], indexHtml: htmlMatch[1], esbuildArgs }
+}
+
+async function linkDependencyClosure(rootNm, targetNm, seeds) {
+  const linked = new Set()
+  const queue = [...seeds]
+  while (queue.length > 0) {
+    const name = queue.shift()
+    if (!name || name === PKG_NAME || linked.has(name)) continue
+    const src = join(rootNm, name)
+    if (!existsSync(src)) continue
+    linked.add(name)
+    const dst = join(targetNm, name)
+    await mkdir(dirname(dst), { recursive: true })
+    await symlink(src, dst)
+    const pkgFile = join(src, "package.json")
+    if (!existsSync(pkgFile)) continue
+    try {
+      const depPkg = JSON.parse(await readFile(pkgFile, "utf8"))
+      for (const next of [
+        ...Object.keys(depPkg.dependencies ?? {}),
+        ...Object.keys(depPkg.optionalDependencies ?? {}),
+      ]) {
+        if (!linked.has(next)) queue.push(next)
+      }
+    } catch {}
+  }
+  return linked
+}
+
+export async function verifyReadmeQuickStart({ root = ROOT, tarballPath = null, scratch = null, readme = null } = {}) {
+  root = realRoot(root)
+  const readmeText = readme ?? await readFile(join(root, "README.md"), "utf8")
+  const { appTsx, indexHtml, esbuildArgs } = parseQuickStart(readmeText)
+
+  const tempBase = scratch ? realRoot(scratch) : await realpath(tmpdir())
+  const workDir = await realpath(await mkdtemp(join(tempBase, "ods-readme-quickstart-")))
+  if (workDir.startsWith(root + "/") || workDir === root) {
+    await rm(workDir, { recursive: true, force: true })
+    throw new Error(`Quick start temp directory must be outside repository: ${workDir}`)
+  }
+
+  let ownTarballDir = null
+  try {
+    let tgz = tarballPath
+    if (!tgz) {
+      ownTarballDir = await realpath(await mkdtemp(join(tmpdir(), "ods-readme-pack-")))
+      tgz = await packCheckout(root, ownTarballDir)
+    }
+
+    await Promise.all([
+      writeFile(join(workDir, "app.tsx"), appTsx),
+      writeFile(join(workDir, "index.html"), indexHtml),
+    ])
+
+    // The two npm install lines in the README are replaced by unpacking the local tarball
+    // and symlinking only runtime dependencies (plus react, react-dom, and esbuild) so the
+    // check runs offline without leaking devDependencies such as tailwindcss or typescript.
+    const nm = join(workDir, "node_modules")
+    const pkgDest = join(nm, "@phil8-li", "open-design-system")
+    await mkdir(pkgDest, { recursive: true })
+    await execFileAsync("tar", ["-xzf", tgz, "--strip-components=1", "-C", pkgDest])
+
+    const unpackedPkg = JSON.parse(await readFile(join(pkgDest, "package.json"), "utf8"))
+    const rootNm = join(root, "node_modules")
+    await linkDependencyClosure(rootNm, nm, [
+      ...Object.keys(unpackedPkg.dependencies ?? {}),
+      "react",
+      "react-dom",
+      "esbuild",
+    ])
+
+    const esbuildPkg = JSON.parse(await readFile(join(nm, "esbuild", "package.json"), "utf8"))
+    const esbuildBinRel = typeof esbuildPkg.bin === "string" ? esbuildPkg.bin : esbuildPkg.bin.esbuild
+    const esbuildBin = join(nm, "esbuild", esbuildBinRel)
+
+    const { stdout, stderr } = await execFileAsync(esbuildBin, esbuildArgs, {
+      cwd: workDir,
+      maxBuffer: 2 ** 24,
+    })
+    const combinedLog = `${stdout}\n${stderr}`
+    if (/\[WARNING\]/i.test(combinedLog)) {
+      throw new Error(`esbuild emitted warnings on README Quick start:\n${combinedLog.trim()}`)
+    }
+
+    const appJsPath = join(workDir, "app.js")
+    const appCssPath = join(workDir, "app.css")
+    const [jsStat, cssText] = await Promise.all([
+      stat(appJsPath).catch(() => { throw new Error("README Quick start did not produce app.js") }),
+      readFile(appCssPath, "utf8").catch(() => { throw new Error("README Quick start did not produce app.css") }),
+    ])
+    if (jsStat.size === 0) throw new Error("README Quick start produced an empty app.js")
+    if (cssText.length === 0) throw new Error("README Quick start produced an empty app.css")
+    // primitives.css retains one scoped rule for compact EmptyState inside a sidebar,
+    // so check for desktop-tier sidebar/menu rules that only desktop.css includes.
+    if (/data-slot\s*=\s*["']?sidebar-inset\b|sidebar_glassShell|surface_motion_menu|ODS tier:\s*desktop\b/.test(cssText)) {
+      throw new Error("README Quick start app.css unexpectedly contains desktop-tier sidebar/menu styles")
+    }
+
+    const chromeBin = findChrome()
+    if (!chromeBin) {
+      console.log("check-consumer [readme]: browser check skipped (no Chromium found)")
+      return { ok: true, jsBytes: jsStat.size, cssBytes: Buffer.byteLength(cssText, "utf8"), browserChecked: false }
+    }
+
+    const browser = await launch({ args: ["--disable-gpu"] })
+    try {
+      const { targetId, sessionId } = await browser.attach()
+      const send = (method, params = {}) => browser.send(method, params, sessionId)
+      const errors = []
+      browser.on(sessionId, "Runtime.exceptionThrown", ({ exceptionDetails }) => {
+        errors.push(exceptionDetails.exception?.description ?? exceptionDetails.text)
+      })
+      browser.on(sessionId, "Runtime.consoleAPICalled", ({ type, args }) => {
+        if (type === "error") errors.push(args.map(a => a.value ?? a.description).join(" "))
+      })
+      browser.on(sessionId, "Log.entryAdded", ({ entry }) => {
+        if (entry.level === "error") errors.push(`${entry.text} ${entry.url ?? ""}`.trim())
+      })
+
+      await Promise.all([send("Page.enable"), send("Runtime.enable"), send("Log.enable")])
+      await send("Emulation.setFocusEmulationEnabled", { enabled: true })
+      const loaded = browser.once(sessionId, "Page.loadEventFired", 30_000)
+      await send("Page.navigate", { url: pathToFileURL(join(workDir, "index.html")).href })
+      await loaded
+
+      const evaluate = async expression => {
+        const { result, exceptionDetails } = await send("Runtime.evaluate", {
+          expression,
+          awaitPromise: true,
+          returnByValue: true,
+        })
+        if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
+        return result.value
+      }
+
+      const initial = await evaluate(`(async () => {
+        ${until}
+        await until(() => document.querySelector("button") && document.querySelector("input"), "Quick start controls")
+        const input = document.querySelector("input")
+        const button = document.querySelector("button")
+        const style = getComputedStyle(button)
+        const rect = button.getBoundingClientRect()
+        return {
+          disabled: button.disabled,
+          label: button.textContent?.trim() ?? "",
+          height: rect.height,
+          backgroundColor: style.backgroundColor,
+          primaryToken: getComputedStyle(document.documentElement).getPropertyValue("--primary").trim(),
+        }
+      })()`)
+
+      if (errors.length > 0) throw new Error(`README Quick start console errors on load: ${errors.join("; ")}`)
+      if (!initial.disabled) throw new Error("README Quick start button should be disabled before typing")
+      if (Math.abs(initial.height - 36) > 0.5) {
+        throw new Error(`README Quick start button height was ${initial.height}px, expected 36px (stylesheet missing or broken)`)
+      }
+      if (!initial.backgroundColor || initial.backgroundColor === "rgba(0, 0, 0, 0)" || initial.backgroundColor === "transparent" || !initial.primaryToken) {
+        throw new Error(`README Quick start button has no themed background (${initial.backgroundColor}, --primary=${initial.primaryToken})`)
+      }
+
+      await evaluate(`document.querySelector("input").focus()`)
+      await send("Input.insertText", { text: "Reading list" })
+
+      const box = await evaluate(`(async () => {
+        ${until}
+        const button = document.querySelector("button")
+        await until(() => !button.disabled, "Create button enabled")
+        const r = button.getBoundingClientRect()
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+      })()`)
+
+      await send("Input.dispatchMouseEvent", { type: "mousePressed", x: box.x, y: box.y, button: "left", clickCount: 1 })
+      await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: box.x, y: box.y, button: "left", clickCount: 1 })
+
+      const statusText = await evaluate(`(async () => {
+        ${until}
+        await until(() => document.querySelector('[role="status"]')?.textContent?.trim() === "Reading list was created", "Status message")
+        return document.querySelector('[role="status"]').textContent.trim()
+      })()`)
+
+      if (statusText !== "Reading list was created") {
+        throw new Error(`Unexpected README Quick start status text: ${JSON.stringify(statusText)}`)
+      }
+      if (errors.length > 0) throw new Error(`README Quick start console errors after click: ${errors.join("; ")}`)
+
+      await browser.send("Target.closeTarget", { targetId })
+    } finally {
+      await browser.close()
+    }
+
+    return { ok: true, jsBytes: jsStat.size, cssBytes: Buffer.byteLength(cssText, "utf8"), browserChecked: true }
+  } finally {
+    await rm(workDir, { recursive: true, force: true })
+    if (ownTarballDir) await rm(ownTarballDir, { recursive: true, force: true })
+  }
+}
+
 export async function checkConsumer({ root = ROOT, oldTarball = null } = {}) {
   root = realRoot(root)
   const scratch = await realpath(await mkdtemp(join(tmpdir(), "ods-check-consumer-")))
@@ -361,14 +591,18 @@ export async function checkConsumer({ root = ROOT, oldTarball = null } = {}) {
 
       // Phase 2: upgrade to new archive
       const pkgNew = await setupConsumerDir(root, newTarball, consumerDir)
-      phases.push({ phase: "new", ...(await verifyInstalledPackage(root, consumerDir, pkgNew, { checkAllExports: true })) })
+      const verifiedNew = await verifyInstalledPackage(root, consumerDir, pkgNew, { checkAllExports: true })
+      const readme = await verifyReadmeQuickStart({ root, tarballPath: newTarball, scratch })
+      phases.push({ phase: "new", ...verifiedNew, readme })
 
       // Phase 3: rollback to old archive
       const pkgOld2 = await setupConsumerDir(root, oldAbs, consumerDir)
       phases.push({ phase: "old-rollback", ...(await verifyInstalledPackage(root, consumerDir, pkgOld2, { checkAllExports: true })) })
     } else {
       const pkgNew = await setupConsumerDir(root, newTarball, consumerDir)
-      phases.push({ phase: "new", ...(await verifyInstalledPackage(root, consumerDir, pkgNew, { checkAllExports: true })) })
+      const verifiedNew = await verifyInstalledPackage(root, consumerDir, pkgNew, { checkAllExports: true })
+      const readme = await verifyReadmeQuickStart({ root, tarballPath: newTarball, scratch })
+      phases.push({ phase: "new", ...verifiedNew, readme })
     }
 
     return { ok: true, phases }
@@ -387,5 +621,8 @@ if (isEntry(import.meta.url)) {
   const res = await checkConsumer({ root: ROOT, oldTarball })
   for (const p of res.phases) {
     console.log(`check-consumer [${p.phase}]: ok (${p.jsCount} JS, ${p.cssCount} CSS, ${p.jsonCount} JSON, ${p.wildcardCount} wildcard exports + strict NodeNext fixture)`)
+    if (p.readme) {
+      console.log(`check-consumer [readme]: ok (${p.readme.jsBytes} B JS, ${p.readme.cssBytes} B CSS, browser ${p.readme.browserChecked ? "verified" : "skipped"})`)
+    }
   }
 }

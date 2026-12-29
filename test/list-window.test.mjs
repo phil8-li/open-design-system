@@ -4,7 +4,7 @@ import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { basename, join } from "node:path"
-import test, { after } from "node:test"
+import test, { after, describe } from "node:test"
 import { build, transform } from "esbuild"
 import { ListWindowError, createListWindow, emptySelection, reduceSelection, resolveActive } from "@phil8-li/open-design-system/list-window"
 import { browserTest, closeAll, launch, settled, until } from "../test-support/chromium.mjs"
@@ -98,11 +98,29 @@ function createModel(estimate, overscan) {
     },
     rows(scrollTop, height, keep = []) {
       if (!ids.length) return []
-      const top = Math.max(0, Math.min(scrollTop, total() - height))
-      const at = indexAt(top)
-      const inView = ids.map((_, i) => i).filter(i => i === at || (i > at && startOf(i) < top + height))
-      return ids.map((id, index) => ({ id, index, start: startOf(index), size: sizeOf(id) }))
-        .filter(({ id, index }) => keep.includes(id) || (index >= at - overscan && index <= inView.at(-1) + overscan))
+      const starts = new Array(ids.length)
+      let sum = 0
+      for (let i = 0; i < ids.length; i++) {
+        starts[i] = sum
+        sum += sizeOf(ids[i])
+      }
+      const top = Math.max(0, Math.min(scrollTop, sum - height))
+      let at = ids.length - 1
+      for (let i = 0; i < ids.length; i++) {
+        if (starts[i] + sizeOf(ids[i]) > top) { at = i; break }
+      }
+      let lastInView = at
+      for (let i = at + 1; i < ids.length; i++) {
+        if (starts[i] < top + height) lastInView = i
+      }
+      const out = []
+      for (let index = 0; index < ids.length; index++) {
+        const id = ids[index]
+        if ((index >= at - overscan && index <= lastInView + overscan) || keep.includes(id)) {
+          out.push({ id, index, start: starts[index], size: sizeOf(id) })
+        }
+      }
+      return out
     },
     get total() { return total() },
     indexOf: id => ids.indexOf(id),
@@ -145,7 +163,15 @@ function randomSteps(random, length) {
   return steps
 }
 
-const plain = value => JSON.parse(JSON.stringify(value))
+function assertRowsEqual(actual, expected, label) {
+  if (actual.length !== expected.length) assert.deepEqual(actual, expected, label)
+  for (let i = 0; i < actual.length; i++) {
+    const a = actual[i], b = expected[i]
+    if (a.id !== b.id || a.index !== b.index || a.start !== b.start || a.size !== b.size) {
+      assert.deepEqual(actual, expected, label)
+    }
+  }
+}
 
 /** Runs the steps on both and compares every answer after each one. */
 function compare(steps, create = createListWindow) {
@@ -160,10 +186,10 @@ function compare(steps, create = createListWindow) {
       assert.deepEqual(list.anchor(top), model.anchor(top), `${at}: anchor ${top}`)
       for (const height of [0, 90.25, 400]) {
         const keep = [NAMES[i % 24], NAMES[(i * 7) % 24], "unknown"]
-        assert.deepEqual(plain(list.rows(top, height, keep)), plain(model.rows(top, height, keep)), `${at}: rows ${top} ${height}`)
+        assertRowsEqual(list.rows(top, height, keep), model.rows(top, height, keep), `${at}: rows ${top} ${height}`)
       }
     }
-    assert.deepEqual(plain(list.rows(0, Infinity)), plain(model.rows(0, Infinity)), `${at}: every row`)
+    assertRowsEqual(list.rows(0, Infinity), model.rows(0, Infinity), `${at}: every row`)
     for (const id of NAMES) {
       assert.deepEqual(list.anchor(77, id), model.anchor(77, id), `${at}: anchor on ${id}`)
       // Also for a row that left long ago, by way of the neighbors that left after it.
@@ -450,7 +476,7 @@ function bundle(name = "real", broken) {
         stdin: { contents: HARNESS, loader: "tsx", resolveDir: ROOT },
         bundle: true, write: false, outdir: join(ROOT, ".virtual-list"), entryNames: "list",
         format: "esm", platform: "browser", jsx: "automatic", target: "es2022", absWorkingDir: ROOT,
-        define: { "process.env.NODE_ENV": '"development"' }, logLevel: "error",
+        define: { "process.env.NODE_ENV": broken?.production ? '"production"' : '"development"' }, logLevel: "error",
         plugins: broken ? [{
           name: "broken",
           setup(b) {
@@ -476,7 +502,9 @@ function server() {
       const page = `<!doctype html><html lang="en" dir="${searchParams.get("dir") ?? "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lists</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/${build}/list.css"></head><body><main id="root"></main><script>window.settled = ${settled};(${installHelpers})()</script><script type="module" src="/${build}/list.js"></script></body></html>`
       const body = pathname === "/catalog" || pathname === "/queue" ? page : assets.get(pathname)
       const type = pathname.endsWith(".js") ? "text/javascript" : pathname.endsWith(".css") ? "text/css" : "text/html"
-      response.writeHead(body ? 200 : 404, { "content-type": `${type}; charset=utf-8` }).end(body ?? "Not found")
+      const isAsset = pathname.endsWith(".js") || pathname.endsWith(".css")
+      const headers = { "content-type": `${type}; charset=utf-8`, ...(isAsset ? { "cache-control": "public, max-age=3600, immutable" } : {}) }
+      response.writeHead(body ? 200 : 404, headers).end(body ?? "Not found")
     })
     await new Promise(done => http.listen(0, "127.0.0.1", done))
     return { assets, origin: `http://127.0.0.1:${http.address().port}`, stop: () => { http.closeAllConnections(); http.close() } }
@@ -642,6 +670,7 @@ async function runQueue(page, steps) {
   return { ...then.seen, drift }
 }
 
+describe("list-window playback queue", { concurrency: 2 }, () => {
 for (const { name, ...options } of NARROW) {
   test(`playback queue at ${name}: 10,000 rows, one selected id through every change`, browserTest, async t => {
     await withPage("/queue", options, async page => {
@@ -757,6 +786,7 @@ test("playback queue: a hidden choice survives Shift+Arrow, and a cleared select
     assert.deepEqual([back.active, back.chosen], [TRACK, []])
   })
 })
+})
 
 // ── Long catalog ─────────────────────────────────────────────────────────────
 
@@ -811,6 +841,7 @@ async function runCatalog(page, steps) {
   return drift
 }
 
+describe("list-window long catalog and examples", { concurrency: 2 }, () => {
 for (const { name, ...options } of NARROW) {
   test(`long catalog at ${name}: a menu stays with its id through reorder, filter and undo`, browserTest, async t => {
     await withPage("/catalog", options, async page => {
@@ -889,8 +920,8 @@ test("long catalog: the focus has a place when the row of the menu is hidden, de
 })
 
 test("long catalog: Escape closes the menu in the sheet, then the sheet, then the focus is on its button", browserTest, async () => {
-  for (const options of [{ width: 1280 }, { width: 320, dir: "rtl" }, { width: 390, reduced: true }]) {
-    await withPage("/catalog", options, async page => {
+  await Promise.all([{ width: 1280 }, { width: 320, dir: "rtl" }, { width: 390, reduced: true }].map(options =>
+    withPage("/catalog", options, async page => {
       const now = () => page.run(() => [
         Boolean(document.querySelector('[data-slot="sheet-content"][data-state="open"]')),
         Boolean(document.querySelector('[role="menu"][data-state="open"]')),
@@ -903,15 +934,20 @@ test("long catalog: Escape closes the menu in the sheet, then the sheet, then th
       assert.deepEqual(await now(), [true, false, "Order: As added"])
       await page.press("Escape")
       assert.deepEqual(await now(), [false, false, "Display options"])
-    })
-  }
+    }),
+  ))
 })
 
 // ── Both ─────────────────────────────────────────────────────────────────────
 
 test("both examples: four host states, with the focus and the place kept", browserTest, async () => {
-  for (const [path, id] of [["/queue", TRACK], ["/catalog", ITEM]]) {
-    for (const options of [{ width: 1280 }, { width: 320, dir: "rtl" }]) {
+  const cases = [["/queue", TRACK], ["/catalog", ITEM]].flatMap(([path, id]) =>
+    [{ width: 1280 }, { width: 320, dir: "rtl" }].map(options => ({ path, id, options })),
+  )
+  let next = 0
+  await Promise.all([0, 1].map(async () => {
+    while (next < cases.length) {
+      const { path, id, options } = cases[next++]
       await withPage(path, options, async page => {
         await page.run(row => window.listTest.find(row), id)
         await page.click(row => window.listTest.row(row).querySelector(".list-title"), id)
@@ -941,13 +977,13 @@ test("both examples: four host states, with the focus and the place kept", brows
         if (path === "/queue") assert.deepEqual((await queueNow(page)).chosen, [TRACK])
       })
     }
-  }
+  }))
 })
 
 test("both examples: every row without a window, and no axe violation in any state", browserTest, async () => {
   const axe = await readFile(join(ROOT, "node_modules/axe-core/axe.min.js"), "utf8")
-  for (const path of ["/queue", "/catalog"]) {
-    await withPage(path, { query: "&count=300&windowed=0" }, async page => {
+  await Promise.all(["/queue", "/catalog"].map(path =>
+    withPage(path, { query: "&count=300&windowed=0" }, async page => {
       const every = await page.run(() => ({ rows: window.listTest.rows().length, overlaps: window.listTest.overlaps(), end: window.listTest.rows().at(-1).getBoundingClientRect().bottom - document.querySelector(".list-rows").getBoundingClientRect().bottom }))
       assert.equal(every.rows, 300)
       assert.ok(!every.overlaps && Math.abs(every.end) < 0.1)
@@ -961,8 +997,8 @@ test("both examples: every row without a window, and no axe violation in any sta
         const found = await page.run(async () => (await window.axe.run()).violations.map(({ id, nodes }) => `${id}: ${nodes[0].html.slice(0, 160)}`))
         assert.deepEqual(found, [], `${path} ${status}`)
       }
-    })
-  }
+    }),
+  ))
 })
 
 test("both example pages start on their own", browserTest, async () => {
@@ -972,7 +1008,7 @@ test("both example pages start on their own", browserTest, async () => {
     bundle: true, write: false, outdir: join(ROOT, ".virtual-list"), format: "esm", jsx: "automatic", target: "es2022", absWorkingDir: ROOT,
     define: { "process.env.NODE_ENV": '"development"' }, logLevel: "error",
   })
-  for (const kind of ["catalog", "queue"]) {
+  await Promise.all(["catalog", "queue"].map(async kind => {
     // The page asks for list.js, so each example gets a build name of its own.
     for (const file of outputFiles) if (basename(file.path).startsWith(kind)) assets.set(`/main-${kind}/list${file.path.slice(file.path.lastIndexOf("."))}`, Buffer.from(file.contents))
     const source = assets.get(`/main-${kind}/list.js`)
@@ -991,7 +1027,8 @@ test("both example pages start on their own", browserTest, async () => {
       await press("No access")
       assert.match(await said(), /is private/)
     })
-  }
+  }))
+})
 })
 
 // ── Controls: the same checks fail when the code is wrong ────────────────────
@@ -1087,24 +1124,33 @@ const BROKEN_PAGES = [
   },
 ]
 
+describe("list-window browser controls", { concurrency: 2 }, () => {
 for (const { name, path, run, steps, file, changes, message } of BROKEN_PAGES) {
   test(`control in the browser: ${name} fails the same checks`, browserTest, async t => {
     const id = name.replaceAll(" ", "-")
-    await bundle(id, { file, changes })
+    await bundle(id, { file, changes, production: true })
     const options = { width: 390 }
     const failure = list => withPage(path, { ...options, build: id }, page => run(page, list)).then(() => undefined, error => error)
     const all = Object.keys(steps)
-    const first = await failure(all)
+    const [first, empty] = await Promise.all([failure(all), failure([])])
     assert.equal(first?.code, "ERR_ASSERTION", `${name} is not found: ${first}`)
     // The setup alone passes, so one step that fails is the shortest sequence.
-    assert.equal(await failure([]), undefined)
-    let found
-    let last
-    for (const step of all) {
-      last = await failure([step])
-      found = [step]
-      if (last) break
-    }
+    assert.equal(empty, undefined)
+    // Probe single-step candidates up to 3 at a time, keeping the first failing step in order.
+    const stepErrors = new Array(all.length)
+    let foundIndex = all.length
+    let cursor = 0
+    await Promise.all([0, 1, 2].map(async () => {
+      while (true) {
+        const idx = cursor++
+        if (idx >= all.length || idx >= foundIndex) return
+        const err = await failure([all[idx]])
+        stepErrors[idx] = err
+        if (err && idx < foundIndex) foundIndex = idx
+      }
+    }))
+    const found = foundIndex < all.length ? [all[foundIndex]] : [all.at(-1)]
+    const last = foundIndex < all.length ? stepErrors[foundIndex] : undefined
     assert.match(last?.message ?? "nothing failed", message)
     // The same step on the real code passes.
     await withPage(path, options, page => run(page, found))
@@ -1112,3 +1158,4 @@ for (const { name, path, run, steps, file, changes, message } of BROKEN_PAGES) {
     t.diagnostic(JSON.stringify({ control: name, seed: path === "/queue" ? 11 : 7, node: process.version, browser: product, viewport: "390x800", steps: found, failure: last.message.split("\n")[0] }))
   })
 }
+})

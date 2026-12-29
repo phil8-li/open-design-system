@@ -36,20 +36,21 @@ Load one stylesheet per page, then import components.
 `app.tsx`
 
 ```tsx
-import "@phil8-li/open-design-system/react/desktop.css"
+import "@phil8-li/open-design-system/react/primitives.css"
 import { useState } from "react"
 import { createRoot } from "react-dom/client"
-import { AppMotionProvider, Button, Input } from "@phil8-li/open-design-system/react"
+import { Button } from "@phil8-li/open-design-system/react/button"
+import { Input } from "@phil8-li/open-design-system/react/input"
 
 function App() {
   const [name, setName] = useState("")
   const [created, setCreated] = useState("")
   return (
-    <AppMotionProvider>
+    <>
       <Input aria-label="Project name" value={name} onChange={event => setName(event.target.value)} />
       <Button onClick={() => setCreated(name)} disabled={!name}>Create project</Button>
       <p role="status">{created && `${created} was created`}</p>
-    </AppMotionProvider>
+    </>
   )
 }
 
@@ -73,6 +74,8 @@ In an app that you have, that is all. In an empty folder, add this `index.html`,
 npm install --save-dev esbuild
 npx esbuild app.tsx --bundle --jsx=automatic --outdir=.
 ```
+
+This page loads 15.5 KB of JavaScript and CSS after gzip, without React. For menus, tabs, sheets or the sidebar, use `react/desktop.css`, import from `react`, and wrap your app in `AppMotionProvider`.
 
 Add the class `dark` to `<html>` for the dark appearance.
 
