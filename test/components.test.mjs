@@ -1378,8 +1378,8 @@ test("a failed test file ends and leaves no browser: a wrong result, a frozen br
   const cases = {
     "a wrong result": `assert.equal(await page.evaluate("1 + 1"), 3)`,
     // The browser takes the command and never answers.
-    "a frozen browser": `process.kill(browser.pid, "SIGSTOP"); await page.evaluate("1")`,
-    "a page that never ends": `await page.evaluate("new Promise(() => {})")`,
+    "a frozen browser": `process.kill(browser.pid, "SIGSTOP"); await page.evaluate("1", 3000)`,
+    "a page that never ends": `await page.evaluate("new Promise(() => {})", 3000)`,
     "a cleanup that throws": `stops.push(() => { throw new Error("cleanup") }); assert.fail("result")`,
     "a killed run": `process.kill(process.pid, "SIGKILL")`,
   }
@@ -1399,7 +1399,7 @@ test("a failed test file ends and leaves no browser: a wrong result, a frozen br
       test("fails", async () => {
         const server = createServer(() => {}).listen(0, "127.0.0.1")
         stops.push(() => new Promise(done => server.close(done)))
-        const browser = await launch({ answer: 3000 })
+        const browser = await launch()
         stops.push(browser.close)
         const page = await browser.page("about:blank")
         console.log("browser " + browser.pid)
