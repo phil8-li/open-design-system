@@ -575,8 +575,13 @@ final class MobileUIStudioUITests: XCTestCase {
     @MainActor
     func testToastLargePresetAccessibility() {
         let app = launch("toast-large", "capture-toast", "width-390", "ax5", "reduce-motion")
+        // AX can expose the action before the close button has a hit point.
+        // Share the five-second budget across both checks.
+        let deadline = ProcessInfo.processInfo.systemUptime + 5
         XCTAssertTrue(app.buttons["mobile.toast.action"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["mobile.toast.close"].isHittable)
+        let close = app.buttons["mobile.toast.close"]
+        let remaining = max(0, deadline - ProcessInfo.processInfo.systemUptime)
+        XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: remaining))
         capture("preset-toast-large-fixed-390-ax5")
     }
 }
