@@ -552,7 +552,7 @@ final class MobileUIStudioUITests: XCTestCase {
 
     @MainActor
     func testToastPresetNarrow() {
-        let app = launch("toast", "width-320", "reduce-transparency")
+        let app = launch("toast", "capture-toast", "width-320", "reduce-transparency")
         let undo = app.buttons["mobile.toast.action"]
         XCTAssertTrue(undo.waitForExistence(timeout: 5))
         XCTAssertGreaterThanOrEqual(undo.frame.height, 44)
@@ -564,15 +564,17 @@ final class MobileUIStudioUITests: XCTestCase {
 
     @MainActor
     func testToastErrorPresetDarkRTL() {
-        let app = launch("toast-error", "width-430", "dark", "rtl")
+        let app = launch("toast-error", "capture-toast", "width-430", "dark", "rtl")
         XCTAssertTrue(app.buttons["mobile.toast.close"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["mobile.toast.action"].exists)
         capture("preset-toast-error-fixed-430-dark-rtl")
+        tap(app.buttons["mobile.toast.close"])
+        XCTAssertTrue(app.buttons["mobile.toast.close"].waitForNonExistence(timeout: 5))
     }
 
     @MainActor
     func testToastLargePresetAccessibility() {
-        let app = launch("toast-large", "width-390", "ax5", "reduce-motion")
+        let app = launch("toast-large", "capture-toast", "width-390", "ax5", "reduce-motion")
         XCTAssertTrue(app.buttons["mobile.toast.action"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["mobile.toast.close"].isHittable)
         capture("preset-toast-large-fixed-390-ax5")
