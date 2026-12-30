@@ -821,7 +821,9 @@ async function measureIdleRafP95(page) {
       const nextFrame = () => new Promise(r => requestAnimationFrame(r))
       const deltas = []
       let prev = await nextFrame()
-      for (let i = 0; i < 15; i++) {
+      // Match the active pass. With only 15 frames the nearest-rank
+      // 95th percentile is the maximum, unlike the 240-frame scroll sample.
+      for (let i = 0; i < 240; i++) {
         const now = await nextFrame()
         deltas.push(now - prev)
         prev = now
@@ -1012,12 +1014,13 @@ test("A2/A3/A8: 100,000 rows, <= 100 DOM rows, 240 scroll frames p95 <= 20ms, 0 
       if (idleP95 <= 20) {
         assert.ok(bestP95 <= 20, `best p95 ${bestP95.toFixed(2)}ms > 20ms (idleP95=${idleP95.toFixed(2)}ms, workP50=${bestWorkMedian.toFixed(2)}ms, workP95=${bestWorkP95.toFixed(2)}ms)`)
       } else {
-        // Sub-60Hz or contended virtual-display runners (e.g. Intel macOS VMs) preempt individual
-        // wall-clock frames; check median scroll work (catches work added to at least half of the
-        // scroll events; the 60Hz branch covers intermittent and rAF work) alongside idle rAF delta.
+        // Sub-60Hz or contended virtual-display runners (e.g. Intel macOS VMs) quantize rAF to 16.7ms
+        // ticks and preempt individual wall-clock frames; check median scroll work (catches work added
+        // to at least half of the scroll events; the 60Hz branch covers intermittent and rAF work) and
+        // allow 1 quantized vsync tick (17ms) over the 240-frame idle sample.
         assert.ok(bestWorkP95 <= 16, `best scroll work p95 ${bestWorkP95.toFixed(2)}ms > 16ms`)
         assert.ok(bestWorkMedian <= 16, `sub-60Hz display (idleP95=${idleP95.toFixed(2)}ms): best workP50 ${bestWorkMedian.toFixed(2)}ms > 16ms (workP95=${bestWorkP95.toFixed(2)}ms)`)
-        assert.ok(bestP95 <= idleP95 + 4, `sub-60Hz display: best p95 ${bestP95.toFixed(2)}ms exceeded idleP95 ${idleP95.toFixed(2)}ms + 4ms`)
+        assert.ok(bestP95 <= idleP95 + 17, `sub-60Hz display: best p95 ${bestP95.toFixed(2)}ms exceeded idleP95 ${idleP95.toFixed(2)}ms + 17ms`)
       }
     }
   })
