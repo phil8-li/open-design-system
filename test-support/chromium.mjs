@@ -93,7 +93,8 @@ async function start({ timeout = 30_000 * slow, answer = 60_000 * slow, args = [
     // A fresh Chrome profile on hosted macOS starts component extension workers
     // even with --disable-extensions. Keep those and update checks off the runner.
     ...(process.platform === "darwin" && process.env.CI ? [
-      "--disable-gpu",
+      // Leave compositing to Chromium. Pixel tests that need a software
+      // renderer already pass --disable-gpu explicitly.
       "--disable-component-extensions-with-background-pages",
       "--disable-component-update",
       "--disable-backgrounding-occluded-windows",
