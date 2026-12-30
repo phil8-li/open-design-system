@@ -200,8 +200,9 @@ async function start({ timeout = 30_000 * slow, answer = 60_000 * slow, args = [
   const page = async url => {
     const { targetId, sessionId } = await attach()
     const command = (method, params) => send(method, params, sessionId)
-    command.evaluate = async expression => {
-      const { result, exceptionDetails } = await command("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })
+    command.evaluate = async (expression, limit) => {
+      const params = { expression, awaitPromise: true, returnByValue: true }
+      const { result, exceptionDetails } = await send("Runtime.evaluate", params, sessionId, limit)
       if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
       return result.value
     }
