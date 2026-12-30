@@ -1,0 +1,294 @@
+[
+  {
+    "component": "new-project-modal",
+    "label": "New project",
+    "folder": "Project & workspace",
+    "category": "Overlay",
+    "summary": "Create a project and choose its location, goals, and members.",
+    "states": [
+      "workspace-root"
+    ],
+    "composes": [
+      "ui/action-modal",
+      "ui/button",
+      "ui/input",
+      "ui/textarea"
+    ]
+  },
+  {
+    "component": "edit-project-modal",
+    "label": "Edit project choice",
+    "folder": "Project & workspace",
+    "category": "Overlay",
+    "summary": "Edit a project’s name, summary and layout.",
+    "states": [
+      "status-on-track",
+      "status-at-risk",
+      "status-off-track",
+      "members-empty",
+      "members-many"
+    ],
+    "composes": [
+      "ui/action-modal",
+      "ui/button",
+      "ui/input",
+      "ui/textarea"
+    ]
+  },
+  {
+    "component": "archive-project-modal",
+    "label": "Archive confirmation",
+    "folder": "Project & workspace",
+    "category": "Overlay",
+    "summary": "Confirm which project to archive.",
+    "states": [
+      "default",
+      "long-project-name"
+    ],
+    "composes": [
+      "ui/action-modal",
+      "ui/button"
+    ]
+  },
+  {
+    "component": "move-project-modal",
+    "label": "Move project modal",
+    "folder": "Project & workspace",
+    "category": "Overlay",
+    "summary": "Move a project into another folder in this workspace.",
+    "states": [
+      "open",
+      "closed"
+    ],
+    "composes": [
+      "ui/action-modal",
+      "ui/button",
+      "ui/input"
+    ]
+  },
+  {
+    "component": "workspace-search-modal",
+    "label": "Search dialog",
+    "folder": "Project & workspace",
+    "category": "Overlay",
+    "summary": "Search across collections with a keyboard shortcut.",
+    "states": [
+      "rest-default-box",
+      "rest-compact-box",
+      "appearance-dark",
+      "canvas-insets-expanded",
+      "canvas-insets-collapsed-right-panel"
+    ],
+    "composes": [
+      "ui/cell",
+      "ui/folder-icon"
+    ]
+  },
+  {
+    "component": "create-modal",
+    "label": "Add file",
+    "folder": "Create & share",
+    "category": "Overlay",
+    "summary": "Add a file by pasting a link.",
+    "states": [
+      "rest",
+      "rest-with-custom-stages"
+    ],
+    "composes": [
+      "ui/action-modal",
+      "ui/button",
+      "ui/input"
+    ]
+  },
+  {
+    "component": "share-modal",
+    "label": "Share project",
+    "folder": "Create & share",
+    "category": "Overlay",
+    "summary": "Invite people and manage access to a project.",
+    "states": [
+      "owner-only",
+      "small-team",
+      "full-roster"
+    ],
+    "composes": [
+      "ui/action-modal",
+      "ui/button"
+    ]
+  },
+  {
+    "component": "source-connect-modal",
+    "label": "Attach a source",
+    "folder": "Create & share",
+    "category": "Overlay",
+    "summary": "Choose a file or link to attach.",
+    "states": [
+      "add-document",
+      "add-message",
+      "edit-message",
+      "add-notes-file",
+      "edit-referenced"
+    ],
+    "composes": [
+      "ui/action-modal",
+      "ui/button",
+      "ui/input"
+    ]
+  },
+  {
+    "component": "rename-session-modal",
+    "label": "Rename chat session",
+    "folder": "Create & share",
+    "category": "Overlay",
+    "summary": "Give a chat a name that is easy to find.",
+    "states": [
+      "seeded",
+      "long-title",
+      "input-focus-visible"
+    ],
+    "composes": [
+      "ui/action-modal",
+      "ui/button",
+      "ui/input"
+    ]
+  },
+  {
+    "component": "edit-summary-modal",
+    "label": "Edit summary",
+    "folder": "Create & share",
+    "category": "Overlay",
+    "summary": "Edit a project’s summary and current phase.",
+    "states": [
+      "authored-summary",
+      "generated-summary",
+      "custom-stage"
+    ],
+    "composes": [
+      "ui/action-modal",
+      "ui/button",
+      "ui/textarea"
+    ]
+  },
+  {
+    "component": "manager-review-modal",
+    "label": "Review dialog",
+    "folder": "Review & setup",
+    "category": "Overlay",
+    "summary": "Request a review and record the reviewer’s decision.",
+    "states": [
+      "start-review",
+      "start-review-submit-disabled",
+      "record-outcome"
+    ],
+    "composes": [
+      "ui/action-modal",
+      "ui/button",
+      "ui/textarea"
+    ]
+  },
+  {
+    "component": "personal-tool-setup-modal",
+    "label": "Location picker",
+    "folder": "Review & setup",
+    "category": "Overlay",
+    "summary": "Choose a folder for a tool.",
+    "states": [
+      "add",
+      "editing",
+      "closed"
+    ],
+    "composes": [
+      "ui/action-modal",
+      "ui/input",
+      "ui/button"
+    ]
+  },
+  {
+    "component": "theme-settings-modal",
+    "label": "Settings — Theme",
+    "folder": "Settings",
+    "category": "Overlay",
+    "summary": "Choose light or dark appearance and adjust your workspace colors.",
+    "states": [
+      "presets"
+    ],
+    "composes": [
+      "ui/action-modal",
+      "ui/button"
+    ]
+  },
+  {
+    "component": "workspace-theme-picker",
+    "label": "Workspace theme picker",
+    "folder": "Settings",
+    "category": "Data Input",
+    "summary": "Choose workspace colors, intensity, and texture.",
+    "states": [
+      "solid-applied",
+      "solid-changed",
+      "gradient"
+    ],
+    "composes": [
+      "ui/button",
+      "ui/input"
+    ]
+  },
+  {
+    "component": "settings-account-section",
+    "label": "Account",
+    "folder": "Settings",
+    "category": "Overlay",
+    "summary": "Your account details and sign-in options.",
+    "states": [
+      "auth-not-configured",
+      "signed-in",
+      "signed-in-provider-photo",
+      "signed-out"
+    ],
+    "composes": [
+      "ui/button",
+      "ui/person-avatar"
+    ]
+  },
+  {
+    "component": "settings-mac-app-section",
+    "label": "Desktop settings",
+    "folder": "Settings",
+    "category": "Overlay",
+    "summary": "Show download and setup options.",
+    "states": [
+      "default",
+      "download-glyph"
+    ],
+    "composes": [
+      "ui/button"
+    ]
+  },
+  {
+    "component": "settings-help-section",
+    "label": "Help",
+    "folder": "Settings",
+    "category": "Overlay",
+    "summary": "Answers to common questions about the app.",
+    "states": [
+      "default"
+    ]
+  },
+  {
+    "component": "settings-feedback-forms",
+    "label": "Feedback forms",
+    "folder": "Settings",
+    "category": "Overlay",
+    "summary": "Report a bug or request a feature.",
+    "states": [
+      "bug-report-empty",
+      "feature-request-empty"
+    ],
+    "composes": [
+      "ui/button",
+      "ui/input",
+      "ui/textarea",
+      "ui/action-modal"
+    ]
+  }
+]

@@ -11,8 +11,8 @@
   "ogImage": "https://phil8-li.github.io/open-design-system/landing/og.jpg",
   "ogImageAlt": "A wide white work surface in warm window light on black, holding a text field and button for Open Design System.",
   "title": "Open Design System: CSS tokens and React 19 primitives",
-  "description": "MIT-licensed open-source design system with 81 semantic color roles, 15 React 19 primitive families, and a 210-route catalog.",
-  "disambiguatingDescription": "Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive families (each with its own small entry), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 210-route static catalog covering 190 components and 1,203 documented states.",
+  "description": "MIT-licensed open-source design system with 81 semantic color roles, 15 React 19 primitive families, and a 207-route catalog.",
+  "disambiguatingDescription": "Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive families (each with its own small entry), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog covering 190 components and 1,203 documented states.",
   "applicationCategory": "DeveloperApplication",
   "applicationSubCategory": "Design system and UI component library",
   "operatingSystem": "macOS, Linux",
@@ -67,13 +67,12 @@
     "reactProviders": 3,
     "portableSubpaths": 7,
     "catalogRuntimeExports": 6,
-    "packageExports": 54,
+    "packageExports": 53,
     "portableCssFiles": 18,
     "vanillaJsHelpers": 2,
     "figmaJsonFiles": 2,
     "figmaRgbaEntries": 82,
-    "brandAssetFiles": 5,
-    "catalogRoutes": 210,
+    "catalogRoutes": 207,
     "catalogOverviewRoutes": 4,
     "foundationRoutes": 9,
     "catalogComponents": 190,
@@ -82,20 +81,18 @@
     "liveReactSpecimens": 16,
     "staticSsrSpecimens": 7,
     "hydratedSpecimens": 9,
-    "studyRoutes": 7,
-    "chatStudyCaptures": 40,
+    "studyRoutes": 4,
     "contentRules": 28,
     "consolidationClusters": 5,
-    "linkedIcons": 175,
-    "linkedIconsAuthored": 109,
+    "linkedIcons": 174,
+    "linkedIconsAuthored": 108,
     "linkedIconsLucide": 66,
-    "linkedInkIllustrations": 20,
-    "linkedFilledIllustrations": 4,
-    "testFiles": 31,
-    "testCases": 351,
-    "packedFiles": 360,
-    "packedKib": 636,
-    "unpackedKib": 2685
+    "linkedInkIllustrations": 30,
+    "testFiles": 32,
+    "testCases": 352,
+    "packedFiles": 354,
+    "packedKib": 567,
+    "unpackedKib": 2571
   },
   "siblingLibraries": [
     {
@@ -104,7 +101,7 @@
       "repo": "https://github.com/phil8-li/open-icon-library",
       "site": "https://phil8-li.github.io/open-icon-library/",
       "ownership": "SVGs, sprite, React glyphs, and icon provenance",
-      "pinnedCount": "175 catalog icons (109 authored, 66 Lucide)",
+      "pinnedCount": "174 catalog icons (108 authored, 66 Lucide)",
       "license": "MIT and Lucide ISC"
     },
     {
@@ -113,7 +110,7 @@
       "repo": "https://github.com/phil8-li/open-illustration",
       "site": "https://phil8-li.github.io/open-illustration/",
       "ownership": "Illustration styles, drawings, masters, and creation skill",
-      "pinnedCount": "20 ink SVGs and 4 filled SVGs",
+      "pinnedCount": "30 ink SVGs",
       "license": "MIT"
     }
   ],
@@ -124,7 +121,7 @@
     "Task store and TaskSurface for many loading, streaming, failed, stopped, and resumable jobs, LayoutScope for overlays inside panels, and a JSON component registry with a dependency-free tree validator",
     "Framework-free portable CSS kit (18 files), optional Tailwind CSS v4 theme bridge, and scoped Tailwind 4.1+ stylesheets for Separator and EmptyState",
     "Motion system with 7 named springs across 3 tiers, 6 easing curves, 3 bounded tween durations (150, 250, 320 ms), and 21 interaction recipes",
-    "210-route static HTML catalog covering 190 components, 1,203 documented states, 9 foundations, 28 content rules, and 7 study routes",
+    "207-route static HTML catalog covering 190 components, 1,203 documented states, 9 foundations, 28 content rules, and 4 study routes",
     "Compact standalone single-page specimen sheet (/preview/) with live chrome tint picker and WCAG contrast readout",
     "Two vanilla JavaScript helpers (scroll-autohide and a typed warm-hover with windowMs, duration, and easing options), and one token source that generates CSS, Tailwind, TypeScript, JavaScript, Swift, Figma JSON, and DTCG 2025.10 files",
     "Bundled coding-agent instructions snippet (docs/AGENT-INSTRUCTIONS.md) and catalog search helper entry (@phil8-li/open-design-system/catalog)"
@@ -298,7 +295,6 @@
     { "specifier": "./css/mobile-first.css", "target": "./css/mobile-first.css", "purpose": "Base mobile layout styles" },
     { "specifier": "./css/mobile-tokens.css", "target": "./css/mobile-tokens.css", "purpose": "Mobile safe-area, keyboard, and hinge variables" },
     { "specifier": "./css/*", "target": "./css/*", "purpose": "Portable three-tier CSS, base reset, interactions, Tailwind theme, fonts, task lines and phone patterns" },
-    { "specifier": "./brand/*", "target": "./brand/*", "purpose": "SVG marks, favicon, and PNG tiles" },
     { "specifier": "./tokens", "target": "./tokens/index.js", "purpose": "19 token groups and helpers for JavaScript, with exact types" },
     { "specifier": "./tokens/*", "target": "./tokens/*", "purpose": "tokens.json, tokens.ts, DesignTokens.swift, and dtcg/ files" },
     { "specifier": "./figma/*", "target": "./figma/*", "purpose": "tokens.figma.json and rendered token-rgba.json" },
@@ -388,11 +384,9 @@
     { "path": "ds/components/ui/dropdown-menu/", "src": "src/components/ui/dropdown-menu.tsx" },
     { "path": "ds/components/ui/tooltip/", "src": "src/components/ui/tooltip.tsx" },
     { "path": "ds/components/left-panel/a1-collapse-state/", "src": "src/components/ui/sidebar.tsx" },
-    { "path": "ds/studies/chat-bubbles/", "src": "reference/command-space/snapshot.json" },
-    { "path": "ds/studies/team-states/", "src": "reference/command-space/snapshot.json" },
-    { "path": "ds/studies/illustrations/preview/", "src": "reference/command-space/snapshot.json" },
-    { "path": "ds/studies/qm-memory/", "src": "reference/command-space/snapshot.json" },
-    { "path": "ds/studies/voice-input/", "src": "reference/command-space/snapshot.json" },
+    { "path": "ds/studies/team-states/", "src": "scripts/build-ds.mjs" },
+    { "path": "ds/studies/illustrations/preview/", "src": "scripts/build-ds.mjs" },
+    { "path": "ds/studies/voice-input/", "src": "scripts/build-ds.mjs" },
     { "path": "preview/", "src": "preview/index.html" }
   ],
   "comparison": {
@@ -458,7 +452,7 @@
       },
       {
         "label": "Static catalog generator",
-        "ods": "Built-in (210 static routes plus /preview/)",
+        "ods": "Built-in (207 static routes plus /preview/)",
         "shadcn": "Not built in",
         "radix": "Not built in",
         "chakra": "Not built in",
@@ -504,7 +498,7 @@
     },
     {
       "title": "You need a lightweight static documentation catalog",
-      "body": "Running npm run build:ds builds 210 static HTML routes with seven zero-JS SSR specimens, nine independently hydrated specimens, and a single-page preview sheet."
+      "body": "Running npm run build:ds builds 207 static HTML routes with seven zero-JS SSR specimens, nine independently hydrated specimens, and a single-page preview sheet."
     },
     {
       "title": "You collaborate with coding agents on UI work",
@@ -548,11 +542,11 @@
   "faq": [
     {
       "q": "What is Open Design System?",
-      "a": "Open Design System provides portable three-tier CSS tokens, 15 exported React 19 primitive families, a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 210-route static catalog."
+      "a": "Open Design System provides portable three-tier CSS tokens, 15 exported React 19 primitive families, a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog."
     },
     {
       "q": "Where is Open Design System maintained?",
-      "a": "The public repository is phil8-li/open-design-system. Its foundations, primitives, and reference catalog were extracted from a web workspace so tokens and core controls can be reused cleanly across applications."
+      "a": "The public repository is phil8-li/open-design-system."
     },
     {
       "q": "What problems does Open Design System solve?",
@@ -580,7 +574,7 @@
     },
     {
       "q": "How are icons, illustrations, and Figma tokens handled?",
-      "a": "Icons and illustrations live in two separate MIT-licensed sibling repositories: Open Icon Library (175 pinned catalog icons: 109 authored and 66 Lucide under ISC) and Open Illustration (20 ink SVGs and 4 filled SVGs). For Figma, the repo ships two JSON files (figma/tokens.figma.json and figma/token-rgba.json) and no binary .fig library."
+      "a": "Icons and illustrations live in two separate MIT-licensed sibling repositories: Open Icon Library (174 pinned catalog icons: 108 authored and 66 Lucide under ISC) and Open Illustration (30 ink SVGs). For Figma, the repo ships two JSON files (figma/tokens.figma.json and figma/token-rgba.json) and no binary .fig library."
     },
     {
       "q": "How do I switch between light mode, dark mode, and optional fonts?",
@@ -592,7 +586,7 @@
     },
     {
       "q": "How can I run the catalog locally or contribute changes?",
-      "a": "Clone the repository with Node.js 24 or later, run npm ci, and start the 210-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (351 tests across 31 files), and npm run test:compatibility, and commit the generated files with the source."
+      "a": "Clone the repository with Node.js 24 or later, run npm ci, and start the 207-route catalog with npm run dev:ds (or npm run preview for the compact specimen at localhost port 8093). Before opening a pull request, run npm run build, npm run typecheck, npm test (352 tests across 32 files), and npm run test:compatibility, and commit the generated files with the source."
     }
   ]
 }

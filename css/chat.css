@@ -406,7 +406,7 @@
   min-width: 0;
   min-height: 0;
   border: 1px solid var(--hairline);
-  border-radius: 24px;
+  border-radius: max(24px, var(--modal-radius, 24px));
   background: var(--canvas);
   color: var(--canvas-foreground);
   box-shadow: var(--elev-overlay);
@@ -485,7 +485,7 @@
   width: min(400px, 100%);
   height: min(680px, 100%);
   border: 1px solid var(--hairline);
-  border-radius: 24px;
+  border-radius: max(24px, var(--modal-radius, 24px));
   background: var(--canvas);
   box-shadow: var(--elev-overlay);
   overflow: hidden;
@@ -1111,7 +1111,7 @@
   gap: var(--space-sm);
   min-height: 42px;
   padding: 4px 6px 4px 8px;
-  border-radius: var(--radius-md);
+  border-radius: calc(var(--radius-3xl) - 6px);
   color: var(--foreground);
   font-size: 13px;
   line-height: 18px;
@@ -1211,7 +1211,7 @@ button.ods-floating-row-meta:focus-visible {
   height: 36px;
   padding: 4px 10px;
   border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-md);
+  border-radius: calc(var(--radius-3xl) - 6px);
   background: var(--canvas);
   color: var(--foreground);
   font: inherit;
@@ -1542,8 +1542,7 @@ span.ods-floating-row-action {
   background: transparent;
 }
 
-[data-chat-specimen],
-[data-chat-study] {
+[data-chat-specimen] {
   min-width: 0;
 }
 
@@ -1663,7 +1662,7 @@ span.ods-floating-row-action {
   min-height: 36px;
   padding: 0 11px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: calc(var(--radius-xl) - 4px);
   background: transparent;
   color: var(--muted-foreground);
   font: inherit;

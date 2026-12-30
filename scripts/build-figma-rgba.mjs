@@ -72,7 +72,7 @@ export function generateFigmaRgba({ tokens, figmaTokens, baseVars }) {
   }
 
   return JSON.stringify({
-    name: "Workspaces token RGBA (sRGB)",
+    name: "Open Design System token RGBA (sRGB)",
     source: "tokens/tokens.json + css/palette.css + figma/tokens.figma.json",
     note: "Deterministic sRGB values derived from tokens/tokens.json and css/palette.css (matching Chromium getComputedStyle). Do not hand-edit; regenerate with node scripts/build-figma-rgba.mjs.",
     tokenCount: Object.keys(outTokens).length,

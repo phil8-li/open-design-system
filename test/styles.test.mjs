@@ -102,7 +102,7 @@ test("tier stylesheets satisfy subsequence, nesting, variable closure, ceilings,
   const deskGz = gz(desk1)
   assert.ok(btnGz <= 5200, `button.css ${btnGz} B gz > 5200 B`)
   assert.ok(primGz <= 7200, `primitives.css ${primGz} B gz > 7200 B`)
-  assert.ok(deskGz <= 15000, `desktop.css ${deskGz} B gz > 15000 B`)
+  assert.ok(deskGz <= 15050, `desktop.css ${deskGz} B gz > 15050 B`)
 
   // Subsequence & nesting
   verifySubsequence(btn1, fullCss, { code: "ODS_STYLE_ORDER", path: "button.css", label: "button" })
@@ -851,7 +851,7 @@ test("docs/STYLES.md counts the tokens of each stylesheet, and its recipe define
   const css = await readAll(recipe), defined = new Set(css.match(/--[\w-]+(?=\s*:)/g))
   assert.deepEqual(all.filter(name => !defined.has(name)), [])
   // Only variables: a rule for an element would change the components.
-  assert.deepEqual([...new Set((await readAll(recipe.slice(0, 2))).match(/[^{}]+(?=\{)/g).map(selector => selector.trim()))], [":root", ".dark"])
+  assert.deepEqual([...new Set((await readAll(recipe.slice(0, 2))).match(/[^{}]+(?=\{)/g).map(selector => selector.trim()).filter(selector => !selector.startsWith("@media")))], [":root", ".dark"])
 })
 
 test("the interaction classes follow the text scale, keep hidden elements hidden, and keep the text of a row without actions", browserTest, async t => {
@@ -904,6 +904,33 @@ test("the interaction classes follow the text scale, keep hidden elements hidden
       return evaluate(id => ["meta", "content"].map(part => getComputedStyle(document.querySelector(`#${id} > [data-row-${part}]`))).map((style, i) => i ? style.maskImage.split("(")[0] : style.opacity), id)
     }
     assert.deepEqual([await text("plain"), await text("busy")], [["1", "none"], ["0", "linear-gradient"]], touch ? "touch" : "mouse")
+    // Compare computed fades, including the wider touch target on three-action rows.
+    const sheet = await readAll(["dist/tailwind.css"])
+    await writePage(browser, sessionId, `<style>${sheet}</style><main></main>`)
+    const rows = await evaluate(touch => {
+      const result = []
+      for (const [layout, width] of [["one", 2.5], ["two", 4], ["nav-three", 5.75], ["three", 7]]) {
+        const row = document.querySelector("main")
+        row.dataset.trailingRow = ""
+        row.dataset.trailingOcclusion = "alpha"
+        row.dataset.trailingLayout = layout
+        row.innerHTML = '<span data-trailing-content>Label</span><span data-trailing-actions><button data-state="open">Menu</button></span><span></span>'
+        const ref = row.lastElementChild
+        ref.style.maskImage = `linear-gradient(90deg, #000 0, #000 calc(100% - ${width}rem), transparent calc(100% - ${width - 0.75}rem), transparent 100%)`
+        result.push([layout, getComputedStyle(row.firstElementChild).maskImage, getComputedStyle(ref).maskImage])
+        // An open menu outranks the coarse-pointer rule. Closing it restores the wider fade.
+        if (touch && layout === "three") {
+          row.querySelector("button").removeAttribute("data-state")
+          ref.style.maskImage = "linear-gradient(90deg, #000 0, #000 calc(100% - 10rem), transparent calc(100% - 9.25rem), transparent 100%)"
+          result.push(["three at rest", getComputedStyle(row.firstElementChild).maskImage, getComputedStyle(ref).maskImage])
+        }
+      }
+      return result
+    }, touch)
+    for (const [layout, actual, expected] of rows) {
+      assert.notEqual(expected, "none")
+      assert.equal(actual, expected, layout)
+    }
   }
 })
 

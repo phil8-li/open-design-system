@@ -1,3 +1,4 @@
+import { readCatalogIcons } from "../scripts/ds-source-index.mjs"
 import assert from "node:assert/strict"
 import { createReadStream } from "node:fs"
 import { cp, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
@@ -38,14 +39,14 @@ async function buildInMemoryKitMinCss() {
 
 async function buildInMemoryPreviewAssets({ includeKitCss = true } = {}) {
   const iconsPath = requireFromRoot.resolve("@phil8-li/open-icon-library/icons.json")
-  const icons = JSON.parse(await readFile(iconsPath, "utf8"))
+  const icons = await readCatalogIcons(iconsPath)
   const iconsJs = Buffer.from(`window.FOUNDATION_ICONS = ${JSON.stringify(icons)};\n`, "utf8")
   const catalogPath = requireFromRoot.resolve(
-    "@phil8-li/open-illustration/styles/command-space-ink/catalog.json"
+    "@phil8-li/open-illustration/styles/ink-illustration/catalog.json"
   )
   const catalog = JSON.parse(await readFile(catalogPath, "utf8"))
   const svgPath = requireFromRoot.resolve(
-    `@phil8-li/open-illustration/styles/command-space-ink/${catalog["add-note-micro"].src}`
+    `@phil8-li/open-illustration/styles/ink-illustration/${catalog["add-note-micro"].src}`
   )
   const svg = await readFile(svgPath)
   const kitMinCss = includeKitCss ? await buildInMemoryKitMinCss() : null

@@ -83,8 +83,7 @@ function SidebarGlassSurface({
   children: React.ReactNode;
   className?: string;
 }) {
-  // One owner for the material, shared with the chat composer, so the two
-  // glass surfaces cannot disagree about what our glass is made of.
+  // Share the same material across panel sizes.
   const glassMaterial = useLiquidGlassMaterial();
   const isClient = useIsClient();
   const shellClass = cx(styles.glassShell, className);
@@ -103,7 +102,7 @@ function SidebarGlassSurface({
 }
 
 // The spring that drives the offcanvas open/collapse slide. Kept in context so
-// the app can tune it live (design controls). Defaults to a critically damped settle (no
+// the app can tune it live. Defaults to a critically damped settle (no
 // bounce) — the panel and the reflowing content read as clean, not springy.
 export type SidebarCollapseSpring = {
   visualDuration?: number;
@@ -130,53 +129,7 @@ const SIDEBAR_COLLAPSE_SPRING: SidebarCollapseSpring = {
 // last ~250ms creeping 3.6px, and then truncated a 0.125px residual in a single
 // step 3–4x the previous frame's.
 //
-// Be clear about what that is and is not. It is NOT the "jumpy at the end" the
-// panel was reported for: 0.125px is sub-device-pixel, the eye cannot resolve
-// it, and tightening these thresholds actually makes the final step BIGGER
-// (0.14px → 0.32px) because a threshold cut always truncates a geometric tail.
-// That report was stutter — 9 of 26 moving frames arriving 33–50ms apart — and
-// it is fixed in src/lib/canvas-insets.ts, not here. What this block buys is
-// frames, not feel: the spring stops moving visibly at 383ms with 1.92px left,
-// then stays alive 183ms longer, and every one of those frames used to re-run
-// the shell's ResizeObserver. Do not come back here looking for perceived
-// smoothness; there is none left to win at this scale.
-//
-// The conversion from progress to pixels: the panel travels between
-// --sidebar-width-rail (56px) and --sidebar-width (~257px), so progress 1.0 is
-// worth ~201px and half a device pixel at dpr 2 (0.25 CSS px) is progress
-// 0.00124.
-//
-// restDelta 0.00124 — half a device pixel — is deliberately the gate that FIRES,
-// so the size of the truncated residual is a declared number instead of whatever
-// falls out of the speed threshold. The panel is drag-resizable, so the travel
-// varies: at the narrowest width (144px) it is 144−56 = 88px and at the widest
-// (384px) it is 328px, which puts 0.00124 between 0.11px and 0.41px — under one
-// device pixel everywhere, which is the property being guaranteed. (Multiply by
-// the WIDTH rather than the travel and you get 0.18px–0.47px; still under a
-// device pixel, so the guarantee survives either way, but the panel travels
-// width minus the rail and that is the number this bound is about.)
-//
-// restSpeed 0.02 is a floor, not a brake. Motion compares
-// secondsToMilliseconds(velocity), so the unit here is progress per SECOND. The
-// default spring is travelling 0.0195/s at the instant its residual reaches
-// 0.00124, so 0.02 is the SMALLEST value that lets restDelta be the binding
-// gate: lower and the creep comes back (0.014 → 550ms), higher buys nothing
-// (0.025 and 0.03 both still finish at 517ms) and only makes it easier to clip a
-// bounce. Net at defaults: 567ms → 517ms, 34 → 31 moving frames.
-//
-// For bounce > 0 (a user can lower damping in the design controls): because the two conditions
-// are ANDed, arriving at zero distance is not enough to stop — the spring has to
-// be slow there too. At bounce 0.10 (damping 0.90, the design-control floor) it passes
-// through the target at 0.112/s (response 0.18), 0.067/s (0.3) and 0.025/s
-// (0.8), all above 0.02, so a crossing can never terminate the animation and the
-// overshoot always happens. The worst corner is the FAST one, not the slow one:
-// overshoot fraction is a function of zeta alone, and response only decides
-// whether restSpeed truncates the arc before its peak — so the slow corner is
-// the mildest. Measured at bounce 0.10 over a 201px travel: response 0.18 and
-// 0.3 both peak at 0.306px, response 0.8 peaks at 0.086px. All three still land
-// on the target (final residual 0.000px). At bounce ≤ 0.08 the entire overshoot
-// is 0.13px — rounding, not a bounce — and sits below restDelta by
-// construction.
+// Derive the stopping thresholds from the panel travel distance.
 const SIDEBAR_COLLAPSE_REST = {
   restSpeed: 0.02,
   restDelta: 0.00124,
@@ -199,7 +152,7 @@ type SidebarContextProps = {
   // whole morph: the container/gap WIDTH and both crossfade layers' OPACITY all
   // derive from this one value, so the width and the panel↔rail swap advance in
   // exact lockstep (no early-finishing fade seam). Lives here (not in Sidebar) so
-  // AppSidebar's opacity layers read the same value that drives the width.
+  // The opacity layers read the same value that drives the width.
   progress: MotionValue<number>;
 };
 
@@ -226,12 +179,7 @@ function requireSidebar<T>(ctx: React.Context<T | null>) {
 const useSidebar = () => requireSidebar(SidebarContext);
 const useSidebarActions = () => requireSidebar(SidebarActionsContext);
 
-// For the ONE case where a panel control legitimately renders with no panel in
-// scope: the card reader is a sibling of the provider, not a descendant, so the
-// header it shares with the in-shell views has no sidebar to speak for. Null
-// means "there is no panel here" — the caller renders nothing — and every other
-// call site keeps the throwing `useSidebar`, because outside the reader a
-// missing provider really is a wiring bug.
+// Optional controls can render outside a sidebar provider.
 function useOptionalSidebar() {
   return React.useContext(SidebarContext);
 }
@@ -365,19 +313,7 @@ function SidebarProvider({
   }, [isMobile, setOpen, panelAvailable]);
 
   const collapseTarget = useMotionValue(state === "expanded" ? 1 : 0);
-  // The rest thresholds are geometry (half a device pixel of panel width), not
-  // taste, so they ride along with whatever spring design controls hand in rather than
-  // living in `SidebarCollapseSpring` — that keeps the two-field prop contract
-  // documented in src/app/ds/sections/left-panel.tsx and
-  // docs/figma-conversion/left-panel-state-matrix.md true, and it means the
-  // reduced-motion override upstream can't accidentally drop them. Spread AFTER
-  // `collapseSpring` so no caller can widen the stopping distance.
-  //
-  // The memo is a convenience, NOT load-bearing — do not cite it as evidence
-  // that a motion-value hook needs a stable options object. `useFollowValue`
-  // (framer-motion 12.42.2) keys its insertion effect on
-  // `[value, JSON.stringify(options)]`, so a structurally identical fresh
-  // literal re-attaches nothing. All this saves is an allocation.
+  // Keep the half-pixel rest thresholds independent of the supplied spring.
   const springConfig = React.useMemo(
     () => ({ ...collapseSpring, ...SIDEBAR_COLLAPSE_REST }),
     [collapseSpring]
@@ -515,7 +451,7 @@ function Sidebar({
   } = useSidebar();
 
   // Offcanvas open/collapse is spring-driven instead of a CSS tween: a single
-  // 0→1 progress springs (config from context / design controls), and the gap width +
+  // 0→1 progress springs (config from context), and the gap width +
   // container WIDTH derive from it via calc() against the live --sidebar-width.
   // The panel no longer translates off-canvas — its left edge stays anchored and
   // its width morphs between the full panel and a narrow rail IN PLACE, so
@@ -785,14 +721,7 @@ function SidebarRail({
   );
 }
 
-// --sidebar-width in px, whatever unit it was written in.
-//
-// A custom property's computed value is NOT resolved to absolute units — it is
-// the token stream after var() substitution — so `getComputedStyle` hands back
-// the literal "16rem" of SIDEBAR_WIDTH, and a bare parseFloat reads that as 16
-// and clamps the very first resize to `min`. The app never sees it because
-// project-shell writes `${sidebar.width}px`, but the default is the default and
-// a resize that only works on one mounting is a trap for the next one.
+// Computed custom properties retain units. Convert rem to pixels before clamping.
 const sidebarWidthPx = (wrapper: HTMLElement) => {
   const raw = getComputedStyle(wrapper).getPropertyValue("--sidebar-width").trim();
   const value = parseFloat(raw);

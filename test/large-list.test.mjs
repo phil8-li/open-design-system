@@ -1,7 +1,7 @@
 // Oracle tests for `@phil8-li/open-design-system/react/large-list` (A1–A14) and its 100,000-row example.
 // Independent model checks only; never imports `resolveActive`.
 import assert from "node:assert/strict"
-import { execFileSync } from "node:child_process"
+import { hash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { basename, join } from "node:path"
@@ -10,6 +10,7 @@ import { build } from "esbuild"
 import React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { browserTest, closeAll, launch, settled, slow, until } from "../test-support/chromium.mjs"
+import { TAILWIND_SHA256 } from "../test-support/tailwind-sha256.mjs"
 
 const ROOT = join(import.meta.dirname, "..")
 const PKG = "@phil8-li/open-design-system"
@@ -480,27 +481,14 @@ test("A13: duplicate, empty, and non-string ids throw ODS_LIST_ID", async () => 
   checkThrows([{ id: null }])
 })
 
-function gitShowOptional(spec) {
-  try {
-    return execFileSync("git", ["show", spec], { cwd: ROOT, maxBuffer: 10 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] })
-  } catch {
-    return null
-  }
-}
-
-test("A12: dist/tailwind.css is unaffected by LargeList and every rendered class exists in desktop.css", browserTest, async () => {
+test("A12: dist/tailwind.css has not changed by accident and every rendered class exists in desktop.css", browserTest, async () => {
+  const curTw = await readFile(join(ROOT, "dist/tailwind.css"))
+  assert.equal(hash("sha256", curTw), TAILWIND_SHA256, "dist/tailwind.css changed. For an intended change, update test-support/tailwind-sha256.mjs")
   const twSrc = await readFile(join(ROOT, "src/app/tailwind.css"), "utf8")
   for (const excluded of ["../components/ui/large-list.tsx", "../../dist/react/large-list.js", "../../dist/types/components/ui/large-list.d.ts"]) {
     assert.ok(twSrc.includes(`@source not "${excluded}"`), `src/app/tailwind.css must exclude ${excluded}`)
   }
-  const curTw = await readFile(join(ROOT, "dist/tailwind.css"))
   assert.ok(curTw.length <= 122_000, `dist/tailwind.css ${curTw.length} B > 122,000 B`)
-  const baseTw = gitShowOptional("ee0f5a3:dist/tailwind.css")
-  const baseTokens = gitShowOptional("ee0f5a3:tokens/tokens.json")
-  const curTokens = await readFile(join(ROOT, "tokens/tokens.json"))
-  if (baseTw && baseTokens && curTokens.equals(baseTokens)) {
-    assert.ok(curTw.equals(baseTw), `dist/tailwind.css changed (${baseTw.length} -> ${curTw.length} B)`)
-  }
 
   const desktopCss = await readFile(join(ROOT, "dist/react/desktop.css"), "utf8")
   // Control: check must reject an unused utility class.
@@ -833,7 +821,9 @@ async function measureIdleRafP95(page) {
       const nextFrame = () => new Promise(r => requestAnimationFrame(r))
       const deltas = []
       let prev = await nextFrame()
-      for (let i = 0; i < 15; i++) {
+      // Match the active pass. With only 15 frames the nearest-rank
+      // 95th percentile is the maximum, unlike the 240-frame scroll sample.
+      for (let i = 0; i < 240; i++) {
         const now = await nextFrame()
         deltas.push(now - prev)
         prev = now
@@ -931,21 +921,91 @@ async function runScrollPass(page) {
   })
 }
 
+// Profile a separate pass only after measurement. Keep trace payloads local:
+// a summary of scheduling gaps and browser work is enough for CI logs.
+async function profileScroll(t, page) {
+  const browser = await browserPromise
+  // A same-page idle sample separates display scheduling from list work.
+  // It runs after all scored passes and never changes the 20 ms limit.
+  const idleP95 = await page.run(async () => {
+    const next = () => new Promise(resolve => requestAnimationFrame(resolve))
+    let last = await next()
+    const deltas = []
+    for (let i = 0; i < 240; i++) {
+      const now = await next()
+      deltas.push(now - last)
+      last = now
+    }
+    return deltas.sort((a, b) => a - b)[Math.ceil(deltas.length * 0.95) - 1]
+  })
+  t.diagnostic(`Same viewport without scrolling: p95=${idleP95.toFixed(2)}ms`)
+  const stats = new Map()
+  const off = browser.on("", "Tracing.dataCollected", ({ value }) => {
+    for (const { name, dur, ts } of value) {
+      if (!["BeginFrame", "DrawFrame", "Paint", "RasterTask", "CompositeLayers", "FireAnimationFrame", "Commit", "Display::DrawAndSwap"].includes(name)) continue
+      if (!stats.has(name)) stats.set(name, { starts: [], durations: [] })
+      const sample = stats.get(name)
+      sample.starts.push(ts)
+      if (dur != null) sample.durations.push(dur)
+    }
+  })
+  try {
+    await browser.send("Tracing.start", { categories: "devtools.timeline,cc,viz,benchmark", transferMode: "ReportEvents" })
+    try {
+      await runScrollPass(page)
+    } finally {
+      await Promise.all([browser.once("", "Tracing.tracingComplete"), browser.send("Tracing.end")])
+    }
+  } finally {
+    off()
+  }
+  const p95 = values => values.length ? (values.sort((a, b) => a - b)[Math.ceil(values.length * 0.95) - 1] / 1000).toFixed(2) + "ms" : "n/a"
+  for (const [name, { starts, durations }] of stats) {
+    starts.sort((a, b) => a - b)
+    const intervals = starts.slice(1).map((time, i) => time - starts[i])
+    t.diagnostic(`trace ${name}: count=${starts.length} p95 duration=${p95(durations)} p95 interval=${p95(intervals)}`)
+  }
+}
+
 test("A2/A3/A8: 100,000 rows, <= 100 DOM rows, 240 scroll frames p95 <= 20ms, 0 gaps, 0 live-region changes", browserTest, async t => {
+  // Start the frame benchmark in a fresh browser after the two mutation
+  // stress tests. Keep the same browser and warmup for all three passes.
+  if (browserPromise) {
+    await (await browserPromise).close()
+    browserPromise = undefined
+  }
   await withPage("count=100000&sel=multiple&vh=800&est=64", {}, async page => {
+    await page.send("Page.bringToFront")
+    assert.equal(await page.run(() => document.visibilityState), "visible")
     const idleP95 = await measureIdleRafP95(page)
     const runs = []
+    // Read counters outside the scroll loop. These include warmup and help
+    // distinguish script and layout work from time waiting for a frame.
+    await page.send("Performance.enable")
+    const readMetrics = async () => {
+      const { metrics } = await page.send("Performance.getMetrics")
+      return Object.fromEntries(metrics.map(({ name, value }) => [name, value]))
+    }
     for (let r = 0; r < 3; r++) {
-      const pass = await runScrollPass(page)
-      runs.push(pass)
-      t.diagnostic(`run ${r + 1}: median=${pass.median.toFixed(2)}ms p95=${pass.p95.toFixed(2)}ms idleP95=${idleP95.toFixed(2)}ms workP50=${pass.workMedian.toFixed(2)}ms workP95=${pass.workP95.toFixed(2)}ms (n=${pass.workCount}) max=${pass.max.toFixed(2)}ms dom=${pass.minDom}..${pass.maxDom} gapFrames=${pass.gapFrames} maxGap=${pass.maxGap.toFixed(2)}px statusMutations=${pass.statusMutations}`)
-      assert.ok(pass.maxDom <= 100, `run ${r + 1}: max DOM rows ${pass.maxDom} > 100`)
-      assert.ok(pass.minDom >= 4, `run ${r + 1}: min DOM rows ${pass.minDom} < 4`)
-      assert.equal(pass.underBound, 0, `run ${r + 1}: drawn rows below visible rows`)
-      assert.equal(pass.gapFrames, 0, `run ${r + 1}: ${pass.gapFrames} frames had gap > 1px (max ${pass.maxGap}px)`)
-      assert.equal(pass.statusMutations, 0, `run ${r + 1}: live region changed ${pass.statusMutations} times during scroll`)
-      assert.ok(pass.workCount >= 200, `run ${r + 1}: expected >= 200 measured scroll events, got ${pass.workCount}`)
-      if (idleP95 > 20 && pass.workMedian <= 16 && pass.p95 <= idleP95 + 17) break
+      const before = await readMetrics()
+      runs.push(await runScrollPass(page))
+      const after = await readMetrics()
+      const times = ["Timestamp", "TaskDuration", "ScriptDuration", "LayoutDuration", "RecalcStyleDuration"]
+        .map(key => `${key === "Timestamp" ? "elapsed" : key}=${Math.round((after[key] - before[key]) * 1000)}ms`)
+      t.diagnostic(`run ${r + 1} including warmup: ${times.join(" ")}`)
+    }
+    await page.send("Performance.disable")
+    if (runs.filter(r => r.p95 > 20).length >= 2 || process.env.ODS_PROFILE_SCROLL === "1") {
+      await profileScroll(t, page).catch(error => t.diagnostic("Trace unavailable: " + error.message))
+    }
+    for (const [i, r] of runs.entries()) {
+      t.diagnostic(`run ${i + 1}: median=${r.median.toFixed(2)}ms p95=${r.p95.toFixed(2)}ms idleP95=${idleP95.toFixed(2)}ms workP50=${r.workMedian.toFixed(2)}ms workP95=${r.workP95.toFixed(2)}ms (n=${r.workCount}) max=${r.max.toFixed(2)}ms dom=${r.minDom}..${r.maxDom} gapFrames=${r.gapFrames} maxGap=${r.maxGap.toFixed(2)}px statusMutations=${r.statusMutations}`)
+      assert.ok(r.maxDom <= 100, `run ${i + 1}: max DOM rows ${r.maxDom} > 100`)
+      assert.ok(r.minDom >= 4, `run ${i + 1}: min DOM rows ${r.minDom} < 4`)
+      assert.equal(r.underBound, 0, `run ${i + 1}: drawn rows below visible rows`)
+      assert.equal(r.gapFrames, 0, `run ${i + 1}: ${r.gapFrames} frames had gap > 1px (max ${r.maxGap}px)`)
+      assert.equal(r.statusMutations, 0, `run ${i + 1}: live region changed ${r.statusMutations} times during scroll`)
+      assert.ok(r.workCount >= 200, `run ${i + 1}: expected >= 200 measured scroll events, got ${r.workCount}`)
     }
     const bestP95 = Math.min(...runs.map(r => r.p95))
     const bestWorkMedian = Math.min(...runs.map(r => r.workMedian))
@@ -957,7 +1017,8 @@ test("A2/A3/A8: 100,000 rows, <= 100 DOM rows, 240 scroll frames p95 <= 20ms, 0 
         // Sub-60Hz or contended virtual-display runners (e.g. Intel macOS VMs) quantize rAF to 16.7ms
         // ticks and preempt individual wall-clock frames; check median scroll work (catches work added
         // to at least half of the scroll events; the 60Hz branch covers intermittent and rAF work) and
-        // allow 1 quantized vsync tick (17ms) over the 15-frame idle sample.
+        // allow 1 quantized vsync tick (17ms) over the 240-frame idle sample.
+        assert.ok(bestWorkP95 <= 16, `best scroll work p95 ${bestWorkP95.toFixed(2)}ms > 16ms`)
         assert.ok(bestWorkMedian <= 16, `sub-60Hz display (idleP95=${idleP95.toFixed(2)}ms): best workP50 ${bestWorkMedian.toFixed(2)}ms > 16ms (workP95=${bestWorkP95.toFixed(2)}ms)`)
         assert.ok(bestP95 <= idleP95 + 17, `sub-60Hz display: best p95 ${bestP95.toFixed(2)}ms exceeded idleP95 ${idleP95.toFixed(2)}ms + 17ms`)
       }

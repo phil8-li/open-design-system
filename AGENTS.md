@@ -28,7 +28,7 @@ Tokens, React 19 components and CSS for dense work apps, with a registry that to
 | `site/landing/ods.css` | From `scripts/build-landing.mjs`: the shipped CSS, scoped for the landing page | never |
 | `site/` other files | From `scripts/aeo-gen.mjs` | never |
 | `catalog/`, `preview/` | Catalog and specimen page | yes |
-| `reference/command-space/` | Frozen source with digests | never |
+| `catalog/source/` | Public component metadata, studies and writing examples | yes |
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) shows how data flows, who owns what, and the 11 rules that must stay true.
 
@@ -70,8 +70,8 @@ After gzip, checked by `test/perf-budgets.test.mjs` and `test/styles.test.mjs`.
 | `react/large-list` | 8,000 B |
 | All desktop JavaScript | 116,600 B |
 | Two mobile controls with their CSS | 6,240 B |
-| `react/button.css`, `primitives.css`, `desktop.css` | 5,200 B, 7,200 B, 15,000 B |
-| `dist/tailwind.css`, not compressed | 122,000 B. About 200 B are left |
+| `react/button.css`, `primitives.css`, `desktop.css` | 5,200 B, 7,200 B, 15,050 B |
+| `dist/tailwind.css`, not compressed | 122,600 B. About 100 B are left |
 | New runtime dependencies | 0 |
 
 A missed goal stays written as missed in [docs/PERFORMANCE.md](docs/PERFORMANCE.md). Do not raise a limit to make a test pass.

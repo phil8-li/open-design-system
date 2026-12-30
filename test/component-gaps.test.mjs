@@ -1,6 +1,8 @@
 // Goal 4 test oracle (D1-D2, D4-D30; D3 is in test/react-runtime.test.mjs, C11 is on the tab-strip branch).
+import { TAILWIND_SHA256 } from "../test-support/tailwind-sha256.mjs"
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
+import { hash } from "node:crypto"
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { tmpdir } from "node:os"
@@ -767,9 +769,8 @@ test("D21-D24: split chat CSS matches base computed styles, standalone parts wor
 
   // D24: dist/tailwind.css unchanged
   const twNow = await readFile(join(ROOT, "dist/tailwind.css"), "utf8")
-  assert.ok(twNow.length <= 122_000)
-  const twBase = gitShowOptional("ee0f5a3:dist/tailwind.css")
-  if (twBase !== null) assert.equal(twNow, twBase, "dist/tailwind.css must be byte-identical to ee0f5a3")
+  assert.ok(twNow.length <= 122_600)
+  assert.equal(hash("sha256", twNow), TAILWIND_SHA256, "dist/tailwind.css changed. For an intended change, update test-support/tailwind-sha256.mjs")
 
   // D22: Standalone parts without .ods-chat-stage match full sheet and have no unresolved var()
   const baseVars = new Set(kitCss.match(/--[\w-]+(?=\s*:)/g) ?? [])
@@ -847,7 +848,13 @@ test("D21-D24: split chat CSS matches base computed styles, standalone parts wor
   }
 
   // D21 & D23 against base commit ee0f5a3 (runs whenever base commit is in git history)
-  const baseChatCss = gitShowOptional("ee0f5a3:css/chat.css")
+  // Corners moved on 2026-12-29: the overlay card follows the modal, and three rows subtract their container's padding.
+  const cornersMoved = css => css
+    .replaceAll("border-radius: 24px;", "border-radius: max(24px, var(--modal-radius, 24px));")
+    .replace(/(\n\.ods-(?:floating-row|floating-edit-form input) \{[^}]*border-radius: )var\(--radius-md\)/g, "$1calc(var(--radius-3xl) - 6px)")
+    .replace(/(\n\.ods-seg-btn \{[^}]*border-radius: )var\(--radius-sm\)/, "$1calc(var(--radius-xl) - 4px)")
+  const committedChatCss = gitShowOptional("ee0f5a3:css/chat.css")
+  const baseChatCss = committedChatCss === null ? null : cornersMoved(committedChatCss)
   if (baseChatCss !== null) {
     // D23: selector parity (every non-reset selector of base is in new bundle, and no extra non-reset selectors)
     const extractAtomicSelectors = cssText => {
@@ -895,7 +902,8 @@ test("D21-D24: split chat CSS matches base computed styles, standalone parts wor
     const baseBundled = await bundleCss(baseChatCss)
     const baseSels = extractAtomicSelectors(baseBundled)
     const newSels = extractAtomicSelectors(bundledNewChat)
-    const missing = [...baseSels].filter(s => !newSels.has(s) && !isResetOrSplitGroup(s))
+    // The study pages are gone, and with them the one rule that only they used.
+    const missing = [...baseSels].filter(s => s !== "[data-chat-study]" && !newSels.has(s) && !isResetOrSplitGroup(s))
     const extra = [...newSels].filter(s => !baseSels.has(s) && !isResetOrSplitGroup(s))
     assert.deepEqual(missing, [], `D23 missing selectors from base chat.css`)
     assert.deepEqual(extra, [], `D23 unexpected extra selectors in new chat.css`)

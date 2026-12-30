@@ -8,4 +8,4 @@ export declare const CONTEXT_SURFACE_INNER_RADIUS = "max(0px, calc(var(--radius-
 /** Left-rail selection and hover fills retain their frozen navigation alias. */
 export declare const RAIL_SURFACE_RADIUS_CLASS = "rounded-[var(--nav-radius-row)]";
 export declare const WORKSPACE_MARK_RADIUS_CLASS = "rounded-[var(--nav-radius-row)]";
-export declare const WORKSPACE_MARK_RADIUS_PX: 12;
+export declare const WORKSPACE_MARK_RADIUS_PX: 16;

@@ -16,7 +16,7 @@ export const catalogHome = {
 } as const
 
 export function catalogIntroduction(components: number, groups: number) {
-  return `Explore ${components} components across ${groups} groups. Compare their styles and states, and see where each is used. Some states need a check in the app.`
+  return `Explore ${components} components across ${groups} groups. Compare their styles and states, and see where each is used. Check interactive states in your own layout.`
 }
 
 export function searchCatalog<T extends { label: string; search: string }>(catalog: readonly T[], query: string): T[] {

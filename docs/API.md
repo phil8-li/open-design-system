@@ -235,7 +235,7 @@ A `Button` has no pending state. Give it `disabled` and a new text, such as "Sav
 
 ## Tokens
 
-`tokens`: `color`, `spacing`, `radius`, `concentricRadius(outer, inset)`, `glyphPlateRadius(size)`, `fontFamily`, `typeScale`, `iconSize`, `ICON_STROKE`, `ICON_STROKE_QUIET`, `motionSpring`, `motionEase`, `motionDuration`, `motionTween`, `modalRevealVariants`, `component`, `interaction`, `accessibility`, `layout`.
+`tokens`: `color`, `spacing`, `radius`, `compactRadius`, `compactRadiusQuery`, `concentricRadius(outer, inset)`, `glyphPlateRadius(size, ladder = radius)`, `fontFamily`, `typeScale`, `iconSize`, `ICON_STROKE`, `ICON_STROKE_QUIET`, `motionSpring`, `motionEase`, `motionDuration`, `motionTween`, `modalRevealVariants`, `component`, `interaction`, `accessibility`, `layout`.
 
 Lengths are CSS px as numbers, durations are seconds, and colors are CSS strings. The files behind it, and the other formats: [Tokens](TOKENS.md).
 
@@ -308,7 +308,7 @@ They need no framework. Import them with the file name.
 
 ## Files
 
-`tokens/*`, `figma/*`, `brand/*`, `css/*` and `js/*` are open by file name, for example `tokens/tokens.json` or `tokens/dtcg/light.tokens.json`. `package.json` is open too.
+`tokens/*`, `figma/*`, `css/*` and `js/*` are open by file name, for example `tokens/tokens.json` or `tokens/dtcg/light.tokens.json`. `package.json` is open too.
 
 ## Swift
 

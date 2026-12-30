@@ -546,11 +546,11 @@ export function BrowserTabStrip({
     const active = currentActiveId !== null ? itemNodes.current.get(currentActiveId) : undefined
     const bounds = header.getBoundingClientRect()
     const box = active?.getBoundingClientRect()
-    const radius = active ? radiusTokens.xl.px : 0
-    const left = box ? tabCornerRadius(box.left - bounds.left, radius) : 0
-    const right = box ? tabCornerRadius(bounds.right - box.right, radius) : 0
+    // CSS caps the corner, so it follows the phone and desktop ladders.
+    const left = box ? tabCornerRadius(box.left - bounds.left, Infinity) : 0
+    const right = box ? tabCornerRadius(bounds.right - box.right, Infinity) : 0
     const write = (node: HTMLElement, name: string, value: number) => {
-      const textVal = `${value}px`
+      const textVal = value > 0 ? `min(${radiusTokens.xl.css}, ${value}px)` : "0px"
       if (node.style.getPropertyValue(name) !== textVal) node.style.setProperty(name, textVal)
     }
     write(header, "--tab-canvas-left", left)

@@ -1,5 +1,28 @@
 # Migration
 
+## Rounder desktop corners
+
+Desktop windows use a rounder corner ladder. Phones keep the previous one, selected by `(max-width: 767px), (pointer: coarse) and (max-height: 500px)`. No name changed.
+
+To keep the previous corners everywhere, add this after our stylesheet:
+
+```css
+:root {
+  --radius-sm: 8px; --radius-md: 10px; --radius-lg: 12px; --radius-xl: 12px;
+  --radius-2xl: 14px; --radius-3xl: 16px; --radius-4xl: 16px;
+  --radius-5xl: 18px; --radius-6xl: 22px; --radius-7xl: 26px;
+  --content-canvas-radius: 12px;
+}
+```
+
+A radius you set yourself, in `:root` or in a Tailwind `@theme`, applies on desktop and on phones. To give phones another value, set it again in your own media query. If you load `css/tokens.css`, put your values in `:root` after it. For a square corner write `0px`, not `0`: the canvas corner is calculated from `--radius-xl` and `--radius-5xl`, and CSS cannot calculate with a length that has no unit.
+
+If you read the numbers in script, `radius` has the desktop value and `compactRadius` the phone value. Prefer the CSS variable, which is right for both. `glyphPlateRadius` follows the desktop value: `glyphPlateRadius(36)` and `glyphPlateRadius(48)` return 10 and 12, before 8 and 10. On phones, `glyphPlateRadius(36, compactRadius)` still returns 8, and 10 for 48.
+
+## Brand assets
+
+The package no longer includes `./brand/*`. Replace those imports and favicon URLs with files hosted by your app. The catalog icons are site assets. React and CSS imports are unchanged.
+
 ## Overlay trees
 
 In registry trees, group menu items inside one `DropdownMenuContent` under `DropdownMenuPortal`. Remove `asChild` from `TooltipContent`, which adds its own arrow. `TooltipProvider` still accepts multiple children.

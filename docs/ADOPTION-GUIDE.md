@@ -194,22 +194,27 @@ If your chrome is very light, a 10% wash of dark ink can vanish. In that case ra
 
 ## 4. Radius
 
-**Values:** `--radius-*` in `tokens.css`, and `radius` in `tokens.ts`.
+**Values:** `--radius-*` in `tokens.css`. In `tokens.ts`, `radius` has the desktop numbers and `compactRadius` the phone numbers.
 
-| Rung | px | Worn by |
-| --- | --- | --- |
-| xs | 4 | Protected micro floor (tiny chips, arrow tips) |
-| sm | 8 | 36px glyph plate, small controls |
-| md | 10 | Menu items (concentric in a 16px menu with 6px padding) |
-| lg / xl | 12 | Default `--radius`, segmented track, nav row highlight, tooltip |
-| 2xl | 14 | **Action buttons** (`--action-button-radius`) |
-| 3xl / 4xl | 16 | Cards, menus, context menus, hover previews, fields |
-| 5xl | 18 | Modals, dialogs, overlay windows (`--modal-radius`) |
-| 6xl–9xl | 22 / 26 / 30 / 34 | Large cards, composer, expanded shells |
-| pill | 999 | True pills and circles only |
+Desktop surfaces are larger, so they take a rounder corner. The query `(max-width: 767px), (pointer: coarse) and (max-height: 500px)` selects the phone column. Native apps always use the phone column.
+
+| Rung | Desktop | Phone | Worn by |
+| --- | --- | --- | --- |
+| xs | 4 | 4 | Protected micro floor (tiny chips, arrow tips) |
+| sm | 10 | 8 | 36px glyph plate, small controls |
+| md | 12 | 10 | Compact rows |
+| lg | 14 | 12 | Default `--radius` |
+| xl | 16 | 12 | Segmented track, nav row highlight, tooltip |
+| 2xl | 18 | 14 | **Action buttons** (`--action-button-radius`) |
+| 3xl / 4xl | 22 | 16 | Menus, context menus, hover previews, fields, small cards |
+| 5xl | 30 | 18 | Modals, dialogs, overlay windows (`--modal-radius`), and the content area on desktop (12 on phones) |
+| 6xl / 7xl | 30 | 22 / 26 | Large panels |
+| 8xl | 30 | 30 | Folders |
+| 9xl | 34 | 34 | Large cards, expanded shells |
+| pill | 999 | 999 | True pills and circles only |
 
 **Rules**
-- **Concentric nesting:** inner radius = max(0, outer − inset). A 16px menu with 6px padding has 10px items. If the result isn't a rung, change the inset or the outer rung; don't round.
+- **Concentric nesting:** inner radius = max(0, outer − inset). A 22px menu with 6px padding has 16px items. In CSS, write the subtraction from the outer variable, so it holds on desktop and on phones.
 - **Smoothing.** Every corner is a 100%-smoothed squircle (`corner-shape: squircle` where supported; `base.css` turns it on globally).
 - **Circles need an opt-out.** A squircle at a 999px radius renders as a rounded *square*. Every avatar, status dot, pill tag and circular button must carry `.corner-round` (or `data-corner-shape="round"`). This is the most common porting miss.
 - **Squircle borders.** A native border on a squircle thickens through the corners. On small plates, draw the edge as an inset shadow pseudo-element or an SVG stroke instead.

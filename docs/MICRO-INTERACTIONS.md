@@ -91,7 +91,7 @@ Markup and CSS are in `interactions.css` under "List rows".
 | --- | --- |
 | Open | Instant, in final geometry. No scale, fade or slide. |
 | Close | 150ms fade to scale 0.99 (`surface-exit`) |
-| Geometry | 16px corner, 6px padding, 10px item corners (concentric), `--elev-overlay`, border at 55% |
+| Geometry | 22px corner, 6px padding, 16px item corners (concentric; 16 and 10 on phones), `--elev-overlay`, border at 55% |
 | Item | 36px row (8 × 12 padding), 14px medium, 12px gap icon → label, highlight `--accent` |
 
 **Why:**
@@ -104,7 +104,7 @@ Markup and CSS are in `interactions.css` under "List rows".
 | --- | --- |
 | Open delay | **0ms**, app-wide, overriding any caller's delay |
 | Entrance | None |
-| Surface | Inverse (`--foreground` background, `--background` text), 12px text, 6 × 12 padding, 12px corner, `--elev-tooltip`, 6px offset from the trigger, optional 10px rotated-square arrow |
+| Surface | Inverse (`--foreground` background, `--background` text), 12px text, 6 × 12 padding, 16px corner (12 on phones), `--elev-tooltip`, 6px offset from the trigger, optional 10px rotated-square arrow |
 | Warm hover (`js/warm-hover.js`) | If a tooltip closed less than 320ms ago and a *nearby* one opens (within 2× its height), the new one travels from the old one's displayed position over 150ms (`--ease-reveal`). Translate only. |
 
 **Why:**
@@ -121,7 +121,7 @@ Markup and CSS are in `interactions.css` under "List rows".
 | Enter | Scale 0.96 → 1 over 250ms (`--ease-reveal`), opacity over 180ms, no delay |
 | Exit | Scale 1 → 0.98 and fade over 150ms (`--ease-exit`, fast ease-out `cubic-bezier(0.23, 1, 0.32, 1)`) |
 | Scrim | Static 70% near-black veil. No animated blur. |
-| Corner | `--modal-radius` (18) |
+| Corner | `--modal-radius` (30, and 18 on phones) |
 | Transactions | For a multi-step selection that ends in one Save: the draft lives inside the modal. Save commits only on success. Cancel and Escape discard. Back preserves. Never stack dialogs. |
 
 **Why:**

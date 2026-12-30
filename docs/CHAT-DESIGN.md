@@ -39,7 +39,7 @@ All layout geometry is driven declaratively by three attributes on `.ods-chat-st
 
 | Attribute | Values | Behavior |
 | --- | --- | --- |
-| `data-chat-mode` | `"desktop"` \| `"overlay"` \| `"mobile"` | Selects Codex desktop workspace, Grok `400×680` overlay card (`24px` radius), or Grok `390×844` mobile frame (edge-to-edge on `data-embed="true"` or viewports `<= 480px`). |
+| `data-chat-mode` | `"desktop"` \| `"overlay"` \| `"mobile"` | Selects Codex desktop workspace, Grok `400×680` overlay card (`30px` radius, `24px` on phones), or Grok `390×844` mobile frame (edge-to-edge on `data-embed="true"` or viewports `<= 480px`). |
 | `data-context-open` | `"true"` \| `"false"` | Expands or collapses the floating context card and synchronizes the desktop thread/composer right gutter. |
 | `data-panel-open` | `"true"` \| `"false"` | Opens the `340px` right inspector drawer (`.ods-chat-drawer`) with a `1px` hairline divider and hides `.ods-floating-anchor`. |
 

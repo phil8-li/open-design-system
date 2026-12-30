@@ -1,0 +1,397 @@
+[
+  {
+    "component": "right-panel",
+    "label": "Right panel",
+    "folder": "Panel shell",
+    "category": "Container",
+    "summary": "Read details and connected content beside your project.",
+    "states": [
+      "open-detail",
+      "collapsed",
+      "no-file",
+      "resize-handle-hover",
+      "resize-handle-focus-visible"
+    ],
+    "composes": [
+      "ui/tab-strip"
+    ]
+  },
+  {
+    "component": "panel-header",
+    "label": "Panel header",
+    "folder": "Panel shell",
+    "category": "Navigation",
+    "summary": "Switch between the views available for this file.",
+    "states": [
+      "tabs-plain-document",
+      "tabs-design-document",
+      "tabs-document",
+      "tabs-presentation",
+      "tabs-spreadsheet",
+      "tabs-history-active",
+      "tabs-prototype-history"
+    ],
+    "composes": [
+      "ui/tab-strip",
+      "ui/button",
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "panel-empty-state",
+    "label": "Right panel guidance",
+    "folder": "Panel shell",
+    "category": "Feedback & Status",
+    "summary": "A short explanation when the panel has no file.",
+    "states": [
+      "narrow",
+      "wide"
+    ]
+  },
+  {
+    "component": "artifact-empty-state",
+    "label": "File guidance",
+    "folder": "Panel shell",
+    "category": "Feedback & Status",
+    "summary": "The starting details for an attached file.",
+    "states": [
+      "doc",
+      "design",
+      "analytics",
+      "task",
+      "automation",
+      "meeting",
+      "visibility"
+    ]
+  },
+  {
+    "component": "panel-reveal",
+    "label": "Panel Stage",
+    "folder": "Panel shell",
+    "category": "Container",
+    "summary": "A short fade as panel content appears.",
+    "states": [
+      "staged-open",
+      "staged-closed",
+      "unstaged",
+      "reduced-motion"
+    ]
+  },
+  {
+    "component": "personal-harness-menu",
+    "label": "Options menu",
+    "folder": "Panel shell",
+    "category": "Container",
+    "summary": "Offer a choice of processing modes.",
+    "states": [
+      "open",
+      "closed",
+      "loading",
+      "selected",
+      "empty",
+      "unavailable",
+      "disabled",
+      "focus-visible",
+      "nested"
+    ],
+    "composes": [
+      "ui/dropdown-menu",
+      "ui/button"
+    ]
+  },
+  {
+    "component": "team-tab",
+    "label": "Team Tab",
+    "folder": "Tabs",
+    "category": "Container",
+    "summary": "The project’s team and requests to join.",
+    "states": [
+      "admin-populated",
+      "member-populated",
+      "with-join-requests",
+      "requests-hidden-from-member",
+      "members-empty",
+      "solo-roster",
+      "all-assigned",
+      "assignees-empty",
+      "nobody-admin",
+      "nobody-read-only",
+      "nobody-with-requests",
+      "initial-roster"
+    ],
+    "composes": [
+      "ui/button"
+    ]
+  },
+  {
+    "component": "key-context-tab",
+    "label": "Related files",
+    "folder": "Tabs",
+    "category": "Container",
+    "summary": "List documents linked to the selected item.",
+    "states": [
+      "admin",
+      "member",
+      "empty-section-admin",
+      "all-sections-empty",
+      "stranger-renders-nothing",
+      "no-permissions-fails-closed",
+      "non-member-invite-prompt"
+    ],
+    "composes": [
+      "ui/source-glyph-brand-tile"
+    ]
+  },
+  {
+    "component": "personal-memory-tab",
+    "label": "Device preferences",
+    "folder": "Tabs",
+    "category": "Container",
+    "summary": "Group settings that apply only to the current device.",
+    "states": [
+      "default"
+    ],
+    "composes": [
+      "ui/textarea",
+      "ui/button",
+      "ui/dropdown-menu",
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "team-roster-row",
+    "label": "Team Roster Row",
+    "folder": "Tabs",
+    "category": "Table & List",
+    "summary": "A person’s photo, name, role, and access level.",
+    "states": [
+      "rest",
+      "admin-tagged",
+      "hover",
+      "focus-within",
+      "coarse-pointer",
+      "self-member",
+      "self-only-member",
+      "self-owner",
+      "initial-person"
+    ],
+    "composes": [
+      "ui/person-avatar",
+      "ui/meta-badge",
+      "ui/button",
+      "ui/dropdown-menu",
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "people-list",
+    "label": "Panel list primitives",
+    "folder": "Tabs",
+    "category": "Table & List",
+    "summary": "Shared headings, rows, and empty views for panel lists.",
+    "states": [
+      "person-row",
+      "glyph-row",
+      "section-with-action",
+      "section-empty-actionable",
+      "section-empty-read-only",
+      "section-empty-hover",
+      "panel-empty-state"
+    ],
+    "composes": [
+      "ui/cell",
+      "ui/person-avatar",
+      "ui/member-profile-card",
+      "ui/separator"
+    ]
+  },
+  {
+    "component": "invite-empty-state",
+    "label": "Team Members Empty State",
+    "folder": "Tabs",
+    "category": "Feedback & Status",
+    "summary": "An invitation to add the first team members.",
+    "states": [
+      "can-invite",
+      "read-only",
+      "all-assigned",
+      "cta-hover"
+    ],
+    "composes": [
+      "ui/button"
+    ]
+  },
+  {
+    "component": "join-requests-section",
+    "label": "Join Requests Section",
+    "folder": "Tabs",
+    "category": "Container",
+    "summary": "Requests to join, with actions to approve or decline.",
+    "states": [
+      "join-only",
+      "mixed-access",
+      "no-note",
+      "no-handlers",
+      "approve-hover"
+    ],
+    "composes": [
+      "ui/button"
+    ]
+  },
+  {
+    "component": "version-history",
+    "label": "Version History View",
+    "folder": "Tabs",
+    "category": "Table & List",
+    "summary": "Saved versions of a file, newest first.",
+    "states": [
+      "rest",
+      "historical-selected",
+      "single-version",
+      "record-only",
+      "row-hover",
+      "row-focus-visible"
+    ],
+    "composes": [
+      "ui/person-avatar",
+      "ui/member-profile-card"
+    ]
+  },
+  {
+    "component": "card-reader",
+    "label": "File reader",
+    "folder": "Readers",
+    "category": "Container",
+    "summary": "A file and the conversation about it.",
+    "states": [
+      "document",
+      "task-checklist-hero",
+      "automation-monitor-hero",
+      "stage-detail",
+      "blocked-import",
+      "right-panel-open",
+      "reduced-motion"
+    ],
+    "composes": [
+      "ui/artifact-category-badge",
+      "ui/separator"
+    ]
+  },
+  {
+    "component": "reader-reveal",
+    "label": "Reader content reveal",
+    "folder": "Readers",
+    "category": "Utility",
+    "summary": "Reveals content after the file finishes opening.",
+    "states": [
+      "ready",
+      "not-ready",
+      "reduced-motion"
+    ]
+  },
+  {
+    "component": "artifact-view",
+    "label": "Right Panel File View",
+    "folder": "Readers",
+    "category": "Container",
+    "summary": "The content of the selected file tab.",
+    "states": [
+      "details-help",
+      "details-docking-body",
+      "details-version-preview",
+      "details-imported-doc",
+      "details-source-blocked",
+      "details-save",
+      "prototype-preview"
+    ],
+    "composes": [
+      "ui/button"
+    ]
+  },
+  {
+    "component": "document-preview",
+    "label": "Document Preview",
+    "folder": "Readers",
+    "category": "Container",
+    "summary": "A small preview of a document’s title and opening sections.",
+    "states": [
+      "reference-doc",
+      "short-doc"
+    ]
+  },
+  {
+    "component": "document-renderer",
+    "label": "Document Renderer",
+    "folder": "Readers",
+    "category": "Container",
+    "summary": "The text, images, tables, and comments in a document.",
+    "states": [
+      "display",
+      "headline",
+      "subheader",
+      "section-kicker",
+      "lead",
+      "paragraph",
+      "paragraph-underline-strike",
+      "paragraph-highlight-wash",
+      "paragraph-align-center",
+      "paragraph-align-right",
+      "link-hover",
+      "bullets",
+      "bullets-level-cascade",
+      "numbers",
+      "numbers-level-cascade",
+      "numbers-start",
+      "tasks-static",
+      "tasks-interactive",
+      "tasks-interactive-row-hover",
+      "tasks-unassigned",
+      "quote",
+      "quote-no-cite",
+      "code",
+      "table",
+      "figure",
+      "figure-no-caption",
+      "image",
+      "image-intrinsic",
+      "image-align-center",
+      "footnotes",
+      "comments",
+      "divider",
+      "vertical-rhythm",
+      "empty"
+    ]
+  },
+  {
+    "component": "google-doc-source-meta",
+    "label": "Document sync status",
+    "folder": "Readers",
+    "category": "Content",
+    "summary": "An imported document’s sync and access status.",
+    "states": [
+      "ok",
+      "stale",
+      "error",
+      "blocked",
+      "revoked",
+      "deleted",
+      "notice-revoked",
+      "notice-blocked",
+      "notice-deleted",
+      "notice-none"
+    ],
+    "composes": [
+      "ui/button",
+      "ui/tooltip",
+      "ui/meta-badge"
+    ]
+  },
+  {
+    "component": "panel-doc-lifecycle",
+    "label": "Panel doc lifecycle",
+    "folder": "Readers",
+    "category": "Container",
+    "summary": "Keeps recently opened documents ready while preserving every tab.",
+    "states": []
+  }
+]

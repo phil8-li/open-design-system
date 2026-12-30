@@ -90,6 +90,16 @@ export async function launch(options) {
 async function start({ timeout = 30_000 * slow, answer = 60_000 * slow, args = [] } = {}) {
   const profile = await mkdtemp(join(tmpdir(), "ods-chromium-"))
   const browser = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--disable-background-networking", "--disable-extensions", "--disable-breakpad", "--disable-crash-reporter", "--no-first-run", MOUSE,
+    // A fresh Chrome profile on hosted macOS starts component extension workers
+    // even with --disable-extensions. Keep those and update checks off the runner.
+    ...(process.platform === "darwin" && process.env.CI ? [
+      // Leave compositing to Chromium. Pixel tests that need a software
+      // renderer already pass --disable-gpu explicitly.
+      "--disable-component-extensions-with-background-pages",
+      "--disable-component-update",
+      "--disable-backgrounding-occluded-windows",
+      "--disable-renderer-backgrounding",
+    ] : []),
     ...args, "--remote-debugging-pipe", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"], detached: hasGroups })
   const [, , log, input, output] = browser.stdio
   let printed = "", ended
@@ -182,8 +192,9 @@ async function start({ timeout = 30_000 * slow, answer = 60_000 * slow, args = [
   const page = async url => {
     const { targetId, sessionId } = await attach()
     const command = (method, params) => send(method, params, sessionId)
-    command.evaluate = async expression => {
-      const { result, exceptionDetails } = await command("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })
+    command.evaluate = async (expression, limit) => {
+      const params = { expression, awaitPromise: true, returnByValue: true }
+      const { result, exceptionDetails } = await send("Runtime.evaluate", params, sessionId, limit)
       if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
       return result.value
     }

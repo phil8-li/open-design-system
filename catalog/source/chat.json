@@ -1,0 +1,595 @@
+[
+  {
+    "component": "chat-composer",
+    "label": "Chat Composer",
+    "folder": "Composer",
+    "category": "Chat",
+    "summary": "Writes and sends a message about the current project or file.",
+    "states": [
+      "rest",
+      "with-text",
+      "design-mode",
+      "streaming",
+      "disabled",
+      "with-attachments"
+    ],
+    "composes": [
+      "ui/person-avatar",
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "floating-chat",
+    "label": "Floating Chat",
+    "folder": "Composer",
+    "category": "Layout",
+    "summary": "The message box at the bottom of the page.",
+    "states": [
+      "no-scope",
+      "controlled-dock",
+      "controlled-busy",
+      "controlled-disabled",
+      "inset-right",
+      "glow"
+    ]
+  },
+  {
+    "component": "chat-context-banner",
+    "label": "Message context",
+    "folder": "Composer",
+    "category": "Chat",
+    "summary": "Identify the destination of the next message.",
+    "states": [
+      "no-project",
+      "project-selected",
+      "nested-folder",
+      "remove-project-hover"
+    ],
+    "composes": [
+      "ui/dropdown-menu",
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "voice-dictation-bar",
+    "label": "Voice Dictation Bar",
+    "folder": "Composer",
+    "category": "Chat",
+    "summary": "Shows the sound level and time while you dictate, with discard and finish controls.",
+    "states": [
+      "starting",
+      "listening",
+      "listening-short-history",
+      "listening-narrow",
+      "transcribing",
+      "error-retryable",
+      "error-terminal",
+      "commit-hover",
+      "commit-focus",
+      "reduced-motion"
+    ],
+    "composes": [
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "chat-suggestions-popover",
+    "label": "Chat Suggestions Popover",
+    "folder": "Composer",
+    "category": "Overlay",
+    "summary": "Choose a starter prompt to fill the message box without sending it.",
+    "states": [
+      "default",
+      "single-starter",
+      "row-hover"
+    ],
+    "composes": [
+      "ui/cell"
+    ]
+  },
+  {
+    "component": "mention-palette",
+    "label": "Mention Palette",
+    "folder": "Composer",
+    "category": "Overlay",
+    "summary": "Adds people or project context to a draft.",
+    "states": [
+      "people",
+      "skills",
+      "filtered",
+      "no-results"
+    ],
+    "composes": [
+      "ui/cell",
+      "ui/person-avatar"
+    ]
+  },
+  {
+    "component": "composer-harness-pill",
+    "label": "Mode selector",
+    "folder": "Composer",
+    "category": "Chat",
+    "summary": "Choose a mode for the next reply.",
+    "states": [
+      "rest",
+      "disabled"
+    ],
+    "composes": [
+      "ui/dropdown-menu",
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "harness-local-setup",
+    "label": "Connection setup",
+    "folder": "Composer",
+    "category": "Chat",
+    "summary": "Show the steps to connect a local tool.",
+    "states": [],
+    "composes": [
+      "ui/dropdown-menu"
+    ]
+  },
+  {
+    "component": "project-picker",
+    "label": "Project Picker Popover",
+    "folder": "Composer",
+    "category": "Layout",
+    "summary": "Find and choose the project for a chat.",
+    "states": [
+      "empty-composer",
+      "selected",
+      "no-projects"
+    ]
+  },
+  {
+    "component": "conversation-view",
+    "label": "Conversation View",
+    "folder": "Conversation",
+    "category": "Layout",
+    "summary": "Shows messages and work products in their authored order.",
+    "states": [
+      "user-turn",
+      "user-turn-with-chips",
+      "assistant-answer",
+      "assistant-working",
+      "streaming",
+      "assistant-stopped",
+      "assistant-error",
+      "file-entry",
+      "user-attached-file"
+    ]
+  },
+  {
+    "component": "assistant-kit",
+    "label": "Assistant components",
+    "folder": "Conversation",
+    "category": "Chat",
+    "summary": "Reusable progress, decision and result patterns for an assistant conversation.",
+    "states": [
+      "assistant-identity",
+      "drive-loading",
+      "drive-reduced-motion",
+      "reasoning-steps",
+      "agent-steps-compact",
+      "approval-pending",
+      "approval-options",
+      "approval-unresolved",
+      "approval-submitting",
+      "approval-restored",
+      "approval-reduced-motion",
+      "standalone-form-wide",
+      "standalone-form-narrow",
+      "chat-form",
+      "integration-draft",
+      "integration-draft-long",
+      "integration-draft-narrow",
+      "integration-draft-sent-unbroken",
+      "integration-draft-sent",
+      "choice-default",
+      "choice-default-mobile",
+      "choice-hover-row",
+      "choice-hover-row-mobile",
+      "choice-pressed-row",
+      "choice-pressed-row-mobile",
+      "choice-focus-visible-row",
+      "choice-focus-visible-row-mobile",
+      "choice-selected-single",
+      "choice-selected-single-mobile",
+      "choice-selected-multi",
+      "choice-selected-multi-mobile",
+      "choice-recommended",
+      "choice-recommended-mobile",
+      "choice-with-description-and-rationale",
+      "choice-with-description-and-rationale-mobile",
+      "choice-long-label-wrap",
+      "choice-long-label-wrap-mobile",
+      "choice-twelve-options",
+      "choice-twelve-options-mobile",
+      "choice-disabled-earlier",
+      "choice-disabled-earlier-mobile",
+      "choice-submitting",
+      "choice-submitting-mobile",
+      "choice-settled-approved",
+      "choice-settled-approved-mobile",
+      "choice-settled-failed",
+      "choice-settled-failed-mobile",
+      "choice-unresolved",
+      "choice-unresolved-mobile",
+      "choice-coarse-pointer",
+      "choice-coarse-pointer-mobile",
+      "choice-edge-data",
+      "choice-edge-data-mobile",
+      "usage-meter",
+      "usage-unknown-limit",
+      "inline-edit",
+      "task-rows",
+      "agent-plan-compact",
+      "web-search-compact",
+      "web-search-pending",
+      "insight-grid",
+      "error-state",
+      "quota-banner",
+      "status-tracker"
+    ]
+  },
+  {
+    "component": "conversation-status",
+    "label": "Conversation status",
+    "folder": "Conversation",
+    "category": "Chat",
+    "summary": "Announces message status to screen readers.",
+    "states": [
+      "refusal-busy",
+      "refusal-elsewhere",
+      "refusal-at-capacity",
+      "retry-stopped",
+      "retry-failed",
+      "retry-disabled"
+    ],
+    "composes": [
+      "ui/button"
+    ]
+  },
+  {
+    "component": "approval-card",
+    "label": "Approval card",
+    "folder": "Conversation",
+    "category": "Chat",
+    "summary": "Ask for a choice before continuing.",
+    "states": [
+      "pending",
+      "busy",
+      "succeeded",
+      "rejected",
+      "failed",
+      "walkthrough"
+    ],
+    "composes": [
+      "ui/button"
+    ],
+    "placement": [
+      "State the decision and its effect before showing the available choices."
+    ],
+    "accessibility": {
+      "semantics": [
+        "Give each choice a distinct label and keep focus visible while moving between options."
+      ]
+    }
+  },
+  {
+    "component": "turn-activity",
+    "label": "Turn Activity",
+    "folder": "Conversation",
+    "category": "Chat",
+    "summary": "Shows a compact status while an agent prepares its reply.",
+    "states": [
+      "loading",
+      "elapsed",
+      "thinking",
+      "reduced-motion"
+    ]
+  },
+  {
+    "component": "selection-actions",
+    "label": "Selection Actions",
+    "folder": "Conversation",
+    "category": "Chat",
+    "summary": "Actions for selected text in a conversation.",
+    "states": [
+      "both-actions"
+    ],
+    "composes": [
+      "ui/button"
+    ]
+  },
+  {
+    "component": "conversation-details",
+    "label": "Conversation Details",
+    "folder": "Conversation",
+    "category": "Layout",
+    "summary": "The chat page, including its header, messages, and details panel.",
+    "states": [
+      "empty-thread",
+      "file-thread-title",
+      "file-thread-title-unresolved"
+    ]
+  },
+  {
+    "component": "chats-view",
+    "label": "Chats View",
+    "folder": "Conversation",
+    "category": "Layout",
+    "summary": "Browse your conversations, with pinned and recent chats first.",
+    "states": [
+      "default",
+      "row-hover"
+    ],
+    "composes": [
+      "ui/button",
+      "ui/list-row",
+      "ui/section-heading"
+    ]
+  },
+  {
+    "component": "new-chat-empty-state",
+    "label": "New chat suggestions",
+    "folder": "Conversation",
+    "category": "Feedback & Status",
+    "summary": "A greeting and starter prompts for a new conversation.",
+    "states": [
+      "default",
+      "design-mode",
+      "docked-design",
+      "projectless",
+      "glyph-resized",
+      "disabled",
+      "blocked-with-stop",
+      "blocked-no-stop",
+      "row-hover",
+      "row-focus-visible",
+      "reduced-motion"
+    ]
+  },
+  {
+    "component": "feedback-conversation",
+    "label": "Feedback questions",
+    "folder": "Conversation",
+    "category": "Layout",
+    "summary": "Ask for feedback one question at a time.",
+    "states": [],
+    "composes": [
+      "ui/button"
+    ]
+  },
+  {
+    "component": "feedback-controls",
+    "label": "Feedback Controls",
+    "folder": "Conversation",
+    "category": "Action",
+    "summary": "Choices and actions for the current feedback question.",
+    "states": [
+      "optional-step-skip",
+      "help-topics",
+      "help-resolution",
+      "bug-consent",
+      "feature-impact",
+      "bug-review",
+      "bug-review-skipped",
+      "feature-review"
+    ],
+    "composes": [
+      "ui/button"
+    ]
+  },
+  {
+    "component": "answer-blocks",
+    "label": "Answer Blocks",
+    "folder": "Messages & answers",
+    "category": "Chat",
+    "summary": "Renders an answer as prose, lists, code, tables and authored objects.",
+    "states": [
+      "prose",
+      "lists-quote-code",
+      "table"
+    ]
+  },
+  {
+    "component": "answer-context-refs",
+    "label": "Answer Context Refs",
+    "folder": "Messages & answers",
+    "category": "Chat",
+    "summary": "The sources referenced in an agent’s reply.",
+    "states": [
+      "single-document",
+      "people",
+      "mixed",
+      "long-labels"
+    ],
+    "composes": [
+      "ui/person-avatar"
+    ]
+  },
+  {
+    "component": "answer-ref-pill",
+    "label": "Answer Ref Pill",
+    "folder": "Messages & answers",
+    "category": "Content",
+    "summary": "A compact link to a referenced source.",
+    "states": [
+      "in-prose",
+      "mixed-kinds",
+      "in-list",
+      "unresolvable",
+      "long-label",
+      "office-file-kind"
+    ],
+    "composes": [
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "answer-option-cards",
+    "label": "Answer cards",
+    "folder": "Messages & answers",
+    "category": "Chat",
+    "summary": "Offers one grouped set of choices to add to a message.",
+    "states": [
+      "interactive",
+      "inert",
+      "minimal",
+      "card-hover"
+    ],
+    "composes": [
+      "ui/button"
+    ]
+  },
+  {
+    "component": "answer-insights",
+    "label": "Answer Insights",
+    "folder": "Messages & answers",
+    "category": "Chat",
+    "summary": "Shows authored observations without nested cards.",
+    "states": [
+      "single",
+      "multiple",
+      "constrained"
+    ],
+    "composes": [
+      "ui/button",
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "answer-chart",
+    "label": "Answer Chart",
+    "folder": "Messages & answers",
+    "category": "Chat",
+    "summary": "Renders measured chart data with the shared chart card.",
+    "states": [
+      "bar",
+      "line",
+      "pie",
+      "long-labels"
+    ],
+    "composes": [
+      "project-details/chart-card"
+    ]
+  },
+  {
+    "component": "artifact-object-card",
+    "label": "File Object Card",
+    "folder": "Messages & answers",
+    "category": "Chat",
+    "summary": "Opens a file from a compact identity card or reader preview.",
+    "states": [
+      "small-document",
+      "small-analytics",
+      "small-add-to-project",
+      "small-added-to-project",
+      "small-chat-card-layout",
+      "medium-document",
+      "medium-analytics",
+      "medium-bare",
+      "details-hover"
+    ],
+    "composes": [
+      "ui/artifact-category-badge"
+    ]
+  },
+  {
+    "component": "product-glyph",
+    "label": "Welcome icon",
+    "folder": "Messages & answers",
+    "category": "Content",
+    "summary": "Place a decorative symbol above a greeting.",
+    "states": [
+      "rest",
+      "min-20",
+      "empty-state-34",
+      "max-64",
+      "muted",
+      "animated-reduced-motion"
+    ]
+  },
+  {
+    "component": "context-card",
+    "label": "Context Card",
+    "folder": "Context cards",
+    "category": "Chat",
+    "summary": "A file’s name, sources, and actions in a floating card.",
+    "states": [
+      "file-single-source",
+      "no-sources",
+      "two-sources",
+      "source-with-description",
+      "connected-files",
+      "connected-files-read-only",
+      "with-history",
+      "static-no-expand",
+      "long-title",
+      "anchored-top-right",
+      "source-row-hover",
+      "source-link-hover",
+      "edit-source-hover",
+      "open-panel-focus",
+      "add-source-focus",
+      "coarse-pointer"
+    ],
+    "composes": [
+      "ui/button",
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "floating-card",
+    "label": "Floating Card Section / Floating Card Row",
+    "folder": "Context cards",
+    "category": "Chat",
+    "summary": "The shared card, groups, and rows used for context details.",
+    "states": [
+      "section-first",
+      "section-divided",
+      "section-with-add",
+      "section-unlabeled",
+      "row-tone-row",
+      "row-tone-action",
+      "row-tone-strong",
+      "row-with-description",
+      "row-with-trailing",
+      "row-with-badge-icon",
+      "row-link",
+      "row-static",
+      "row-truncated",
+      "row-hover",
+      "row-focus-visible",
+      "add-button-hover",
+      "add-button-focus"
+    ],
+    "composes": [
+      "ui/tooltip"
+    ]
+  },
+  {
+    "component": "conversation-context-stack",
+    "label": "Conversation Context Stack",
+    "folder": "Context cards",
+    "category": "Chat",
+    "summary": "Shows the sources and files in a conversation.",
+    "states": [
+      "input-and-output",
+      "input-only",
+      "output-only",
+      "single-selected-input",
+      "multi-input",
+      "attachments-only",
+      "no-context",
+      "row-hover",
+      "row-focus-visible",
+      "coarse-pointer"
+    ],
+    "composes": [
+      "ui/artifact-kind-badge"
+    ]
+  }
+]

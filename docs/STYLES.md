@@ -17,9 +17,9 @@ A small stylesheet has only the variables that its components read. **A `var()` 
 
 | Names | `css/tokens.css` | `react/button.css` | `react/primitives.css` | `react/desktop.css` | `compiled-tailwind.css` |
 | --- | --- | --- | --- | --- | --- |
-| All | 242 | 19 | 28 | 57 | 190 |
+| All | 242 | 19 | 33 | 57 | 190 |
 | `--space-` | 11 | 0 | 4 | 11 | 11 |
-| `--radius-` | 14 | 1 | 1 | 13 | 14 |
+| `--radius-` | 14 | 1 | 6 | 13 | 14 |
 | `--type-`, text sizes | 67 | 0 | 4 | 4 | 67 |
 | `--icon-` | 8 | 0 | 0 | 0 | 8 |
 | `--duration-`, `--ease-` | 10 | 0 | 0 | 1 | 10 |

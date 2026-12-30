@@ -425,6 +425,23 @@ export const spacing = {
 
 export const radius = {
   "xs": 4,
+  "sm": 10,
+  "md": 12,
+  "lg": 14,
+  "xl": 16,
+  "2xl": 18,
+  "3xl": 22,
+  "4xl": 22,
+  "5xl": 30,
+  "6xl": 30,
+  "7xl": 30,
+  "8xl": 30,
+  "9xl": 34
+} as const
+
+/** The phone ladder, and the media query that selects it in CSS. */
+export const compactRadius = {
+  "xs": 4,
   "sm": 8,
   "md": 10,
   "lg": 12,
@@ -438,15 +455,18 @@ export const radius = {
   "8xl": 30,
   "9xl": 34
 } as const
+export const compactRadiusQuery = "(max-width: 767px), (pointer: coarse) and (max-height: 500px)"
 
 /** Nested rounded surfaces: inner radius = max(0, outer radius − inset). */
 export function concentricRadius(outerRadius: number, inset: number): number {
   return Math.max(0, outerRadius - inset)
 }
 
-/** Leading glyph plate corner at a given box size (a 36px plate → 8px). */
-export function glyphPlateRadius(size: number): number {
-  return Math.max(0, radius.sm + Math.max(2, Math.round(size / 6)) - 6)
+/** Leading glyph plate corner at a given box size: a 36px plate takes the `sm` rung. Pass `compactRadius` for phones. */
+export function glyphPlateRadius(size: number, ladder: { readonly sm: number } | number = radius): number {
+  // Array.map passes an index here, which is not a ladder.
+  const sm = typeof ladder === "object" ? ladder.sm : radius.sm
+  return Math.max(0, sm + Math.max(2, Math.round(size / 6)) - 6)
 }
 
 export const fontFamily = {

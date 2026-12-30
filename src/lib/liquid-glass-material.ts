@@ -1,21 +1,6 @@
 "use client"
 
-// The ONE owner of what our liquid glass is made of.
-//
-// `simple-liquid-glass` takes its material as component props, not CSS, so the
-// values cannot live in globals.css with the rest of the ladder. Before this
-// file they lived twice — an identical eleven-prop block in
-// `src/components/ui/sidebar.tsx` and in `src/components/chat/chat-composer.tsx`
-// — which is two derivations of one fact, and the pair was already drifting in
-// the only way that mattered: both hardcoded a LIGHT material, so on a dark page
-// the composer and the collapsed sidebar rendered as the brightest slabs on the
-// screen with grey placeholder text on them.
-//
-// Callers spread the result and override only `radius` (each surface has its
-// own corner) and pass their own `className`. Nothing else is theirs to set —
-// if a surface needs a different lens or blur, that is a change to the house
-// glass, made here, for both.
-
+// Resolve the shared surface material from the active appearance.
 import { useResolvedAppearance } from "./use-appearance.js"
 
 /**
@@ -43,7 +28,7 @@ const GLASS_MATERIAL = {
 
 /**
  * The tuning both surfaces share. `aberrationIntensity` and `dispersion` are
- * deliberately 0 — see docs/liquid-glass-guide.md for why.
+ * set to zero to avoid color fringing.
  */
 const GLASS_TUNING = {
   lens: "classic",

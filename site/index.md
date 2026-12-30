@@ -1,13 +1,13 @@
 # Open Design System
 
-> MIT-licensed open-source design system with 81 semantic color roles, 15 React 19 primitive families, and a 210-route catalog.
+> MIT-licensed open-source design system with 81 semantic color roles, 15 React 19 primitive families, and a 207-route catalog.
 
-Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive families (each with its own small entry), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 210-route static catalog covering 190 components and 1,203 documented states.
+Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive families (each with its own small entry), a Tailwind CSS v4 theme bridge, two Figma JSON token exports, and a 207-route static catalog covering 190 components and 1,203 documented states.
 
 - **Package:** `@phil8-li/open-design-system` (v0.2.0, MIT license, installed via GitHub commit tarball)
 - **Owner:** [Phil Li](https://www.haoyangli.com) (Haoyang Li, `phil8-li`)
 - **Website:** https://phil8-li.github.io/open-design-system/
-- **Static catalog (210 routes):** https://phil8-li.github.io/open-design-system/ds/
+- **Static catalog (207 routes):** https://phil8-li.github.io/open-design-system/ds/
 - **Compact specimen sheet:** https://phil8-li.github.io/open-design-system/preview/
 - **Compare with peer tools:** https://phil8-li.github.io/open-design-system/compare/ ([Markdown](https://phil8-li.github.io/open-design-system/compare/index.md))
 - **Coding-agent setup guide:** https://phil8-li.github.io/open-design-system/setup.md
@@ -19,11 +19,11 @@ Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive f
 
 - **190** cataloged components across **6** surfaces
 - **1,203** documented states with usage guidance
-- **210** static HTML catalog routes (4 overview, 9 foundations, 190 components, 7 studies)
+- **207** static HTML catalog routes (4 overview, 9 foundations, 190 components, 4 studies)
 - **15** exported React 19 primitive families (**81** runtime exports, including **3** providers) each with its own entry
 - **112** base palette rungs, **81** semantic color roles (**74** dark overrides, **68** change value), and **242** alias CSS variables (**14** dark overrides)
-- **351** tests across **31** files (`node --test`)
-- Package made with `npm pack`: **360** files, **636 KiB** packed, **2685 KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB
+- **352** tests across **32** files (`node --test`)
+- Package made with `npm pack`: **354** files, **567 KiB** packed, **2571 KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB
 
 ## Three-tier token architecture
 
@@ -73,17 +73,17 @@ Only 15 families are exported as live React 19 primitives (plus `ChoiceCard`, `L
 
 ## Static catalog and specimen routes
 
-- **Overview:** [Catalog home](https://phil8-li.github.io/open-design-system/ds/), [Component matrix (190)](https://phil8-li.github.io/open-design-system/ds/all/), [Content design (28 rules)](https://phil8-li.github.io/open-design-system/ds/content/), [Consolidation (5 clusters)](https://phil8-li.github.io/open-design-system/ds/consolidation/)
-- **Foundations (9):** Color, Theme, Spacing, Radius, Typography, Icons (175 linked), Illustrations (20 linked ink), Motion, Layout & responsive
+- **Overview:** [Catalog home](https://phil8-li.github.io/open-design-system/ds/), [Component matrix (190)](https://phil8-li.github.io/open-design-system/ds/all/), [Content design (28 rules)](https://phil8-li.github.io/open-design-system/ds/content/), [Compare components (5 pairs)](https://phil8-li.github.io/open-design-system/ds/consolidation/)
+- **Foundations (9):** Color, Theme, Spacing, Radius, Typography, Icons (174 linked), Illustrations (30 linked ink), Motion, Layout & responsive
 - **Surfaces (6):** Project details (63), UI primitives (34), Chat experience (31), Left panel (23), Right panel (21), Modals (18)
-- **Studies (7 routes):** Chat restyle (40 captures, plus frame), Team panel states (plus frame), Illustration study (ink and 4 filled), Memory study, Voice input (17 states)
+- **Studies (4 routes):** Team panel states (plus frame), Ink illustrations, Voice input (17 states)
 - **Compact specimen sheet:** [https://phil8-li.github.io/open-design-system/preview/](https://phil8-li.github.io/open-design-system/preview/)
 - **Figma JSON exports (no .fig binary):** [tokens.figma.json](https://github.com/phil8-li/open-design-system/blob/main/figma/tokens.figma.json) (3 collections) and [token-rgba.json](https://github.com/phil8-li/open-design-system/blob/main/figma/token-rgba.json) (82 sRGB entries)
 
 ## Linked sibling libraries
 
-- **[Open Icon Library](https://phil8-li.github.io/open-icon-library/)** ([repo](https://github.com/phil8-li/open-icon-library)): SVGs, sprite, React glyphs, and icon provenance. Pinned here: 175 catalog icons (109 authored, 66 Lucide) (MIT and Lucide ISC).
-- **[Open Illustration](https://phil8-li.github.io/open-illustration/)** ([repo](https://github.com/phil8-li/open-illustration)): Illustration styles, drawings, masters, and creation skill. Pinned here: 20 ink SVGs and 4 filled SVGs (MIT).
+- **[Open Icon Library](https://phil8-li.github.io/open-icon-library/)** ([repo](https://github.com/phil8-li/open-icon-library)): SVGs, sprite, React glyphs, and icon provenance. Pinned here: 174 catalog icons (108 authored, 66 Lucide) (MIT and Lucide ISC).
+- **[Open Illustration](https://phil8-li.github.io/open-illustration/)** ([repo](https://github.com/phil8-li/open-illustration)): Illustration styles, drawings, masters, and creation skill. Pinned here: 30 ink SVGs (MIT).
 
 ## Install and quick start
 
@@ -122,7 +122,7 @@ cd open-design-system
 npm ci && npm run dev:ds
 ```
 
-Open `http://localhost:8093/ds` for the 210-route catalog, or run `npm run preview` for the compact specimen at `http://localhost:8093/preview/`.
+Open `http://localhost:8093/ds` for the 207-route catalog, or run `npm run preview` for the compact specimen at `http://localhost:8093/preview/`.
 
 For step-by-step coding-agent setup, see [setup.md](https://phil8-li.github.io/open-design-system/setup.md).
 

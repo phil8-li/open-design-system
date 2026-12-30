@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { copyFile, mkdir, readFile, rename, stat, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
 import { dirname, join, resolve } from "node:path"
+import { readCatalogIcons } from "./ds-source-index.mjs"
 import { isEntry, realRoot } from "./entry.mjs"
 
 export const ROOT = realRoot(resolve(import.meta.dirname, ".."))
@@ -71,13 +72,13 @@ export async function preparePreview({ root = ROOT, force = false } = {}) {
   const cachePath = join(root, ".catalog-cache/prepare-preview.json")
 
   const iconsJsonPath = resolvePackage(root, "@phil8-li/open-icon-library/icons.json")
-  const illustrationCatalogPath = resolvePackage(root, "@phil8-li/open-illustration/styles/command-space-ink/catalog.json")
+  const illustrationCatalogPath = resolvePackage(root, "@phil8-li/open-illustration/styles/ink-illustration/catalog.json")
   const illustrationCatalog = JSON.parse(await readFile(illustrationCatalogPath, "utf8"))
   const addNoteSrc = illustrationCatalog["add-note-micro"]?.src
   if (typeof addNoteSrc !== "string" || !addNoteSrc) {
     throw new Error(`Missing "add-note-micro" src in ${illustrationCatalogPath}`)
   }
-  const illustrationPath = resolvePackage(root, `@phil8-li/open-illustration/styles/command-space-ink/${addNoteSrc}`)
+  const illustrationPath = resolvePackage(root, `@phil8-li/open-illustration/styles/ink-illustration/${addNoteSrc}`)
   const kitSourcePaths = KIT_CSS_SOURCES.map(rel => join(root, rel))
 
   const iconsDest = join(assetsDir, "icons-data.js")
@@ -114,6 +115,7 @@ export async function preparePreview({ root = ROOT, force = false } = {}) {
   const esbuildPkg = resolvePackage(root, "esbuild/package.json")
   const generatorKey = createHash("sha256")
     .update(await readFile(new URL(import.meta.url)))
+    .update(await readFile(new URL("./ds-source-index.mjs", import.meta.url)))
     .update(await readFile(esbuildPkg))
     .digest("hex")
     .slice(0, 16)
@@ -154,7 +156,7 @@ export async function preparePreview({ root = ROOT, force = false } = {}) {
 
   if (!iconsFresh) {
     tasks.push((async () => {
-      const icons = JSON.parse(await readFile(iconsJsonPath, "utf8"))
+      const icons = await readCatalogIcons(iconsJsonPath)
       await atomicWriteFile(iconsDest, `window.FOUNDATION_ICONS = ${JSON.stringify(icons)};\n`)
       generated.push("icons-data.js")
     })())

@@ -3,55 +3,68 @@
 export const radiusTokens = {
   "xs": {
     "css": "var(--radius-xs)",
-    "px": 4
+    "px": 4,
+    "compactPx": 4
   },
   "sm": {
     "css": "var(--radius-sm)",
-    "px": 8
+    "px": 10,
+    "compactPx": 8
   },
   "md": {
     "css": "var(--radius-md)",
-    "px": 10
+    "px": 12,
+    "compactPx": 10
   },
   "lg": {
     "css": "var(--radius-lg)",
-    "px": 12
+    "px": 14,
+    "compactPx": 12
   },
   "xl": {
     "css": "var(--radius-xl)",
-    "px": 12
+    "px": 16,
+    "compactPx": 12
   },
   "2xl": {
     "css": "var(--radius-2xl)",
-    "px": 14
+    "px": 18,
+    "compactPx": 14
   },
   "3xl": {
     "css": "var(--radius-3xl)",
-    "px": 16
+    "px": 22,
+    "compactPx": 16
   },
   "4xl": {
     "css": "var(--radius-4xl)",
-    "px": 16
+    "px": 22,
+    "compactPx": 16
   },
   "5xl": {
     "css": "var(--radius-5xl)",
-    "px": 18
+    "px": 30,
+    "compactPx": 18
   },
   "6xl": {
     "css": "var(--radius-6xl)",
-    "px": 22
+    "px": 30,
+    "compactPx": 22
   },
   "7xl": {
     "css": "var(--radius-7xl)",
-    "px": 26
+    "px": 30,
+    "compactPx": 26
   },
   "8xl": {
     "css": "var(--radius-8xl)",
-    "px": 30
+    "px": 30,
+    "compactPx": 30
   },
   "9xl": {
     "css": "var(--radius-9xl)",
-    "px": 34
+    "px": 34,
+    "compactPx": 34
   }
 } as const
 

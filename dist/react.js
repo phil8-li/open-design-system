@@ -2,7 +2,7 @@
 "use client";
 import {
   TabStrip
-} from "./react/chunks/chunk-T7BVQRQV.js";
+} from "./react/chunks/chunk-UOMSRIPD.js";
 import {
   Collapsible,
   CollapsibleContent,
@@ -13,7 +13,7 @@ import {
 } from "./react/chunks/chunk-ACHYAUDF.js";
 import {
   DocumentLink
-} from "./react/chunks/chunk-WSANSN2J.js";
+} from "./react/chunks/chunk-7WD5I25E.js";
 import {
   ProposalBlock
 } from "./react/chunks/chunk-EHI3RBWW.js";
@@ -23,7 +23,7 @@ import {
 import {
   NavSwapStaticProvider
 } from "./react/chunks/chunk-OMRASEKP.js";
-import "./react/chunks/chunk-HS6RI6PW.js";
+import "./react/chunks/chunk-UPEW5TQK.js";
 import "./react/chunks/chunk-XD4U5VGU.js";
 import {
   useImeGuard
@@ -86,8 +86,8 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger
-} from "./react/chunks/chunk-WO6GRDAH.js";
-import "./react/chunks/chunk-VLU4N4PZ.js";
+} from "./react/chunks/chunk-3YYNC7V4.js";
+import "./react/chunks/chunk-B2VLH6SB.js";
 import "./react/chunks/chunk-CXMFTCV4.js";
 import "./react/chunks/chunk-I3N3M3JN.js";
 import "./react/chunks/chunk-KEIY7PP5.js";

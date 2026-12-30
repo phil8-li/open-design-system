@@ -81,7 +81,6 @@ const catalogEntries = [
   "catalog",
   "icons",
   "artwork",
-  "studies",
   "brand",
   "css",
   "compiled-tailwind.css",

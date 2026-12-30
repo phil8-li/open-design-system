@@ -766,7 +766,14 @@ function fields(object, indent, path, ctx) {
   return lines
 }
 
-export function generate(tokens, options = {}) {
+/** Native apps draw the phone ladder; the wide one is for the web. */
+function withCompactRadius(tokens) {
+  const { compact, ...radius } = tokens?.radius ?? {}
+  return isPlainObject(compact?.ladder) ? { ...tokens, radius: { ...radius, ladder: compact.ladder } } : tokens
+}
+
+export function generate(source, options = {}) {
+  const tokens = withCompactRadius(source)
   let cachedBaseVars
   const iosPlatform = isPlainObject(tokens?.$platform?.ios) ? tokens.$platform.ios : undefined
   const dynamicTypeStyles = isPlainObject(iosPlatform?.dynamicType)
