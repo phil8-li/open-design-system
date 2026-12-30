@@ -2,7 +2,7 @@
 "use client";
 import {
   TabStrip
-} from "./react/chunks/chunk-7AVA6TX7.js";
+} from "./react/chunks/chunk-UOMSRIPD.js";
 import {
   Collapsible,
   CollapsibleContent,
@@ -23,7 +23,7 @@ import {
 import {
   NavSwapStaticProvider
 } from "./react/chunks/chunk-OMRASEKP.js";
-import "./react/chunks/chunk-CSFIKIQT.js";
+import "./react/chunks/chunk-UPEW5TQK.js";
 import "./react/chunks/chunk-XD4U5VGU.js";
 import {
   useImeGuard

@@ -33,8 +33,12 @@ final class MobileUIStudioUITests: XCTestCase {
         // A slow Mac can report no hit point for a visible button. A tap at its place then lands
         // on whatever is on top, so the check after the tap still fails for a covered button.
         let deadline = Date.now.addingTimeInterval(3)
-        while !button.isHittable, Date.now < deadline { usleep(200_000) }
-        if button.isHittable { button.tap() }
+        var hittable = button.isHittable
+        while !hittable, Date.now < deadline {
+            usleep(200_000)
+            hittable = button.isHittable
+        }
+        if hittable { button.tap() }
         else { button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
     }
 
@@ -543,9 +547,14 @@ final class MobileUIStudioUITests: XCTestCase {
         undo.doubleTap()
         XCTAssertTrue(app.staticTexts["Save undone"].waitForExistence(timeout: 3))
         XCTAssertFalse(undo.exists)
+        XCTAssertEqual(app.buttons["mobile.command.save"].label, "Save")
+        // Verify explicit close dismissal on an actionable toast (8 s lifetime) so slow CI
+        // does not race the 4 s info auto-dismiss timer after the double-tap checks above.
+        tap(app.buttons["mobile.command.save"])
+        XCTAssertTrue(undo.waitForExistence(timeout: 3))
         tap(app.buttons["mobile.toast.close"])
         XCTAssertTrue(app.buttons["mobile.toast.close"].waitForNonExistence(timeout: 3))
-        XCTAssertEqual(app.buttons["mobile.command.save"].label, "Save")
+        XCTAssertEqual(app.buttons["mobile.command.save"].label, "Unsave")
     }
 
     @MainActor

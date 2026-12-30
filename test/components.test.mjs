@@ -1452,9 +1452,11 @@ exec ${quote(process.env.CHROME_BIN || findChrome())} --blink-settings=primaryHo
 test("a browser that never opens a tab is started again, three times at most", browserTest, async t => {
   const quote = text => `'${text.replaceAll("'", `'\\''`)}'`
   const { NODE_TEST_CONTEXT, ...env } = process.env
-  // The case with 1 dead start keeps 5000 ms because a real browser must start within it;
-  // the case with 3 dead starts never reaches a real browser, but its stand-in must still start and answer in that time.
-  await Promise.all([[1, 0, "42", 1, 5000], [3, 1, "", 2, 3000]].map(async ([dead, exit, answer, lines, timeoutMs]) => {
+  // The case with 1 dead start needs enough time for a real browser to cold-start on loaded runners
+  // (macOS Intel CI can exceed 5 s when other browser suites run in parallel); the case with 3 dead starts
+  // never reaches a real browser, but 500 ms was too short on macOS CI for node to answer Browser.getVersion.
+  const cases = [[1, 0, "42", 1, process.platform === "darwin" ? 15_000 : 5_000], [3, 1, "", 2, 1500]]
+  const runCase = async ([dead, exit, answer, lines, timeoutMs]) => {
     const dir = await mkdtemp(join(tmpdir(), `ods-start-${dead}-`))
     t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))
     const starts = join(dir, "starts"), program = join(dir, "browser")
@@ -1485,7 +1487,12 @@ exec ${quote(process.env.CHROME_BIN || findChrome())} "$@"
     assert.equal((await readFile(starts, "utf8")).trim().split("\n").length, Math.min(dead + 1, 3))
     if (exit) assert.match(said, /did not answer Target\.createTarget/)
     assert.deepEqual((await readdir(dir)).filter(entry => entry.startsWith("ods-chromium-")), [])
-  }))
+  }
+  if (process.platform === "darwin") {
+    for (const c of cases) await runCase(c)
+  } else {
+    await Promise.all(cases.map(runCase))
+  }
 })
 })
 
