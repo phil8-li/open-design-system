@@ -909,7 +909,7 @@ test("the interaction classes follow the text scale, keep hidden elements hidden
     await writePage(browser, sessionId, `<style>${sheet}</style><main></main>`)
     const rows = await evaluate(touch => {
       const result = []
-      for (const [layout, width] of [["one", 2.5], ["two", 4], ["nav-three", 5.75], ["three", touch ? 10 : 7]]) {
+      for (const [layout, width] of [["one", 2.5], ["two", 4], ["nav-three", 5.75], ["three", 7]]) {
         const row = document.querySelector("main")
         row.dataset.trailingRow = ""
         row.dataset.trailingOcclusion = "alpha"
@@ -918,6 +918,12 @@ test("the interaction classes follow the text scale, keep hidden elements hidden
         const ref = row.lastElementChild
         ref.style.maskImage = `linear-gradient(90deg, #000 0, #000 calc(100% - ${width}rem), transparent calc(100% - ${width - 0.75}rem), transparent 100%)`
         result.push([layout, getComputedStyle(row.firstElementChild).maskImage, getComputedStyle(ref).maskImage])
+        // An open menu outranks the coarse-pointer rule. Closing it restores the wider fade.
+        if (touch && layout === "three") {
+          row.querySelector("button").removeAttribute("data-state")
+          ref.style.maskImage = "linear-gradient(90deg, #000 0, #000 calc(100% - 10rem), transparent calc(100% - 9.25rem), transparent 100%)"
+          result.push(["three at rest", getComputedStyle(row.firstElementChild).maskImage, getComputedStyle(ref).maskImage])
+        }
       }
       return result
     }, touch)
