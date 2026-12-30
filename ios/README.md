@@ -85,7 +85,7 @@ Use `DesignTokens.platform.spring.swipe.animation` for a snap. Phone-specific ro
 
 Open **Controls → Dated cards** in Studio. Choose **Saved only**, open a card and go back. The filter stays selected.
 
-- Use `mobileDateGroups` for recent activity such as journal entries or downloads. Keep manually ordered lists flat. Supply `title` to translate the English headings. Each month’s ID uses its local start date. Leave more space between groups than between a heading and its cards.
+- Use `mobileDateGroups` for recent activity such as journal entries or downloads. Keep manually ordered lists flat. Supply `title` to translate the English headings. Each month’s ID uses its local start date. A new era within a month starts a separate group on the first day of the new era. Leave more space between groups than between a heading and its cards.
 - Use `MobileFilterMenu` for one checked choice. Supply distinct IDs and include both the selection and default. Use separate toggles for independent filters.
 - Put `mobileZoomHeader()` on a zoom destination with a solid inline bar. Pass the page color if it differs from the canvas. Skip it for translucent bars and ordinary pushes. Match the source clip to the card. `MobileGroupedRow` draws an elevated card, so put it on the secondary background.
 

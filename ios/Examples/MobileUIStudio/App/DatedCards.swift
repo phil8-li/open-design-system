@@ -76,6 +76,7 @@ struct DatedCards: View {
                                 ) {
                                     selected = entry
                                 }
+                                .accessibilityValue(entry.saved ? Text("Saved") : Text(""))
                                 .matchedTransitionSource(id: entry.id, in: cards) { source in
                                     source.clipShape(RoundedRectangle(cornerRadius: DesignTokens.radius.roles.cardPt))
                                 }
@@ -104,7 +105,7 @@ struct DatedCards: View {
                 if motionOverride ?? reduceMotion {
                     page
                 } else {
-                    page.navigationTransition(.zoom(sourceID: entry.id, in: cards))
+                    page.mobileZoomHeader().navigationTransition(.zoom(sourceID: entry.id, in: cards))
                 }
             }
         }
@@ -124,7 +125,6 @@ struct DatedCards: View {
         .background(Palette.backgroundCanvas.semantic.color)
         .navigationTitle(entry.title)
         .navigationBarTitleDisplayMode(.inline)
-        .mobileZoomHeader()
     }
 }
 #endif

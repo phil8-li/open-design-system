@@ -1,6 +1,6 @@
 import Foundation
 
-/// Month values are the start of that month in the supplied calendar.
+/// Month values are the local month start, or the era start if the era changed mid-month.
 public enum MobileDateBucket: Hashable, Sendable {
     case today, yesterday, previous7Days, previous30Days
     case month(Date)
@@ -50,7 +50,10 @@ public func mobileDateGroups<Item: Identifiable>(
         if date >= yesterday { return .yesterday }
         if date >= week { return .previous7Days }
         if date >= month { return .previous30Days }
-        let start = calendar.dateInterval(of: .month, for: date)?.start ?? date
+        let first = calendar.dateInterval(of: .month, for: date)?.start ?? date
+        // A month can span two eras, each with its own year and heading.
+        let start = calendar.component(.era, from: first) == calendar.component(.era, from: date)
+            ? first : calendar.dateInterval(of: .era, for: date)?.start ?? first
         return calendar.isDate(date, equalTo: today, toGranularity: .year) ? .month(start) : .monthAndYear(start)
     }
 
