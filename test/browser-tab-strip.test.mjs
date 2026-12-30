@@ -1014,30 +1014,23 @@ test("C14: second pointer during active drag does not hijack drag or leak listen
 })
 
 test("C1 & C2: 1,000-tab update median <= 15 ms and renders only old/new active tabs", browserTest, async t => {
-  const page = await open(t, { fixture: "perf", count: 1000, fresh: false, useCounting: true })
+  // C1: time the unmodified component (no counting-icon instrumentation overhead).
+  const page = await open(t, { fixture: "perf", count: 1000, fresh: false, useCounting: false })
   await page.evaluate(() => { for (let i = 0; i < 5; i++) window.setActiveSync((i + 1) % 10) })
   const passMedians = []
   let active = 5
   for (let pass = 0; pass < 3; pass++) {
-    const { samples, extra, endActive } = await page.evaluate(start => {
+    const { samples, endActive } = await page.evaluate(start => {
       const times = []
-      let bad = null
       let cur = start
       for (let i = 0; i < 30; i++) {
         const next = (cur + 1) % 10
-        window.resetCounts()
         times.push(window.setActiveSync(next))
-        const ids = Object.keys(window.getCounts()).sort()
-        const expected = [`r${cur}`, `r${next}`].sort()
-        if (!bad && (ids.length !== 2 || ids[0] !== expected[0] || ids[1] !== expected[1])) {
-          bad = { i, ids, expected }
-        }
         cur = next
       }
-      return { samples: times, extra: bad, endActive: cur }
+      return { samples: times, endActive: cur }
     }, active)
     active = endActive
-    assert.equal(extra, null, extra ? `update ${extra.i} rendered extra tabs: ${extra.ids.join(",")}` : undefined)
     passMedians.push(Math.round(median(samples) * 100) / 100)
     if (passMedians.at(-1) <= 15) break
     await wait(50)
@@ -1047,6 +1040,25 @@ test("C1 & C2: 1,000-tab update median <= 15 ms and renders only old/new active 
   if (slow <= 1) {
     assert.ok(med <= 15, `expected median <= 15 ms, got ${med} ms (passes=${passMedians.join(",")})`)
   }
+
+  // C2: verify only old and new active tabs render across 30 updates (stable items).
+  const countPage = await open(t, { fixture: "perf", count: 1000, fresh: false, useCounting: true })
+  const extra = await countPage.evaluate(() => {
+    let cur = 0
+    for (let i = 0; i < 30; i++) {
+      const next = (cur + 1) % 10
+      window.resetCounts()
+      window.setActiveSync(next)
+      const ids = Object.keys(window.getCounts()).sort()
+      const expected = [`r${cur}`, `r${next}`].sort()
+      if (ids.length !== 2 || ids[0] !== expected[0] || ids[1] !== expected[1]) {
+        return { i, ids, expected }
+      }
+      cur = next
+    }
+    return null
+  })
+  assert.equal(extra, null, extra ? `update ${extra.i} rendered extra tabs: ${extra.ids.join(",")}` : undefined)
 
   // Fresh item objects & callbacks on every render.
   const freshPage = await open(t, { fixture: "perf", count: 1000, fresh: true, useCounting: true })
@@ -1059,5 +1071,6 @@ test("C1 & C2: 1,000-tab update median <= 15 ms and renders only old/new active 
   await freshPage.evaluate(() => window.setLabelSync(500, "Release 501.0-rc1"))
   assert.deepEqual(Object.keys(await freshPage.evaluate(() => window.getCounts())).sort(), ["r500"])
   assert.deepEqual(page.errors, [])
+  assert.deepEqual(countPage.errors, [])
   assert.deepEqual(freshPage.errors, [])
 })
