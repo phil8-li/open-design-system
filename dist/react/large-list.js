@@ -219,6 +219,27 @@ function resolveActive(active, before, ids) {
 
 // src/components/ui/large-list.tsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
+function reduceSelection2(state, event, ids) {
+  const next = reduceSelection(state, event, ids);
+  const { active, selected } = state;
+  if (event.type !== "remove" || !event.ids.length) return next;
+  const gone = new Set(event.ids);
+  if (next.selected.size === selected.size && next.origin === state.origin && (active === null || !gone.has(active))) return next;
+  const survivors = ids.filter((id) => !gone.has(id));
+  const lostFocus = active !== null && gone.has(active);
+  const replaceChoice = next.selected.size < selected.size && (!next.selected.size || active !== null && selected.has(active) && gone.has(active));
+  if (!lostFocus && !replaceChoice) return next;
+  const focused = active !== null && gone.has(active) && ids.includes(active) ? active : null;
+  const chosen = ids.find((id) => selected.has(id) && gone.has(id));
+  const from = focused ?? chosen ?? ids.find((id) => gone.has(id));
+  const focus = from ? resolveActive(from, ids, survivors) : survivors[0] ?? null;
+  const choice = replaceChoice && focused && !selected.has(focused) && chosen ? resolveActive(chosen, ids, survivors) : focus;
+  return {
+    active: lostFocus || active === null ? focus : active,
+    origin: next.origin ?? (replaceChoice ? choice : focus),
+    selected: replaceChoice && choice !== null ? new Set(next.selected).add(choice) : next.selected
+  };
+}
 var LABELS = {
   count: (count) => `${count.toLocaleString("en-US")} ${count === 1 ? "item" : "items"}`,
   selected: (count) => `${count.toLocaleString("en-US")} selected`,
@@ -227,6 +248,7 @@ var LABELS = {
   inaccessible: "You cannot open this list"
 };
 var EMPTY_IDS = [];
+var MAX_ROWS = 100;
 var MAX_MEASURE_PASSES = 3;
 var useIsomorphicLayoutEffect = typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
 function mergeLabels(custom) {
@@ -262,7 +284,13 @@ function matchesFocusVisible(node) {
   }
 }
 function createBinding(estimate, overscan, defaultAnchor, redraw) {
-  const list = createListWindow({ estimate, overscan });
+  let fontScale = 1;
+  const makeWindow = (size, extra) => createListWindow({ estimate: size * fontScale, overscan: Number.isInteger(extra) ? Math.min(extra, MAX_ROWS) : extra });
+  let list = makeWindow(estimate, overscan);
+  let data = /* @__PURE__ */ new Map();
+  let heightKey;
+  const measurements = /* @__PURE__ */ new Map();
+  let width = 0;
   const nodes = /* @__PURE__ */ new Map();
   const fresh = /* @__PURE__ */ new Set();
   let ids = EMPTY_IDS;
@@ -315,36 +343,41 @@ function createBinding(estimate, overscan, defaultAnchor, redraw) {
   };
   const fontOf = (node) => parseFloat(getComputedStyle(node).fontSize);
   const measureBatch = (targets) => {
-    const measured = [];
-    const heights = [];
+    if (!view || view.clientWidth === 0 || view.clientHeight === 0) return false;
+    let moved = false;
     for (const node of targets) {
       if (node === view || !node.isConnected) continue;
       const id = node.dataset.rowId;
-      if (!id) continue;
-      measured.push(node);
-      heights.push(node.getBoundingClientRect().height);
-    }
-    let moved = false;
-    for (let i = 0; i < measured.length; i++) {
-      moved = list.measure(measured[i].dataset.rowId, heights[i]) || moved;
+      if (!id || !data.has(id)) continue;
+      const height2 = node.getBoundingClientRect().height;
+      if (!Number.isFinite(height2) || Math.round(height2 * 64) <= 0) continue;
+      measurements.set(id, { key: heightKey?.(data.get(id)), height: height2 });
+      moved = list.measure(id, height2) || moved;
     }
     return moved;
   };
   const onResize = (entries) => {
-    if (!view) return;
+    if (!view || view.clientWidth === 0 || view.clientHeight === 0) return;
     const before = capture();
     const nextFont = fontOf(view);
     const nextHeight = view.clientHeight;
     const rescaled = nextFont > 0 && font > 0 && nextFont !== font;
-    const targets = rescaled ? [...nodes.values()] : entries.map((entry) => entry.target);
-    const measured = targets.filter((node) => node !== view && node.isConnected && node.dataset.rowId);
-    const heights = measured.map((node) => node.getBoundingClientRect().height);
-    if (rescaled) list.invalidate(nextFont / font);
-    font = nextFont;
-    let moved = rescaled || nextHeight !== height;
-    for (let i = 0; i < measured.length; i++) {
-      moved = list.measure(measured[i].dataset.rowId, heights[i]) || moved;
+    const resized = width > 0 && width !== view.clientWidth;
+    width = view.clientWidth;
+    if (resized) {
+      measurements.clear();
+      list = makeWindow(estimate, overscan);
+      list.setIds(ids);
     }
+    if (rescaled) {
+      const ratio = nextFont / font;
+      fontScale *= ratio;
+      list.invalidate(ratio);
+      for (const row of measurements.values()) row.height *= ratio;
+    }
+    font = nextFont;
+    const targets = resized || rescaled ? [...nodes.values()] : entries.map((entry) => entry.target);
+    const moved = measureBatch(targets) || resized || rescaled || nextHeight !== height;
     if (!moved) return;
     height = nextHeight;
     hold = before;
@@ -360,14 +393,37 @@ function createBinding(estimate, overscan, defaultAnchor, redraw) {
     flushSync(redraw);
   };
   return {
-    update(nextIds, keep, nextPrefer) {
-      if (nextIds !== ids) {
+    update(nextIds, nextData, keep, nextPrefer, size, extra, getHeightKey) {
+      const reset = size !== estimate || extra !== overscan;
+      if (nextIds !== ids || reset || heightKey !== getHeightKey) {
+        heightKey = getHeightKey;
         const nextHold = capture();
         if (nextHold && list.indexOf(nextHold.anchor.id) !== -1) {
           savedAnchorId = nextHold.anchor.id;
           savedOrder = ids;
         }
-        list.setIds(nextIds);
+        if (reset) {
+          const replacement = makeWindow(size, extra);
+          replacement.setIds(nextIds);
+          list = replacement;
+          estimate = size;
+          overscan = extra;
+        } else list.setIds(nextIds);
+        const absent = [];
+        for (const [id, row] of measurements) {
+          if (!nextData.has(id)) {
+            absent.push(id);
+            continue;
+          }
+          if (!Object.is(row.key, heightKey?.(nextData.get(id)))) {
+            measurements.delete(id);
+            list.measure(id, estimate * fontScale);
+            const node = nodes.get(id);
+            if (node) fresh.add(node);
+          } else if (reset || !data.has(id)) list.measure(id, row.height);
+        }
+        for (let i = 0; i < absent.length - 5e4; i++) measurements.delete(absent[i]);
+        data = nextData;
         ids = nextIds;
         if (nextHold) {
           if (list.indexOf(nextHold.anchor.id) === -1) {
@@ -379,13 +435,30 @@ function createBinding(estimate, overscan, defaultAnchor, redraw) {
           }
         }
         hold = nextHold;
-        passes = 0;
       }
       prefer = nextPrefer;
       const top = position();
       const clamped = Math.max(0, Math.min(top, list.total - height));
+      const rows = list.rows(top, height, keep);
+      let mounted = rows;
+      if (rows.length > MAX_ROWS) {
+        const required = new Set(rows.filter(
+          (row) => row.id === nextPrefer || row.start + row.size > clamped && row.start < clamped + height
+        ).map((row) => row.id));
+        for (const id of keep) {
+          if (required.size >= MAX_ROWS) break;
+          if (list.indexOf(id) >= 0) required.add(id);
+        }
+        let remaining = MAX_ROWS - required.size;
+        mounted = rows.filter((row) => {
+          if (required.has(row.id)) return true;
+          if (remaining <= 0) return false;
+          remaining--;
+          return true;
+        });
+      }
       return {
-        rows: list.rows(top, height, keep),
+        rows: mounted,
         total: list.total,
         first: list.anchor(clamped)?.id ?? null
       };
@@ -427,6 +500,7 @@ function createBinding(estimate, overscan, defaultAnchor, redraw) {
     viewRef(node) {
       if (!node) return;
       view = node;
+      if (!width && node.clientHeight > 0) width = node.clientWidth;
       font = fontOf(node);
       observer = new ResizeObserver(onResize);
       observer.observe(node);
@@ -479,6 +553,7 @@ function useLargeList(options) {
   const {
     items,
     getId,
+    getHeightKey,
     estimate,
     selectionMode = "none",
     selection: controlledSelection,
@@ -521,10 +596,15 @@ function useLargeList(options) {
   }, [selection.active, ids, byId]);
   const keep = React.useMemo(() => {
     if (!pinnedIds?.length) return current === null ? EMPTY_IDS : [current];
-    if (current === null) return pinnedIds;
-    return pinnedIds.includes(current) ? pinnedIds : [...pinnedIds, current];
-  }, [current, pinnedIds]);
-  const drawn = binding.update(ids, keep, selection.active);
+    const pins = /* @__PURE__ */ new Set();
+    if (current !== null) pins.add(current);
+    for (const id of pinnedIds) {
+      if (byId.has(id)) pins.add(id);
+      if (pins.size === MAX_ROWS) break;
+    }
+    return [...pins];
+  }, [current, pinnedIds, byId]);
+  const drawn = binding.update(ids, byId, keep, current, estimate, overscan, getHeightKey);
   const count = ids.length;
   const insideRef = React.useRef(false);
   const stateRef = React.useRef({
@@ -562,12 +642,12 @@ function useLargeList(options) {
   const send = React.useCallback((event) => {
     const s = stateRef.current;
     const from = event.type === "clear" || event.type === "remove" ? s.selection : { ...s.selection, active: s.current };
-    const next = reduceSelection(from, event, s.ids);
+    const next = reduceSelection2(from, event, s.ids);
     if (sameSelection(next, s.selection)) return;
     if (!s.isControlled) setInnerSelection(next);
     s.onSelectionChange?.(next);
   }, []);
-  const optionId = React.useCallback((id) => `${listId}-${encodeURIComponent(id)}`, [listId]);
+  const optionId = React.useCallback((id) => `${listId}-${encodeURIComponent(JSON.stringify(id).slice(1, -1))}`, [listId]);
   const syncFocusKind = React.useCallback((target) => {
     const view = binding.getView();
     const s = stateRef.current;
@@ -762,6 +842,7 @@ function LargeList(props) {
   const {
     items,
     getId,
+    getHeightKey,
     estimate,
     selectionMode = "none",
     selection,
@@ -794,6 +875,7 @@ function LargeList(props) {
   const api = useLargeList({
     items,
     getId,
+    getHeightKey,
     estimate,
     selectionMode,
     selection,
@@ -919,6 +1001,6 @@ function LargeList(props) {
 export {
   LargeList,
   emptySelection,
-  reduceSelection,
+  reduceSelection2 as reduceSelection,
   useLargeList
 };

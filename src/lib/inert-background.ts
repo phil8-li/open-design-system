@@ -1,33 +1,47 @@
 import * as React from "react"
 
+const locks = new WeakMap<Element, number>()
 const ITEM_SELECT = "menu.itemSelect"
-const BOUNDARY = "dialog,[role=dialog],[role=alertdialog],[data-slot=layout-scope]"
+export const BOUNDARY = "dialog,[role=dialog],[role=alertdialog],[data-slot=layout-scope]"
 
 export type InertScope = { current: HTMLElement | null; modal: boolean }
 
 export function useInertBackground(scope?: InertScope | null) {
   const modal = scope?.modal ?? true
   const menu = React.useRef<HTMLElement | null>(null)
-  const before = React.useRef<Set<Element> | null>(null)
   React.useEffect(() => {
     const content = menu.current
     if (!content || !modal) return
     const boundary = scope?.current?.closest(BOUNDARY) ?? null
     const targets = new Set<Element>()
-    for (const node of document.querySelectorAll("[data-aria-hidden=true]")) {
-      if (!boundary || node === boundary || boundary.contains(node)) {
-        targets.add(node)
-      } else {
-        if (node.contains(boundary)) targets.add(boundary)
-        if (!before.current?.has(node)) node.removeAttribute("aria-hidden")
+    if (boundary) {
+      // A local portal leaves the menu's ancestor chain interactive.
+      if (!boundary.contains(content)) targets.add(boundary)
+      else for (let node: Element = content; node !== boundary && node.parentElement; node = node.parentElement) {
+        for (const sibling of node.parentElement.children) if (sibling !== node) targets.add(sibling)
       }
+    } else {
+      for (const node of document.querySelectorAll("[data-aria-hidden=true]")) targets.add(node)
     }
     const locked: Element[] = []
     const isOpen = () => content.dataset.state === "open"
-    const release = () => { for (const node of locked.splice(0)) node.removeAttribute("inert") }
+    const release = () => {
+      for (const node of locked.splice(0)) {
+        const remaining = locks.get(node)! - 1
+        if (remaining) locks.set(node, remaining)
+        else {
+          locks.delete(node)
+          node.removeAttribute("inert")
+        }
+      }
+    }
     const lock = () => {
-      if (!locked.length) for (const node of targets) if (!node.hasAttribute("inert")) {
-        node.setAttribute("inert", "")
+      if (locked.length) return
+      for (const node of targets) {
+        const count = locks.get(node) ?? 0
+        if (!count && node.hasAttribute("inert")) continue
+        if (!count) node.setAttribute("inert", "")
+        locks.set(node, count + 1)
         locked.push(node)
       }
     }
@@ -59,11 +73,5 @@ export function useInertBackground(scope?: InertScope | null) {
       release()
     }
   }, [modal, scope])
-  return React.useCallback((node: HTMLElement | null) => {
-    if (node === menu.current) return
-    before.current = node && modal
-      ? new Set(document.querySelectorAll("[aria-hidden]:not([aria-hidden=false])"))
-      : null
-    menu.current = node
-  }, [modal])
+  return React.useCallback((node: HTMLElement | null) => { menu.current = node }, [])
 }

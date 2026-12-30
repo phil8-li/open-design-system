@@ -16,7 +16,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger
-} from "./chunks/chunk-3YYNC7V4.js";
+} from "./chunks/chunk-DD3GL4XG.js";
 import "./chunks/chunk-B2VLH6SB.js";
 import "./chunks/chunk-CXMFTCV4.js";
 import "./chunks/chunk-I3N3M3JN.js";

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Single-source AEO & SEO generator for Open Design System (zero external deps).
+ * Single-source AEO & SEO generator for Open Design System.
  *
- * Reads scripts/entity.json + site/index.html and generates:
+ * Reads scripts/entity.json, README.md and site/index.html and generates:
+ *   - README.md Quick start gzip size
  *   - site/index.html JSON-LD @graph between <!-- AEO:JSONLD:START --> and <!-- AEO:JSONLD:END -->
  *   - site/index.md
  *   - site/setup.md
@@ -18,6 +19,7 @@
  *   node scripts/aeo-gen.mjs --check  # exit 0 if all generated files are up to date, else 1
  */
 
+import { generateReadmeSize } from "./check-consumer.mjs";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -261,7 +263,7 @@ function buildIndexMd(entity, dateModified) {
     `- **${c.catalogRoutes}** static HTML catalog routes (${c.catalogOverviewRoutes} overview, ${c.foundationRoutes} foundations, ${c.catalogComponents} components, ${c.studyRoutes} studies)`,
     `- **${c.reactFamilies}** exported React 19 primitive families (**${c.reactRuntimeExports}** runtime exports, including **${c.reactProviders}** providers) each with its own entry`,
     `- **${c.basePaletteRungs}** base palette rungs, **${c.semanticColorRoles}** semantic color roles (**${c.semanticDarkOverrides}** dark overrides, **${c.semanticDarkChanged}** change value), and **${c.aliasCssVariables}** alias CSS variables (**${c.aliasDarkOverrides}** dark overrides)`,
-    `- **${c.testCases}** tests across **${c.testFiles}** files (\`node --test\`)`,
+    `- Tests in **${c.testFiles}** files (\`node --test\`)`,
     `- Package made with \`npm pack\`: **${c.packedFiles}** files, **${c.packedKib} KiB** packed, **${c.unpackedKib} KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB`,
     "",
     "## Three-tier token architecture",
@@ -497,7 +499,7 @@ function buildSetupMd(entity, dateModified) {
     "",
     "Then run the host project's own typecheck or build command to confirm imports and CSS resolve.",
     "",
-    `In a cloned \`open-design-system\` repository (runs ${c.testCases} tests across ${c.testFiles} files):`,
+    `In a cloned \`open-design-system\` repository (runs tests in ${c.testFiles} files):`,
     "",
     "```sh",
     "npm run typecheck && npm test",
@@ -567,7 +569,7 @@ function buildLlmsTxt(entity) {
     "- **Long work, panels and tools:** `react/task` and `task-store` for many jobs with phases, `LayoutScope` for overlays inside a panel, `registry` with `registry/validate` for generated screens, and `tokens` for JavaScript.",
     `- **Framework-free assets:** ${c.portableCssFiles} CSS files under \`css/\`, ${c.vanillaJsHelpers} vanilla JS helpers under \`js/\`, \`tokens/tokens.json\`, \`tokens/tokens.ts\`, \`tokens/DesignTokens.swift\`, DTCG files under \`tokens/dtcg/\`, and ${c.figmaJsonFiles} Figma JSON exports (no \`.fig\` binary).`,
     `- **Linked sibling libraries:** [Open Icon Library](https://phil8-li.github.io/open-icon-library/) (${c.linkedIcons} pinned icons, MIT + Lucide ISC) and [Open Illustration](https://phil8-li.github.io/open-illustration/) (${c.linkedInkIllustrations} ink SVGs, MIT).`,
-    `- **Tests:** ${c.testCases} tests across ${c.testFiles} files (\`npm test\`).`,
+    `- **Tests:** ${c.testFiles} files (\`npm test\`).`,
     "",
     "## Repository documentation",
     "",
@@ -993,7 +995,9 @@ function run() {
   const indexMd = buildIndexMd(entity, dateModified);
   const setupMd = buildSetupMd(entity, dateModified);
   const compareMd = buildCompareMd(entity, dateModified);
+  const readme = path.join(ROOT, "README.md");
   const outputs = [
+    [readme, generateReadmeSize(fs.readFileSync(readme, "utf8")).text],
     [INDEX_PATH, nextIndex],
     [path.join(SITE, "index.md"), indexMd],
     [path.join(SITE, "setup.md"), setupMd],

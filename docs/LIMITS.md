@@ -24,6 +24,7 @@ Test `error.code`, not the text of the message. A message starts with the reason
 | `MobileTabDock` | 3 to 5 icons | Other counts use labeled tabs. Supply a distinct name and a nonempty icon for every destination |
 | `MobileEditorToolbar` | Seven commands per mode and Hide keyboard | The commands scroll horizontally on narrow screens |
 | Lists, menus and tabs | No limit. The cost grows in line with the number of items | See the times in [Performance](PERFORMANCE.md). Show fewer items, or use [`react/large-list`](API.md#long-lists) |
+| `react/large-list` | 100 mounted rows unless visible rows plus the active row require more | Keep every visible row and the active row, then fit pins and overscan into the remaining places |
 | `react/large-list` | Total height above 16,000,000 px (100,000 rows of 160 px) is higher than some browsers can lay out | Split the list into pages or sections |
 | `list-window` | Remembers the height and the neighbor of 50,000 rows that left the list. Heights are rounded to 1/64 px | Forgets the oldest ones. They come back with the estimate |
 | Stylesheets | One per page. A small one lacks the classes that only host pages use | See [Styles](STYLES.md#host-only-classes-not-included-in-the-tiers) |

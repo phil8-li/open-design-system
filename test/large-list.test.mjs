@@ -9,7 +9,7 @@ import test, { after } from "node:test"
 import { build } from "esbuild"
 import React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { browserTest, closeAll, launch, settled, slow, until } from "../test-support/chromium.mjs"
+import { browserTest, checkMedian, closeAll, launch, settled, slow, until } from "../test-support/chromium.mjs"
 import { TAILWIND_SHA256 } from "../test-support/tailwind-sha256.mjs"
 
 const ROOT = join(import.meta.dirname, "..")
@@ -551,6 +551,7 @@ async function runA1(page, role) {
     let nullSteps = 0
     let deleteAllSteps = 0
     let restoredSteps = 0
+    let unfiltered = null
 
     const dispatchKey = (key, shiftKey = false) => {
       const target = document.activeElement
@@ -569,7 +570,15 @@ async function runA1(page, role) {
       const deleteBias = items.length < 40 ? 0.18 : items.length > 260 ? 0.45 : 0.30
       const insertBias = items.length < 40 ? 0.72 : items.length > 260 ? 0.60 : 0.65
 
-      if (op < deleteBias && items.length > 0) {
+      if (unfiltered) {
+        nextItems = unfiltered
+        unfiltered = null
+        if (nextItems.some(item => item.id === active)) restoredSteps++
+      } else if (step % 25 === 0 && active !== null && items.length > 3) {
+        // A filter, unlike permanent deletion, keeps the original active id for restoration.
+        unfiltered = items
+        nextItems = items.filter((item, i) => item.id !== active && i !== 0)
+      } else if (op < deleteBias && items.length > 0) {
         // Delete: 2% delete all, 40% aimed at current, else 1..8 random.
         const r = rand()
         if (r < 0.02) {
@@ -648,18 +657,31 @@ async function runA1(page, role) {
 
       // Apply mutation & update host selection for deleted ids (Rule 3.5).
       items = nextItems
+      const nextIds = items.map(x => x.id)
       if (deletedIds.length) {
+        const moving = selected.has(active) && deletedIds.includes(active)
+        const lastChoice = selected.size && [...selected].every(id => deletedIds.includes(id))
+        if (moving || lastChoice) {
+          const from = moving ? active : idsNow.find(id => selected.has(id))
+          const replacement = neighbor(idsNow, from, nextIds)
+          if (moving) active = replacement
+          if (replacement !== null) selected.add(replacement)
+          if (origin === null || deletedIds.includes(origin)) origin = replacement
+        }
+        if (deletedIds.includes(active)) {
+          active = neighbor(idsNow, active, nextIds)
+          if (deletedIds.includes(origin)) origin = active
+        }
         for (const id of deletedIds) {
           selected.delete(id)
           if (origin === id) origin = null
         }
       }
-      const nextIds = items.map(x => x.id)
       if (active !== null && nextIds.includes(active)) before = nextIds
 
       window.llHost.set(old => ({
         items,
-        selection: deletedIds.length ? reduceSelection(old.selection, { type: "remove", ids: deletedIds }, nextIds) : old.selection,
+        selection: deletedIds.length ? reduceSelection(old.selection, { type: "remove", ids: deletedIds }, idsNow) : old.selection,
       }))
 
       // Occasionally scroll to the opposite end so pinning of `current` outside the viewport is exercised.
@@ -793,7 +815,7 @@ for (const role of ["listbox", "list"]) {
   })
 }
 
-// ── A2 + A3 + A8 (false positive): 100k rows, 240 scroll frames, best of 3 ───
+// ── A2 + A3 + A8 (false positive): 100k rows, 240 scroll frames, median of 3 ───
 
 async function runScrollPass(page) {
   return page.run(async () => {
@@ -858,8 +880,7 @@ test("A2/A3/A8: 100,000 rows, <= 100 DOM rows, 240 scroll frames p95 <= 20ms, 0 
       assert.equal(r.gapFrames, 0, `run ${i + 1}: ${r.gapFrames} frames had gap > 1px (max ${r.maxGap}px)`)
       assert.equal(r.statusMutations, 0, `run ${i + 1}: live region changed ${r.statusMutations} times during scroll`)
     }
-    const bestP95 = Math.min(...runs.map(r => r.p95))
-    if (slow <= 1) assert.ok(bestP95 <= 20, `best p95 ${bestP95.toFixed(2)}ms > 20ms`)
+    checkMedian(t, runs.map(r => r.p95), 20)
   })
 })
 
@@ -1290,4 +1311,293 @@ test("examples/large-list opens with 100,000 reading notes, filters, sorts, dele
     const firstAfterSort = await page.run(() => window.ll.rows()[0].dataset.rowId)
     assert.notEqual(firstAfterSort, firstBeforeSort)
   })
+})
+
+test("permanent removal moves selection and focus together", async () => {
+  const { reduceSelection, emptySelection } = await import(ENTRY)
+  const ids = ["a", "b", "c"]
+  const state = reduceSelection(emptySelection, { type: "select", id: "b" }, ids)
+  const moved = reduceSelection(state, { type: "move", id: "a" }, ids)
+  assert.deepEqual(reduceSelection(moved, { type: "remove", ids: ["b"] }, ids),
+    { active: "a", origin: "a", selected: new Set(["c"]) })
+  for (const [removed, next] of [[["b"], "c"], [["b", "c"], "a"], [ids, null]]) {
+    assert.deepEqual(reduceSelection(state, { type: "remove", ids: removed }, ids),
+      { active: next, origin: next, selected: new Set(next ? [next] : []) })
+  }
+})
+
+test("option ids distinguish lone surrogates and literal escapes", async () => {
+  const { useLargeList } = await import(ENTRY)
+  const items = ["\ud800", "\ud801", "%ud800", "�", "😀"]
+  renderToStaticMarkup(h(function Probe() {
+    const list = useLargeList({ items, getId: String, estimate: 40 })
+    assert.equal(new Set(list.rows.map(row => list.getRowProps(row).id)).size, items.length)
+    return null
+  }))
+})
+
+for (const mode of ["small rows", "pinned rows", "changed estimate and overscan"]) {
+  test(`viewport preserves visible rows with ${mode}`, async t => {
+    const { useLargeList } = await import(ENTRY)
+    const items = Array.from({ length: 100_000 }, (_, i) => String(i))
+    const pinned = mode === "pinned rows"
+    const options = {
+      items, getId: String, estimate: pinned ? 40 : 8,
+      pinnedIds: pinned ? items.slice(500, 601) : [],
+      defaultSelection: pinned ? { active: "900", selected: new Set(), origin: null } : undefined,
+    }
+    const globals = { ResizeObserver: class { constructor(fn) { resize = fn } observe() {} },
+      getComputedStyle: () => ({ fontSize: "16px" }) }
+    let resize
+    for (const [key, value] of Object.entries(globals)) {
+      const old = globalThis[key]
+      globalThis[key] = value
+      t.after(() => { if (old === undefined) delete globalThis[key]; else globalThis[key] = old })
+    }
+    for (const height of mode === "small rows" ? [800, 808, 816, 824, 840, 864, 904, 960, 1024, 1200, 1600] : [800]) renderToStaticMarkup(h(function Probe() {
+      const [ready, setReady] = React.useState(false)
+      const changed = ready && mode.startsWith("changed")
+      const list = useLargeList(changed ? { ...options, estimate: 40, overscan: 0 } : options)
+      if (!ready) {
+        list.viewProps.ref({ clientHeight: height, scrollTop: 800, addEventListener() {} })
+        resize([])
+        setReady(true)
+      } else {
+        assert.equal(list.total, pinned || changed ? 4_000_000 : 800_000)
+        assert.equal(list.rows.length, changed ? 20 : height / 8)
+        const first = Number(list.handle.getAnchor().id)
+        for (let i = first; i < first + (pinned || changed ? 20 : height / 8); i++)
+          assert.ok(list.rows.some(row => row.index === i))
+        if (pinned) {
+          assert.ok(list.rows.some(row => row.index === 500))
+          assert.ok(list.rows.some(row => row.index === 900 && row.active))
+        }
+      }
+      return null
+    }))
+  })
+}
+
+test("LargeList contract exempts visible and active rows from the mount limit", async () => {
+  const contract = JSON.parse(await readFile(join(ROOT, "registry/contracts/LargeList.json"), "utf8"))
+  assert.match(contract.accessibility.automated.join(" "), /100 mounted rows unless visible rows plus the active row require more/)
+})
+
+test("reading notes sort by date across calendar wraps", async () => {
+  const { makeReadingNotes } = await import("../examples/large-list/data.ts")
+  const { outputFiles } = await build({
+    entryPoints: [join(ROOT, "examples/large-list/reading-notes.tsx")],
+    bundle: true, packages: "external", format: "cjs", jsx: "automatic", write: false,
+  })
+  const { createRequire } = await import("node:module")
+  const mod = {}
+  new Function("module", "require", outputFiles[0].text)(mod, createRequire(import.meta.url))
+  const notes = makeReadingNotes(13)
+  const dates = notes.map(n => n.date).sort()
+  renderToStaticMarkup(h(function Probe() {
+    const { props } = mod.exports.ReadingNotes({ initialNotes: notes })
+    const sorted = props.children.at(-1).props.items
+    const sort = props.children[1].props.children[1]
+    const descending = sort.props.children.includes("Newest first")
+    assert.deepEqual(sorted.map(n => n.date), descending ? dates.toReversed() : dates)
+    if (!descending) sort.props.onClick()
+    return null
+  }))
+})
+
+test("filtered removal resolves focus in visible order", async () => {
+  const { reduceSelection } = await import(ENTRY)
+  for (const [order, choices, active, removed, focus, selected] of [
+    ["abc", "bd", "d", "bd", "c", "c"],
+    ["cba", "bd", "d", "db", "a", "a"],
+    ["abc", "cd", "d", "cd", "b", "b"],
+    ["abcd", "bce", "e", "bce", "d", "d"],
+    ["abc", "bd", "d", "abcd", null, ""],
+    ["", "d", "d", "d", null, ""],
+    ["abc", "d", "d", "d", "a", "a"],
+    ["abc", "b", "b", "b", "c", "c"],
+    ["abc", "b", null, "b", "c", "c"],
+    ["abc", "b", "a", "b", "a", "c"],
+    ["abcde", "b", "d", "bd", "e", "c"],
+    ["abc", "ab", "b", "b", "c", "ac"],
+    ["abc", "a", "b", "b", "c", "a"],
+    ["abc", "bd", "d", "b", "d", "d"],
+    ["abc", "ad", "d", "d", "a", "a"],
+  ]) {
+    const state = { active, origin: active, selected: new Set(choices) }
+    const next = reduceSelection(state, { type: "remove", ids: [...removed] }, [...order])
+    assert.deepEqual([next.active, next.selected], [focus, new Set(selected)], order + "/" + removed)
+  }
+})
+
+test("offscreen measurements survive sizing changes until data or width changes", async t => {
+  const { useLargeList } = await import(ENTRY)
+  const observe = observeList(t)
+  const items = Array.from({ length: 300 }, (_, id) => ({ id: String(id) }))
+  const getId = item => item.id
+  for (const [measured, estimate, overscan, change] of [
+    [80, 40, 5], [20, 40, 0], [40, 60, 4], [80, 20, 2], [32.5, 48, 6],
+    [64, 40, 4], [40, 40, 0], [10, 25, 1], [80, 40, 4, "data"],
+    [80, 40, 4, "width"], [80, 60, 4, "copy"], [80, 60, 3, "data"],
+  ]) {
+    const view = { clientWidth: 400, clientHeight: 200, scrollTop: 2000, addEventListener() {} }
+    const getHeightKey = item => item.version ?? 0
+    const next = change === "data" ? [{ id: "0", version: 1 }, ...items.slice(1)] : change === "copy" ? [...items] : items
+    renderToStaticMarkup(h(function Probe() {
+      const [ready, setReady] = React.useState(false)
+      const list = useLargeList(ready ? { items: next, getId, getHeightKey, estimate, overscan }
+        : { items, getId, getHeightKey, estimate: 40, defaultAnchor: { id: "49", offset: 0 } })
+      if (!ready) {
+        list.viewProps.ref(view)
+        observe({ dataset: { rowId: "0" }, isConnected: true, getBoundingClientRect: () => ({ height: measured }) })
+        if (change === "width") { view.clientWidth = 320; observe(view) }
+        setReady(true)
+      } else {
+        const first = change === "data" || change === "width" ? estimate : measured
+        assert.equal(list.total, 299 * estimate + first)
+        assert.equal(list.rows[0].start, (48 - overscan) * estimate + first)
+      }
+      return null
+    }))
+  }
+})
+
+test("unrelated removals preserve filtered selection and focus", async () => {
+  const { reduceSelection } = await import(ENTRY)
+  for (const order of ["abc", "cba", "", "ax", "dx", "abcd"]) {
+    for (const removed of ["x", "xy"]) {
+      for (const choices of ["d", "bd"]) {
+        const state = { active: "d", origin: choices[0], selected: new Set(choices) }
+        assert.deepEqual(reduceSelection(state, { type: "remove", ids: [...removed] }, [...order]), state)
+      }
+    }
+  }
+})
+
+function observeList(t) {
+  let resize
+  let font = 16
+  for (const [key, value] of Object.entries({
+    ResizeObserver: class { constructor(fn) { resize = fn } observe() {} },
+    getComputedStyle: () => ({ fontSize: font + "px" }),
+  })) {
+    const old = globalThis[key]
+    globalThis[key] = value
+    t.after(() => { if (old === undefined) delete globalThis[key]; else globalThis[key] = old })
+  }
+  return (target, size = 16) => { font = size; resize([{ target }]) }
+}
+
+test("fresh objects retain measured heights and settle", async t => {
+  const { useLargeList } = await import(ENTRY)
+  const observe = observeList(t)
+  for (const height of [48, 40, 8, 12.5, 20, 31, 39, 41, 56, 64, 100, 200]) {
+    const view = { clientWidth: 400, clientHeight: 200, scrollTop: 0, addEventListener() {} }
+    const row = { dataset: { rowId: "a" }, isConnected: true, getBoundingClientRect: () => ({ height }) }
+    let renders = 0
+    renderToStaticMarkup(h(function Probe() {
+      const list = useLargeList({ items: [{ id: "a" }], getId: item => item.id, estimate: 40 })
+      if (++renders === 1) list.viewProps.ref(view)
+      else assert.equal(list.total, height)
+      observe(row)
+      return null
+    }))
+    assert.equal(renders, 2)
+  }
+})
+
+test("window changes retain learned font scale", async t => {
+  const { useLargeList } = await import(ENTRY)
+  const items = Array.from({ length: 300 }, (_, i) => String(i))
+  for (const font of [32, 16, 12, 20, 24]) {
+    for (const [estimate, overscan] of [[40, 0], [48, 4], [24, 8]]) {
+      const observe = observeList(t)
+      const view = { clientWidth: 400, clientHeight: 200, scrollTop: 0, addEventListener() {} }
+      renderToStaticMarkup(h(function Probe() {
+        const [ready, setReady] = React.useState(false)
+        const list = useLargeList({ items, getId: String, estimate: ready ? estimate : 40, overscan: ready ? overscan : 4 })
+        if (!ready) {
+          list.viewProps.ref(view)
+          observe(view, font)
+          setReady(true)
+        } else assert.equal(list.total, items.length * estimate * font / 16)
+        return null
+      }))
+    }
+  }
+})
+
+test("deleting a choice preserves independently moved focus", async () => {
+  const { reduceSelection, emptySelection } = await import(ENTRY)
+  for (const order of ["abc", "cba", "abcd", "dcba", "ba", "b"]) {
+    for (const active of ["a", "c", "d", "away"]) {
+      const all = [...new Set([...order, active])]
+      const choice = reduceSelection(emptySelection, { type: "select", id: "b" }, all)
+      const moved = reduceSelection(choice, { type: "move", id: active }, all)
+      const next = reduceSelection(moved, { type: "remove", ids: ["b"] }, [...order])
+      assert.deepEqual([next.active, next.origin], [active, active], order + "/" + active)
+    }
+  }
+})
+
+test("hidden viewports retain measurements until a different visible width", async t => {
+  const { useLargeList } = await import(ENTRY)
+  const observe = observeList(t)
+  const items = Array.from({ length: 100 }, (_, i) => String(i))
+  for (const measured of [63, 85, 103]) {
+    for (const [width, height] of [[0, 0], [0, 200], [400, 0], [320, 0]]) {
+      for (const restored of [400, 500]) {
+        const view = { clientWidth: 400, clientHeight: 200, scrollTop: 2000, addEventListener() {} }
+        renderToStaticMarkup(h(function Probe() {
+          const [ready, setReady] = React.useState(false)
+          const list = useLargeList({ items, getId: String, estimate: 40 })
+          if (!ready) {
+            list.viewProps.ref(view)
+            observe({ dataset: { rowId: "0" }, isConnected: true, getBoundingClientRect: () => ({ height: measured }) })
+            observe(Object.assign(view, { clientWidth: width, clientHeight: height }))
+            observe(Object.assign(view, { clientWidth: restored, clientHeight: 200 }))
+            setReady(true)
+          } else assert.equal(list.total, restored === 400 ? 3960 + measured : 4000)
+          return null
+        }))
+      }
+    }
+  }
+})
+
+test("deletion preserves surviving focus across filters", async () => {
+  const { emptySelection, reduceSelection } = await import(ENTRY)
+  const ids = [..."abcdef"]
+  for (const active of ids) {
+    const deleted = active === "b" ? "e" : "b"
+    let state = reduceSelection(emptySelection, { type: "select", id: active }, ids)
+    state = reduceSelection(state, { type: "toggle", id: deleted }, ids)
+    state = reduceSelection(state, { type: "move", id: active }, ids)
+    for (const visible of [ids, ids.filter(id => id !== active), [deleted], []]) {
+      const next = reduceSelection(state, { type: "remove", ids: [deleted] }, visible)
+      assert.deepEqual([next.active, next.origin, next.selected], [active, active, new Set([active])])
+    }
+  }
+})
+
+test("README describes visible, overscan and pinned rows", async t => {
+  const { useLargeList } = await import(ENTRY)
+  const observe = observeList(t)
+  const items = Array.from({ length: 1000 }, (_, i) => String(i))
+  for (const count of [1, 2, 3, 4, 5, 10, 20, 40, 60, 101]) {
+    renderToStaticMarkup(h(function Probe() {
+      const [ready, setReady] = React.useState(false)
+      const list = useLargeList({ items, getId: String, estimate: 40, pinnedIds: items.slice(500, 500 + count) })
+      if (!ready) {
+        list.viewProps.ref({ clientWidth: 400, clientHeight: 800, scrollTop: 0, addEventListener() {} })
+        observe([])
+        setReady(true)
+      } else {
+        assert.equal(list.rows.length, Math.min(100, 20 + 4 + count))
+        assert.ok(list.rows.some(row => row.index === 500))
+      }
+      return null
+    }))
+  }
+  assert.match(await readFile(join(ROOT, "README.md"), "utf8"), /draws the rows in view, a few around them and pinned rows/)
 })

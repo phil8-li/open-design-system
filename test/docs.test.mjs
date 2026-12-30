@@ -92,6 +92,7 @@ test("the TypeScript samples pass a strict check, and the JavaScript samples pri
 
 test("the counts of the site are the counts of the repository", async () => {
   const { counts, packageExportsList, reactPrimitives } = JSON.parse(read("scripts/entity.json"))
+  assert.equal(counts.testCases, undefined)
   const names = publicNames()
   const values = async entry => Object.keys(await import(`${pkg.name}/${entry}`)).length
   const tokensCss = read("css/tokens.css").replaceAll(/\/\*[\s\S]*?\*\//g, "")
@@ -107,5 +108,48 @@ test("the counts of the site are the counts of the repository", async () => {
   assert.ok(names.size > 25)
 
   const landing = read("site/index.html").replaceAll(/<\/?strong>/g, "")
-  for (const text of [`${counts.testCases} tests`, `${counts.testFiles} files`, `${counts.reactRuntimeExports} exports`, `${counts.aliasCssVariables} alias`]) assert.ok(landing.includes(text), `site/index.html does not say "${text}"`)
+  for (const text of [`${counts.testFiles} files`, `${counts.reactRuntimeExports} exports`, `${counts.aliasCssVariables} alias`]) assert.ok(landing.includes(text), `site/index.html does not say "${text}"`)
+})
+
+test("performance tables identify the recorded runs", () => {
+  const doc = read("docs/PERFORMANCE.md")
+  for (const name of ["lists", "tasks-interactions-memory"]) {
+    const { environment, sides } = JSON.parse(read(`benchmarks/${name}.json`))
+    for (const value of [environment.date, environment.cpu, sides.baseline.commit.slice(0, 7), sides.candidate.commit.slice(0, 7)])
+      assert.ok(doc.includes(value), value)
+  }
+  assert.doesNotMatch(doc, /merged .main.|from an older run|17–25 DOM rows/)
+})
+
+test("published checks do not import suites or predict nested test totals", () => {
+  assert.equal(existsSync(join(ROOT, "test-support/count-tests.mjs")), false)
+  for (const file of readdirSync(join(ROOT, "test-support")).filter(name => name.endsWith(".mjs"))) {
+    assert.doesNotMatch(read("test-support/" + file), /registerHooks|Object\.keys\(MODES\)|import\(.*\.test\.mjs/)
+  }
+})
+
+test("public pages report test files without a simulated case count", () => {
+  const claim = /\b[\d,]+\s+tests?\b/i
+  for (const file of ["README.md", "scripts/entity.json", "site/index.html", "site/index.md",
+    "site/setup.md", "site/compare/index.html", "site/compare/index.md", "site/llms.txt",
+    "site/llms-full.txt", "scripts/aeo-gen.mjs"]) {
+    assert.doesNotMatch(read(file).replaceAll("*", ""), claim, file)
+  }
+  assert.ok(!("testCases" in JSON.parse(read("scripts/entity.json")).counts))
+})
+
+test("tab timings stay in the sourced performance tables", () => {
+  for (const file of docs.filter(file => file !== "docs/PERFORMANCE.md")) {
+    for (const line of read(file).split("\n")) {
+      if (/BrowserTabStrip|[\d,]+ tabs?\b/i.test(line)) assert.doesNotMatch(line, /\d\s*(?:ms|s|seconds?|milliseconds?)\b/i, file)
+    }
+  }
+})
+
+test("tab size declarations document the matching defaults", () => {
+  for (const file of ["src/components/ui/browser-tab-strip.tsx", "dist/types/components/ui/browser-tab-strip.d.ts"]) {
+    const source = read(file)
+    assert.match(source, /\/\*\* [^*]*16[^*]*[Dd]efault[^*]*20[^*]*\*\/\s*iconSize\?: 16 \| 20/)
+    assert.match(source, /\/\*\* "compact"[^*]*Default "default"\. \*\/\s*closeButtonSize\?/)
+  }
 })

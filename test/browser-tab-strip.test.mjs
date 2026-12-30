@@ -9,7 +9,7 @@ import { build } from "esbuild"
 import { createElement as h } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { FileTextIcon } from "@phil8-li/open-icon-library/react"
-import { browserTest, closeAll, launch, settled, slow } from "../test-support/chromium.mjs"
+import { browserTest, checkMedian, closeAll, launch, settled, slow } from "../test-support/chromium.mjs"
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const wait = ms => new Promise(done => setTimeout(done, ms))
@@ -193,10 +193,10 @@ function IconApp() {
     "div",
     { style: { display: "flex", flexDirection: "column", gap: 24, padding: 16 } },
     React.createElement("div", { id: "default-box", style: { width: 600, height: 48 } },
-      React.createElement(BrowserTabStrip, { items: countingItems, activeIndex: active, onSelect: setActive, ariaLabel: "Default" }),
+      React.createElement(BrowserTabStrip, { items: countingItems, iconSize: 16, activeIndex: active, onSelect: setActive, ariaLabel: "Default" }),
     ),
     React.createElement("div", { id: "var20-box", style: { width: 600, height: 48, "--header-icon-size": "20px" } },
-      React.createElement(BrowserTabStrip, { items: countingItems, activeIndex: active, onSelect: setActive, ariaLabel: "Var20" }),
+      React.createElement(BrowserTabStrip, { items: countingItems, iconSize: 16, activeIndex: active, onSelect: setActive, ariaLabel: "Var20" }),
     ),
     React.createElement("div", { id: "sm-box" },
       React.createElement(TabStrip, { items: smItems, activeIndex: 0, onSelect: () => {}, size: "sm", layoutIdScope: "sm-scope", ariaLabel: "Small" }),
@@ -360,6 +360,7 @@ let browser, origin
 const stops = []
 
 before(async () => {
+  if (browserTest.skip) return
   const [js, css] = await Promise.all([
     build({
       stdin: { contents: FIXTURE, resolveDir: root, loader: "js" },
@@ -748,7 +749,7 @@ test("C9: non-dragged tabs perform 0 React renders from drag start to drop", bro
   assert.deepEqual(page.errors, [])
 })
 
-test("C10: custom icon gets numeric size=16, renders crisp 16x16, respects --header-icon-size, and default uses 16px FileTextIcon", browserTest, async t => {
+test("C10: custom icon gets numeric size=16, renders crisp 16x16, respects --header-icon-size, and opt-in uses 16px FileTextIcon", browserTest, async t => {
   const page = await open(t, { fixture: "icon" })
   const info = await page.evaluate(() => {
     const defSvg = document.querySelector('#default-box [data-counting-icon="r0"]')
@@ -1035,15 +1036,10 @@ test("C1 & C2: 1,000-tab update median <= 15 ms and renders only old/new active 
     }, cursor)
     cursor += 30
     assert.equal(extra, null, extra ? `update ${extra.i} rendered extra tabs: ${extra.ids.join(",")}` : undefined)
-    passMedians.push(Math.round(median(samples) * 100) / 100)
-    if (passMedians.at(-1) <= 15) break
-    await wait(50)
+    passMedians.push(median(samples))
   }
-  const med = Math.min(...passMedians)
-  console.log(`C1 1,000-tab update median: ${med} ms (passes=${passMedians.join(",")}, slow=${slow}, maxRenderedIds=2)`)
-  if (slow <= 1) {
-    assert.ok(med <= 15, `expected median <= 15 ms, got ${med} ms (passes=${passMedians.join(",")})`)
-  }
+  const med = checkMedian(t, passMedians, 15)
+  t.diagnostic(`1,000-tab update median: ${med} ms (passes=${passMedians.join(",")})`)
 
   // Fresh item objects & callbacks on every render.
   const freshPage = await open(t, { fixture: "perf", count: 1000, fresh: true, useCounting: true })

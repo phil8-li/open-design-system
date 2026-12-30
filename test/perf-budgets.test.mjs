@@ -298,3 +298,13 @@ test("mobile entry budgets and desktop isolation", async () => {
     `catalog mobile first-load ${gz(mobileCss) + gz(mobileJs) + gz(mobileSprite)} B gz > 11052`,
   )
 })
+
+test("timing budgets use all three runs and explain slow-mode skips", async () => {
+  const { checkMedian } = await import("../test-support/chromium.mjs")
+  const messages = []
+  const context = { diagnostic: message => messages.push(message) }
+  assert.throws(() => checkMedian(context, [10, 21, 22], 20, 1), assert.AssertionError)
+  assert.equal(checkMedian(context, [21, 15, 14], 15, 1), 15)
+  checkMedian(context, [21, 22, 23], 20, 2)
+  assert.match(messages.at(-1), /skipped.*ODS_TEST_SLOW=2/)
+})
