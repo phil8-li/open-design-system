@@ -1384,7 +1384,8 @@ test("a failed test file ends and leaves no browser: a wrong result, a frozen br
     "a killed run": `process.kill(process.pid, "SIGKILL")`,
   }
   const { NODE_TEST_CONTEXT, ...env } = process.env
-  await Promise.all(Object.entries(cases).map(async ([name, code], index) => {
+  // Keep browser startup contention out of the deliberate three-second stall.
+  for (const [index, [name, code]] of Object.entries(cases).entries()) {
     const dir = await mkdtemp(join(tmpdir(), `ods-runner-${index}-`))
     t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))
     const file = join(dir, `${index}.mjs`)
@@ -1419,7 +1420,7 @@ test("a failed test file ends and leaves no browser: a wrong result, a frozen br
     const left = () => spawnSync("ps", ["-axo", "pid=,command="], { encoding: "utf8", maxBuffer: 2 ** 26 }).stdout.split("\n").filter(line => line.includes(dir) && line.includes("--user-data-dir="))
     for (let i = 0; alive(pid) || left().length; i++) { assert.ok(i < 100, `${name}: these are still there: ${pid} ${left().join("\n")}`); await wait(100) }
     for (let i = 0; (await readdir(dir)).some(entry => entry.startsWith("ods-chromium-")); i++) { assert.ok(i < 200, `${name}: the profile is still there`); await wait(50) }
-  }))
+  }
 })
 
 test("each page has a mouse and a touch page has none, also when the computer reports no mouse", browserTest, async t => {

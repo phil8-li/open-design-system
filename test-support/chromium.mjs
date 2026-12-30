@@ -99,6 +99,8 @@ export async function launch(options) {
 async function start({ timeout = 30_000 * slow, answer = 60_000 * slow, args = [] } = {}) {
   const profile = await mkdtemp(join(tmpdir(), "ods-chromium-"))
   const browser = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--disable-background-networking", "--disable-extensions", "--disable-breakpad", "--disable-crash-reporter", "--no-first-run", MOUSE,
+    // Hosted macOS VMs have no hardware GPU. Use software rendering directly.
+    ...(process.platform === "darwin" && process.env.CI ? ["--disable-gpu"] : []),
     ...args, "--remote-debugging-pipe", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"], detached: hasGroups })
   const [, , log, input, output] = browser.stdio
   let printed = "", ended
