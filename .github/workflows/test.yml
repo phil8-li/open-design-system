@@ -13,7 +13,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-15]
+        # Match the macOS 15 host used by the simulator suites. Record the
+        # architecture with the timing data so results stay comparable.
+        os: [ubuntu-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -30,8 +32,14 @@ jobs:
       - run: swiftc -typecheck -swift-version 6 tokens/DesignTokens.swift
         if: runner.os == 'macOS'
       # Ubuntu has its browser where the tests look. A run on CI without a browser fails, and skips nothing.
-      - run: echo "CHROME_BIN=/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" >> "$GITHUB_ENV"
+      - name: Record macOS browser and machine for performance comparisons
         if: runner.os == 'macOS'
+        run: |
+          uname -m
+          sw_vers
+          browser="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          "$browser" --version
+          echo "CHROME_BIN=$browser" >> "$GITHUB_ENV"
       # Keep other browser suites off the CPU during frame and tab timings.
       # The same tests and performance limits apply on both platforms.
       - run: npm test -- --test-concurrency=1
