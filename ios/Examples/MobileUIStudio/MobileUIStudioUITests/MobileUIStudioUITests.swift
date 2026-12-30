@@ -482,12 +482,30 @@ final class MobileUIStudioUITests: XCTestCase {
         app.swipeDown()
         XCTAssertTrue(title.isHittable)
         capture("fixed-390-title-returned")
-        // Scroll deceleration can finish after the title re-enters the viewport.
-        // Require a real hit point before XCTest attempts an AX scroll-to-visible.
+        // After scrolling, iOS 18 can report an invalid AX activation point
+        // for the visible bar. Verify the target and test the actual tap.
         let update = app.buttons["mobile.command.update"]
-        XCTAssertTrue(update.wait(for: \.isHittable, toEqual: true, timeout: 5))
-        update.tap()
+        let deadline = Date.now.addingTimeInterval(5)
+        XCTAssertTrue(update.waitForExistence(timeout: 5))
+        while !update.isHittable, Date.now < deadline { usleep(200_000) }
+        XCTAssertEqual(update.label, "Add update")
+        XCTAssertTrue(update.isEnabled)
+        let target = update.frame
+        XCTAssertGreaterThanOrEqual(target.width, 44)
+        XCTAssertGreaterThanOrEqual(target.height, 44)
+        let viewport = app.frame
+        XCTAssertTrue(viewport.contains(target))
+        let field = app.textFields["mobile.input.text"]
+        XCTAssertFalse(field.exists)
+        if update.isHittable {
+            update.tap()
+        } else {
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: target.midX - viewport.minX, dy: target.midY - viewport.minY))
+                .tap()
+        }
         XCTAssertTrue(app.buttons["mobile.command.dismiss-keyboard"].waitForExistence(timeout: 3))
+        XCTAssertTrue(field.exists)
         capture("fixed-390-inline-update")
         tap(app.buttons["mobile.command.dismiss-keyboard"])
         app.navigationBars.buttons.element(boundBy: 0).tap()

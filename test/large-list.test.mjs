@@ -846,6 +846,38 @@ async function runScrollPass(page) {
   })
 }
 
+// Profile a separate pass only after measurement. Keep trace payloads local:
+// a summary of scheduling gaps and browser work is enough for CI logs.
+async function profileScroll(t, page) {
+  const browser = await browserPromise
+  const stats = new Map()
+  const off = browser.on("", "Tracing.dataCollected", ({ value }) => {
+    for (const { name, dur, ts } of value) {
+      if (!["BeginFrame", "DrawFrame", "Paint", "RasterTask", "CompositeLayers", "FireAnimationFrame", "Commit", "Display::DrawAndSwap"].includes(name)) continue
+      if (!stats.has(name)) stats.set(name, { starts: [], durations: [] })
+      const sample = stats.get(name)
+      sample.starts.push(ts)
+      if (dur != null) sample.durations.push(dur)
+    }
+  })
+  try {
+    await browser.send("Tracing.start", { categories: "devtools.timeline,cc,viz,benchmark", transferMode: "ReportEvents" })
+    try {
+      await runScrollPass(page)
+    } finally {
+      await Promise.all([browser.once("", "Tracing.tracingComplete"), browser.send("Tracing.end")])
+    }
+  } finally {
+    off()
+  }
+  const p95 = values => values.length ? (values.sort((a, b) => a - b)[Math.ceil(values.length * 0.95) - 1] / 1000).toFixed(2) + "ms" : "n/a"
+  for (const [name, { starts, durations }] of stats) {
+    starts.sort((a, b) => a - b)
+    const intervals = starts.slice(1).map((time, i) => time - starts[i])
+    t.diagnostic(`trace ${name}: count=${starts.length} p95 duration=${p95(durations)} p95 interval=${p95(intervals)}`)
+  }
+}
+
 test("A2/A3/A8: 100,000 rows, <= 100 DOM rows, 240 scroll frames p95 <= 20ms, 0 gaps, 0 live-region changes", browserTest, async t => {
   // Start the frame benchmark in a fresh browser after the two mutation
   // stress tests. Keep the same browser and warmup for all three passes.
@@ -873,6 +905,9 @@ test("A2/A3/A8: 100,000 rows, <= 100 DOM rows, 240 scroll frames p95 <= 20ms, 0 
       t.diagnostic(`run ${r + 1} including warmup: ${times.join(" ")}`)
     }
     await page.send("Performance.disable")
+    if (runs.filter(r => r.p95 > 20).length >= 2 || process.env.ODS_PROFILE_SCROLL === "1") {
+      await profileScroll(t, page).catch(error => t.diagnostic("Trace unavailable: " + error.message))
+    }
     for (const [i, r] of runs.entries()) {
       t.diagnostic(`run ${i + 1}: median=${r.median.toFixed(2)}ms p95=${r.p95.toFixed(2)}ms max=${r.max.toFixed(2)}ms dom=${r.minDom}..${r.maxDom} gapFrames=${r.gapFrames} maxGap=${r.maxGap.toFixed(2)}px statusMutations=${r.statusMutations}`)
       assert.ok(r.maxDom <= 100, `run ${i + 1}: max DOM rows ${r.maxDom} > 100`)
