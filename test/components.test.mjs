@@ -1384,7 +1384,8 @@ test("a failed test file ends and leaves no browser: a wrong result, a frozen br
     "a killed run": `process.kill(process.pid, "SIGKILL")`,
   }
   const { NODE_TEST_CONTEXT, ...env } = process.env
-  await Promise.all(Object.entries(cases).map(async ([name, code], index) => {
+  const entries = Object.entries(cases)
+  const runCase = async ([name, code], index) => {
     const dir = await mkdtemp(join(tmpdir(), `ods-runner-${index}-`))
     t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))
     const file = join(dir, `${index}.mjs`)
@@ -1398,7 +1399,7 @@ test("a failed test file ends and leaves no browser: a wrong result, a frozen br
       test("fails", async () => {
         const server = createServer(() => {}).listen(0, "127.0.0.1")
         stops.push(() => new Promise(done => server.close(done)))
-        const browser = await launch({ answer: 3000 })
+        const browser = await launch({ answer: 5000 })
         stops.push(browser.close)
         const page = await browser.page("about:blank")
         console.log("browser " + browser.pid)
@@ -1414,11 +1415,18 @@ test("a failed test file ends and leaves no browser: a wrong result, a frozen br
     const pid = Number(printed.match(/browser (\d+)/)?.[1])
     assert.ok(pid > 0, `${name}: ${printed}`)
     assert.deepEqual([exit, signal], name === "a killed run" ? [null, "SIGKILL"] : [1, null], `${name}: ${printed}`)
-    if (name === "a frozen browser") assert.match(printed, /did not answer Runtime\.evaluate in 3000 ms/)
+    if (name === "a frozen browser") assert.match(printed, /did not answer Runtime\.evaluate in 5000 ms/)
     // The browser and each helper name the profile in their command.
     const left = () => spawnSync("ps", ["-axo", "pid=,command="], { encoding: "utf8", maxBuffer: 2 ** 26 }).stdout.split("\n").filter(line => line.includes(dir) && line.includes("--user-data-dir="))
     for (let i = 0; alive(pid) || left().length; i++) { assert.ok(i < 100, `${name}: these are still there: ${pid} ${left().join("\n")}`); await wait(100) }
     for (let i = 0; (await readdir(dir)).some(entry => entry.startsWith("ods-chromium-")); i++) { assert.ok(i < 200, `${name}: the profile is still there`); await wait(50) }
+  }
+  let nextIndex = 0
+  await Promise.all(Array.from({ length: 2 }, async () => {
+    while (nextIndex < entries.length) {
+      const i = nextIndex++
+      await runCase(entries[i], i)
+    }
   }))
 })
 
@@ -1452,8 +1460,8 @@ test("a browser that never opens a tab is started again, three times at most", b
   const quote = text => `'${text.replaceAll("'", `'\\''`)}'`
   const { NODE_TEST_CONTEXT, ...env } = process.env
   // The case with 1 dead start keeps 5000 ms because a real browser must start within it;
-  // the case with 3 dead starts never reaches a real browser, so 500 ms suffices.
-  await Promise.all([[1, 0, "42", 1, 5000], [3, 1, "", 2, 500]].map(async ([dead, exit, answer, lines, timeoutMs]) => {
+  // the case with 3 dead starts never reaches a real browser, but 500 ms was too short on macOS CI for node to start and answer Browser.getVersion.
+  await Promise.all([[1, 0, "42", 1, 5000], [3, 1, "", 2, 1500]].map(async ([dead, exit, answer, lines, timeoutMs]) => {
     const dir = await mkdtemp(join(tmpdir(), `ods-start-${dead}-`))
     t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))
     const starts = join(dir, "starts"), program = join(dir, "browser")

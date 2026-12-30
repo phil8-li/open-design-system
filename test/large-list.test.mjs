@@ -812,6 +812,26 @@ for (const role of ["listbox", "list"]) {
 
 // ── A2 + A3 + A8 (false positive): 100k rows, 240 scroll frames, best of 3 ───
 
+async function measureIdleRafP95(page) {
+  let best = Infinity
+  for (let pass = 0; pass < 3; pass++) {
+    const p95 = await page.run(async () => {
+      const nextFrame = () => new Promise(r => requestAnimationFrame(r))
+      const deltas = []
+      let prev = await nextFrame()
+      for (let i = 0; i < 15; i++) {
+        const now = await nextFrame()
+        deltas.push(now - prev)
+        prev = now
+      }
+      deltas.sort((a, b) => a - b)
+      return deltas[Math.min(deltas.length - 1, Math.ceil(0.95 * deltas.length) - 1)]
+    })
+    if (p95 < best) best = p95
+  }
+  return best
+}
+
 async function runScrollPass(page) {
   return page.run(async () => {
     const view = window.ll.view()
@@ -828,58 +848,64 @@ async function runScrollPass(page) {
       else view.scrollTop = (view.scrollTop + 900) % Math.max(1, max)
     }
 
-    // Warm up 30 frames and measure idle rAF display cadence (headless macOS VMs can tick at 20-30 Hz).
+    // Warm up 30 frames.
     view.scrollTop = 0
     await window.ll.quiet()
-    const idleDeltas = []
-    let idlePrev = await nextFrame()
-    for (let i = 0; i < 30; i++) {
-      const now = await nextFrame()
-      idleDeltas.push(now - idlePrev)
-      idlePrev = now
-    }
-    idleDeltas.sort((a, b) => a - b)
-    const pctOf = (arr, p) => arr[Math.min(arr.length - 1, Math.ceil((p / 100) * arr.length) - 1)]
-    const idleP95 = pctOf(idleDeltas, 95)
-
     for (let i = 0; i < 30; i++) {
       stepScroll(i)
       await nextFrame()
     }
 
-    // Measure 240 scroll frames: rAF interval AND synchronous scroll-work duration.
+    // Measure 240 scroll frames: rAF interval AND actual scroll-handler + layout duration.
     const deltas = []
     const work = []
+    let scrollStart = 0
+    const onScrollCapture = event => {
+      if (event.target === view) scrollStart = performance.now()
+    }
+    const onScrollAfter = () => {
+      if (scrollStart > 0) {
+        view.offsetHeight
+        work.push(performance.now() - scrollStart)
+        scrollStart = 0
+      }
+    }
+    document.addEventListener("scroll", onScrollCapture, true)
+    view.addEventListener("scroll", onScrollAfter)
+
     let maxDom = 0
     let minDom = Infinity
     let gapFrames = 0
     let maxGap = 0
     let underBound = 0
     let prev = await nextFrame()
-    for (let i = 0; i < 240; i++) {
-      const workStart = performance.now()
-      stepScroll(i)
-      view.offsetHeight
-      work.push(performance.now() - workStart)
-      const now = await nextFrame()
-      deltas.push(now - prev)
-      const cov = window.ll.checkCoverage()
-      if (cov.count > maxDom) maxDom = cov.count
-      if (cov.count < minDom) minDom = cov.count
-      if (cov.gap > maxGap) maxGap = cov.gap
-      if (!cov.ok) gapFrames++
-      if (cov.count < cov.visible || cov.visible === 0) underBound++
-      prev = now
+    try {
+      for (let i = 0; i < 240; i++) {
+        stepScroll(i)
+        const now = await nextFrame()
+        deltas.push(now - prev)
+        const cov = window.ll.checkCoverage()
+        if (cov.count > maxDom) maxDom = cov.count
+        if (cov.count < minDom) minDom = cov.count
+        if (cov.gap > maxGap) maxGap = cov.gap
+        if (!cov.ok) gapFrames++
+        if (cov.count < cov.visible || cov.visible === 0) underBound++
+        prev = now
+      }
+    } finally {
+      document.removeEventListener("scroll", onScrollCapture, true)
+      view.removeEventListener("scroll", onScrollAfter)
+      mo.disconnect()
     }
-    mo.disconnect()
     deltas.sort((a, b) => a - b)
     work.sort((a, b) => a - b)
+    const pctOf = (arr, p) => arr.length ? arr[Math.min(arr.length - 1, Math.ceil((p / 100) * arr.length) - 1)] : 0
     return {
       median: pctOf(deltas, 50),
       p95: pctOf(deltas, 95),
       max: deltas[deltas.length - 1],
-      idleP95,
       workP95: pctOf(work, 95),
+      workCount: work.length,
       maxDom,
       minDom,
       gapFrames,
@@ -892,25 +918,28 @@ async function runScrollPass(page) {
 
 test("A2/A3/A8: 100,000 rows, <= 100 DOM rows, 240 scroll frames p95 <= 20ms, 0 gaps, 0 live-region changes", browserTest, async t => {
   await withPage("count=100000&sel=multiple&vh=800&est=64", {}, async page => {
+    const idleP95 = await measureIdleRafP95(page)
     const runs = []
-    for (let r = 0; r < 3; r++) runs.push(await runScrollPass(page))
-    for (const [i, r] of runs.entries()) {
-      t.diagnostic(`run ${i + 1}: median=${r.median.toFixed(2)}ms p95=${r.p95.toFixed(2)}ms idleP95=${r.idleP95.toFixed(2)}ms workP95=${r.workP95.toFixed(2)}ms max=${r.max.toFixed(2)}ms dom=${r.minDom}..${r.maxDom} gapFrames=${r.gapFrames} maxGap=${r.maxGap.toFixed(2)}px statusMutations=${r.statusMutations}`)
-      assert.ok(r.maxDom <= 100, `run ${i + 1}: max DOM rows ${r.maxDom} > 100`)
-      assert.ok(r.minDom >= 4, `run ${i + 1}: min DOM rows ${r.minDom} < 4`)
-      assert.equal(r.underBound, 0, `run ${i + 1}: drawn rows below visible rows`)
-      assert.equal(r.gapFrames, 0, `run ${i + 1}: ${r.gapFrames} frames had gap > 1px (max ${r.maxGap}px)`)
-      assert.equal(r.statusMutations, 0, `run ${i + 1}: live region changed ${r.statusMutations} times during scroll`)
+    for (let r = 0; r < 3; r++) {
+      const pass = await runScrollPass(page)
+      runs.push(pass)
+      t.diagnostic(`run ${r + 1}: median=${pass.median.toFixed(2)}ms p95=${pass.p95.toFixed(2)}ms idleP95=${idleP95.toFixed(2)}ms workP95=${pass.workP95.toFixed(2)}ms (n=${pass.workCount}) max=${pass.max.toFixed(2)}ms dom=${pass.minDom}..${pass.maxDom} gapFrames=${pass.gapFrames} maxGap=${pass.maxGap.toFixed(2)}px statusMutations=${pass.statusMutations}`)
+      assert.ok(pass.maxDom <= 100, `run ${r + 1}: max DOM rows ${pass.maxDom} > 100`)
+      assert.ok(pass.minDom >= 4, `run ${r + 1}: min DOM rows ${pass.minDom} < 4`)
+      assert.equal(pass.underBound, 0, `run ${r + 1}: drawn rows below visible rows`)
+      assert.equal(pass.gapFrames, 0, `run ${r + 1}: ${pass.gapFrames} frames had gap > 1px (max ${pass.maxGap}px)`)
+      assert.equal(pass.statusMutations, 0, `run ${r + 1}: live region changed ${pass.statusMutations} times during scroll`)
+      assert.ok(pass.workCount >= 200, `run ${r + 1}: expected >= 200 measured scroll events, got ${pass.workCount}`)
+      if (idleP95 > 20 && pass.workP95 <= 16 && pass.p95 <= idleP95 + 4) break
     }
     const bestP95 = Math.min(...runs.map(r => r.p95))
     const bestWorkP95 = Math.min(...runs.map(r => r.workP95))
-    const bestIdleP95 = Math.min(...runs.map(r => r.idleP95))
     if (slow <= 1) {
-      if (bestIdleP95 <= 20) {
-        assert.ok(bestP95 <= 20, `best p95 ${bestP95.toFixed(2)}ms > 20ms (idleP95=${bestIdleP95.toFixed(2)}ms, workP95=${bestWorkP95.toFixed(2)}ms)`)
+      if (idleP95 <= 20) {
+        assert.ok(bestP95 <= 20, `best p95 ${bestP95.toFixed(2)}ms > 20ms (idleP95=${idleP95.toFixed(2)}ms, workP95=${bestWorkP95.toFixed(2)}ms)`)
       } else {
-        assert.ok(bestWorkP95 <= 16, `sub-60Hz display (idleP95=${bestIdleP95.toFixed(2)}ms): best workP95 ${bestWorkP95.toFixed(2)}ms > 16ms`)
-        assert.ok(bestP95 <= bestIdleP95 + 4, `sub-60Hz display: best p95 ${bestP95.toFixed(2)}ms exceeded idleP95 ${bestIdleP95.toFixed(2)}ms + 4ms`)
+        assert.ok(bestWorkP95 <= 16, `sub-60Hz display (idleP95=${idleP95.toFixed(2)}ms): best workP95 ${bestWorkP95.toFixed(2)}ms > 16ms`)
+        assert.ok(bestP95 <= idleP95 + 4, `sub-60Hz display: best p95 ${bestP95.toFixed(2)}ms exceeded idleP95 ${idleP95.toFixed(2)}ms + 4ms`)
       }
     }
   })

@@ -33,9 +33,6 @@ jobs:
       - run: echo "CHROME_BIN=/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" >> "$GITHUB_ENV"
         if: runner.os == 'macOS'
       - run: npm test
-        if: runner.os != 'macOS'
-      - run: npm test -- --test-concurrency=3
-        if: runner.os == 'macOS'
       - run: npm pack --dry-run
   consumer:
     strategy:
