@@ -59,6 +59,14 @@ const TAB_ICON_STYLE: React.CSSProperties = {
   height: "var(--header-icon-size, 16px)",
 }
 
+/* Isolate each [data-active] tab in its own DOM parent so sibling combinators
+   elsewhere in the stylesheet (e.g. `[data-active] ~ *`) do not walk O(N)
+   following tabs on every selection change, while keeping `.item` a direct
+   flex item of `.list`. */
+const SLOT_STYLE: React.CSSProperties = {
+  display: "contents",
+}
+
 const COMPACT_TAB_STYLE: React.CSSProperties = {
   width: "auto",
   flex: "1 1 0%",
@@ -165,6 +173,7 @@ type TabItemProps = {
   panelId: string | undefined
   hasClose: boolean
   active: boolean
+  isFirst: boolean
   isSeat: boolean
   isPinned: boolean
   isRenaming: boolean
@@ -187,6 +196,7 @@ const BrowserTabItem = React.memo(function BrowserTabItem({
   panelId,
   hasClose,
   active,
+  isFirst,
   isSeat,
   isPinned,
   isRenaming,
@@ -207,67 +217,70 @@ const BrowserTabItem = React.memo(function BrowserTabItem({
   const Icon = icon ?? (isPinned ? PinIcon : hasClose ? FileTextIcon : null)
   const showClose = hasClose && !isPinned
   return (
-    <div
-      ref={ref}
-      data-browser-tab={id}
-      data-active={active}
-      data-pinned={isPinned}
-      data-dragging={false}
-      className={styles.item}
-    >
-      {isRenaming ? (
-        <input
-          className={styles.rename}
-          aria-label={titleFieldLabel}
-          autoFocus
-          value={renameDraft}
-          onFocus={handlers.onRenameFocus}
-          onCompositionStart={handlers.onCompositionStart}
-          onCompositionEnd={handlers.onCompositionEnd}
-          onChange={handlers.onRenameChange}
-          onBlur={handlers.onRenameBlur}
-          onKeyDown={handlers.onRenameKeyDown}
-        />
-      ) : (
-        <button
-          type="button"
-          id={`${tabId}-${originalIndex}`}
-          role="tab"
-          aria-selected={active}
-          aria-controls={panelId}
-          aria-describedby={tipKind === "tab" ? `${tabId}-tip` : undefined}
-          tabIndex={isSeat ? 0 : -1}
-          data-tab-identity={id}
-          aria-label={label}
-          className={styles.tab}
-          style={compactClose && showClose ? COMPACT_TAB_STYLE : undefined}
-          aria-keyshortcuts="ArrowLeft ArrowRight Home End Delete Shift+F10"
-        >
-          {Icon ? (
-            <Icon size={tabIconSize} className="shrink-0" style={tabIconSize === 16 ? TAB_ICON_STYLE : HEADER_ICON_STYLE} aria-hidden="true" />
-          ) : null}
-          <span className={styles.label}>{label}</span>
-        </button>
-      )}
-      {showClose ? (
-        <button
-          type="button"
-          data-icon-button="primary"
-          aria-label={closeLabel ?? textClose(label)}
-          aria-describedby={tipKind === "close" ? `${tabId}-tip` : undefined}
-          tabIndex={isSeat ? 0 : -1}
-          className={styles.close}
-          style={compactClose ? COMPACT_CLOSE_STYLE : undefined}
-        >
-          {compactClose ? (
-            <span data-close-visual="" className="relative grid size-4 place-items-center rounded-full hover:bg-muted">
+    <div style={SLOT_STYLE}>
+      <div
+        ref={ref}
+        data-browser-tab={id}
+        data-active={active}
+        data-first={isFirst ? "" : undefined}
+        data-pinned={isPinned}
+        data-dragging={false}
+        className={styles.item}
+      >
+        {isRenaming ? (
+          <input
+            className={styles.rename}
+            aria-label={titleFieldLabel}
+            autoFocus
+            value={renameDraft}
+            onFocus={handlers.onRenameFocus}
+            onCompositionStart={handlers.onCompositionStart}
+            onCompositionEnd={handlers.onCompositionEnd}
+            onChange={handlers.onRenameChange}
+            onBlur={handlers.onRenameBlur}
+            onKeyDown={handlers.onRenameKeyDown}
+          />
+        ) : (
+          <button
+            type="button"
+            id={`${tabId}-${originalIndex}`}
+            role="tab"
+            aria-selected={active}
+            aria-controls={panelId}
+            aria-describedby={tipKind === "tab" ? `${tabId}-tip` : undefined}
+            tabIndex={isSeat ? 0 : -1}
+            data-tab-identity={id}
+            aria-label={label}
+            className={styles.tab}
+            style={compactClose && showClose ? COMPACT_TAB_STYLE : undefined}
+            aria-keyshortcuts="ArrowLeft ArrowRight Home End Delete Shift+F10"
+          >
+            {Icon ? (
+              <Icon size={tabIconSize} className="shrink-0" style={tabIconSize === 16 ? TAB_ICON_STYLE : HEADER_ICON_STYLE} aria-hidden="true" />
+            ) : null}
+            <span className={styles.label}>{label}</span>
+          </button>
+        )}
+        {showClose ? (
+          <button
+            type="button"
+            data-icon-button="primary"
+            aria-label={closeLabel ?? textClose(label)}
+            aria-describedby={tipKind === "close" ? `${tabId}-tip` : undefined}
+            tabIndex={isSeat ? 0 : -1}
+            className={styles.close}
+            style={compactClose ? COMPACT_CLOSE_STYLE : undefined}
+          >
+            {compactClose ? (
+              <span data-close-visual="" className="relative grid size-4 place-items-center rounded-full hover:bg-muted">
+                <XIcon size={iconSize.marker.px} className="size-3" aria-hidden="true" />
+              </span>
+            ) : (
               <XIcon size={iconSize.marker.px} className="size-3" aria-hidden="true" />
-            </span>
-          ) : (
-            <XIcon size={iconSize.marker.px} className="size-3" aria-hidden="true" />
-          )}
-        </button>
-      ) : null}
+            )}
+          </button>
+        ) : null}
+      </div>
     </div>
   )
 })
@@ -429,6 +442,7 @@ export function BrowserTabStrip({
   const recovery = React.useRef<HTMLDivElement>(null)
   const list = React.useRef<HTMLDivElement>(null)
   const itemNodes = React.useRef<Map<string, HTMLDivElement>>(new Map())
+  const beforeActiveRef = React.useRef<HTMLDivElement | null>(null)
   const dragRef = React.useRef<DragSession | null>(null)
   const pendingActivationRef = React.useRef<(() => void) | null>(null)
   const pendingDropRef = React.useRef<PendingDrop | null>(null)
@@ -1013,6 +1027,8 @@ export function BrowserTabStrip({
         pendingDropRef.current = null
       }
       clearSettle()
+      beforeActiveRef.current?.removeAttribute("data-before-active")
+      beforeActiveRef.current = null
     }
   }, [cancelTipTimer, clearSettle, clearShifts, clearTip, sampleCorners, trackCorners, updateDrag])
 
@@ -1048,6 +1064,14 @@ export function BrowserTabStrip({
       focusedTab.current = null
     }
     const strip = list.current
+    const activePos = activeId !== null ? indexById.get(activeId) : undefined
+    const nextBeforeEl =
+      activePos !== undefined && activePos > 0 ? (itemNodes.current.get(ranked[activePos - 1].id) ?? null) : null
+    if (beforeActiveRef.current !== nextBeforeEl) {
+      beforeActiveRef.current?.removeAttribute("data-before-active")
+      nextBeforeEl?.setAttribute("data-before-active", "")
+      beforeActiveRef.current = nextBeforeEl
+    }
     const activeEl = activeId !== null ? itemNodes.current.get(activeId) : undefined
     if (activeEl && strip && !dragRef.current && !wasDrop) {
       if (!paddingReadRef.current) {
@@ -1077,7 +1101,7 @@ export function BrowserTabStrip({
       sampleCorners()
       trackCorners()
     }
-  }, [activeId, seatId, focusActiveTab, renaming, nextOrder, nextPinned, ranked, pinCount, liveSet, clearShifts, endDrag, focusTab, matchesDragSnapshot, sampleCorners, startSettle, trackCorners])
+  }, [activeId, seatId, focusActiveTab, renaming, nextOrder, nextPinned, ranked, indexById, pinCount, liveSet, clearShifts, endDrag, focusTab, matchesDragSnapshot, sampleCorners, startSettle, trackCorners])
 
   // Sync or clear open tooltip when items, pins, order, menu, or rename change.
   useIsomorphicLayoutEffect(() => {
@@ -1506,7 +1530,7 @@ export function BrowserTabStrip({
         onPointerOut={handleListPointerOut}
         onKeyDown={handleListKeyDown}
       >
-        {ranked.map(entry => {
+        {ranked.map((entry, i) => {
           const id = entry.id
           const isRenaming = renamingId === id
           return (
@@ -1521,6 +1545,7 @@ export function BrowserTabStrip({
               panelId={entry.item.panelId}
               hasClose={Boolean(entry.item.onClose)}
               active={id === activeId}
+              isFirst={i === 0}
               isSeat={id === seatId}
               isPinned={pinnedSet.has(id)}
               isRenaming={isRenaming}

@@ -519,7 +519,7 @@ test("A12: dist/tailwind.css has not changed by accident and every rendered clas
 // ── A1: 10,000 randomized mutations (once per role) ──────────────────────────
 
 async function runA1(page, role) {
-  return page.run(({ seed, role }) => {
+  await page.run(({ seed, role }) => {
     const isListbox = role === "listbox"
     const { makeNotes, reduceSelection, flushSync } = window.llHost
 
@@ -557,6 +557,7 @@ async function runA1(page, role) {
     let deleteAllSteps = 0
     let restoredSteps = 0
     let unfiltered = null
+    let step = 0
 
     const dispatchKey = (key, shiftKey = false) => {
       const target = document.activeElement
@@ -566,7 +567,9 @@ async function runA1(page, role) {
     }
 
     const stats = { steps: 10_000 }
-    for (let step = 0; step < 10_000; step++) {
+    window.__a1RunChunk = count => {
+      const end = Math.min(10_000, step + count)
+      for (; step < end; step++) {
       const idsNow = items.map(x => x.id)
       const curBefore = neighbor(before, active, idsNow)
       const op = rand()
@@ -797,12 +800,23 @@ async function runA1(page, role) {
       if (document.activeElement === document.body) {
         return { ok: false, step, reason: `focus fell to document.body (expected=${expected}, active=${active})` }
       }
-      if (!view.contains(document.activeElement)) {
-        return { ok: false, step, reason: `focus escaped view to ${document.activeElement?.tagName}` }
+        if (!view.contains(document.activeElement)) {
+          return { ok: false, step, reason: `focus escaped view to ${document.activeElement?.tagName}` }
+        }
       }
+      return { ok: true, done: step >= 10_000, ...stats, awaySteps, nullSteps, deleteAllSteps, restoredSteps }
     }
-    return { ok: true, ...stats, awaySteps, nullSteps, deleteAllSteps, restoredSteps }
   }, { seed: SEED + (role === "listbox" ? 1 : 2), role })
+
+  // Run the exact same 10,000 mutations in 2,000-step CDP chunks so slower runners never hit
+  // the 60 s per-Runtime.evaluate limit.
+  let res
+  for (let i = 0; i < 5; i++) {
+    res = await page.run(chunk => window.__a1RunChunk(chunk), 2_000)
+    if (!res.ok) return res
+  }
+  assert.equal(res.done, true, "A1 must execute all 10,000 mutations")
+  return res
 }
 
 for (const role of ["listbox", "list"]) {
@@ -914,6 +928,7 @@ async function runScrollPass(page) {
       median: pctOf(deltas, 50),
       p95: pctOf(deltas, 95),
       max: deltas[deltas.length - 1],
+      workMedian: pctOf(work, 50),
       workP95: pctOf(work, 95),
       workCount: work.length,
       maxDom,
@@ -1004,7 +1019,7 @@ test("A2/A3/A8: 100,000 rows, <= 100 DOM rows, 240 scroll frames p95 <= 20ms, 0 
       await profileScroll(t, page).catch(error => t.diagnostic("Trace unavailable: " + error.message))
     }
     for (const [i, r] of runs.entries()) {
-      t.diagnostic(`run ${i + 1}: median=${r.median.toFixed(2)}ms p95=${r.p95.toFixed(2)}ms idleP95=${idleP95.toFixed(2)}ms workP95=${r.workP95.toFixed(2)}ms max=${r.max.toFixed(2)}ms dom=${r.minDom}..${r.maxDom} gapFrames=${r.gapFrames} maxGap=${r.maxGap.toFixed(2)}px statusMutations=${r.statusMutations}`)
+      t.diagnostic(`run ${i + 1}: median=${r.median.toFixed(2)}ms p95=${r.p95.toFixed(2)}ms idleP95=${idleP95.toFixed(2)}ms workP50=${r.workMedian.toFixed(2)}ms workP95=${r.workP95.toFixed(2)}ms (n=${r.workCount}) max=${r.max.toFixed(2)}ms dom=${r.minDom}..${r.maxDom} gapFrames=${r.gapFrames} maxGap=${r.maxGap.toFixed(2)}px statusMutations=${r.statusMutations}`)
       assert.ok(r.maxDom <= 100, `run ${i + 1}: max DOM rows ${r.maxDom} > 100`)
       assert.ok(r.minDom >= 4, `run ${i + 1}: min DOM rows ${r.minDom} < 4`)
       assert.equal(r.underBound, 0, `run ${i + 1}: drawn rows below visible rows`)
@@ -1016,6 +1031,7 @@ test("A2/A3/A8: 100,000 rows, <= 100 DOM rows, 240 scroll frames p95 <= 20ms, 0 
     if (idleP95 <= 20) {
       checkMedian(t, runs.map(r => r.p95), 20)
     } else {
+      checkMedian(t, runs.map(r => r.workMedian), 16)
       checkMedian(t, runs.map(r => r.workP95), 16)
       checkMedian(t, runs.map(r => r.p95), idleP95 + 4)
     }

@@ -90,6 +90,9 @@ var TAB_ICON_STYLE = {
   width: "var(--header-icon-size, 16px)",
   height: "var(--header-icon-size, 16px)"
 };
+var SLOT_STYLE = {
+  display: "contents"
+};
 var COMPACT_TAB_STYLE = {
   width: "auto",
   flex: "1 1 0%",
@@ -131,6 +134,7 @@ var BrowserTabItem = React.memo(function BrowserTabItem2({
   panelId,
   hasClose,
   active,
+  isFirst,
   isSeat,
   isPinned,
   isRenaming,
@@ -150,12 +154,13 @@ var BrowserTabItem = React.memo(function BrowserTabItem2({
   );
   const Icon = icon ?? (isPinned ? PinIcon : hasClose ? FileTextIcon : null);
   const showClose = hasClose && !isPinned;
-  return /* @__PURE__ */ jsxs(
+  return /* @__PURE__ */ jsx("div", { style: SLOT_STYLE, children: /* @__PURE__ */ jsxs(
     "div",
     {
       ref,
       "data-browser-tab": id,
       "data-active": active,
+      "data-first": isFirst ? "" : void 0,
       "data-pinned": isPinned,
       "data-dragging": false,
       className: browser_tab_strip_default.item,
@@ -210,7 +215,7 @@ var BrowserTabItem = React.memo(function BrowserTabItem2({
         ) : null
       ]
     }
-  );
+  ) });
 });
 function BrowserTabStrip({
   items,
@@ -346,6 +351,7 @@ function BrowserTabStrip({
   const recovery = React.useRef(null);
   const list = React.useRef(null);
   const itemNodes = React.useRef(/* @__PURE__ */ new Map());
+  const beforeActiveRef = React.useRef(null);
   const dragRef = React.useRef(null);
   const pendingActivationRef = React.useRef(null);
   const pendingDropRef = React.useRef(null);
@@ -885,6 +891,8 @@ function BrowserTabStrip({
         pendingDropRef.current = null;
       }
       clearSettle();
+      beforeActiveRef.current?.removeAttribute("data-before-active");
+      beforeActiveRef.current = null;
     };
   }, [cancelTipTimer, clearSettle, clearShifts, clearTip, sampleCorners, trackCorners, updateDrag]);
   useIsomorphicLayoutEffect(() => {
@@ -916,6 +924,13 @@ function BrowserTabStrip({
       focusedTab.current = null;
     }
     const strip = list.current;
+    const activePos = activeId !== null ? indexById.get(activeId) : void 0;
+    const nextBeforeEl = activePos !== void 0 && activePos > 0 ? itemNodes.current.get(ranked[activePos - 1].id) ?? null : null;
+    if (beforeActiveRef.current !== nextBeforeEl) {
+      beforeActiveRef.current?.removeAttribute("data-before-active");
+      nextBeforeEl?.setAttribute("data-before-active", "");
+      beforeActiveRef.current = nextBeforeEl;
+    }
     const activeEl = activeId !== null ? itemNodes.current.get(activeId) : void 0;
     if (activeEl && strip && !dragRef.current && !wasDrop) {
       if (!paddingReadRef.current) {
@@ -945,7 +960,7 @@ function BrowserTabStrip({
       sampleCorners();
       trackCorners();
     }
-  }, [activeId, seatId, focusActiveTab, renaming, nextOrder, nextPinned, ranked, pinCount, liveSet, clearShifts, endDrag, focusTab, matchesDragSnapshot, sampleCorners, startSettle, trackCorners]);
+  }, [activeId, seatId, focusActiveTab, renaming, nextOrder, nextPinned, ranked, indexById, pinCount, liveSet, clearShifts, endDrag, focusTab, matchesDragSnapshot, sampleCorners, startSettle, trackCorners]);
   useIsomorphicLayoutEffect(() => {
     if (!tip) return;
     if (menuOpen || renamingId === tip.id || dragRef.current) {
@@ -1319,7 +1334,7 @@ function BrowserTabStrip({
             onPointerOver: handleListPointerOver,
             onPointerOut: handleListPointerOut,
             onKeyDown: handleListKeyDown,
-            children: ranked.map((entry) => {
+            children: ranked.map((entry, i) => {
               const id = entry.id;
               const isRenaming = renamingId === id;
               return /* @__PURE__ */ jsx(
@@ -1334,6 +1349,7 @@ function BrowserTabStrip({
                   panelId: entry.item.panelId,
                   hasClose: Boolean(entry.item.onClose),
                   active: id === activeId,
+                  isFirst: i === 0,
                   isSeat: id === seatId,
                   isPinned: pinnedSet.has(id),
                   isRenaming,
