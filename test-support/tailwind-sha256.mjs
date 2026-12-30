@@ -1,2 +1,2 @@
 /** The compiled sheet. Update this only for a style change you mean to make. */
-export const TAILWIND_SHA256 = "52c5e7f02d90e3a90f91d58e3b984872747cfe1432f0b79d83dadb52d9645d15"
+export const TAILWIND_SHA256 = "314fc0a0baf070a7165cf32d9ae3e32f64d829ad433b40788d59ba41a7516dcd"

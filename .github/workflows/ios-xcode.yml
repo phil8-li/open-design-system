@@ -397,7 +397,7 @@ jobs:
   studio:
     needs: build-studio
     runs-on: ${{ inputs.runner || 'macos-15-intel' }}
-    timeout-minutes: 45
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -543,8 +543,21 @@ jobs:
           set -euo pipefail
           rm -rf "$RUNNER_TEMP/Studio.xctestproducts"
           tar -xf "$RUNNER_TEMP/Studio.xctestproducts.tar" -C "$RUNNER_TEMP"
-          xcrun simctl boot "$TARGET_UDID" 2>/dev/null || true
-          xcrun simctl bootstatus "$TARGET_UDID" -b
+
+          warm_simulator() {
+            xcrun simctl boot "$TARGET_UDID" 2>/dev/null || true
+            xcrun simctl bootstatus "$TARGET_UDID" -b
+            open -a Simulator --args -CurrentDeviceUDID "$TARGET_UDID" 2>/dev/null || true
+            for _ in $(seq 1 30); do
+              if xcrun simctl spawn "$TARGET_UDID" launchctl list 2>/dev/null | grep -q "com.apple.SpringBoard"; then
+                break
+              fi
+              sleep 1
+            done
+            sleep 5
+          }
+
+          warm_simulator
 
           SWIFT_FILE="ios/Examples/MobileUIStudio/MobileUIStudioUITests/MobileUIStudioUITests.swift"
           SPLIT_FLAGS=()
@@ -559,16 +572,41 @@ jobs:
           printf '  %s\n' "${SPLIT_FLAGS[@]}"
 
           BUNDLE="$RUNNER_TEMP/xcresults/MobileUIStudio-${DEVICE}-half-${HALF}.xcresult"
-          rm -rf "$BUNDLE"
-          xcodebuild test-without-building \
-            -testProductsPath "$RUNNER_TEMP/Studio.xctestproducts" \
-            -destination "platform=iOS Simulator,id=${TARGET_UDID}" \
-            -parallel-testing-enabled NO \
-            "${SPLIT_FLAGS[@]}" \
-            -resultBundlePath "$BUNDLE" \
-            CODE_SIGNING_REQUIRED=NO \
-            DEVELOPMENT_TEAM="" \
-            2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+          run_studio_tests() {
+            rm -rf "$BUNDLE"
+            set +e
+            xcodebuild test-without-building \
+              -testProductsPath "$RUNNER_TEMP/Studio.xctestproducts" \
+              -destination "platform=iOS Simulator,id=${TARGET_UDID}" \
+              -parallel-testing-enabled NO \
+              -test-timeouts-enabled YES \
+              -default-test-execution-time-allowance 120 \
+              -maximum-test-execution-time-allowance 180 \
+              "${SPLIT_FLAGS[@]}" \
+              -resultBundlePath "$BUNDLE" \
+              CODE_SIGNING_REQUIRED=NO \
+              DEVELOPMENT_TEAM="" \
+              2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+            local status=${PIPESTATUS[0]}
+            set -e
+            return "$status"
+          }
+
+          if ! run_studio_tests; then
+            # Infra-only recovery: if xcodebuild died before running any UI test because
+            # the simulator Accessibility daemon timed out on boot, reboot the simulator once.
+            if ! grep -Eq "Test [Cc]ase '[^']*' (passed|failed)" "$RUNNER_TEMP/xcodebuild.log" \
+              && grep -Eq "failed to initialize for UI testing|Timed out while loading Accessibility|Timed out waiting for AX loaded notification" "$RUNNER_TEMP/xcodebuild.log"; then
+              echo "Simulator Accessibility bootstrap timed out before any test ran; rebooting simulator once." >&2
+              xcrun simctl shutdown "$TARGET_UDID" || true
+              killall Simulator 2>/dev/null || true
+              sleep 3
+              warm_simulator
+              run_studio_tests
+            else
+              exit 1
+            fi
+          fi
 
           BUNDLE="$BUNDLE" python3 - <<'PY'
           import json, os, re, subprocess, sys

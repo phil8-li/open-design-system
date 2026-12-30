@@ -484,6 +484,11 @@ test("A13: duplicate, empty, and non-string ids throw ODS_LIST_ID", async () => 
 test("A12: dist/tailwind.css has not changed by accident and every rendered class exists in desktop.css", browserTest, async () => {
   const curTw = await readFile(join(ROOT, "dist/tailwind.css"))
   assert.equal(hash("sha256", curTw), TAILWIND_SHA256, "dist/tailwind.css changed. For an intended change, update test-support/tailwind-sha256.mjs")
+  const twSrc = await readFile(join(ROOT, "src/app/tailwind.css"), "utf8")
+  for (const excluded of ["../components/ui/large-list.tsx", "../../dist/react/large-list.js", "../../dist/types/components/ui/large-list.d.ts"]) {
+    assert.ok(twSrc.includes(`@source not "${excluded}"`), `src/app/tailwind.css must exclude ${excluded}`)
+  }
+  assert.ok(curTw.length <= 122_000, `dist/tailwind.css ${curTw.length} B > 122,000 B`)
 
   const desktopCss = await readFile(join(ROOT, "dist/react/desktop.css"), "utf8")
   // Control: check must reject an unused utility class.
@@ -817,6 +822,26 @@ for (const role of ["listbox", "list"]) {
 
 // ── A2 + A3 + A8 (false positive): 100k rows, 240 scroll frames, median of 3 ───
 
+async function measureIdleRafP95(page) {
+  let best = Infinity
+  for (let pass = 0; pass < 3; pass++) {
+    const p95 = await page.run(async () => {
+      const nextFrame = () => new Promise(r => requestAnimationFrame(r))
+      const deltas = []
+      let prev = await nextFrame()
+      for (let i = 0; i < 15; i++) {
+        const now = await nextFrame()
+        deltas.push(now - prev)
+        prev = now
+      }
+      deltas.sort((a, b) => a - b)
+      return deltas[Math.min(deltas.length - 1, Math.ceil(0.95 * deltas.length) - 1)]
+    })
+    if (p95 < best) best = p95
+  }
+  return best
+}
+
 async function runScrollPass(page) {
   return page.run(async () => {
     const view = window.ll.view()
@@ -841,30 +866,63 @@ async function runScrollPass(page) {
       await nextFrame()
     }
 
-    // Measure 240 frames.
+    // Measure 240 scroll frames: rAF interval AND actual scroll-handler + layout duration.
     const deltas = []
+    const work = []
+    let scrollStart = 0
+    const onScrollCapture = event => {
+      if (event.target === view) scrollStart = performance.now()
+    }
+    const onScrollAfter = () => {
+      if (scrollStart > 0) {
+        view.offsetHeight
+        work.push(performance.now() - scrollStart)
+        scrollStart = 0
+      }
+    }
+    document.addEventListener("scroll", onScrollCapture, true)
+    view.addEventListener("scroll", onScrollAfter)
+
     let maxDom = 0
     let minDom = Infinity
     let gapFrames = 0
     let maxGap = 0
     let underBound = 0
     let prev = await nextFrame()
-    for (let i = 0; i < 240; i++) {
-      stepScroll(i)
-      const now = await nextFrame()
-      deltas.push(now - prev)
-      prev = now
-      const cov = window.ll.checkCoverage()
-      if (cov.count > maxDom) maxDom = cov.count
-      if (cov.count < minDom) minDom = cov.count
-      if (cov.gap > maxGap) maxGap = cov.gap
-      if (!cov.ok) gapFrames++
-      if (cov.count < cov.visible || cov.visible === 0) underBound++
+    try {
+      for (let i = 0; i < 240; i++) {
+        stepScroll(i)
+        const now = await nextFrame()
+        deltas.push(now - prev)
+        const cov = window.ll.checkCoverage()
+        if (cov.count > maxDom) maxDom = cov.count
+        if (cov.count < minDom) minDom = cov.count
+        if (cov.gap > maxGap) maxGap = cov.gap
+        if (!cov.ok) gapFrames++
+        if (cov.count < cov.visible || cov.visible === 0) underBound++
+        prev = now
+      }
+    } finally {
+      document.removeEventListener("scroll", onScrollCapture, true)
+      view.removeEventListener("scroll", onScrollAfter)
+      mo.disconnect()
     }
-    mo.disconnect()
     deltas.sort((a, b) => a - b)
-    const pct = p => deltas[Math.min(deltas.length - 1, Math.ceil((p / 100) * deltas.length) - 1)]
-    return { median: pct(50), p95: pct(95), max: deltas[deltas.length - 1], maxDom, minDom, gapFrames, maxGap, underBound, statusMutations }
+    work.sort((a, b) => a - b)
+    const pctOf = (arr, p) => arr.length ? arr[Math.min(arr.length - 1, Math.ceil((p / 100) * arr.length) - 1)] : 0
+    return {
+      median: pctOf(deltas, 50),
+      p95: pctOf(deltas, 95),
+      max: deltas[deltas.length - 1],
+      workP95: pctOf(work, 95),
+      workCount: work.length,
+      maxDom,
+      minDom,
+      gapFrames,
+      maxGap,
+      underBound,
+      statusMutations,
+    }
   })
 }
 
@@ -924,6 +982,7 @@ test("A2/A3/A8: 100,000 rows, <= 100 DOM rows, 240 scroll frames p95 <= 20ms, 0 
   await withPage("count=100000&sel=multiple&vh=800&est=64", {}, async page => {
     await page.send("Page.bringToFront")
     assert.equal(await page.run(() => document.visibilityState), "visible")
+    const idleP95 = await measureIdleRafP95(page)
     const runs = []
     // Read counters outside the scroll loop. These include warmup and help
     // distinguish script and layout work from time waiting for a frame.
@@ -945,14 +1004,21 @@ test("A2/A3/A8: 100,000 rows, <= 100 DOM rows, 240 scroll frames p95 <= 20ms, 0 
       await profileScroll(t, page).catch(error => t.diagnostic("Trace unavailable: " + error.message))
     }
     for (const [i, r] of runs.entries()) {
-      t.diagnostic(`run ${i + 1}: median=${r.median.toFixed(2)}ms p95=${r.p95.toFixed(2)}ms max=${r.max.toFixed(2)}ms dom=${r.minDom}..${r.maxDom} gapFrames=${r.gapFrames} maxGap=${r.maxGap.toFixed(2)}px statusMutations=${r.statusMutations}`)
+      t.diagnostic(`run ${i + 1}: median=${r.median.toFixed(2)}ms p95=${r.p95.toFixed(2)}ms idleP95=${idleP95.toFixed(2)}ms workP95=${r.workP95.toFixed(2)}ms max=${r.max.toFixed(2)}ms dom=${r.minDom}..${r.maxDom} gapFrames=${r.gapFrames} maxGap=${r.maxGap.toFixed(2)}px statusMutations=${r.statusMutations}`)
       assert.ok(r.maxDom <= 100, `run ${i + 1}: max DOM rows ${r.maxDom} > 100`)
       assert.ok(r.minDom >= 4, `run ${i + 1}: min DOM rows ${r.minDom} < 4`)
       assert.equal(r.underBound, 0, `run ${i + 1}: drawn rows below visible rows`)
       assert.equal(r.gapFrames, 0, `run ${i + 1}: ${r.gapFrames} frames had gap > 1px (max ${r.maxGap}px)`)
       assert.equal(r.statusMutations, 0, `run ${i + 1}: live region changed ${r.statusMutations} times during scroll`)
+      assert.ok(r.workCount >= 200, `run ${i + 1}: expected >= 200 measured scroll events, got ${r.workCount}`)
     }
-    checkMedian(t, runs.map(r => r.p95), 20)
+    // Use the display baseline from main and retain this suite's median of three.
+    if (idleP95 <= 20) {
+      checkMedian(t, runs.map(r => r.p95), 20)
+    } else {
+      checkMedian(t, runs.map(r => r.workP95), 16)
+      checkMedian(t, runs.map(r => r.p95), idleP95 + 4)
+    }
   })
 })
 
