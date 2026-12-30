@@ -848,6 +848,12 @@ test("C11: compact close button is 16px visual with >=24px mouse / >=44px touch 
 
 test("C12: single tooltip respects 450ms hover delay, warm handoff, immediate focus, aria-describedby, live sync, and drag suppression", browserTest, async t => {
   const page = await open(t, { fixture: "tooltip" })
+  // Give the new tab real pointer focus before taking hover coordinates.
+  // Start outside the strip so the first move is a genuine pointer entry.
+  await page.cdp("Page.bringToFront")
+  await page.mouse("mouseMoved", 1, 790)
+  await page.raf()
+  assert.equal(await page.evaluate(() => document.visibilityState), "visible")
   const waitTips = async (pred, maxMs = 1200) => {
     const start = Date.now()
     while (Date.now() - start < maxMs) {
