@@ -843,7 +843,9 @@ async function measureIdleRafP95(page) {
       const nextFrame = () => new Promise(r => requestAnimationFrame(r))
       const deltas = []
       let prev = await nextFrame()
-      for (let i = 0; i < 15; i++) {
+      // Match the active pass. With only 15 frames the nearest-rank
+      // 95th percentile is the maximum, unlike the 240-frame scroll sample.
+      for (let i = 0; i < 240; i++) {
         const now = await nextFrame()
         deltas.push(now - prev)
         prev = now
@@ -1033,7 +1035,8 @@ test("A2/A3/A8: 100,000 rows, <= 100 DOM rows, 240 scroll frames p95 <= 20ms, 0 
     } else {
       checkMedian(t, runs.map(r => r.workMedian), 16)
       checkMedian(t, runs.map(r => r.workP95), 16)
-      checkMedian(t, runs.map(r => r.p95), idleP95 + 4)
+      // One 60 Hz refresh interval over the matched idle sample, as on main.
+      checkMedian(t, runs.map(r => r.p95), idleP95 + 17)
     }
   })
 })
