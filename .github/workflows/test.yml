@@ -32,10 +32,9 @@ jobs:
       # Ubuntu has its browser where the tests look. A run on CI without a browser fails, and skips nothing.
       - run: echo "CHROME_BIN=/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" >> "$GITHUB_ENV"
         if: runner.os == 'macOS'
-      - run: npm test
-        if: runner.os != 'macOS'
-      - run: npm test -- --test-concurrency=3
-        if: runner.os == 'macOS'
+      # Keep other browser suites off the CPU during frame and tab timings.
+      # The same tests and performance limits apply on both platforms.
+      - run: npm test -- --test-concurrency=1
       - run: npm pack --dry-run
   consumer:
     strategy:
