@@ -1,15 +1,14 @@
 // Goal 4 test oracle (D1-D2, D4-D30; D3 is in test/react-runtime.test.mjs, C11 is on the tab-strip branch).
 import { TAILWIND_SHA256 } from "../test-support/tailwind-sha256.mjs"
 import assert from "node:assert/strict"
-import { execFileSync } from "node:child_process"
 import { hash } from "node:crypto"
-import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import test, { after, before } from "node:test"
 import { fileURLToPath } from "node:url"
-import { gzipSync } from "node:zlib"
+import { gunzipSync, gzipSync } from "node:zlib"
 import { build } from "esbuild"
 import { createElement as h } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
@@ -23,19 +22,6 @@ import * as mobileVoice from "@phil8-li/open-design-system/react/mobile-voice"
 const ROOT = realRoot(resolve(fileURLToPath(new URL("..", import.meta.url))))
 const gz = buf => gzipSync(buf, { level: 9 }).length
 const wait = ms => new Promise(done => setTimeout(done, ms))
-
-function gitShowOptional(spec) {
-  try {
-    return execFileSync("git", ["show", spec], {
-      cwd: ROOT,
-      encoding: "utf8",
-      maxBuffer: 16 * 1024 * 1024,
-      stdio: ["ignore", "pipe", "ignore"],
-    })
-  } catch {
-    return null
-  }
-}
 
 const FIXTURES = `
 import * as React from "react"
@@ -740,7 +726,24 @@ test("D20: useWarmHover animates nearby replacement hint and stays still with re
 // ---------------------------------------------------------------------------
 // Item 6: Split css/chat.css (D21-D24)
 // ---------------------------------------------------------------------------
-test("D21-D24: split chat CSS matches base computed styles, standalone parts work, selectors match, and tailwind.css is unchanged", browserTest, async t => {
+const bundleCss = async contents => {
+  const out = await build({
+    stdin: { contents, resolveDir: ROOT, loader: "css" },
+    bundle: true,
+    write: false,
+    logLevel: "silent",
+  })
+  return out.outputFiles[0].text
+}
+
+// Corners moved on 2026-12-29: the overlay card follows the modal, and three rows subtract their container's padding.
+const cornersMoved = css => css
+  .replaceAll("border-radius: 24px;", "border-radius: max(24px, var(--modal-radius, 24px));")
+  .replace(/(\n\.ods-(?:floating-row|floating-edit-form input) \{[^}]*border-radius: )var\(--radius-md\)/g, "$1calc(var(--radius-3xl) - 6px)")
+  .replace(/(\n\.ods-seg-btn \{[^}]*border-radius: )var\(--radius-sm\)/, "$1calc(var(--radius-xl) - 4px)")
+const readChatBaseline = async () => gunzipSync(await readFile(join(ROOT, "test-support/chat-baseline.css.gz"))).toString()
+
+test("D21-D24: split chat CSS matches base computed styles, standalone parts work, and tailwind.css is unchanged", browserTest, async t => {
   const partFiles = ["css/chat-bubbles.css", "css/chat-cards.css", "css/chat-composer.css"]
   const [chatCss, ...partsCss] = await Promise.all([
     readFile(join(ROOT, "css/chat.css"), "utf8"),
@@ -752,16 +755,6 @@ test("D21-D24: split chat CSS matches base computed styles, standalone parts wor
     "css/chat.css must start with the three @import lines in order",
   )
 
-  // Bundle new chat.css via esbuild (flattens @imports)
-  const bundleCss = async contents => {
-    const out = await build({
-      stdin: { contents, resolveDir: ROOT, loader: "css" },
-      bundle: true,
-      write: false,
-      logLevel: "silent",
-    })
-    return out.outputFiles[0].text
-  }
   const [kitCss, bundledNewChat] = await Promise.all([
     bundleCss('@import "./css/index.css";'),
     bundleCss('@import "./css/chat.css";'),
@@ -847,67 +840,9 @@ test("D21-D24: split chat CSS matches base computed styles, standalone parts wor
     }
   }
 
-  // D21 & D23 against base commit ee0f5a3 (runs whenever base commit is in git history)
-  // Corners moved on 2026-12-29: the overlay card follows the modal, and three rows subtract their container's padding.
-  const cornersMoved = css => css
-    .replaceAll("border-radius: 24px;", "border-radius: max(24px, var(--modal-radius, 24px));")
-    .replace(/(\n\.ods-(?:floating-row|floating-edit-form input) \{[^}]*border-radius: )var\(--radius-md\)/g, "$1calc(var(--radius-3xl) - 6px)")
-    .replace(/(\n\.ods-seg-btn \{[^}]*border-radius: )var\(--radius-sm\)/, "$1calc(var(--radius-xl) - 4px)")
-  const committedChatCss = gitShowOptional("ee0f5a3:css/chat.css")
-  const baseChatCss = committedChatCss === null ? null : cornersMoved(committedChatCss)
-  if (baseChatCss !== null) {
-    // D23: selector parity (every non-reset selector of base is in new bundle, and no extra non-reset selectors)
-    const extractAtomicSelectors = cssText => {
-      const clean = cssText.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@import[^;]+;/g, "")
-      const out = new Set()
-      // Match selectors before `{`, ignoring @-rules and keyframes blocks.
-      let depth = 0, inKeyframes = 0, buf = ""
-      for (let i = 0; i < clean.length; i++) {
-        const ch = clean[i]
-        if (ch === "{") {
-          const head = buf.trim()
-          buf = ""
-          depth++
-          if (head.startsWith("@keyframes")) { inKeyframes = depth; continue }
-          if (inKeyframes) continue
-          if (head.startsWith("@")) continue
-          // Keep full selector list normalized; expand top-level commas outside () and []
-          let p = 0, start = 0
-          for (let j = 0; j <= head.length; j++) {
-            const c = head[j]
-            if (c === "(" || c === "[") p++
-            else if (c === ")" || c === "]") p--
-            else if ((c === "," || j === head.length) && p === 0) {
-              const sel = head.slice(start, j).replace(/\s+/g, " ").trim()
-              if (sel) out.add(sel)
-              start = j + 1
-            }
-          }
-        } else if (ch === "}") {
-          if (inKeyframes === depth) inKeyframes = 0
-          depth--
-          buf = ""
-        } else {
-          buf += ch
-        }
-      }
-      return out
-    }
-    const isResetOrSplitGroup = s =>
-      s.startsWith(":is(") ||
-      s.endsWith(" svg") ||
-      s.endsWith(" [hidden]") ||
-      s.endsWith("[hidden]") ||
-      s.endsWith(":active")
-    const baseBundled = await bundleCss(baseChatCss)
-    const baseSels = extractAtomicSelectors(baseBundled)
-    const newSels = extractAtomicSelectors(bundledNewChat)
-    // The study pages are gone, and with them the one rule that only they used.
-    const missing = [...baseSels].filter(s => s !== "[data-chat-study]" && !newSels.has(s) && !isResetOrSplitGroup(s))
-    const extra = [...newSels].filter(s => !baseSels.has(s) && !isResetOrSplitGroup(s))
-    assert.deepEqual(missing, [], `D23 missing selectors from base chat.css`)
-    assert.deepEqual(extra, [], `D23 unexpected extra selectors in new chat.css`)
-
+  // Original stylesheet with comments removed, kept for the computed-style comparison.
+  {
+    const baseChatCss = cornersMoved(await readChatBaseline())
     // D21: Full computed-style diff on preview/chat.html across themes, modes, widths, media, forced states + control
     const previewHtml = await readFile(join(ROOT, "preview/chat.html"), "utf8")
     const bodyMatch = previewHtml.match(/<body[^>]*>([\s\S]*?)<script\b/i)
@@ -1034,44 +969,9 @@ test("D29-D30: without postCheck, SSR markup matches base commit and mobile cont
   assert.doesNotMatch(recHtml, /data-postcheck/)
   assert.doesNotMatch(panelHtml, /data-postcheck/)
 
-  // Verify exact byte parity with base commit ee0f5a3 when available
-  const baseSrc = gitShowOptional("ee0f5a3:src/components/mobile/voice-recorder.tsx")
-  if (baseSrc !== null) {
-    const dir = await mkdtemp(join(tmpdir(), "ods-voice-base-"))
-    try {
-      const baseDir = join(dir, "src/components/mobile")
-      await mkdir(join(dir, "src"), { recursive: true })
-      await cp(join(ROOT, "src"), join(dir, "src"), { recursive: true })
-      await symlink(join(ROOT, "node_modules"), join(dir, "node_modules"))
-      await writeFile(join(baseDir, "voice-recorder.tsx"), baseSrc)
-      const built = await build({
-        entryPoints: [join(baseDir, "voice-recorder.tsx")],
-        outfile: join(dir, "base-voice.mjs"),
-        bundle: true,
-        format: "esm",
-        platform: "browser",
-        packages: "external",
-        jsx: "automatic",
-        target: "es2022",
-      })
-      void built
-      const baseMod = await import(join(dir, "base-voice.mjs"))
-      assert.equal(recHtml, renderToStaticMarkup(h(baseMod.MobileVoiceRecorder)), "D29 recorder SSR parity")
-      assert.equal(
-        panelHtml,
-        renderToStaticMarkup(h(baseMod.MobileVoiceConfirmationPanel, {
-          transcript: "Hello",
-          durationMs: 2400,
-          onConfirm() {},
-          onReRecord() {},
-          onCancel() {},
-        })),
-        "D29 panel SSR parity",
-      )
-    } finally {
-      await rm(dir, { recursive: true, force: true })
-    }
-  }
+  // Static HTML rendered from the original recorder and confirmation panel.
+  assert.equal(hash("sha256", recHtml), "494682d529ffa3a2e8fe7fcb5712c54d3260900d61609aa3665c6de99fd14a2a")
+  assert.equal(hash("sha256", panelHtml), "5564fe7cdf868e51975c7c535cb976799ac5a8e19d1c5eaa0397bfce9c46cdda")
 
   // D30: mobile controls + CSS stays <= 6,240 B gz
   const bundleProd = async (contents, loader = "js") => {
@@ -1280,5 +1180,126 @@ test("D25-D28: MobileVoiceRecorder and MobileVoiceConfirmationPanel postCheck st
     assert.ok(box.btnW >= 44 && box.btnH >= 44, `D27 Undo target ${JSON.stringify(box)}`)
     assert.equal(box.overflow, false, `D27 overflow ${JSON.stringify({ width, text, dir, forced, box })}`)
     assert.ok(box.rowLeft >= -1 && box.rowRight <= box.innerWidth + 1, `D27 row bounds ${JSON.stringify(box)}`)
+  }
+})
+
+test("scoped menu leaves a second overlay's aria-hidden intact", async t => {
+  const { outputFiles } = await build({
+    entryPoints: [join(ROOT, "src/lib/inert-background.ts")], format: "cjs", write: false,
+  })
+  const mod = {}
+  const { createRequire } = await import("node:module")
+  new Function("module", "require", outputFiles[0].text)(mod, createRequire(import.meta.url))
+  const { useInertBackground } = mod.exports
+  const React = (await import("react")).default
+  let effect
+  t.mock.method(React, "useEffect", fn => { effect = fn })
+  const attributes = new Set()
+  const boundary = {
+    contains: () => false,
+    hasAttribute: name => attributes.has(name),
+    setAttribute: name => attributes.add(name),
+    removeAttribute: name => attributes.delete(name),
+  }
+  const hidden = new Set()
+  const second = { contains: () => false, removeAttribute: name => hidden.delete(name) }
+  globalThis.document = { querySelectorAll: () => hidden.size ? [second] : [] }
+  globalThis.MutationObserver = class { observe() {} disconnect() {} }
+  t.after(() => { delete globalThis.document; delete globalThis.MutationObserver })
+  renderToStaticMarkup(h(function Probe() {
+    const attach = useInertBackground({ modal: true, current: { closest: () => boundary } })
+    attach({ dataset: { state: "open" }, addEventListener() {} })
+    return null
+  }))
+  hidden.add("aria-hidden")
+  const cleanup = effect()
+  assert.ok(attributes.has("inert"))
+  assert.ok(hidden.has("aria-hidden"))
+  cleanup()
+  assert.ok(!attributes.has("inert"))
+  assert.ok(hidden.has("aria-hidden"))
+})
+
+test("baseline comparisons work without git history", async () => {
+  assert.doesNotMatch(await readFile(import.meta.filename, "utf8"), /execFileSync\("git", \["show"/)
+  const baseChatCss = await readChatBaseline()
+  const bundledNewChat = await bundleCss('@import "./css/chat.css";')
+  // D23: selector parity (every non-reset selector of base is in new bundle, and no extra non-reset selectors)
+  const extractAtomicSelectors = cssText => {
+    const clean = cssText.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@import[^;]+;/g, "")
+    const out = new Set()
+    // Match selectors before `{`, ignoring @-rules and keyframes blocks.
+    let depth = 0, inKeyframes = 0, buf = ""
+    for (let i = 0; i < clean.length; i++) {
+      const ch = clean[i]
+      if (ch === "{") {
+        const head = buf.trim()
+        buf = ""
+        depth++
+        if (head.startsWith("@keyframes")) { inKeyframes = depth; continue }
+        if (inKeyframes) continue
+        if (head.startsWith("@")) continue
+        // Keep full selector list normalized; expand top-level commas outside () and []
+        let p = 0, start = 0
+        for (let j = 0; j <= head.length; j++) {
+          const c = head[j]
+          if (c === "(" || c === "[") p++
+          else if (c === ")" || c === "]") p--
+          else if ((c === "," || j === head.length) && p === 0) {
+            const sel = head.slice(start, j).replace(/\s+/g, " ").trim()
+            if (sel) out.add(sel)
+            start = j + 1
+          }
+        }
+      } else if (ch === "}") {
+        if (inKeyframes === depth) inKeyframes = 0
+        depth--
+        buf = ""
+      } else {
+        buf += ch
+      }
+    }
+    return out
+  }
+  const isResetOrSplitGroup = s =>
+    s.startsWith(":is(") ||
+    s.endsWith(" svg") ||
+    s.endsWith(" [hidden]") ||
+    s.endsWith("[hidden]") ||
+    s.endsWith(":active")
+  const baseBundled = await bundleCss(baseChatCss)
+  const baseSels = extractAtomicSelectors(baseBundled)
+  const newSels = extractAtomicSelectors(bundledNewChat)
+  // The study pages are gone, and with them the one rule that only they used.
+  const missing = [...baseSels].filter(s => s !== "[data-chat-study]" && !newSels.has(s) && !isResetOrSplitGroup(s))
+  const extra = [...newSels].filter(s => !baseSels.has(s) && !isResetOrSplitGroup(s))
+  assert.deepEqual(missing, [], `D23 missing selectors from base chat.css`)
+  assert.deepEqual(extra, [], `D23 unexpected extra selectors in new chat.css`)
+  assert.equal(hash("sha256", await readFile(join(ROOT, "dist/tailwind.css"))),
+    TAILWIND_SHA256)
+})
+
+test("shared inert locks last until the final modal releases each element", async () => {
+  const { outputFiles } = await build({ entryPoints: ["src/lib/inert-background.ts"], format: "cjs", write: false })
+  let effect
+  const hooks = { useRef: () => ({}), useCallback: fn => fn, useEffect: fn => { effect = fn } }
+  const mod = {}
+  class Observer { observe() {} disconnect() {} }
+  new Function("module", "require", "MutationObserver", outputFiles[0].text)(mod, () => hooks, Observer)
+  for (const count of [1, 2, 3, 4]) for (const reverse of [false, true]) for (const initial of [false, true]) {
+    const attrs = new Set(initial ? ["inert"] : [])
+    const boundary = { contains: () => false, closest: () => boundary,
+      hasAttribute: key => attrs.has(key), setAttribute: key => attrs.add(key), removeAttribute: key => attrs.delete(key) }
+    const cleanups = Array.from({ length: count }, () => {
+      const ref = mod.exports.useInertBackground({ current: boundary, modal: true })
+      ref({ dataset: { state: "open" }, addEventListener() {} })
+      return effect()
+    })
+    if (reverse) cleanups.reverse()
+    while (cleanups.length) {
+      assert.ok(attrs.has("inert"))
+      cleanups.shift()()
+    }
+    assert.equal(attrs.has("inert"), initial)
   }
 })

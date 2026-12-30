@@ -10,7 +10,7 @@ import surfaceMotion from "./surface-motion.module.css"
 
 import { cn } from "../../lib/utils.js"
 import { SUBMENU_SIDE_OFFSET } from "../../lib/overlay-gap.js"
-import { useInertBackground, type InertScope } from "../../lib/inert-background.js"
+import { BOUNDARY, useInertBackground, type InertScope } from "../../lib/inert-background.js"
 import { usePortalContainer } from "../../lib/portal-container.js"
 import { useSharedRef } from "../../lib/shared-ref.js"
 import { iconSize } from "../../lib/icon-tokens.js"
@@ -88,9 +88,14 @@ function DropdownMenu({
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
   const scope = React.useRef<InertScope>({ current: null, modal }).current
   scope.modal = modal
+  // Radix hides the whole document for modal roots. Local menus own only their boundary.
+  const [local, setLocal] = React.useState(false)
+  React.useLayoutEffect(() => {
+    setLocal(Boolean(scope.current?.closest(BOUNDARY)))
+  })
   return (
     <MenuContext.Provider value={scope}>
-      <DropdownMenuPrimitive.Root data-slot="dropdown-menu" modal={modal} {...props} />
+      <DropdownMenuPrimitive.Root data-slot="dropdown-menu" modal={modal && !local} {...props} />
     </MenuContext.Provider>
   )
 }

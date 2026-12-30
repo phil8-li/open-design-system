@@ -20,7 +20,7 @@ For the next maintainer. The rules are in [AGENTS.md](../AGENTS.md), the reasons
 ## Know this before you change something
 
 - `useImeGuard` is in `src/lib/ime.ts`. Every field that saves on Enter uses it, also the rename fields of both tab strips.
-- `BrowserTabStrip` costs about 9 ms per update with 100 tabs. An earlier rewrite was taken back for its risk.
+- An earlier `BrowserTabStrip` rewrite was taken back for its risk.
 - `aria-busy` in `TaskSurface` is on the content and not on the group. A screen reader may hold back messages inside a busy element.
 - A submenu measures the width it wants before the library makes it narrow. A test holds 48 cases at 320 px.
 - `catalog/source/` holds catalog entries. The build reads foundation values from `tokens/tokens.json`.

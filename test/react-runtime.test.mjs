@@ -1072,3 +1072,16 @@ test("ChoiceCard renders two to four answers, a lettered Other row and localized
   assert.match(review, /data-variant="default".*Aceptar.*data-variant="quiet".*Copiar.*Devolver.*<svg/)
   assert.doesNotMatch(review, /Otra|Sugerida|choice-footer/)
 })
+
+test("browser tab icons default to 20 and accept 16", async () => {
+  const { BrowserTabStrip } = await import("@phil8-li/open-design-system/react/browser-tab-strip")
+  const { createElement } = await import("react")
+  const { renderToStaticMarkup } = await import("react-dom/server")
+  for (const sizing of ["fill", "end"]) for (const closeButtonSize of ["compact", "default"]) for (const iconSize of [undefined, 16, 20]) {
+    const icon = ({ size, style }) => createElement("svg", { width: size, style })
+    const html = renderToStaticMarkup(createElement(BrowserTabStrip, {
+      items: [{ id: "a", label: "Page", icon }], activeIndex: 0, onSelect() {}, iconSize, sizing, closeButtonSize,
+    }))
+    assert.ok(html.includes(`width="${iconSize ?? 20}"`) && html.includes(`var(--header-icon-size, ${iconSize ?? 20}px)`), html)
+  }
+})

@@ -1,4 +1,5 @@
 // The one place that finds a browser for the tests, and a small runner for a page that checks itself.
+import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { existsSync, readdirSync } from "node:fs"
 import { mkdtemp, rm } from "node:fs/promises"
@@ -40,6 +41,14 @@ export const slow = Math.max(1, Number(process.env.ODS_TEST_SLOW) || 1)
  * makes one tab a touch screen, as before. The numbers are the ones of Chromium: hover 2 is "hover", and pointer 4 is "fine".
  */
 const MOUSE = "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4"
+
+export function checkMedian(t, runs, limit, factor = slow) {
+  assert.equal(runs.length, 3)
+  const value = runs.toSorted((a, b) => a - b)[1]
+  if (factor > 1) t.diagnostic(`Timing assertion skipped because ODS_TEST_SLOW=${factor}`)
+  else assert.ok(value <= limit, `median ${value} ms exceeds ${limit} ms (runs: ${runs.join(", ")})`)
+  return value
+}
 
 /** The options of a test that needs the browser. A test without a time limit would hold a CI job for hours. */
 export const browserTest = { skip, timeout: 300_000 * slow }

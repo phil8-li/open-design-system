@@ -75,7 +75,11 @@ enum StudioDomain: String, CaseIterable, Sendable {
 
 /// Each window owns its routes, drafts, modal layers and event lifetime.
 @MainActor @Observable final class StudioSession {
-    let toasts = MobileToastController()
+    // XCTest can spend longer launching the preview than a toast lives.
+    // For screenshot presets only, cancel the timer and keep manual dismissal.
+    let toasts = ProcessInfo.processInfo.arguments.contains("capture-toast")
+        ? MobileToastController(sleep: { _ in throw CancellationError() })
+        : MobileToastController()
     let layers = MobileLayerCoordinator()
     let context: MobileContextActionPresenter
     private(set) var domain = StudioDomain.dispatch

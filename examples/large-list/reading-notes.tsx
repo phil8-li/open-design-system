@@ -37,7 +37,10 @@ export function ReadingNotes({ initialNotes, status = "ready" }: ReadingNotesPro
         || note.topic.toLowerCase().includes(trimmed)
         || note.excerpt.toLowerCase().includes(trimmed))
       : notes.slice()
-    if (descending) filtered.reverse()
+    const direction = descending ? -1 : 1
+    // Notes of one day follow their id, so turning the order around turns every row.
+    const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0
+    filtered.sort((a, b) => direction * (compare(a.date, b.date) || compare(a.id, b.id)))
     return filtered
   }, [notes, query, descending])
 
@@ -49,7 +52,7 @@ export function ReadingNotes({ initialNotes, status = "ready" }: ReadingNotesPro
     const gone = new Set(ids)
     setPrevious(notes)
     setNotes(current => current.filter(note => !gone.has(note.id)))
-    setSelection(current => reduceSelection(current, { type: "remove", ids }, []))
+    setSelection(current => reduceSelection(current, { type: "remove", ids }, visible.map(getId)))
   }
 
   const handleUndo = () => {

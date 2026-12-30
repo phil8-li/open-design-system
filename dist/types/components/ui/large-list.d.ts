@@ -1,6 +1,8 @@
 import * as React from "react";
-import { emptySelection, reduceSelection, type ListAnchor, type ListSelection, type ListSelectionEvent } from "../../lib/list-window.js";
-export { emptySelection, reduceSelection };
+import { emptySelection, type ListAnchor, type ListSelection, type ListSelectionEvent } from "../../lib/list-window.js";
+export { emptySelection };
+/** For permanent removal pass the visible order immediately before deletion. */
+export declare function reduceSelection(state: ListSelection, event: ListSelectionEvent, ids: readonly string[]): ListSelection;
 export type { ListAnchor, ListSelection, ListSelectionEvent };
 export type LargeListStatus = "ready" | "loading" | "empty" | "inaccessible";
 export type LargeListSelectionMode = "none" | "single" | "multiple";
@@ -32,6 +34,8 @@ export type LargeListOptions<T> = {
     items: readonly T[];
     /** Stable, unique, non-empty id for each item. */
     getId: (item: T) => string;
+    /** Change this key when a row needs a new height measurement. */
+    getHeightKey?: (item: T) => string | number;
     /** Estimated height in px of a row that has not been measured yet. */
     estimate: number;
     /** Selection mode. `"none"` uses role `list`; `"single"` and `"multiple"` use role `listbox`. */
@@ -44,7 +48,7 @@ export type LargeListOptions<T> = {
     onSelectionChange?: (next: ListSelection) => void;
     /** Called on Enter (not repeat, not while composing) or double click. */
     onActivate?: (id: string) => void;
-    /** Row ids that stay mounted outside the viewport, for example a row with an open menu. */
+    /** Offscreen ids in priority order, up to the remaining mounted row budget. */
     pinnedIds?: readonly string[];
     /** Extra rows drawn above and below the viewport. */
     overscan?: number;

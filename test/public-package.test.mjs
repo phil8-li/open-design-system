@@ -7,7 +7,7 @@ import { dirname, join, relative } from "node:path"
 import test from "node:test"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
-import { verifyReadmeQuickStart } from "../scripts/check-consumer.mjs"
+import { generateReadmeSize, verifyReadmeQuickStart } from "../scripts/check-consumer.mjs"
 import { findChrome } from "../test-support/chromium.mjs"
 import React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
@@ -137,9 +137,7 @@ ${directSources}
   assert.doesNotMatch(scoped, /\.bg-red-500|@layer (theme|base)/u)
 })
 
-test("README Quick start verification catches bad imports, dev dependencies, missing styles, and missing code", async t => {
-  const root = await realpath(fileURLToPath(new URL("../", import.meta.url)))
-  const readme = await readFile(join(root, "README.md"), "utf8")
+async function packReadmeFixture(t, root) {
   const packDir = await realpath(await mkdtemp(join(tmpdir(), "ods-readme-controls-")))
   t.after(() => rm(packDir, { recursive: true, force: true }))
 
@@ -148,7 +146,17 @@ test("README Quick start verification catches bad imports, dev dependencies, mis
     cwd: root,
     maxBuffer: 2 ** 24,
   })
-  const tarballPath = join(packDir, JSON.parse(stdout)[0].filename)
+  return join(packDir, JSON.parse(stdout)[0].filename)
+}
+
+test("README Quick start verification catches bad imports, dev dependencies, missing styles, and missing code", async t => {
+  const root = await realpath(fileURLToPath(new URL("../", import.meta.url)))
+  const readme = await readFile(join(root, "README.md"), "utf8")
+  const tarballPath = await packReadmeFixture(t, root)
+  const sample = await verifyReadmeQuickStart({ root, tarballPath, readme })
+  assert.equal(sample.installChecked, false)
+  assert.equal(sample.gzipBytes, generateReadmeSize(readme).gzipBytes)
+  assert.ok(sample.gzipBytes > 0 && sample.gzipBytes <= 16_000)
 
   // 1. Misspelled subpath import fails bundling.
   const badSubpath = readme.replace("@phil8-li/open-design-system/react/button", "@phil8-li/open-design-system/react/buton")
@@ -178,5 +186,131 @@ test("README Quick start verification catches bad imports, dev dependencies, mis
     const noStylesheetLink = readme.replace('  <link rel="stylesheet" href="app.css">\n', "")
     assert.notEqual(noStylesheetLink, readme)
     await assert.rejects(() => verifyReadmeQuickStart({ root, tarballPath, readme: noStylesheetLink }), /expected 36px|no themed background/)
+  }
+})
+
+for (const issue of ["repository", "commit", "gzip"]) {
+  test(`README rejects an incorrect ${issue}`, async t => {
+    const readme = await readFile(new URL("../README.md", import.meta.url), "utf8")
+    if (issue === "commit") {
+      const mismatch = readme.replace(/tar\.gz\/[a-f0-9]{40}/, "tar.gz/" + "0".repeat(40))
+      await assert.rejects(verifyReadmeQuickStart({ readme: mismatch }), /README install.*commit/)
+      const { stdout } = await promisify(execFile)("git", ["rev-parse", "--is-shallow-repository"])
+      if (stdout.trim() === "true") return t.skip("commit history unavailable in shallow checkout")
+      // Inherit the checkout's history without editing its real pin.
+      const root = await mkdtemp(join(import.meta.dirname, "readme-pin-"))
+      t.after(() => rm(root, { recursive: true, force: true }))
+      await mkdir(join(root, "scripts"))
+      await writeFile(join(root, "package.json"), await readFile(new URL("../package.json", import.meta.url)))
+      for (const digit of "0123456789abcdef") {
+        const pinnedCommit = digit.repeat(40)
+        await writeFile(join(root, "scripts/entity.json"), JSON.stringify({ pinnedCommit }))
+        const edited = readme.replace(/tar\.gz\/[a-f0-9]{40}/, "tar.gz/" + pinnedCommit)
+        await assert.rejects(verifyReadmeQuickStart({ root, readme: edited, scratch: join(root, "missing") }),
+          { message: `README commit ${pinnedCommit} is missing from repository history` })
+      }
+      return
+    }
+    const edited = issue === "repository" ? readme.replace("/open-design-system/tar.gz/", "/other/tar.gz/")
+      : readme.replace(/[\d.]+ KB of JavaScript/, "0.1 KB of JavaScript")
+    assert.notEqual(edited, readme)
+    await assert.rejects(verifyReadmeQuickStart({ readme: edited }), new RegExp(issue, "i"))
+  })
+}
+
+test("only executable shell instructions verify the README install pin", async () => {
+  const readme = await readFile(new URL("../README.md", import.meta.url), "utf8")
+  const command = /^npm install https:.*$/m.exec(readme)[0]
+  const block = "```sh\n" + command + "\n```"
+  const bad = block.replace(/tar\.gz\/\w+/, "tar.gz/main")
+  // Stop at scratch resolution if validation succeeds, before building a package.
+  const scratch = join(import.meta.dirname, "missing-scratch")
+  for (const decoy of [command, "<!--\n" + command + "\n-->", "<!--\n" + block + "\n-->",
+    "```text\n" + command + "\n```", "> " + command, "# " + command, block]) {
+    for (const example of [bad + "\n\n" + decoy, decoy + "\n\n" + bad]) {
+      await assert.rejects(verifyReadmeQuickStart({ readme: readme.replace(block, example), scratch }), /README install/)
+    }
+  }
+  for (const language of ["sh", "shell", "bash"]) {
+    const example = block.replace("```sh", "```" + language)
+    await assert.rejects(verifyReadmeQuickStart({ readme: readme.replace(block, example), scratch }), { code: "ENOENT" })
+  }
+})
+
+test("README requires one exact install block", async () => {
+  const readme = await readFile(new URL("../README.md", import.meta.url), "utf8")
+  const command = /^npm install https:.*$/m.exec(readme)[0]
+  const scratch = join(import.meta.dirname, "missing-scratch")
+  const block = "```sh\n" + command + "\n```"
+  for (const replacement of ["<!--\n" + block + "\n-->", "> " + block, block + "\n\n" + block]) {
+    await assert.rejects(verifyReadmeQuickStart({ readme: readme.replace(block, replacement), scratch }), /README install/)
+  }
+  const other = "npm i example"
+  for (const body of [
+    "cat <<END\n" + command + "\nEND", "if false; then\n" + command + "\nfi",
+    "unused() {\n" + command + "\n}", "exit\n" + command, command + "\n" + other,
+    command + " --force", command + " && true", command + "\n" + command,
+    ...["  ", "\t", " \t", "   ", "\t\t", "\t "].flatMap(space => [
+      command.replace(" ", space), command.replace("install ", "install" + space),
+    ]),
+  ]) {
+    const example = body.startsWith("npm") ? body : body + "\n" + other
+    await assert.rejects(verifyReadmeQuickStart({ readme: readme.replace(command, example), scratch }), /README install/)
+  }
+})
+
+test("README size must match the generated sentence", async t => {
+  const tarballPath = await packReadmeFixture(t, join(import.meta.dirname, ".."))
+  const readme = await readFile(new URL("../README.md", import.meta.url), "utf8")
+  for (const size of [1, 0, 2, 8, 12, 15, 17, 20, 100, 999]) {
+    const edited = readme.replace(/\d+ KB of JavaScript/, "<!-- 17 KB of JavaScript and CSS after gzip --> " + size + " KB of JavaScript")
+    assert.notEqual(edited, readme)
+    await assert.rejects(verifyReadmeQuickStart({ readme: edited, tarballPath }), /gzip/)
+  }
+})
+
+test("README checks package installs in every section", async () => {
+  const readme = await readFile(new URL("../README.md", import.meta.url), "utf8")
+  const command = /^npm install https:.*$/m.exec(readme)[0]
+  const scratch = join(import.meta.dirname, "missing-scratch")
+  const { name } = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"))
+  for (const suffix of ["-cli", "-docs", "-extras", "-theme", "-tokens"]) {
+    const other = readme + "\nnpm install " + name + suffix + "\n"
+    await assert.rejects(verifyReadmeQuickStart({ readme: other, scratch }), { code: "ENOENT" })
+  }
+  for (const heading of ["## Quick start", "## What it does", "## Appendix"]) {
+    for (const line of [command, command.replace(/[a-f0-9]{40}/, "main"), command.replace(/github.com\/[^/]+/, "github.com/other"),
+      command.replace("install", "i --save"), command.replace("npm", "npm --silent"), command.replace("react@19", "react@18"), "npm install " + name]) {
+      const block = heading + "\n\n```sh\n" + line + "\n```\n"
+      const edited = readme.includes(heading) ? readme.replace(heading, block) : readme + "\n" + block
+      await assert.rejects(verifyReadmeQuickStart({ readme: edited, scratch }), /README install/)
+    }
+  }
+})
+
+test("README pin accepts unrelated text on Node 22", async () => {
+  const readme = await readFile(new URL("../README.md", import.meta.url), "utf8")
+  const { name } = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"))
+  const scratch = join(import.meta.dirname, "missing-scratch")
+  await assert.rejects(verifyReadmeQuickStart({ readme: readme.replaceAll("\n", "\r\n"), scratch }), { code: "ENOENT" })
+  for (const text of ["", ...["react", "react/button", "react/task", "list-window", "tokens"].map(path => name + "/" + path),
+    ...["-cli", "-docs", "-test", "-demo", "-v2"].map(suffix => "github:" + name.slice(1) + suffix)]) {
+    await assert.rejects(verifyReadmeQuickStart({ readme: readme + "\n" + text, scratch }), { code: "ENOENT" })
+  }
+})
+
+test("README rejects stale GitHub addresses anywhere", async () => {
+  const readme = await readFile(new URL("../README.md", import.meta.url), "utf8")
+  const url = /^npm install (https:\S+)/m.exec(readme)[1]
+  const repo = url.split("github.com/")[1].split("/tar.gz/")[0]
+  const scratch = join(import.meta.dirname, "missing-scratch")
+  for (const line of [
+    ...["npm --prefix web install", "npm -w app i", "pnpm --filter app add", "yarn workspace web add",
+      "bun --cwd web add", "See", "<!--"].map(prefix => prefix + " github:" + repo + "#main"),
+    "https://github.com/" + repo, "git@github.com:" + repo + ".git", repo + "#next",
+    "https://api.github.com/repos/" + repo + "/tarball/main",
+    "[archive](" + url.replace(/[a-f0-9]{40}$/, "main") + ")", "github:" + repo.toUpperCase(),
+  ]) {
+    await assert.rejects(verifyReadmeQuickStart({ readme: readme + "\n## Appendix\n" + line, scratch }), /README install/, line)
   }
 })

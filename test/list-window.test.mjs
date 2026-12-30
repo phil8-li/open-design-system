@@ -164,13 +164,7 @@ function randomSteps(random, length) {
 }
 
 function assertRowsEqual(actual, expected, label) {
-  if (actual.length !== expected.length) assert.deepEqual(actual, expected, label)
-  for (let i = 0; i < actual.length; i++) {
-    const a = actual[i], b = expected[i]
-    if (a.id !== b.id || a.index !== b.index || a.start !== b.start || a.size !== b.size) {
-      assert.deepEqual(actual, expected, label)
-    }
-  }
+  assert.deepEqual(actual, expected, label)
 }
 
 /** Runs the steps on both and compares every answer after each one. */
@@ -1158,4 +1152,9 @@ for (const { name, path, run, steps, file, changes, message } of BROKEN_PAGES) {
     t.diagnostic(JSON.stringify({ control: name, seed: path === "/queue" ? 11 : 7, node: process.version, browser: product, viewport: "390x800", steps: found, failure: last.message.split("\n")[0] }))
   })
 }
+})
+
+test("row comparison rejects unexpected properties", () => {
+  const row = { id: "a", index: 0, start: 0, size: 40 }
+  assert.throws(() => assertRowsEqual([{ ...row, extra: true }], [row], "row"), assert.AssertionError)
 })

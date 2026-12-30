@@ -28,7 +28,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger
-} from "./chunk-3YYNC7V4.js";
+} from "./chunk-DD3GL4XG.js";
 import {
   radiusTokens
 } from "./chunk-B2VLH6SB.js";
@@ -81,6 +81,10 @@ var defaultLabels = {
   goTo: "Go to tab",
   close: (label) => `Close ${label}`,
   rename: (label) => `Rename ${label}`
+};
+var HEADER_ICON_STYLE = {
+  width: "var(--header-icon-size, 20px)",
+  height: "var(--header-icon-size, 20px)"
 };
 var TAB_ICON_STYLE = {
   width: "var(--header-icon-size, 16px)",
@@ -136,6 +140,7 @@ var BrowserTabItem = React.memo(function BrowserTabItem2({
   isRenaming,
   renameDraft,
   compactClose,
+  tabIconSize,
   tipKind,
   textClose,
   titleFieldLabel,
@@ -190,7 +195,7 @@ var BrowserTabItem = React.memo(function BrowserTabItem2({
             style: compactClose && showClose ? COMPACT_TAB_STYLE : void 0,
             "aria-keyshortcuts": "ArrowLeft ArrowRight Home End Delete Shift+F10",
             children: [
-              Icon ? /* @__PURE__ */ jsx(Icon, { size: iconSize.action.px, className: "shrink-0", style: TAB_ICON_STYLE, "aria-hidden": "true" }) : null,
+              Icon ? /* @__PURE__ */ jsx(Icon, { size: tabIconSize, className: "shrink-0", style: tabIconSize === 16 ? TAB_ICON_STYLE : HEADER_ICON_STYLE, "aria-hidden": "true" }) : null,
               /* @__PURE__ */ jsx("span", { className: browser_tab_strip_default.label, children: label })
             ]
           }
@@ -221,6 +226,7 @@ function BrowserTabStrip({
   focusActiveTab = false,
   sizing = "fill",
   labels,
+  iconSize: tabIconSize = 20,
   closeButtonSize = "default"
 }) {
   const text = React.useMemo(() => {
@@ -1348,6 +1354,7 @@ function BrowserTabStrip({
                   isPinned: pinnedSet.has(id),
                   isRenaming,
                   renameDraft: isRenaming ? renaming.draft : "",
+                  tabIconSize,
                   compactClose,
                   tipKind: tip && tip.id === id ? tip.kind : null,
                   textClose,

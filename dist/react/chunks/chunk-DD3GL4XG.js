@@ -41,36 +41,45 @@ var SUBMENU_SIDE_OFFSET = MENU_SURFACE_INSET + OVERLAY_GAP;
 
 // src/lib/inert-background.ts
 import * as React from "react";
+var locks = /* @__PURE__ */ new WeakMap();
 var ITEM_SELECT = "menu.itemSelect";
 var BOUNDARY = "dialog,[role=dialog],[role=alertdialog],[data-slot=layout-scope]";
 function useInertBackground(scope) {
   const modal = scope?.modal ?? true;
   const menu = React.useRef(null);
-  const before = React.useRef(null);
   React.useEffect(() => {
     const content = menu.current;
     if (!content || !modal) return;
     const boundary = scope?.current?.closest(BOUNDARY) ?? null;
     const targets = /* @__PURE__ */ new Set();
-    for (const node of document.querySelectorAll("[data-aria-hidden=true]")) {
-      if (!boundary || node === boundary || boundary.contains(node)) {
-        targets.add(node);
-      } else {
-        if (node.contains(boundary)) targets.add(boundary);
-        if (!before.current?.has(node)) node.removeAttribute("aria-hidden");
+    if (boundary) {
+      if (!boundary.contains(content)) targets.add(boundary);
+      else for (let node = content; node !== boundary && node.parentElement; node = node.parentElement) {
+        for (const sibling of node.parentElement.children) if (sibling !== node) targets.add(sibling);
       }
+    } else {
+      for (const node of document.querySelectorAll("[data-aria-hidden=true]")) targets.add(node);
     }
     const locked = [];
     const isOpen = () => content.dataset.state === "open";
     const release = () => {
-      for (const node of locked.splice(0)) node.removeAttribute("inert");
+      for (const node of locked.splice(0)) {
+        const remaining = locks.get(node) - 1;
+        if (remaining) locks.set(node, remaining);
+        else {
+          locks.delete(node);
+          node.removeAttribute("inert");
+        }
+      }
     };
     const lock = () => {
-      if (!locked.length) {
-        for (const node of targets) if (!node.hasAttribute("inert")) {
-          node.setAttribute("inert", "");
-          locked.push(node);
-        }
+      if (locked.length) return;
+      for (const node of targets) {
+        const count = locks.get(node) ?? 0;
+        if (!count && node.hasAttribute("inert")) continue;
+        if (!count) node.setAttribute("inert", "");
+        locks.set(node, count + 1);
+        locked.push(node);
       }
     };
     const follow = () => {
@@ -108,10 +117,8 @@ function useInertBackground(scope) {
     };
   }, [modal, scope]);
   return React.useCallback((node) => {
-    if (node === menu.current) return;
-    before.current = node && modal ? new Set(document.querySelectorAll("[aria-hidden]:not([aria-hidden=false])")) : null;
     menu.current = node;
-  }, [modal]);
+  }, []);
 }
 
 // src/components/ui/dropdown-menu.tsx
@@ -166,7 +173,11 @@ function DropdownMenu({
 }) {
   const scope = React2.useRef({ current: null, modal }).current;
   scope.modal = modal;
-  return /* @__PURE__ */ jsx(MenuContext.Provider, { value: scope, children: /* @__PURE__ */ jsx(DropdownMenuPrimitive.Root, { "data-slot": "dropdown-menu", modal, ...props }) });
+  const [local, setLocal] = React2.useState(false);
+  React2.useLayoutEffect(() => {
+    setLocal(Boolean(scope.current?.closest(BOUNDARY)));
+  });
+  return /* @__PURE__ */ jsx(MenuContext.Provider, { value: scope, children: /* @__PURE__ */ jsx(DropdownMenuPrimitive.Root, { "data-slot": "dropdown-menu", modal: modal && !local, ...props }) });
 }
 function DropdownMenuPortal({
   container,

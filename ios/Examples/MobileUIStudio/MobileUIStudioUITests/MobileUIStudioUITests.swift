@@ -127,7 +127,16 @@ final class MobileUIStudioUITests: XCTestCase {
     @MainActor
     func testCompactWideCompactPreservesDetailAndDraft() {
         let app = launch("resize", "reduce-motion")
-        tap(app.buttons["studio.record.gate"])
+        let gate = app.buttons["studio.record.gate"]
+        let title = app.staticTexts["studio.large-title"]
+        tap(gate)
+        // A launch-time tap can leave the list untouched. Retry only on the
+        // original, interactive list, never over a partially opened detail.
+        if !title.waitForExistence(timeout: 5), gate.exists, gate.isHittable,
+           !app.buttons["mobile.nav.share"].exists {
+            tap(gate)
+        }
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
         tap(app.buttons["mobile.command.update"])
         let field = app.textFields["mobile.input.text"]
         tap(field)
@@ -392,9 +401,20 @@ final class MobileUIStudioUITests: XCTestCase {
             XCTAssertTrue(more.wait(for: \.isHittable, toEqual: true, timeout: 5))
             XCTAssertLessThanOrEqual(share.frame.maxX, more.frame.minX + 1)
             XCTAssertEqual(share.frame.midY, more.frame.midY, accuracy: 1)
-            XCTAssertTrue(app.buttons["mobile.command.update"].wait(for: \.isHittable, toEqual: true, timeout: 5))
+            let update = app.buttons["mobile.command.update"]
+            XCTAssertTrue(update.waitForExistence(timeout: 5))
             XCTAssertTrue(app.staticTexts["studio.large-title"].wait(for: \.isHittable, toEqual: true, timeout: 5))
             capture("fixed-" + width + "-detail-toolbar")
+
+            // XCTest can report an invalid activation point on a scaled preview.
+            // Verify the visible target actually opens the input at both widths.
+            let frame = update.frame
+            XCTAssertFalse(frame.isEmpty)
+            XCTAssertTrue(app.frame.contains(frame))
+            let input = app.textFields["mobile.input.text"]
+            XCTAssertFalse(input.exists)
+            update.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            XCTAssertTrue(input.waitForExistence(timeout: 10))
             app.terminate()
         }
     }
@@ -559,7 +579,7 @@ final class MobileUIStudioUITests: XCTestCase {
 
     @MainActor
     func testToastPresetNarrow() {
-        let app = launch("toast", "width-320", "reduce-transparency")
+        let app = launch("toast", "capture-toast", "width-320", "reduce-transparency")
         let undo = app.buttons["mobile.toast.action"]
         XCTAssertTrue(undo.waitForExistence(timeout: 5))
         XCTAssertGreaterThanOrEqual(undo.frame.height, 44)
@@ -571,17 +591,24 @@ final class MobileUIStudioUITests: XCTestCase {
 
     @MainActor
     func testToastErrorPresetDarkRTL() {
-        let app = launch("toast-error", "width-430", "dark", "rtl")
+        let app = launch("toast-error", "capture-toast", "width-430", "dark", "rtl")
         XCTAssertTrue(app.buttons["mobile.toast.close"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["mobile.toast.action"].exists)
         capture("preset-toast-error-fixed-430-dark-rtl")
+        tap(app.buttons["mobile.toast.close"])
+        XCTAssertTrue(app.buttons["mobile.toast.close"].waitForNonExistence(timeout: 5))
     }
 
     @MainActor
     func testToastLargePresetAccessibility() {
-        let app = launch("toast-large", "width-390", "ax5", "reduce-motion")
+        let app = launch("toast-large", "capture-toast", "width-390", "ax5", "reduce-motion")
+        // AX can expose the action before the close button has a hit point.
+        // Share the five-second budget across both checks.
+        let deadline = ProcessInfo.processInfo.systemUptime + 5
         XCTAssertTrue(app.buttons["mobile.toast.action"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["mobile.toast.close"].isHittable)
+        let close = app.buttons["mobile.toast.close"]
+        let remaining = max(0, deadline - ProcessInfo.processInfo.systemUptime)
+        XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: remaining))
         capture("preset-toast-large-fixed-390-ax5")
     }
 }

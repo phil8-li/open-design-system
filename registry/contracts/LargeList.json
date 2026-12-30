@@ -65,7 +65,7 @@
       "4.1.3"
     ],
     "automated": [
-      "100,000 rows keep at most 100 mounted DOM rows with zero viewport gaps across 240 scroll frames",
+      "At most 100 mounted rows unless visible rows plus the active row require more. Pins and overscan use remaining slots. No viewport gaps across 240 scroll frames with 100,000 rows.",
       "10,000 randomized mutations preserve active neighbor, selection, DOM order, and focus for both roles",
       "CDP accessibility tree posinset, setsize, role, and selected checks plus axe in all four states",
       "No horizontal overflow or row overlap at 320 px, 200% text, and RTL; distinct active and selected pixels in forced colors"

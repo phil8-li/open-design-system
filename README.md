@@ -75,7 +75,11 @@ npm install --save-dev esbuild
 npx esbuild app.tsx --bundle --jsx=automatic --outdir=.
 ```
 
-This page loads 15.5 KB of JavaScript and CSS after gzip, without React. For menus, tabs, sheets or the sidebar, use `react/desktop.css`, import from `react`, and wrap your app in `AppMotionProvider`.
+<!-- quick-start-size:start -->
+The minified example uses about 16 KB of JavaScript and CSS after gzip, excluding React and React DOM.
+<!-- quick-start-size:end -->
+
+In this checkout, `node scripts/check-consumer.mjs` measures the local package separately from the runnable bundle above. It does not run the network install. For menus, tabs, sheets or the sidebar, use `react/desktop.css`, import from `react`, and wrap your app in `AppMotionProvider`.
 
 Add the class `dark` to `<html>` for the dark appearance.
 
@@ -98,8 +102,8 @@ With Swift 6 and iOS 18 or later, add the repository root as a Swift package. Ch
 
 ## Limits
 
-- One Button is 13,138 B of JavaScript and CSS after gzip, without React, when the page loads `react/button.css`. All desktop components are 128,576 B with `react/desktop.css`. See [Performance](docs/PERFORMANCE.md).
-- `BrowserTabStrip` with 1,000 tabs takes about 0.14 s to mount on a fast laptop, and 9 ms to change the active tab. Only `react/large-list` draws just the rows in view.
+- The historical size comparison covers one Button with `react/button.css` and all desktop components with `react/desktop.css`. See [Performance](docs/PERFORMANCE.md).
+- Only `react/large-list` draws the rows in view, a few around them and pinned rows.
 - Tested in headless Chromium, and one component in WebKit on macOS. Not tested with a screen reader, in Safari or Firefox, or on a phone. Automated accessibility checks are not a WCAG conformance claim. See [Compatibility](docs/COMPATIBILITY.md).
 - All limits and error codes, with what to do: [Limits](docs/LIMITS.md).
 

@@ -144,7 +144,9 @@ They follow Radix. Added: `variant="destructive"` on an item, `inset` on items a
 | `ariaLabel`, `labels` | The name of the strip, and the words it adds |
 | `size`, `colors`, `className`, `closeVisibility`, `closeButtonSize`, `focusActiveTab`, `keepFocusOnMouseDown` | Look and focus. `closeButtonSize` accepts `"default"` or `"compact"` (16 px visual button; 44 px target at narrow widths or coarse pointers) |
 
-`BrowserTabStrip` takes `items`, `activeIndex`, `onSelect`, `ariaLabel`, `className`, `focusActiveTab`, `sizing`, `labels` and `closeButtonSize`. `tabAfterClose(items, active, closing)` returns the id to select after a close. `tabCornerRadius(distance, radius)` returns the corner that fits a gap. Keys and focus: [Layout](LAYOUT.md#tab-strips).
+`BrowserTabStrip` takes `items`, `activeIndex`, `onSelect`, `ariaLabel`, `className`, `focusActiveTab`, `sizing`, `labels`, `iconSize` and `closeButtonSize`. `tabAfterClose(items, active, closing)` returns the id to select after a close. `tabCornerRadius(distance, radius)` returns the corner that fits a gap. Keys and focus: [Layout](LAYOUT.md#tab-strips).
+
+`BrowserTabStrip` passes a numeric icon size of 20 by default. Set `iconSize={16}` for smaller icons. The CSS variable `--header-icon-size` overrides the displayed dimensions.
 
 ### Providers
 
@@ -173,7 +175,9 @@ These names are not in `react`. The guide with three complete examples is [Tasks
 `LargeList` (and its headless hook `useLargeList`) builds on `list-window` with variable-height measurement, scroll-anchor restoration (`getAnchor` and `defaultAnchor`), keyboard navigation, active-row neighbor resolution, pinned rows, host-owned `status` states (`ready`, `loading`, `empty`, `inaccessible`), and a single `role="status"` live region. It is not in `react`, so apps that do not import it pay 0 B of `list-window`.
 
 - `selectionMode="none"` (default) renders `role="list"` on the spacer and `role="listitem"` rows with roving `tabIndex`; interactive children inside a row are allowed. `selectionMode="single"` and `"multiple"` render `role="listbox"` with `aria-activedescendant` and `role="option"` rows; interactive children inside a row are not allowed in those modes.
-- Filtering, sorting, loading, drag reorder, columns, sticky headers, and horizontal windowing stay with the host. Drop permanently deleted ids from controlled selection with `reduceSelection(selection, { type: "remove", ids }, ids)`.
+- Filtering, sorting, loading, drag reorder, columns, sticky headers, and horizontal windowing stay with the host. For permanent deletion, pass the visible order before deletion to `reduceSelection(selection, { type: "remove", ids: deletedIds }, previousIds)` from `react/large-list`. If the active row was selected and deleted, selection and focus move to the next surviving row, then the previous one if necessary. With no survivor both clear. If focus moved away before the last choice was deleted, only selection moves. Filtering alone preserves hidden choices.
+- Measured heights follow row ids. Supply `getHeightKey(item)` returning a string or number that changes when edits can change a row’s height.
+- All visible rows and the active row stay mounted. Up to 100 total rows, remaining places go to `pinnedIds` in input order, then overscan. Only visible rows and the active row can exceed 100.
 - A duplicate or empty id throws an error with the code `ODS_LIST_ID`. Test `error.code === "ODS_LIST_ID"` rather than `instanceof ListWindowError`.
 - Moving from `list-window` to `react/large-list` lets a caller delete `use-list-window.ts` (235 lines: measuring, scroll anchor, pinning, kept focus) and, from the queue example, the option ids, key handler, `aria-activedescendant` and row positioning (about 60 lines).
 

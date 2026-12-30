@@ -4,8 +4,9 @@ import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, symlink, writeFi
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
+import { gzipSync } from "node:zlib"
 import { promisify } from "node:util"
-import { findChrome, launch, until } from "../test-support/chromium.mjs"
+import { buildSync } from "esbuild"
 import { isEntry, realRoot } from "./entry.mjs"
 
 const execFileAsync = promisify(execFile)
@@ -397,6 +398,25 @@ function parseQuickStart(readmeText) {
   return { appTsx: tsxMatch[1], indexHtml: htmlMatch[1], esbuildArgs }
 }
 
+export function generateReadmeSize(readme, resolveDir = ROOT) {
+  const start = "<!-- quick-start-size:start -->"
+  const end = "<!-- quick-start-size:end -->"
+  const parts = readme.split(start)
+  if (parts.length !== 2 || readme.split(end).length !== 2 || !parts[1].includes(end)) {
+    throw new Error("README gzip size needs one pair of quick-start-size markers")
+  }
+  const { appTsx } = parseQuickStart(readme)
+  const { outputFiles } = buildSync({
+    stdin: { contents: appTsx, loader: "tsx", resolveDir },
+    bundle: true, minify: true, jsx: "automatic", format: "esm", external: ["react", "react-dom"],
+    // Keep license comments identical inside and outside node_modules.
+    outdir: "measure", write: false, legalComments: "inline", logOverride: { "ignored-bare-import": "silent" },
+  })
+  const gzipBytes = outputFiles.reduce((sum, file) => sum + gzipSync(file.contents, { level: 9 }).length, 0)
+  const sentence = `The minified example uses about ${Math.round(gzipBytes / 1000)} KB of JavaScript and CSS after gzip, excluding React and React DOM.`
+  return { gzipBytes, text: parts[0] + start + "\n" + sentence + "\n" + end + parts[1].split(end)[1] }
+}
+
 async function linkDependencyClosure(rootNm, targetNm, seeds) {
   const linked = new Set()
   const queue = [...seeds]
@@ -424,10 +444,47 @@ async function linkDependencyClosure(rootNm, targetNm, seeds) {
   return linked
 }
 
+async function checkReadmePin(root, text) {
+  const { repository } = JSON.parse(await readFile(join(root, "package.json"), "utf8"))
+  const expected = repository.replace(/^git\+https:\/\/github\.com\//, "").replace(/\.git$/, "")
+  const { pinnedCommit } = JSON.parse(await readFile(join(root, "scripts/entity.json"), "utf8"))
+  const command = `npm install https://codeload.github.com/${expected}/tar.gz/${pinnedCommit} react@19 react-dom@19`
+  // Outside the one install command, allow package subpath imports but no other repository address.
+  const repo = expected.toLowerCase()
+  const rest = text.replace(command, "").toLowerCase().replaceAll("@" + repo + "/", "")
+  // Examine overlapping path segments, including the owner after /repos/.
+  const addresses = rest.matchAll(/(?:^|[^\w-])(?=(github\.com[/:])?([\w-]+)\/([\w.-]+))/g)
+  const duplicate = Array.from(addresses).some(([, host, owner, project]) => {
+    const name = project.replace(/\.$/, "").replace(/\.git$/, "")
+    return owner + "/" + name === repo || (host && name === repo.split("/")[1])
+  })
+  const sections = text.split(/^## Install$/m)
+  const install = sections[1]?.split(/^## /m)[0] ?? ""
+  const blocks = install.split("\n\n").filter(part => part.includes("```"))
+  const exact = ["sh", "bash", "shell"].some(lang => blocks[0] === "```" + lang + "\n" + command + "\n```")
+  if (sections.length !== 2 || blocks.length !== 1 || !exact ||
+      duplicate || !/^[a-f0-9]{40}$/.test(pinnedCommit)) {
+    throw new Error(`README install must contain one exact command for repository ${expected} at commit ${pinnedCommit}`)
+  }
+  const git = args => execFileAsync("git", args, { cwd: root, env: { ...process.env, GIT_NO_LAZY_FETCH: "1" } })
+  const history = await git(["rev-parse", "--is-shallow-repository"]).catch(() => null)
+  if (history) {
+    try {
+      await git(["cat-file", "-e", pinnedCommit + "^{commit}"])
+      return true
+    } catch {
+      if (history.stdout.trim() === "false") throw new Error(`README commit ${pinnedCommit} is missing from repository history`)
+    }
+  }
+  console.log("check-consumer [readme]: commit check skipped, history unavailable or shallow")
+  return false
+}
+
 export async function verifyReadmeQuickStart({ root = ROOT, tarballPath = null, scratch = null, readme = null } = {}) {
   root = realRoot(root)
-  const readmeText = readme ?? await readFile(join(root, "README.md"), "utf8")
+  const readmeText = (readme ?? await readFile(join(root, "README.md"), "utf8")).replaceAll("\r\n", "\n")
   const { appTsx, indexHtml, esbuildArgs } = parseQuickStart(readmeText)
+  const commitChecked = await checkReadmePin(root, readmeText)
 
   const tempBase = scratch ? realRoot(scratch) : await realpath(tmpdir())
   const workDir = await realpath(await mkdtemp(join(tempBase, "ods-readme-quickstart-")))
@@ -493,10 +550,15 @@ export async function verifyReadmeQuickStart({ root = ROOT, tarballPath = null, 
       throw new Error("README Quick start app.css unexpectedly contains desktop-tier sidebar/menu styles")
     }
 
+    // Keep the runnable page intact. Measure the kit separately from the React runtime.
+    const { gzipBytes, text } = generateReadmeSize(readmeText, workDir)
+    if (text !== readmeText) throw new Error(`README gzip size is stale (${gzipBytes} B). Run node scripts/aeo-gen.mjs`)
+    const measured = { gzipBytes, commitChecked, installChecked: false }
+    const { findChrome, launch, until } = await import("../test-support/chromium.mjs")
     const chromeBin = findChrome()
     if (!chromeBin) {
       console.log("check-consumer [readme]: browser check skipped (no Chromium found)")
-      return { ok: true, jsBytes: jsStat.size, cssBytes: Buffer.byteLength(cssText, "utf8"), browserChecked: false }
+      return { ok: true, ...measured, jsBytes: jsStat.size, cssBytes: Buffer.byteLength(cssText, "utf8"), browserChecked: false }
     }
 
     const browser = await launch({ args: ["--disable-gpu"] })
@@ -585,7 +647,7 @@ export async function verifyReadmeQuickStart({ root = ROOT, tarballPath = null, 
       await browser.close()
     }
 
-    return { ok: true, jsBytes: jsStat.size, cssBytes: Buffer.byteLength(cssText, "utf8"), browserChecked: true }
+    return { ok: true, ...measured, jsBytes: jsStat.size, cssBytes: Buffer.byteLength(cssText, "utf8"), browserChecked: true }
   } finally {
     await rm(workDir, { recursive: true, force: true })
     if (ownTarballDir) await rm(ownTarballDir, { recursive: true, force: true })
@@ -640,7 +702,7 @@ if (isEntry(import.meta.url)) {
   for (const p of res.phases) {
     console.log(`check-consumer [${p.phase}]: ok (${p.jsCount} JS, ${p.cssCount} CSS, ${p.jsonCount} JSON, ${p.wildcardCount} wildcard exports + strict NodeNext fixture)`)
     if (p.readme) {
-      console.log(`check-consumer [readme]: ok (${p.readme.jsBytes} B JS, ${p.readme.cssBytes} B CSS, browser ${p.readme.browserChecked ? "verified" : "skipped"})`)
+      console.log(`check-consumer [readme]: local package only, install not run (${p.readme.gzipBytes} B minified gzip excluding React, ${p.readme.jsBytes} B JS, ${p.readme.cssBytes} B CSS, browser ${p.readme.browserChecked ? "verified" : "skipped"})`)
     }
   }
 }

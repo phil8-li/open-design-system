@@ -29,7 +29,7 @@ Dates are year-month-day. How to upgrade, and how to go back: [Migration](docs/M
 - `validateTree` can [check selection](docs/REGISTRY.md#check-selection) without changing the default checks.
 - Mobile choices and tabs no longer leave extra buttons after repeated keys are corrected. Browser tabs distinguish empty ids from no selection and target just one tab on close. A floating bar with no match or no enabled choice stays expanded.
 - `BrowserTabStrip` now uses a decoupled pointer drag controller (CSS `translate` for the held tab, `transform` in seat units for shifted siblings), memoized tab rows, O(n) ordering and pins, and a single shared tooltip, removing Motion's `Reorder` and per-tab observers.
-- `BrowserTabStrip` default tab icons now render at 16 px with a numeric `size` prop (down from 20 px; set `--header-icon-size: 20px` to keep the previous size). `TabStrip` also passes numeric `size` (14 / 16) to tab icons and 12 to close icons.
+- `BrowserTabStrip` passes numeric icon sizes and supports `iconSize={16}`. `TabStrip` also passes numeric `size` (14 / 16) to tab icons and 12 to close icons.
 - Added `closeButtonSize?: "default" | "compact"` to `TabStrip` and `BrowserTabStrip`: `"compact"` draws a 16 px visual close control while keeping a 44 px touch target at `(max-width: 767px)` or coarse pointers.
 - Added `"react-server"` server-safe builds for `react/input`, `react/textarea`, `react/skeleton`, and the new `react/button-styles` entry (`buttonVariants`, `buttonClassName`, `ButtonStyleOptions`) without `"use client"` directives.
 - New optional entry `react/large-list` (`LargeList`, `useLargeList`, `emptySelection`, `reduceSelection`) for windowed lists and listboxes up to 100,000+ rows, with variable-height measurement, id-based selection and focus-neighbor preservation, scroll-anchor restore, a single live region, and 0 B added to `react` or `dist/tailwind.css`.
@@ -39,6 +39,12 @@ Dates are year-month-day. How to upgrade, and how to go back: [Migration](docs/M
 - Exported `tooltipMotionClassName`, `useWarmHover` and `WarmHoverOptions` from `react` and `react/tooltip`, and added the `react/tooltip-motion.css` stylesheet entry.
 - Split `css/chat.css` into standalone `css/chat-bubbles.css`, `css/chat-cards.css` and `css/chat-composer.css` part stylesheets imported by `css/chat.css`.
 - Added optional `postCheck` (`MobileVoicePostCheck`) UI state to `MobileVoiceRecorder` and `MobileVoiceConfirmationPanel` for checking status, checked transcript updates and Undo without built-in speech recognition.
+
+### Fixed
+
+- Large lists keep focus on surviving rows even when filtered out, keep measurements while hidden, retain heights by id and optional `getHeightKey`, keep font scaling across sizing changes, handle all string ids and limit offscreen rows. Reading notes sort by date.
+- Browser tabs keep 20 px icons by default. Scoped menus keep shared backgrounds inert until the last menu closes.
+- README checks run on Node 22, reject extra GitHub package addresses and verify the pinned commit against available history. The docs generator measures the Quick start gzip size. Removed unverified tab timings and simulated test totals.
 
 ## 0.2.0, 2026-12-24
 

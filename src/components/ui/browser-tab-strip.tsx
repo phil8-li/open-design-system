@@ -49,6 +49,11 @@ const defaultLabels: TabStripLabels = {
   rename: label => `Rename ${label}`,
 }
 
+const HEADER_ICON_STYLE: React.CSSProperties = {
+  width: "var(--header-icon-size, 20px)",
+  height: "var(--header-icon-size, 20px)",
+}
+
 const TAB_ICON_STYLE: React.CSSProperties = {
   width: "var(--header-icon-size, 16px)",
   height: "var(--header-icon-size, 16px)",
@@ -174,6 +179,7 @@ type TabItemProps = {
   isRenaming: boolean
   renameDraft: string
   compactClose: boolean
+  tabIconSize: 16 | 20
   tipKind: "tab" | "close" | null
   textClose: (label: string) => string
   titleFieldLabel: string
@@ -196,6 +202,7 @@ const BrowserTabItem = React.memo(function BrowserTabItem({
   isRenaming,
   renameDraft,
   compactClose,
+  tabIconSize,
   tipKind,
   textClose,
   titleFieldLabel,
@@ -249,7 +256,7 @@ const BrowserTabItem = React.memo(function BrowserTabItem({
             aria-keyshortcuts="ArrowLeft ArrowRight Home End Delete Shift+F10"
           >
             {Icon ? (
-              <Icon size={iconSize.action.px} className="shrink-0" style={TAB_ICON_STYLE} aria-hidden="true" />
+              <Icon size={tabIconSize} className="shrink-0" style={tabIconSize === 16 ? TAB_ICON_STYLE : HEADER_ICON_STYLE} aria-hidden="true" />
             ) : null}
             <span className={styles.label}>{label}</span>
           </button>
@@ -287,6 +294,7 @@ export function BrowserTabStrip({
   focusActiveTab = false,
   sizing = "fill",
   labels,
+  iconSize: tabIconSize = 20,
   closeButtonSize = "default",
 }: {
   items: TabStripItem[]
@@ -297,6 +305,8 @@ export function BrowserTabStrip({
   focusActiveTab?: boolean
   sizing?: "fill" | "end"
   labels?: Partial<TabStripLabels>
+  /** Tab icon size in pixels, 16 or 20. Defaults to 20. */
+  iconSize?: 16 | 20
   /** "compact" draws a 16px button. Its touch target stays 44px on a phone or a coarse pointer. Default "default". */
   closeButtonSize?: "default" | "compact"
 }) {
@@ -1540,6 +1550,7 @@ export function BrowserTabStrip({
               isPinned={pinnedSet.has(id)}
               isRenaming={isRenaming}
               renameDraft={isRenaming ? renaming!.draft : ""}
+              tabIconSize={tabIconSize}
               compactClose={compactClose}
               tipKind={tip && tip.id === id ? tip.kind : null}
               textClose={textClose}

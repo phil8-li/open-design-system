@@ -4,7 +4,7 @@ import {
 } from "./chunk-GSQV32XI.js";
 import {
   BrowserTabStrip
-} from "./chunk-UPEW5TQK.js";
+} from "./chunk-YKT7CHPX.js";
 
 // src/components/ui/tab-strip.tsx
 import { jsx } from "react/jsx-runtime";
