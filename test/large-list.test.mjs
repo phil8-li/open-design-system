@@ -879,7 +879,22 @@ test("A2/A3/A8: 100,000 rows, <= 100 DOM rows, 240 scroll frames p95 <= 20ms, 0 
     await page.send("Page.bringToFront")
     assert.equal(await page.run(() => document.visibilityState), "visible")
     const runs = []
-    for (let r = 0; r < 3; r++) runs.push(await runScrollPass(page))
+    // Read counters outside the scroll loop. These include warmup and help
+    // distinguish script and layout work from time waiting for a frame.
+    await page.send("Performance.enable")
+    const readMetrics = async () => {
+      const { metrics } = await page.send("Performance.getMetrics")
+      return Object.fromEntries(metrics.map(({ name, value }) => [name, value]))
+    }
+    for (let r = 0; r < 3; r++) {
+      const before = await readMetrics()
+      runs.push(await runScrollPass(page))
+      const after = await readMetrics()
+      const times = ["Timestamp", "TaskDuration", "ScriptDuration", "LayoutDuration", "RecalcStyleDuration"]
+        .map(key => `${key === "Timestamp" ? "elapsed" : key}=${Math.round((after[key] - before[key]) * 1000)}ms`)
+      t.diagnostic(`run ${r + 1} including warmup: ${times.join(" ")}`)
+    }
+    await page.send("Performance.disable")
     for (const [i, r] of runs.entries()) {
       t.diagnostic(`run ${i + 1}: median=${r.median.toFixed(2)}ms p95=${r.p95.toFixed(2)}ms max=${r.max.toFixed(2)}ms dom=${r.minDom}..${r.maxDom} gapFrames=${r.gapFrames} maxGap=${r.maxGap.toFixed(2)}px statusMutations=${r.statusMutations}`)
       assert.ok(r.maxDom <= 100, `run ${i + 1}: max DOM rows ${r.maxDom} > 100`)
