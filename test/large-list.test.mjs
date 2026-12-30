@@ -872,6 +872,20 @@ async function runScrollPass(page) {
 // a summary of scheduling gaps and browser work is enough for CI logs.
 async function profileScroll(t, page) {
   const browser = await browserPromise
+  // A same-page idle sample separates display scheduling from list work.
+  // It runs after all scored passes and never changes the 20 ms limit.
+  const idleP95 = await page.run(async () => {
+    const next = () => new Promise(resolve => requestAnimationFrame(resolve))
+    let last = await next()
+    const deltas = []
+    for (let i = 0; i < 240; i++) {
+      const now = await next()
+      deltas.push(now - last)
+      last = now
+    }
+    return deltas.sort((a, b) => a - b)[Math.ceil(deltas.length * 0.95) - 1]
+  })
+  t.diagnostic(`Same viewport without scrolling: p95=${idleP95.toFixed(2)}ms`)
   const stats = new Map()
   const off = browser.on("", "Tracing.dataCollected", ({ value }) => {
     for (const { name, dur, ts } of value) {
