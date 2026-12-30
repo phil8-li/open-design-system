@@ -869,7 +869,15 @@ async function runScrollPass(page) {
 }
 
 test("A2/A3/A8: 100,000 rows, <= 100 DOM rows, 240 scroll frames p95 <= 20ms, 0 gaps, 0 live-region changes", browserTest, async t => {
+  // Start the frame benchmark in a fresh browser after the two mutation
+  // stress tests. Keep the same browser and warmup for all three passes.
+  if (browserPromise) {
+    await (await browserPromise).close()
+    browserPromise = undefined
+  }
   await withPage("count=100000&sel=multiple&vh=800&est=64", {}, async page => {
+    await page.send("Page.bringToFront")
+    assert.equal(await page.run(() => document.visibilityState), "visible")
     const runs = []
     for (let r = 0; r < 3; r++) runs.push(await runScrollPass(page))
     for (const [i, r] of runs.entries()) {
