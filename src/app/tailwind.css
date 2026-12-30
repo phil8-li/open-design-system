@@ -1781,26 +1781,21 @@ html[data-workspace-theme],
   opacity: 1;
 }
 
+/* Reuse each fade across pointer, keyboard and persistent action states. */
+[data-trailing-content] {
+  --ods-mask-2: linear-gradient(90deg,#000 0 calc(100% - 4rem),#0000 calc(100% - 3.25rem) 100%);
+  --ods-mask-1: linear-gradient(90deg,#000 0 calc(100% - 2.5rem),#0000 calc(100% - 1.75rem) 100%);
+  --ods-mask-nav: linear-gradient(90deg,#000 0 calc(100% - 5.75rem),#0000 calc(100% - 5rem) 100%);
+  --ods-mask-3: linear-gradient(90deg,#000 0 calc(100% - 7rem),#0000 calc(100% - 6.25rem) 100%);
+}
+
 [data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="two"]:is(
     [data-trailing-dragging="true"],
     :has([data-trailing-actions] :focus-visible),
     :has([data-trailing-actions] [data-state="open"])
   )
   [data-trailing-content] {
-  -webkit-mask-image: linear-gradient(
-    to right,
-    #000 0,
-    #000 calc(100% - 4rem),
-    transparent calc(100% - 3.25rem),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    #000 0,
-    #000 calc(100% - 4rem),
-    transparent calc(100% - 3.25rem),
-    transparent 100%
-  );
+  mask-image: var(--ods-mask-2);
 }
 [data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="one"]:is(
     [data-trailing-dragging="true"],
@@ -1808,20 +1803,7 @@ html[data-workspace-theme],
     :has([data-trailing-actions] [data-state="open"])
   )
   [data-trailing-content] {
-  -webkit-mask-image: linear-gradient(
-    to right,
-    #000 0,
-    #000 calc(100% - 2.5rem),
-    transparent calc(100% - 1.75rem),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    #000 0,
-    #000 calc(100% - 2.5rem),
-    transparent calc(100% - 1.75rem),
-    transparent 100%
-  );
+  mask-image: var(--ods-mask-1);
 }
 
 [data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="nav-three"]:is(
@@ -1831,20 +1813,7 @@ html[data-workspace-theme],
     [data-trailing-reveal-on-row-focus]:has(:focus-visible)
   )
   [data-trailing-content] {
-  -webkit-mask-image: linear-gradient(
-    to right,
-    #000 0,
-    #000 calc(100% - 5.75rem),
-    transparent calc(100% - 5rem),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    #000 0,
-    #000 calc(100% - 5.75rem),
-    transparent calc(100% - 5rem),
-    transparent 100%
-  );
+  mask-image: var(--ods-mask-nav);
 }
 
 /* A row holding a persistent cluster is never fully at rest: one button's worth
@@ -1853,126 +1822,35 @@ html[data-workspace-theme],
    rules below and placed before them, so a wider cluster still wins there. */
 [data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-pinned="true"]
   [data-trailing-content] {
-  -webkit-mask-image: linear-gradient(
-    to right,
-    #000 0,
-    #000 calc(100% - 2.5rem),
-    transparent calc(100% - 1.75rem),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    #000 0,
-    #000 calc(100% - 2.5rem),
-    transparent calc(100% - 1.75rem),
-    transparent 100%
-  );
+  mask-image: var(--ods-mask-1);
 }
 
 @media (hover: hover) and (pointer: fine) {
   [data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="two"]:hover
     [data-trailing-content] {
-    -webkit-mask-image: linear-gradient(
-      to right,
-      #000 0,
-      #000 calc(100% - 4rem),
-      transparent calc(100% - 3.25rem),
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to right,
-      #000 0,
-      #000 calc(100% - 4rem),
-      transparent calc(100% - 3.25rem),
-      transparent 100%
-    );
+    mask-image: var(--ods-mask-2);
   }
   [data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="one"]:hover
     [data-trailing-content] {
-    -webkit-mask-image: linear-gradient(
-      to right,
-      #000 0,
-      #000 calc(100% - 2.5rem),
-      transparent calc(100% - 1.75rem),
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to right,
-      #000 0,
-      #000 calc(100% - 2.5rem),
-      transparent calc(100% - 1.75rem),
-      transparent 100%
-    );
+    mask-image: var(--ods-mask-1);
   }
   [data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="nav-three"]:hover
     [data-trailing-content] {
-    -webkit-mask-image: linear-gradient(
-      to right,
-      #000 0,
-      #000 calc(100% - 5.75rem),
-      transparent calc(100% - 5rem),
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to right,
-      #000 0,
-      #000 calc(100% - 5.75rem),
-      transparent calc(100% - 5rem),
-      transparent 100%
-    );
+    mask-image: var(--ods-mask-nav);
   }
 }
 @media (pointer: coarse) {
   [data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="two"]
     [data-trailing-content] {
-    -webkit-mask-image: linear-gradient(
-      to right,
-      #000 0,
-      #000 calc(100% - 4rem),
-      transparent calc(100% - 3.25rem),
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to right,
-      #000 0,
-      #000 calc(100% - 4rem),
-      transparent calc(100% - 3.25rem),
-      transparent 100%
-    );
+    mask-image: var(--ods-mask-2);
   }
   [data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="one"]
     [data-trailing-content] {
-    -webkit-mask-image: linear-gradient(
-      to right,
-      #000 0,
-      #000 calc(100% - 2.5rem),
-      transparent calc(100% - 1.75rem),
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to right,
-      #000 0,
-      #000 calc(100% - 2.5rem),
-      transparent calc(100% - 1.75rem),
-      transparent 100%
-    );
+    mask-image: var(--ods-mask-1);
   }
   [data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="nav-three"]
     [data-trailing-content] {
-    -webkit-mask-image: linear-gradient(
-      to right,
-      #000 0,
-      #000 calc(100% - 5.75rem),
-      transparent calc(100% - 5rem),
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to right,
-      #000 0,
-      #000 calc(100% - 5.75rem),
-      transparent calc(100% - 5rem),
-      transparent 100%
-    );
+    mask-image: var(--ods-mask-nav);
   }
 }
 
@@ -1992,38 +1870,12 @@ html[data-workspace-theme],
     [data-trailing-reveal-on-row-focus]:has(:focus-visible)
   )
   [data-trailing-content] {
-  -webkit-mask-image: linear-gradient(
-    to right,
-    #000 0,
-    #000 calc(100% - 7rem),
-    transparent calc(100% - 6.25rem),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    #000 0,
-    #000 calc(100% - 7rem),
-    transparent calc(100% - 6.25rem),
-    transparent 100%
-  );
+  mask-image: var(--ods-mask-3);
 }
 @media (hover: hover) and (pointer: fine) {
   [data-trailing-row][data-trailing-occlusion="alpha"][data-trailing-layout="three"]:hover
     [data-trailing-content] {
-    -webkit-mask-image: linear-gradient(
-      to right,
-      #000 0,
-      #000 calc(100% - 7rem),
-      transparent calc(100% - 6.25rem),
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to right,
-      #000 0,
-      #000 calc(100% - 7rem),
-      transparent calc(100% - 6.25rem),
-      transparent 100%
-    );
+    mask-image: var(--ods-mask-3);
   }
 }
 @media (pointer: coarse) {
