@@ -1015,25 +1015,28 @@ test("C14: second pointer during active drag does not hijack drag or leak listen
 
 test("C1 & C2: 1,000-tab update median <= 15 ms and renders only old/new active tabs", browserTest, async t => {
   const page = await open(t, { fixture: "perf", count: 1000, fresh: false, useCounting: true })
-  await page.evaluate(() => { for (let i = 0; i < 5; i++) window.setActiveSync(i + 1) })
+  await page.evaluate(() => { for (let i = 0; i < 5; i++) window.setActiveSync((i + 1) % 10) })
   const passMedians = []
-  let cursor = 5
+  let active = 5
   for (let pass = 0; pass < 3; pass++) {
-    const { samples, extra } = await page.evaluate(start => {
+    const { samples, extra, endActive } = await page.evaluate(start => {
       const times = []
       let bad = null
+      let cur = start
       for (let i = 0; i < 30; i++) {
+        const next = (cur + 1) % 10
         window.resetCounts()
-        times.push(window.setActiveSync(start + i + 1))
+        times.push(window.setActiveSync(next))
         const ids = Object.keys(window.getCounts()).sort()
-        const expected = [`r${start + i}`, `r${start + i + 1}`].sort()
+        const expected = [`r${cur}`, `r${next}`].sort()
         if (!bad && (ids.length !== 2 || ids[0] !== expected[0] || ids[1] !== expected[1])) {
           bad = { i, ids, expected }
         }
+        cur = next
       }
-      return { samples: times, extra: bad }
-    }, cursor)
-    cursor += 30
+      return { samples: times, extra: bad, endActive: cur }
+    }, active)
+    active = endActive
     assert.equal(extra, null, extra ? `update ${extra.i} rendered extra tabs: ${extra.ids.join(",")}` : undefined)
     passMedians.push(Math.round(median(samples) * 100) / 100)
     if (passMedians.at(-1) <= 15) break
