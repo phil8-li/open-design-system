@@ -54,7 +54,7 @@
 .item[data-dragging="true"] .tab { cursor: grabbing; }
 .item:hover:not([data-active="true"]) { background: var(--muted); color: var(--foreground); }
 .item:not([data-active="true"]):not(:hover) .tab::after { content: ""; position: absolute; inset-inline-end: calc(var(--spacing) * -0.5); top: calc(var(--spacing) * 2.5); height: calc(var(--spacing) * 5); border-inline-end: 1px solid var(--border); }
-.item:has(+ .item[data-active="true"]) .tab::after { display: none; }
+.item[data-before-active] .tab::after { display: none; }
 /* A pinned seat is icon-only by design and is the ONE deliberate exception; it
    is subtracted from the shared seat above rather than competing with it. */
 .item[data-pinned="true"] { width: var(--tab-seat-pin); }
@@ -133,8 +133,8 @@
 :global(header):has(.root)::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 1px; background: var(--workspace-card-hairline); pointer-events: none; z-index: 1; }
 
 /* At the first seat, both lower curves share the leading inset. */
-.item:first-child[data-active="true"] { --tab-shoulder-left: min(var(--radius-xl), calc(var(--spacing) * 2)); }
-:global(header):has(.item:first-child[data-active="true"]) { --tab-canvas-left: min(var(--radius-xl), calc(var(--spacing) * 2)); }
+.item[data-first][data-active="true"] { --tab-shoulder-left: min(var(--radius-xl), calc(var(--spacing) * 2)); }
+:global(header):has(.item[data-first][data-active="true"]) { --tab-canvas-left: min(var(--radius-xl), calc(var(--spacing) * 2)); }
 
 /* There is no content-sized mode. It let each seat take its OWN label's width,
    which is the one way two tabs on the same page could disagree — and it made

@@ -1070,6 +1070,32 @@ test("C1 & C2: 1,000-tab update median <= 15 ms and renders only old/new active 
   await freshPage.evaluate(() => window.resetCounts())
   await freshPage.evaluate(() => window.setLabelSync(500, "Release 501.0-rc1"))
   assert.deepEqual(Object.keys(await freshPage.evaluate(() => window.getCounts())).sort(), ["r500"])
+
+  // Verify separator hiding before active tab and first-seat shoulder styling under display:contents isolation.
+  const visuals = await page.evaluate(() => {
+    const read = idx => {
+      window.setActiveSync(idx)
+      const nodes = [...document.querySelectorAll("[data-browser-tab]")]
+      return {
+        beforeIds: nodes.filter(n => n.hasAttribute("data-before-active")).map(n => n.dataset.browserTab),
+        firstIds: nodes.filter(n => n.hasAttribute("data-first")).map(n => n.dataset.browserTab),
+        sepBefore: idx > 0 ? getComputedStyle(nodes[idx - 1].querySelector('[role="tab"]'), "::after").display : null,
+        sepAfter: getComputedStyle(nodes[idx + 1].querySelector('[role="tab"]'), "::after").display,
+        firstLeftShoulder: getComputedStyle(nodes[0], "::before").width,
+      }
+    }
+    return { at0: read(0), at2: read(2), at5: read(5) }
+  })
+  assert.deepEqual(visuals.at0.beforeIds, [])
+  assert.deepEqual(visuals.at0.firstIds, ["r0"])
+  assert.equal(visuals.at0.firstLeftShoulder, "8px")
+  assert.deepEqual(visuals.at2.beforeIds, ["r1"])
+  assert.equal(visuals.at2.sepBefore, "none")
+  assert.notEqual(visuals.at2.sepAfter, "none")
+  assert.deepEqual(visuals.at5.beforeIds, ["r4"])
+  assert.equal(visuals.at5.sepBefore, "none")
+  assert.notEqual(visuals.at5.sepAfter, "none")
+
   assert.deepEqual(page.errors, [])
   assert.deepEqual(countPage.errors, [])
   assert.deepEqual(freshPage.errors, [])

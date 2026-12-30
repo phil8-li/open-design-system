@@ -531,7 +531,7 @@ test("A12: dist/tailwind.css is unaffected by LargeList and every rendered class
 // ── A1: 10,000 randomized mutations (once per role) ──────────────────────────
 
 async function runA1(page, role) {
-  return page.run(({ seed, role }) => {
+  await page.run(({ seed, role }) => {
     const isListbox = role === "listbox"
     const { makeNotes, reduceSelection, flushSync } = window.llHost
 
@@ -568,6 +568,7 @@ async function runA1(page, role) {
     let nullSteps = 0
     let deleteAllSteps = 0
     let restoredSteps = 0
+    let step = 0
 
     const dispatchKey = (key, shiftKey = false) => {
       const target = document.activeElement
@@ -577,7 +578,9 @@ async function runA1(page, role) {
     }
 
     const stats = { steps: 10_000 }
-    for (let step = 0; step < 10_000; step++) {
+    window.__a1RunChunk = count => {
+      const end = Math.min(10_000, step + count)
+      for (; step < end; step++) {
       const idsNow = items.map(x => x.id)
       const curBefore = neighbor(before, active, idsNow)
       const op = rand()
@@ -787,12 +790,23 @@ async function runA1(page, role) {
       if (document.activeElement === document.body) {
         return { ok: false, step, reason: `focus fell to document.body (expected=${expected}, active=${active})` }
       }
-      if (!view.contains(document.activeElement)) {
-        return { ok: false, step, reason: `focus escaped view to ${document.activeElement?.tagName}` }
+        if (!view.contains(document.activeElement)) {
+          return { ok: false, step, reason: `focus escaped view to ${document.activeElement?.tagName}` }
+        }
       }
+      return { ok: true, done: step >= 10_000, ...stats, awaySteps, nullSteps, deleteAllSteps, restoredSteps }
     }
-    return { ok: true, ...stats, awaySteps, nullSteps, deleteAllSteps, restoredSteps }
   }, { seed: SEED + (role === "listbox" ? 1 : 2), role })
+
+  // Run the exact same 10,000 mutations in 2,000-step CDP chunks so slower runners never hit
+  // the 60 s per-Runtime.evaluate limit.
+  let res
+  for (let i = 0; i < 5; i++) {
+    res = await page.run(chunk => window.__a1RunChunk(chunk), 2_000)
+    if (!res.ok) return res
+  }
+  assert.equal(res.done, true, "A1 must execute all 10,000 mutations")
+  return res
 }
 
 for (const role of ["listbox", "list"]) {
