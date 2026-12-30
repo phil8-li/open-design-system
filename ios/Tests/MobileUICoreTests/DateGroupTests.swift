@@ -67,6 +67,16 @@ final class DateGroupTests: XCTestCase {
         XCTAssertEqual(groups.map { $0.items.map(\.id) }, [[5, 6, 2], [4], [10], [9, 3], [8], [7, 1]])
     }
 
+    func testMidMonthEraChangeKeepsBothJanuaryHeadings() {
+        var japanese = Calendar(identifier: .japanese)
+        japanese.timeZone = calendar.timeZone
+        let entries = [Entry(1, midnight(1989, 1, 7)), Entry(2, midnight(1989, 1, 8))]
+        let groups = mobileDateGroups(entries, date: \.date, now: midnight(1990, 2, 1), calendar: japanese)
+        XCTAssertEqual(groups.map(\.id), [.monthAndYear(midnight(1989, 1, 8)), .monthAndYear(midnight(1989, 1, 1))])
+        XCTAssertEqual(groups.map { $0.items.map(\.id) }, [[2], [1]])
+        XCTAssertEqual(Set(groups.map(\.title)).count, 2)
+    }
+
     func testTitlesDoNotDefineIdentityAndEmptyGroupsAreOmitted() {
         let now = midnight(2026, 10, 5)
         XCTAssertTrue(mobileDateGroups([Entry](), date: \.date, now: now, calendar: calendar).isEmpty)

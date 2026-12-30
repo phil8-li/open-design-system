@@ -74,7 +74,16 @@ final class MobileUIStudioUITests: XCTestCase {
 
     @MainActor
     func testDatedCardsKeepFilterOnReturn() {
-        let app = launch("width-390")
+        checkDatedCardReturn(launch("width-390"))
+    }
+
+    @MainActor
+    func testDatedCardsKeepFilterWithReducedMotion() {
+        checkDatedCardReturn(launch("width-390", "reduce-motion"))
+    }
+
+    @MainActor
+    private func checkDatedCardReturn(_ app: XCUIApplication) {
         tap(app.buttons["mobile.destination.section.controls"])
         tap(app.buttons["Dated cards"])
         let filter = app.buttons["Filter entries"]
@@ -82,6 +91,8 @@ final class MobileUIStudioUITests: XCTestCase {
         XCTAssertEqual(filter.value as? String, "All entries")
         let yesterday = app.staticTexts["Yesterday"]
         XCTAssertTrue(yesterday.exists)
+        XCTAssertEqual(app.buttons["Pond at dawn"].value as? String, "Saved")
+        XCTAssertNotEqual(app.buttons["Fern trail"].value as? String, "Saved")
         tap(filter)
         tap(app.buttons["Saved only"])
         XCTAssertTrue(yesterday.waitForNonExistence(timeout: 3))
