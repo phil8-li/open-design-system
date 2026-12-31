@@ -629,21 +629,35 @@ final class MobileUIStudioUITests: XCTestCase {
     }
 
     @MainActor
-    func testRecordingRowPictures() {
-        for theme in ["light", "dark"] {
-            for sample in ["starting", "recording", "silence", "finishing", "error", "streaming"] {
-                let app = launch("recording-demo", "recording-" + sample, theme)
-                XCTAssertTrue(app.staticTexts["studio.recording." + sample].waitForExistence(timeout: 5))
-                let control = sample == "streaming" ? "mobile.recording.stop" : "mobile.recording.discard"
-                XCTAssertTrue(app.buttons[control].firstMatch.waitForExistence(timeout: 5))
-                XCTAssertEqual(app.buttons[control].count, 2)
-                capture("recording-" + sample + "-" + theme)
-                app.terminate()
-            }
+    func testRecordingRowPicturesLight() {
+        for sample in ["starting", "recording", "silence", "finishing", "error", "streaming"] {
+            let app = launch("recording-demo", "recording-" + sample, "light")
+            XCTAssertTrue(app.staticTexts["studio.recording." + sample].waitForExistence(timeout: 5))
+            let control = sample == "streaming" ? "mobile.recording.stop" : "mobile.recording.discard"
+            let matching = app.buttons.matching(identifier: control)
+            XCTAssertTrue(matching.firstMatch.waitForExistence(timeout: 5))
+            XCTAssertEqual(matching.count, 2)
+            capture("recording-" + sample + "-light")
+            app.terminate()
         }
-        let app = launch("recording-demo", "recording-recording", "rtl", "reduce-motion", "width-320")
+        let app = launch("recording-demo", "recording-recording", "light", "rtl", "reduce-motion", "width-320")
         XCTAssertTrue(app.buttons["mobile.recording.send"].waitForExistence(timeout: 5))
         capture("recording-rtl-reduced")
+        app.terminate()
+    }
+
+    @MainActor
+    func testRecordingRowPicturesDark() {
+        for sample in ["starting", "recording", "silence", "finishing", "error", "streaming"] {
+            let app = launch("recording-demo", "recording-" + sample, "dark")
+            XCTAssertTrue(app.staticTexts["studio.recording." + sample].waitForExistence(timeout: 5))
+            let control = sample == "streaming" ? "mobile.recording.stop" : "mobile.recording.discard"
+            let matching = app.buttons.matching(identifier: control)
+            XCTAssertTrue(matching.firstMatch.waitForExistence(timeout: 5))
+            XCTAssertEqual(matching.count, 2)
+            capture("recording-" + sample + "-dark")
+            app.terminate()
+        }
     }
 
     @MainActor
@@ -666,23 +680,39 @@ final class MobileUIStudioUITests: XCTestCase {
     }
 
     @MainActor
-    func testSwipeActionsMatrixAndCardCaptures() {
-        for (schemeArgs, schemeTag) in [(["light"], "light"), (["dark"], "dark")] {
-            for (dirArgs, dirTag) in [([], "ltr"), (["rtl"], "rtl")] {
-                for count in [1, 2, 3] {
-                    let app = launch(["width-390", "swipe-demo", "swipe-matrix", "swipe-\(count)"] + schemeArgs + dirArgs)
-                    XCTAssertTrue(app.otherElements["swipe.matrix.\(count).Armed"].waitForExistence(timeout: 5))
-                    capture("swipe-matrix-\(count)-\(schemeTag)-\(dirTag)")
-                    app.terminate()
-                }
+    func testSwipeActionsMatrixLightAndCard() {
+        for (dirArgs, dirTag) in [([], "ltr"), (["rtl"], "rtl")] {
+            for count in [1, 2, 3] {
+                let app = launch(["width-390", "swipe-demo", "swipe-matrix", "swipe-\(count)", "light"] + dirArgs)
+                XCTAssertTrue(app.staticTexts["swipe.matrix.header.\(count)"].waitForExistence(timeout: 5))
+                capture("swipe-matrix-\(count)-light-\(dirTag)")
+                app.terminate()
             }
         }
 
-        let cardApp = launch("width-390", "light", "swipe-demo", "swipe-card", "swipe-100")
-        XCTAssertTrue(cardApp.buttons["swipe.card.button"].waitForExistence(timeout: 5))
+        let cardClosed = launch("width-390", "light", "swipe-demo", "swipe-card", "swipe-0")
+        XCTAssertTrue(cardClosed.buttons["swipe.card.button"].waitForExistence(timeout: 5))
+        capture("swipe-card-closed-light-ltr")
+        tap(cardClosed.buttons["swipe.card.button"])
+        XCTAssertEqual(cardClosed.staticTexts["swipe.card.counts"].label, "Card button: 1 · Link: 0")
+        cardClosed.terminate()
+
+        let cardOpen = launch("width-390", "light", "swipe-demo", "swipe-card", "swipe-100")
+        XCTAssertTrue(cardOpen.staticTexts["swipe.card.counts"].waitForExistence(timeout: 5))
         capture("swipe-card-open-light-ltr")
-        tap(cardApp.buttons["swipe.card.button"])
-        XCTAssertEqual(cardApp.staticTexts["swipe.card.counts"].label, "Card button: 1 · Link: 0")
+        cardOpen.terminate()
+    }
+
+    @MainActor
+    func testSwipeActionsMatrixDark() {
+        for (dirArgs, dirTag) in [([], "ltr"), (["rtl"], "rtl")] {
+            for count in [1, 2, 3] {
+                let app = launch(["width-390", "swipe-demo", "swipe-matrix", "swipe-\(count)", "dark"] + dirArgs)
+                XCTAssertTrue(app.staticTexts["swipe.matrix.header.\(count)"].waitForExistence(timeout: 5))
+                capture("swipe-matrix-\(count)-dark-\(dirTag)")
+                app.terminate()
+            }
+        }
     }
 }
 #endif

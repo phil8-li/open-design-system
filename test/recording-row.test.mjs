@@ -99,6 +99,7 @@ async function setup(t) {
   const css = ["css/palette.css", "css/tokens.css", "dist/react/desktop.css", "css/recording-row.css"].map(read).join("\n")
   const bundle = await build({ stdin: { contents: app, resolveDir: root, loader: "jsx" },
     define: { "process.env.NODE_ENV": '"development"' }, bundle: true, write: false, minify: true })
+  await page("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] })
   await page.evaluate(`const style = document.createElement('style'); style.textContent = ${JSON.stringify(css)}; document.head.append(style);
     window.until = ${until}; window.settled = ${settled}; window.q = selector => document.querySelector(selector)`)
   await page.evaluate(bundle.outputFiles[0].text)

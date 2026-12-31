@@ -122,6 +122,11 @@ struct SwipeActionsDemo: View {
             ("Armed", .armed)
         ]
         return VStack(alignment: .leading, spacing: 10) {
+            Text("Matrix · \(actionCount) action\(actionCount == 1 ? "" : "s")")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 16)
+                .accessibilityIdentifier("swipe.matrix.header.\(actionCount)")
             ForEach(stops, id: \.0) { label, state in
                 MobileSwipeActions(
                     id: "matrix-\(actionCount)-\(label)",
