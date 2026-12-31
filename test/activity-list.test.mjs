@@ -349,7 +349,7 @@ function ShowcaseApp() {
                 <button
                   type="button"
                   data-testid="inner-decline"
-                  onClick={() => setEvents(prev => [...prev, \`decline:\${item.id}\`])}
+                  onClick={() => { window.__events.push(\`decline:\${item.id}\`) }}
                   style={{
                     minHeight: 32, padding: "4px 12px", borderRadius: 8,
                     border: "1px solid var(--border)", background: "var(--secondary)",
@@ -685,18 +685,61 @@ test("ActivityRow showcase alignment, tokens, bands, pixel-diff, placeholders, a
     assert.notEqual(m.expected.rowHover, m.expected.unseen, "hover fill is neutral grey, distinct from unread tint")
   }
 
-  // 2. Sibling inner controls (no nested button; inner click does not open row; row click opens row).
+  // 2. Sibling inner controls (no nested button; inner clicks do not open row; row click opens row)
+  // and wide hover preserves square inner corners on joined unread bands.
   await renderScene("showcase", { dark: false }, { width: 1280, height: 1200 })
   const clickRes = await page.evaluate(`(() => {
     const accept = document.querySelector('[data-testid="inner-accept"]')
-    const nested = Boolean(accept.parentElement.closest('button'))
+    const decline = document.querySelector('[data-testid="inner-decline"]')
+    const nested = Boolean(accept.parentElement.closest('button')) || Boolean(decline.parentElement.closest('button'))
     accept.click()
+    decline.click()
     const rowTrigger = document.querySelector('[data-testid="r9"] .ods-act-trigger')
     rowTrigger.click()
     return { nested, events: window.__events }
   })()`)
   assert.equal(clickRes.nested, false, "inner controls must never be nested inside <button>")
-  assert.deepEqual(clickRes.events, ["accept:r9", "open:r9"])
+  assert.deepEqual(clickRes.events, ["accept:r9", "decline:r9", "open:r9"])
+
+  // Verify forced :hover on band="middle" (r2) keeps 0px inner corners and uses --ods-activity-unseen-hover,
+  // while forced :hover on band="none" (r10) rounds corners with neutral --row-hover.
+  await page("DOM.enable")
+  await page("CSS.enable")
+  const { root: domRoot } = await page("DOM.getDocument", { depth: -1 })
+  const queryHoverStyle = async (selector) => {
+    const { nodeId } = await page("DOM.querySelector", { nodeId: domRoot.nodeId, selector })
+    assert.ok(nodeId > 0, `missing node for ${selector}`)
+    await page("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: ["hover"] })
+    const res = await page.evaluate(`(() => {
+      const s = document.querySelector(${JSON.stringify(selector)} + ' > .ods-act-surface')
+      const cs = getComputedStyle(s)
+      const probe = expr => {
+        const el = document.createElement('div')
+        el.style.backgroundColor = expr
+        document.body.appendChild(el)
+        const c = getComputedStyle(el).backgroundColor
+        el.remove()
+        return c
+      }
+      return {
+        bg: cs.backgroundColor,
+        tl: parseFloat(cs.borderTopLeftRadius),
+        bl: parseFloat(cs.borderBottomLeftRadius),
+        unseenHover: probe('var(--ods-activity-unseen-hover)'),
+        rowHover: probe('var(--row-hover, var(--sem-background-primary-hover, var(--muted)))'),
+      }
+    })()`)
+    await page("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [] })
+    return res
+  }
+  const hoverMid = await queryHoverStyle('[data-testid="r2"]')
+  assert.equal(hoverMid.tl, 0, "hovered band=middle row must keep 0px top radius")
+  assert.equal(hoverMid.bl, 0, "hovered band=middle row must keep 0px bottom radius")
+  assert.equal(hoverMid.bg, hoverMid.unseenHover, "hovered band=middle row uses unseen-hover fill")
+
+  const hoverRead = await queryHoverStyle('[data-testid="r10"]')
+  assert.ok(hoverRead.tl >= 12 && hoverRead.bl >= 12, "hovered band=none row rounds corners")
+  assert.equal(hoverRead.bg, hoverRead.rowHover, "hovered band=none row uses neutral grey row-hover fill")
 
   // 3. Pixel-diff test: running, unread, and read move ZERO pixels outside 18x18 status box (and unread tint on wide).
   await renderScene("pixel", { mode: "running", width: 390 }, { width: 390, height: 120 })

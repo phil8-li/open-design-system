@@ -162,7 +162,7 @@ public struct MobileActivityRow<Preview: View, Actions: View>: View {
                 .buttonStyle(ActivityRowButtonStyle(
                     resting: restingSurface,
                     pressed: pressedSurface,
-                    shape: bandShape,
+                    shape: hasActions ? UnevenRoundedRectangle(cornerRadii: .init()) : bandShape,
                     reduced: reducedMotion,
                     identity: identity,
                     plateColor: plateColor,
@@ -458,8 +458,11 @@ private struct ActivityIdentityView: View {
         case .person(let avatar):
             ActivityAvatarCircle(avatar: avatar, size: Metrics.identity, plateColor: plateColor, fontSize: 14)
         case .pair(let first, let second):
+            let inset = (Metrics.identity - Metrics.face) / 2 - Metrics.faceShift
             ZStack {
                 ActivityAvatarCircle(avatar: first, size: Metrics.face, plateColor: plateColor, fontSize: 11)
+                    .padding(.top, inset)
+                    .padding(.leading, inset)
                     .frame(width: Metrics.identity, height: Metrics.identity, alignment: .topLeading)
                 ActivityAvatarCircle(avatar: second, size: Metrics.face, plateColor: plateColor, fontSize: 11)
                     .background {
@@ -467,6 +470,8 @@ private struct ActivityIdentityView: View {
                             .fill(surfaceColor)
                             .frame(width: Metrics.face + Metrics.faceRim * 2, height: Metrics.face + Metrics.faceRim * 2)
                     }
+                    .padding(.bottom, inset)
+                    .padding(.trailing, inset)
                     .frame(width: Metrics.identity, height: Metrics.identity, alignment: .bottomTrailing)
             }
             .frame(width: Metrics.identity, height: Metrics.identity)

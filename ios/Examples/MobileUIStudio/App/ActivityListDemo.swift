@@ -299,8 +299,8 @@ public struct ActivityListDemo: View {
     private func styledTitle(_ row: DemoRow) -> AttributedString {
         var result = AttributedString(row.title)
         if let prefix = row.emphasisPrefix, let range = result.range(of: prefix) {
-            result.font = .system(size: CGFloat(DesignTokens.platform.listType.rowText.pointSize), weight: .regular)
-            result[range].font = .system(size: CGFloat(DesignTokens.platform.listType.rowName.pointSize), weight: .semibold)
+            result.font = DesignTokens.platform.listType.rowText.font()
+            result[range].font = DesignTokens.platform.listType.rowName.font()
         }
         return result
     }
