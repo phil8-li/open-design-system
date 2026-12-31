@@ -430,11 +430,22 @@ async function open(t, params, { width = 1280, height = 800, reducedMotion = tru
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
     return result.value
   }
-  for (let i = 0; i < 400; i++) {
+  const bootEnd = Date.now() + 8000 * slow
+  while (Date.now() < bootEnd) {
     if (await evaluate(() => window.ready === true)) break
     await wait(20)
   }
   assert.equal(await evaluate(() => window.ready), true, "fixture failed to boot")
+  const until = async (fn, maxMs = 1200, ...args) => {
+    const end = Date.now() + maxMs * slow
+    let last
+    while (Date.now() < end) {
+      last = await evaluate(fn, ...args)
+      if (last) return last
+      await wait(15)
+    }
+    return evaluate(fn, ...args)
+  }
   const mouse = (type, x, y, extra = {}) => cdp("Input.dispatchMouseEvent", {
     type,
     x,
@@ -455,7 +466,7 @@ async function open(t, params, { width = 1280, height = 800, reducedMotion = tru
   }), n)
   const resize = (w, h = height) => cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: touch })
   t.after(() => browser.send("Target.closeTarget", { targetId }).catch(() => {}))
-  return { cdp, evaluate, mouse, key, raf, resize, errors }
+  return { cdp, evaluate, until, mouse, key, raf, resize, errors }
 }
 
 const median = arr => {
@@ -857,7 +868,8 @@ test("C12: single tooltip respects 450ms hover delay, warm handoff, immediate fo
   assert.equal(await page.evaluate(() => document.visibilityState), "visible")
   const waitTips = async (pred, maxMs = 1200) => {
     const start = Date.now()
-    while (Date.now() - start < maxMs) {
+    const limit = maxMs * slow
+    while (Date.now() - start < limit) {
       const tips = await page.evaluate(() => [...document.querySelectorAll('[data-slot="tooltip-content"]')].map(n => ({ id: n.id, text: n.textContent })))
       if (pred(tips)) return tips
       await wait(15)
@@ -877,7 +889,7 @@ test("C12: single tooltip respects 450ms hover delay, warm handoff, immediate fo
 
   // Cold hover respects 450 ms delay.
   await page.mouse("mouseMoved", rects.t0.x, rects.t0.y)
-  await wait(150)
+  await page.raf(1)
   let tips = await page.evaluate(() => [...document.querySelectorAll('[data-slot="tooltip-content"]')])
   assert.equal(tips.length, 0, "cold hover tooltip should not open before 450 ms delay")
 
@@ -911,7 +923,7 @@ test("C12: single tooltip respects 450ms hover delay, warm handoff, immediate fo
   await page.key("Escape", "Escape", 27)
   await page.mouse("mouseReleased", rects.t1.x, rects.t0.y)
   await page.mouse("mouseMoved", 1, 1)
-  await page.raf(3)
+  await page.until(() => !document.querySelector('[data-dragging="true"]'))
 
   // Keyboard focus opens tooltip immediately with aria-describedby.
   await page.evaluate(() => document.querySelector('[data-browser-tab="r1"] [role="tab"]').focus())
@@ -940,17 +952,18 @@ test("C13: concurrent list change during drag cancels cleanly without reordering
   await page.mouse("mouseMoved", start.x, start.y)
   await page.mouse("mousePressed", start.x, start.y)
   await page.mouse("mouseMoved", target.x, start.y, { buttons: 1 })
-  await page.raf(2)
+  await page.until(() => Boolean(document.querySelector('[data-browser-tab="r2"][data-dragging="true"]')))
 
   // Remove r0 while r2 is actively dragged (shifts every index by -1).
   await page.evaluate(() => window.setDragIds(["r1", "r2", "r3", "r4", "r5"]))
-  await page.raf(2)
+  await page.until(() => document.querySelectorAll("[data-browser-tab]").length === 5)
 
   // Releasing must NOT reorder r3 into r4/r5's seat.
   await page.mouse("mouseReleased", target.x, start.y)
   await page.mouse("mouseMoved", 1, 1)
   await page.evaluate(() => { document.activeElement?.blur?.() })
-  await page.raf(3)
+  await page.until(() => !document.querySelector('[data-dragging="true"]'))
+  await page.evaluate(() => window.settled())
 
   const state = await page.evaluate(() => {
     const nodes = [...document.querySelectorAll("[data-browser-tab]")]

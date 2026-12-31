@@ -160,8 +160,8 @@ async function browserHardeningChecks(h, createRoot, flushSync, mobile) {
     flushSync(() => el.dispatchEvent(new Event("input", { bubbles: true })))
   }
   const reach = (expected, label, more = () => true) => until(() => get("[data-state]").dataset.state === expected && more(), label, () => get("[data-state]").dataset.state)
-  // Only before a check that nothing happened. For all others: until.
-  const tick = (ms = 25) => new Promise(r => setTimeout(r, ms))
+  // Only before a check that nothing happened: wait two rendered frames and a macrotask.
+  const tick = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0))))
 
   // 1. Late transcript & error updates MUST NOT overwrite user edits; resetKey resets cleanly.
   render(h(MobileVoiceConfirmationPanel, {

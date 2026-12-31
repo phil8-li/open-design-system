@@ -12,7 +12,7 @@ import { build } from "esbuild"
 import { createElement as h } from "react"
 import { renderToString } from "react-dom/server"
 import ts from "typescript"
-import { browserTest, closeAll, launch, settled } from "../test-support/chromium.mjs"
+import { browserTest, closeAll, launch, settled, slow } from "../test-support/chromium.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const PKG = "@phil8-li/open-design-system"
@@ -259,8 +259,16 @@ async function open(source, { html = "", width = 800, height = 900, media = [], 
     },
     wait: ms => new Promise(resolve => setTimeout(resolve, ms)),
     frame: () => page.evaluate(settled),
+    async until(fn, timeoutMs = 3000 * slow, ...args) {
+      const end = Date.now() + timeoutMs
+      while (Date.now() < end) {
+        if (await page.evaluate(fn, ...args)) return
+        await page.wait(15)
+      }
+      throw new Error(`Condition did not settle within ${timeoutMs} ms`)
+    },
     // A press right after a change does nothing for 400 ms. This starts to count when the change is on the screen.
-    unlock: async () => { await page.frame(); await page.wait(420) },
+    unlock: async () => { await page.frame(); await page.wait(420); await page.frame() },
     async point(selector) {
       return page.evaluate(sel => { const r = document.querySelector(sel).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] }, selector)
     },
@@ -437,12 +445,12 @@ test("1,000 chunks change the live regions exactly once", browserTest, async () 
       if (seq % 20 === 0) await new Promise(requestAnimationFrame)
     }
     await window.settled()
-    await new Promise(resolve => setTimeout(resolve, 50))
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     const streaming = seen.splice(0)
     const bar = document.querySelector("[role=progressbar]")
     window.run.done()
     await window.settled()
-    await new Promise(resolve => setTimeout(resolve, 50))
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     return { streaming, done: seen, bar: [bar.getAttribute("aria-valuenow"), bar.textContent], same: [...regions].every(region => region.isConnected) }
   })
   assert.deepEqual(changes, { streaming: ["Answer: In progress|"], done: ["Answer: Done|"], bar: ["100", "100%"], same: true })
@@ -559,17 +567,21 @@ test("hydration of a finished task gives no warning", browserTest, async () => {
   const task = [{ type: "start" }, { type: "done" }].reduce(reduceTask, idleTask("a"))
   const html = renderToString(h(TaskSurface, { task, label: "Report" }, "Body"))
   const page = await open(`
+    import { useEffect } from "react"
     import { hydrateRoot } from "react-dom/client"
     const store = createTaskStore()
     store.restore({ version: 1, tasks: [{ id: "a", phase: "done", attempt: 1, content: "complete", confirmed: "complete", optimistic: false, recoverable: false, cursor: null, errorCode: null }] })
-    const App = () => <TaskSurface task={useTask(store, "a")} label="Report">Body</TaskSurface>
+    const App = () => {
+      useEffect(() => { window.hydrated = true }, [])
+      return <TaskSurface task={useTask(store, "a")} label="Report">Body</TaskSurface>
+    }
     const root = document.getElementById("root")
     root.innerHTML = ${JSON.stringify(html)}
     window.before = root.firstChild
     hydrateRoot(root, <App />)
   `)
+  await page.until(() => window.hydrated === true)
   await page.frame()
-  await page.wait(50)
   assert.equal(await page.evaluate(() => window.before === document.getElementById("root").firstChild), true)
   assert.deepEqual(page.errors, [])
   await page.close()
