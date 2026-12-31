@@ -21,3 +21,249 @@
   --ods-swipe-canvas: var(--canvas, var(--sem-background-canvas, #141414));
 }
 /* @tokens end */
+
+.ods-swipe {
+  position: relative;
+  touch-action: pan-y pinch-zoom;
+  min-width: 0;
+  box-sizing: border-box;
+  -webkit-touch-callout: none;
+}
+
+.ods-swipe:not([data-state="closed"]),
+.ods-swipe[data-surface="card"] {
+  overflow: clip;
+}
+
+.ods-swipe[data-state="dragging"],
+.ods-swipe[data-state="armed"] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ods-swipe[data-surface="card"] {
+  border-radius: var(--ods-swipe-card-radius, var(--radius-2xl, 18px));
+}
+
+.ods-swipe[data-surface="card"] > .ods-swipe-s {
+  border-radius: inherit;
+}
+
+.ods-swipe:not([data-state="closed"]) > .ods-swipe-s {
+  position: relative;
+  z-index: 1;
+  box-shadow: none;
+}
+
+.ods-swipe[data-surface="row"]:not([data-state="closed"]) > .ods-swipe-s {
+  background: var(--ods-swipe-surface-bg, var(--ods-swipe-canvas));
+}
+
+.ods-swipe[data-state="open"] > .ods-swipe-s,
+.ods-swipe[data-state="dragging"] > .ods-swipe-s,
+.ods-swipe[data-state="armed"] > .ods-swipe-s {
+  transform: translate3d(var(--ods-swipe-x, 0px), 0, 0);
+}
+
+.ods-swipe[data-anim] > .ods-swipe-s {
+  transition: transform 0.26s var(--ods-swipe-ease-strong-out),
+    background-color 0.15s ease,
+    border-radius 0.18s ease;
+}
+
+.ods-swipe[data-state="dragging"] > .ods-swipe-s,
+.ods-swipe[data-state="armed"] > .ods-swipe-s {
+  transition: none;
+}
+
+.ods-swipe[data-surface="row"][data-lifted] > .ods-swipe-s {
+  background: var(--secondary, var(--sem-background-secondary, #f0f2f5));
+  border-radius: var(--row-radius, var(--radius-xl, 16px));
+  box-shadow: none;
+}
+
+.ods-swipe[data-surface="card"][data-lifted] > .ods-swipe-s {
+  position: relative;
+  box-shadow: none;
+}
+
+.ods-swipe[data-surface="card"][data-lifted] > .ods-swipe-s::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in oklch, var(--foreground, currentColor) 4%, transparent);
+  pointer-events: none;
+}
+
+.ods-swipe-tray {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: var(--ods-swipe-offset, 0px);
+  z-index: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.ods-swipe-action {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: calc(
+    var(--ods-swipe-gap) + var(--i, 0) * (var(--ods-swipe-action) + var(--ods-swipe-gap))
+  );
+  width: var(--ods-swipe-action);
+  height: var(--ods-swipe-action);
+  min-width: var(--ods-swipe-action);
+  min-height: var(--ods-swipe-action);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ods-swipe-radius-pill);
+  corner-shape: round;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--secondary, var(--sem-background-secondary, #f0f2f5));
+  color: var(--secondary-foreground, var(--foreground, var(--sem-text-icon-primary, #0c1014)));
+  transition: width 0.2s var(--ods-swipe-ease-strong-out),
+    opacity 0.16s ease,
+    background-color 0.15s ease;
+  cursor: pointer;
+  pointer-events: none;
+  touch-action: manipulation;
+  box-sizing: border-box;
+}
+
+.ods-swipe-action[data-pressable="true"] {
+  pointer-events: auto;
+}
+
+.ods-swipe-action:hover {
+  background: var(--secondary-hover, var(--sem-background-secondary-stronger, #dce0e5));
+}
+
+.ods-swipe-action[data-main] {
+  background: var(--primary, var(--sem-background-inverse, #0c1014));
+  color: var(--primary-foreground, var(--sem-text-icon-inverse-strong, #ffffff));
+}
+
+.ods-swipe-action[data-main]:hover {
+  opacity: 0.92;
+}
+
+.ods-swipe-action:disabled {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+}
+
+.ods-swipe:focus-visible,
+.ods-swipe-action:focus-visible,
+.ods-swipe-more:focus-visible,
+.ods-swipe-undo-btn:focus-visible {
+  outline: 2px solid var(--ring, var(--sem-border-focus, #3849da));
+  outline-offset: 2px;
+}
+
+.ods-swipe-action svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.ods-swipe-more {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  opacity: 0;
+  background: var(--secondary, var(--sem-background-secondary, #f0f2f5));
+  color: var(--secondary-foreground, var(--foreground, #0c1014));
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ods-swipe:focus-visible > .ods-swipe-more,
+.ods-swipe-more:focus,
+.ods-swipe-more:focus-visible,
+.ods-swipe-more[data-state="open"] {
+  top: 50%;
+  inset-inline-end: 8px;
+  z-index: 2;
+  width: var(--ods-swipe-action);
+  height: var(--ods-swipe-action);
+  overflow: visible;
+  opacity: 1;
+  transform: translateY(-50%);
+  border-radius: var(--ods-swipe-radius-pill);
+  corner-shape: round;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ods-swipe-undo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--ods-swipe-action);
+  padding: 6px var(--ods-swipe-gap);
+  border-radius: var(--row-radius, var(--radius-xl, 16px));
+  background: var(--secondary, var(--sem-background-secondary, #f0f2f5));
+  color: var(--foreground, var(--sem-text-icon-primary, #0c1014));
+  font-size: 0.875rem;
+}
+
+.ods-swipe-undo > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ods-swipe-undo-btn {
+  min-width: var(--ods-swipe-action);
+  min-height: var(--ods-swipe-action);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--ods-swipe-radius-pill);
+  corner-shape: round;
+  background: var(--primary, var(--sem-background-inverse, #0c1014));
+  color: var(--primary-foreground, var(--sem-text-icon-inverse-strong, #ffffff));
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ods-swipe-undo-btn[data-variant="quiet"] {
+  background: transparent;
+  color: var(--muted-foreground, var(--sem-text-icon-secondary, #5f6670));
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ods-swipe > .ods-swipe-s,
+  .ods-swipe-action {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .ods-swipe-action,
+  .ods-swipe-more:focus-visible,
+  .ods-swipe-undo,
+  .ods-swipe-undo-btn {
+    border: 1px solid ButtonText;
+  }
+  .ods-swipe[data-lifted] > .ods-swipe-s {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+}
