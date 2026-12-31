@@ -175,6 +175,7 @@ These names are not in `react`. The guide with three complete examples is [Tasks
 `LargeList` (and its headless hook `useLargeList`) builds on `list-window` with variable-height measurement, scroll-anchor restoration (`getAnchor` and `defaultAnchor`), keyboard navigation, active-row neighbor resolution, pinned rows, host-owned `status` states (`ready`, `loading`, `empty`, `inaccessible`), and a single `role="status"` live region. It is not in `react`, so apps that do not import it pay 0 B of `list-window`.
 
 - `selectionMode="none"` (default) renders `role="list"` on the spacer and `role="listitem"` rows with roving `tabIndex`; interactive children inside a row are allowed. `selectionMode="single"` and `"multiple"` render `role="listbox"` with `aria-activedescendant` and `role="option"` rows; interactive children inside a row are not allowed in those modes.
+- With `status="loading"`, keep cached items in `items`. For the first read, pass the visible window size as `placeholderCount` (up to 100), or use `statusContent` for the whole matching layout. The lightweight default uses static bars at the estimated row height.
 - Filtering, sorting, loading, drag reorder, columns, sticky headers, and horizontal windowing stay with the host. For permanent deletion, pass the visible order before deletion to `reduceSelection(selection, { type: "remove", ids: deletedIds }, previousIds)` from `react/large-list`. If the active row was selected and deleted, selection and focus move to the next surviving row, then the previous one if necessary. With no survivor both clear. If focus moved away before the last choice was deleted, only selection moves. Filtering alone preserves hidden choices.
 - Measured heights follow row ids. Supply `getHeightKey(item)` returning a string or number that changes when edits can change a row’s height.
 - All visible rows and the active row stay mounted. Up to 100 total rows, remaining places go to `pinnedIds` in input order, then overscan. Only visible rows and the active row can exceed 100.
@@ -214,6 +215,10 @@ export function Notes({ notes }: { notes: readonly { id: string; title: string }
 Three complete examples are in the repository, not in the package: `examples/large-list` (100,000 reading notes with `react/large-list`), plus `examples/long-catalog` and `examples/playback-queue` (using `list-window` alone with the hook in `examples/shared`).
 
 ## Which component shows which state
+
+For [content loading](MICRO-INTERACTIONS.md#11-loading-states), `MobileList` and `TaskSurface` accept `placeholderCount` and `placeholder` (one item or a function of its index). `MobileList.complete` gates the empty message. `Skeleton` draws one inert shape inside the item.
+
+SwiftUI uses `MobileCollectionLoad`, `MobileAsyncSearchModel.results(rows:count:)`, `mobileSkeleton(visible:)` and `mobileLoadingHandoff(loading:)`. See [content loading](../ios/README.md#content-loading).
 
 Only `TaskSurface` shows all of these states, and it can hold any content. The others show what the table names, and your app shows the rest.
 

@@ -62,7 +62,9 @@ export type LargeListProps<T> = LargeListOptions<T> & Omit<React.ComponentProps<
     renderRow: (item: T, row: LargeListRow) => React.ReactNode;
     /** Host-owned loading/empty/access state. */
     status?: LargeListStatus;
-    /** Replaces the default sentence when `status` is not `"ready"`. */
+    /** Number of pending rows in the visible window, independent of the dataset size. */
+    placeholderCount?: number;
+    /** Replaces the whole loading layout or the empty or inaccessible message. */
     statusContent?: React.ReactNode;
     /** Overrides for the default English announcements and status text. */
     labels?: Partial<LargeListLabels>;

@@ -149,15 +149,17 @@ Markup and CSS are in `interactions.css` under "List rows".
 
 ## 11. Loading states
 
-| Case | Treatment |
-| --- | --- |
-| Genuinely pending **data** | Skeleton in the loaded layout's exact geometry: same sections, alignment, card widths, radii (`.skeleton[data-shape]`) |
-| Shimmer | Optional, deliberately faint (4% ink), 2.6s linear sweep. Clipped to each placeholder so it never washes the gaps. Compositor-only (`transform`). |
-| A working agent or process | `.working-label`: the real text stays underneath; an aria-hidden copy carries a moving highlight (2.2s), so the words can never disappear |
-| Decorative images | Reserve the frame, no shimmer |
-| Handoff | When data lands, nothing moves. Loaded content fills the placeholders' exact boxes. |
+Keep known navigation, titles and controls real from the first frame. For the same read, keep cached or partial rows visible through refresh and failure. Show retry beside them when needed.
 
-**Why:** a skeleton that doesn't match the loaded layout is worse than none. The page jumps at the exact moment the person starts reading.
+- **First read.** Paint the pending layout immediately. Skip the blank frame, spinner and visible loading message. Reuse the loaded row or card layout in the same order, with the same spacing, radii and dimensions. Replace every value inside it, including icons, avatars, badges and dates, with a matching shape.
+- **Count.** Pass the expected number of items in this view. Unknown draws one. Zero draws none. Only a complete read that returned zero, including a restored complete result, can show empty. A count hint, partial page or failure cannot establish that.
+- **Accessibility.** Announce “Loading” once per region. Keep placeholders inert and hide their descendants from assistive technology. Leave real controls usable.
+- **Motion.** Use one faint 2.6 s linear sweep in phase across all shapes, including late arrivals. Stop it on hidden pages and with Reduce Motion. Crossfade in place over 150 ms as soon as content arrives. Keep the outgoing layer out of layout. With Reduce Motion, swap immediately.
+- **Actions.** A save or export can show its own progress, working label or Stop control. Keep it separate from the content read.
+
+### Launch motion
+
+Match the static launch image exactly on frame one. Drive motion off the main thread. Start the exit at any point, preserving the current speed. Never hold ready content to finish an animation or wait for a loop boundary. With Reduce Motion, show a still mark.
 
 ## 12. Toasts
 

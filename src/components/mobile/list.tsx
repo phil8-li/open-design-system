@@ -1,6 +1,8 @@
 "use client"
 
 import * as React from "react"
+import { usePlaceholders, type Placeholder } from "../loading.js"
+import { Skeleton } from "../ui/skeleton.js"
 import { Ellipsis } from "@phil8-li/open-icon-library/react"
 import { iconSize } from "../../lib/icon-tokens.js"
 import { readDeviceReducedMotion } from "../motion-preferences.js"
@@ -16,6 +18,12 @@ export type MobileListProps = {
   dividers?: boolean
   loading?: boolean
   loadingMessage?: string
+  /** Expected rows on the first read. Zero draws none, unknown draws one. */
+  placeholderCount?: number
+  /** One placeholder list item or a function of its zero-based index. */
+  placeholder?: Placeholder
+  /** Set false for an unknown or partial result to suppress the empty message. */
+  complete?: boolean
   emptyMessage?: string
   error?: string
   onRetry?: () => void
@@ -23,6 +31,7 @@ export type MobileListProps = {
 }
 
 export function MobileList({
+  placeholderCount, placeholder, complete = true,
   label, children, inset = true, dividers, loading, loadingMessage = "Loading…", emptyMessage, error, onRetry, retryLabel = "Retry",
 }: MobileListProps) {
   const empty = !React.Children.toArray(children).length
@@ -41,16 +50,14 @@ export function MobileList({
     <><p role="alert">{error}</p>{onRetry && <button ref={retry} type="button" onClick={onRetry}
       onFocus={() => { retryFocused.current = true }} onBlur={() => { retryFocused.current = false }}>{retryLabel}</button>}</>
   ) : null
-  // Rows that are on screen stay there while a refresh runs or fails. Messages
-  // about them come after the list, so no row moves.
+  const pending = usePlaceholders(list, empty && !!loading, !empty, placeholderCount,
+    placeholder ?? <MobileListItem title={<Skeleton as="span" shimmer className="skeleton" style={{ display: "block", height: "1em", width: "60%" }} />} />, "ul")
   return (
-    <div className="ods-mobile-list" data-inset={inset} data-dividers={dividers}>
-      {!empty ? null : loading ? <p role="status">{loadingMessage}</p>
-        : failure ?? (emptyMessage ? <p role="status">{emptyMessage}</p> : null)}
+    <div className="ods-mobile-list" data-inset={inset} data-dividers={dividers} style={pending ? { position: "relative" } : undefined}>
+      {loading ? <p className="ods-sr-only" role="status">{loadingMessage}</p>
+        : empty && (failure ?? (complete && emptyMessage ? <p role="status">{emptyMessage}</p> : null))}
+      {pending}
       <ul ref={list} aria-label={label} aria-busy={loading}>{children}</ul>
-      {!empty && <div className="ods-sr-only" aria-live="polite" aria-atomic="true">
-        {loading && <p role="status">{loadingMessage}</p>}
-      </div>}
       {!empty && failure}
     </div>
   )

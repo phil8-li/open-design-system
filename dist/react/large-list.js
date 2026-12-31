@@ -1,8 +1,13 @@
 "use client";
 "use client";
 import {
+  placeholderLength,
+  useHandoff
+} from "./chunks/chunk-AXWDZO6W.js";
+import {
   useImeGuard
 } from "./chunks/chunk-42VIIGBL.js";
+import "./chunks/chunk-S6HU3BIG.js";
 
 // src/components/ui/large-list.tsx
 import * as React from "react";
@@ -856,6 +861,7 @@ function LargeList(props) {
     renderRow,
     status = "ready",
     statusContent,
+    placeholderCount,
     labels: customLabels,
     listRef,
     className,
@@ -868,7 +874,13 @@ function LargeList(props) {
   } = props;
   const labels = React.useMemo(() => mergeLabels(customLabels), [customLabels]);
   const isListbox = selectionMode !== "none";
-  const ready = status === "ready";
+  const loading = status === "loading";
+  const ready = status === "ready" || loading && items.length > 0;
+  const content = React.useRef(null);
+  const length = Math.min(MAX_ROWS, placeholderLength(placeholderCount));
+  const placeholders = loading && !ready && length > 0 ? statusContent ?? Array.from({ length }, (_, i) => /* @__PURE__ */ jsx("div", { style: { height: estimate, display: "flex", alignItems: "center" }, children: /* @__PURE__ */ jsx("div", { "data-slot": "skeleton", className: "bg-muted rounded-md", style: { width: "60%", height: "1em" } }) }, i)) : null;
+  const layer = React.useRef(null);
+  const pending = useHandoff(content, ready && items.length > 0, placeholders, "div", layer, 150);
   const panelRef = React.useRef(null);
   const shellInsideRef = React.useRef(false);
   const [panelFocusVisible, setPanelFocusVisible] = React.useState(false);
@@ -890,10 +902,10 @@ function LargeList(props) {
     scrollToId: api.handle.scrollToId,
     getAnchor: api.handle.getAnchor,
     focus: () => {
-      if (status !== "ready") panelRef.current?.focus({ preventScroll: true });
+      if (!ready) panelRef.current?.focus({ preventScroll: true });
       else api.handle.focus();
     }
-  }), [api.handle, status]);
+  }), [api.handle, ready]);
   const prevReadyRef = React.useRef(ready);
   useIsomorphicLayoutEffect(() => {
     const changed = prevReadyRef.current !== ready;
@@ -903,7 +915,7 @@ function LargeList(props) {
     else panelRef.current?.focus({ preventScroll: true });
   }, [ready, api.handle]);
   const selectedCount = isListbox ? api.selection.selected.size : 0;
-  const announcement = ready ? selectedCount > 0 ? `${labels.count(items.length)}, ${labels.selected(selectedCount)}` : labels.count(items.length) : labels[status];
+  const announcement = status === "ready" ? selectedCount > 0 ? `${labels.count(items.length)}, ${labels.selected(selectedCount)}` : labels.count(items.length) : labels[status];
   const liveRegion = /* @__PURE__ */ jsx("span", { role: "status", className: "sr-only", style: { top: 0, insetInlineStart: 0 }, children: announcement });
   if (!ready) {
     return /* @__PURE__ */ jsxs(Fragment, { children: [
@@ -915,7 +927,7 @@ function LargeList(props) {
           "data-slot": "large-list",
           "data-status": status,
           tabIndex: -1,
-          "aria-busy": status === "loading" || void 0,
+          "aria-busy": loading || void 0,
           className: joinClasses("outline-none", className),
           style: {
             display: "flex",
@@ -931,6 +943,7 @@ function LargeList(props) {
             overflowWrap: "anywhere",
             outline: panelFocusVisible ? "2px solid var(--ring)" : void 0,
             outlineOffset: panelFocusVisible ? "-2px" : void 0,
+            ...loading && { display: "block", padding: 0, overflow: "hidden" },
             ...style
           },
           onFocus: (event) => {
@@ -947,7 +960,7 @@ function LargeList(props) {
           },
           onKeyDown: userOnKeyDown,
           onPointerDown: userOnPointerDown,
-          children: statusContent ?? /* @__PURE__ */ jsx("p", { style: { margin: 0 }, children: labels[status] })
+          children: loading ? pending : statusContent ?? /* @__PURE__ */ jsx("p", { style: { margin: 0 }, children: labels[status] })
         },
         "status"
       ),
@@ -955,11 +968,12 @@ function LargeList(props) {
     ] });
   }
   return /* @__PURE__ */ jsxs(Fragment, { children: [
-    /* @__PURE__ */ jsx(
+    /* @__PURE__ */ jsxs(
       "div",
       {
         ...rest,
         ...api.viewProps,
+        "aria-busy": loading || rest["aria-busy"],
         "aria-label": isListbox ? label : rest["aria-label"],
         className: joinClasses(api.viewProps.className, className),
         style: { ...api.viewProps.style, ...style },
@@ -982,16 +996,19 @@ function LargeList(props) {
           api.viewProps.onPointerDown();
           userOnPointerDown?.(event);
         },
-        children: /* @__PURE__ */ jsx("div", { ...api.listProps, "aria-label": isListbox ? void 0 : label, children: api.rows.map((row) => {
-          const { key, ...rowProps } = api.getRowProps(row);
-          return /* @__PURE__ */ jsx("div", { ...rowProps, children: renderRow(row.item, {
-            id: row.id,
-            index: row.index,
-            count: row.count,
-            selected: row.selected,
-            active: row.active
-          }) }, key);
-        }) })
+        children: [
+          pending,
+          /* @__PURE__ */ jsx("div", { ref: content, ...api.listProps, "aria-label": isListbox ? void 0 : label, children: api.rows.map((row) => {
+            const { key, ...rowProps } = api.getRowProps(row);
+            return /* @__PURE__ */ jsx("div", { ...rowProps, children: renderRow(row.item, {
+              id: row.id,
+              index: row.index,
+              count: row.count,
+              selected: row.selected,
+              active: row.active
+            }) }, key);
+          }) })
+        ]
       },
       "view"
     ),

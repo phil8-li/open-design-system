@@ -2,7 +2,7 @@
   "module": "src/components/ui/skeleton.tsx",
   "import": "@phil8-li/open-design-system/react/skeleton",
   "styles": ["@phil8-li/open-design-system/react/primitives.css"],
-  "purpose": "Non-interactive loading placeholder block with semantic surface shapes and optional reduced-motion-safe shimmer.",
+  "purpose": "One inert placeholder shape. Announce loading once on the surrounding region. Optional shimmer respects reduced motion.",
   "parts": [],
   "capabilities": ["loading-placeholder", "shimmer", "shapes"],
   "nativeProps": [

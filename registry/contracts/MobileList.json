@@ -6,7 +6,7 @@
     "@phil8-li/open-design-system/css/mobile-first.css",
     "@phil8-li/open-design-system/css/mobile-patterns.css"
   ],
-  "purpose": "Touch-friendly grouped list with inset framing, optional dividers and chevrons, loading, empty, and retryable error states.",
+  "purpose": "Grouped list with counted placeholders on first read. Keeps visible rows during refresh and failure. Only complete reads may show empty.",
   "parts": ["MobileListItem"],
   "partSpecs": {
     "MobileListItem": {

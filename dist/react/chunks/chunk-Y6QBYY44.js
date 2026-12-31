@@ -30,7 +30,7 @@ import {
 } from "./chunk-IS4CQ6DD.js";
 import {
   Skeleton
-} from "./chunk-YISL6R3R.js";
+} from "./chunk-6IMCSWER.js";
 import {
   cn
 } from "./chunk-47LU6E6M.js";

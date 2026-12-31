@@ -2,6 +2,7 @@
 
 import * as React from "react"
 
+import { usePlaceholders, type Placeholder } from "../loading.js"
 import { cn } from "../../lib/utils.js"
 import { Button } from "./button.js"
 import { Skeleton } from "./skeleton.js"
@@ -97,7 +98,9 @@ export type TaskSurfaceProps = Omit<React.ComponentProps<"div">, "children" | "r
   /** The content. The app owns it and keeps it through every phase. */
   children?: React.ReactNode
   /** Replaces the default lines while the first content loads. */
-  placeholder?: React.ReactNode
+  placeholder?: Placeholder
+  /** Number of items expected on the first read. Unknown draws one. */
+  placeholderCount?: number
   /** Shown when the task is done and has no content. */
   empty?: React.ReactNode
   /** Stops the button. The content stays readable. */
@@ -146,7 +149,8 @@ export function TaskSurface({
   task,
   label,
   children,
-  placeholder,
+  placeholder = LINES,
+  placeholderCount,
   empty,
   disabled = false,
   selected = false,
@@ -170,16 +174,17 @@ export function TaskSurface({
       : undefined
 
   const contentRef = React.useRef<HTMLDivElement>(null)
+  const pending = usePlaceholders(contentRef, waiting && task.phase === "loading", task.content !== "none", placeholderCount, placeholder, "div")
   const buttonRef = React.useRef<HTMLButtonElement>(null)
 
   // Focus stays in the component when the focused part goes away.
   const hadFocus = React.useRef(false)
   const rememberFocus = React.useCallback(() => {
-    const group = contentRef.current?.parentElement
+    const group = contentRef.current?.parentElement?.parentElement
     if (group?.contains(activeElement(group))) hadFocus.current = true
   }, [])
   React.useLayoutEffect(() => {
-    const group = contentRef.current?.parentElement
+    const group = contentRef.current?.parentElement?.parentElement
     if (!group) return
     const active = activeElement(group)
     const lost = hadFocus.current && (active === null || active === group.ownerDocument.body)
@@ -228,10 +233,13 @@ export function TaskSurface({
     >
       {/* Busy belongs here and not on the group: a screen reader may hold back a live
           region while an element around it is busy. */}
-      <div ref={contentRef} data-slot="task-content" aria-busy={busy} className="min-w-0">
-        <BeforeRemoval key={waiting ? "placeholder" : isEmpty ? "empty" : "content"} run={rememberFocus}>
-          {waiting ? (placeholder === undefined ? LINES : placeholder) : isEmpty ? empty : children}
-        </BeforeRemoval>
+      <div data-slot="task-content" aria-busy={busy} className="min-w-0" style={pending ? { position: "relative" } : undefined}>
+        {pending}
+        <div ref={contentRef}>
+          <BeforeRemoval key={waiting ? "placeholder" : isEmpty ? "empty" : "content"} run={rememberFocus}>
+            {waiting ? null : isEmpty ? empty : children}
+          </BeforeRemoval>
+        </div>
       </div>
       <div data-slot="task-status" className="flex min-h-8 min-w-0 flex-wrap items-center gap-2">
         {/* These two stay mounted, and only a new phase changes their text. */}
@@ -246,8 +254,8 @@ export function TaskSurface({
               error && "[--destructive-ink:color-mix(in_oklch,var(--destructive)_82%,black)] dark:[--destructive-ink:var(--destructive)] text-(color:--destructive-ink)"
             )}
           >
-            {/* The caller's own empty message already says it. */}
-            {problem || (isEmpty && empty != null ? "" : status)}
+            {/* The skeleton or the caller’s empty message already says it. */}
+            {problem || ((waiting && task.phase === "loading") || (isEmpty && empty != null) ? "" : status)}
           </span>
           {progress !== null && (
             <span

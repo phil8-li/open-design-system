@@ -26,6 +26,55 @@ private actor SearchService {
 }
 
 final class SurfaceTests: XCTestCase {
+    func testCollectionLoading() {
+        for count: Int? in [0, 1, 2, 5, nil] {
+            XCTAssertEqual(MobileCollectionLoad(rows: 0, count: count).placeholderCount, count ?? 1)
+        }
+        XCTAssertEqual(MobileCollectionLoad(rows: 0, count: 0), .pending(0))
+        XCTAssertEqual(MobileCollectionLoad(rows: 0, complete: true), .empty)
+        XCTAssertEqual(MobileCollectionLoad(rows: 0, failed: true), .failed)
+        XCTAssertEqual(MobileCollectionLoad(rows: 2, failed: true), .content)
+        XCTAssertEqual(MobileCollectionLoad(rows: 2, count: 5).placeholderCount, 0)
+    }
+
+    @MainActor func testIdleSearchHasNoPlaceholders() async {
+        let model = MobileAsyncSearchModel<ResultItem> { _ in [] }
+        XCTAssertEqual(model.results(rows: 0), .idle)
+        XCTAssertEqual(model.results(rows: 1), .content)
+        model.setQuery("one")
+        XCTAssertEqual(model.results(rows: 0, count: 2), .pending(2))
+        model.setQuery("")
+        XCTAssertEqual(model.results(rows: 0, count: 2), .idle)
+        model.setQuery("two")
+        model.setEnabled(false)
+        model.setEnabled(true)
+        XCTAssertEqual(model.results(rows: 0), .idle)
+        XCTAssertEqual(model.results(rows: 0).placeholderCount, 0)
+    }
+
+    @MainActor func testRefreshKeepsRowsUntilACompleteRead() async {
+        let service = SearchService()
+        let model = MobileAsyncSearchModel(sleep: { _ in }, search: service.search)
+        XCTAssertEqual(model.results(rows: 0), .idle)
+        model.setQuery("one")
+        await service.waitFor("one")
+        await service.finish("one")
+        for _ in 0..<1000 where model.items.isEmpty { await Task.yield() }
+        XCTAssertEqual(model.results(rows: 0), .empty)
+        model.retry()
+        XCTAssertEqual(model.results(rows: model.items.count), .content)
+        XCTAssertEqual(model.items.first?.id, "one")
+        await service.waitFor("one")
+        await service.finish("one", error: true)
+        for _ in 0..<1000 where model.state == .loading { await Task.yield() }
+        XCTAssertEqual(model.items.first?.id, "one")
+        XCTAssertEqual(model.results(rows: 0), .failed)
+        model.setQuery("two")
+        XCTAssertTrue(model.items.isEmpty)
+        XCTAssertEqual(model.results(rows: 0), .pending(nil))
+        model.cancel()
+    }
+
     @MainActor func testQueriesReplacedDuringDebounceNeverReachService() async {
         let service = SearchService()
         let model = MobileAsyncSearchModel(sleep: { _ in await Task.yield() }, search: service.search)

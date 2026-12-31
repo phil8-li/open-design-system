@@ -48,10 +48,29 @@ struct StudioCollection: View {
                         StudioControls(session: session, showsDock: openSidebar != nil)
                     } else {
                         MobileSearchBar(model: search, prompt: "Search by title or location")
-                        ForEach(records) { record in card(record) }
-                        if records.isEmpty && search.state != .loading {
-                            emptyResults
+                        let rows = records
+                        let load = search.results(rows: rows.count)
+                        VStack(alignment: .leading, spacing: DesignTokens.spacing.scale.lg) {
+                            switch load {
+                            case .content:
+                                ForEach(rows) { record in card(record) }
+                            case .pending:
+                                VStack(spacing: DesignTokens.spacing.scale.lg) {
+                                    ForEach(0..<load.placeholderCount, id: \.self) { _ in
+                                        cardLabel(nil)
+                                            .padding(DesignTokens.spacing.scale.lg)
+                                            .background(DesignTokens.color.backgroundSecondary.semantic.color,
+                                                        in: RoundedRectangle(cornerRadius: DesignTokens.radius.roles.cardPt))
+                                    }
+                                }
+                                .mobileSkeleton()
+                            case .idle:
+                                if search.query.isEmpty { emptyResults } // The local collection is complete.
+                            case .empty: emptyResults
+                            case .failed: EmptyView() // The search bar owns recovery.
+                            }
                         }
+                        .mobileLoadingHandoff(loading: load.placeholderCount > 0)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -83,27 +102,32 @@ struct StudioCollection: View {
         }
     }
 
+    private func cardLabel(_ record: Record?) -> some View {
+        let overlay = session.domain == .archive
+        return VStack(alignment: .leading, spacing: DesignTokens.spacing.scale.sm) {
+            Label(record?.location ?? "Location", systemImage: record?.symbol ?? "square.fill")
+                .font(DesignTokens.typography.scale.bodySm.role.font())
+                .foregroundStyle(DesignTokens.color.textIconSecondary.semantic.color)
+                .padding(.trailing, overlay ? DesignTokens.interaction.touchTarget : 0)
+                .frame(minHeight: overlay ? CGFloat(DesignTokens.interaction.touchTarget) : nil)
+            Text(record?.title ?? "Entry title")
+                .font(DesignTokens.typography.scale.bodySemibold.role.font())
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+            if let record, session.saved.contains(record.id) {
+                Label("Saved", systemImage: "bookmark.fill").font(DesignTokens.typography.scale.caption.role.font())
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: DesignTokens.interaction.touchTarget, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
     private func card(_ record: Record) -> some View {
         let overlay = session.domain == .archive
         return Button {
             session.path.append(record)
         } label: {
-            VStack(alignment: .leading, spacing: DesignTokens.spacing.scale.sm) {
-                Label(record.location, systemImage: record.symbol)
-                    .font(DesignTokens.typography.scale.bodySm.role.font())
-                    .foregroundStyle(DesignTokens.color.textIconSecondary.semantic.color)
-                    .padding(.trailing, overlay ? DesignTokens.interaction.touchTarget : 0)
-                    .frame(minHeight: overlay ? CGFloat(DesignTokens.interaction.touchTarget) : nil)
-                Text(record.title)
-                    .font(DesignTokens.typography.scale.bodySemibold.role.font())
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                if session.saved.contains(record.id) {
-                    Label("Saved", systemImage: "bookmark.fill").font(DesignTokens.typography.scale.caption.role.font())
-                }
-            }
-            .frame(maxWidth: .infinity, minHeight: DesignTokens.interaction.touchTarget, alignment: .leading)
-            .contentShape(Rectangle())
+            cardLabel(record)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("studio.record.\(record.id)")

@@ -241,7 +241,8 @@ If you render on a server, restore the same snapshot before you hydrate, so that
 | --- | --- |
 | `task`, `label` | Required. The label names the task for screen readers, so make it different for each task |
 | `children` | Your content. It stays mounted in every phase, except while `content` is `none` and the task loads or is empty |
-| `placeholder` | Shown while the first content loads. The default is two quiet lines |
+| `placeholder` | One item or a function of its zero-based index. The default item is two quiet lines |
+| `placeholderCount` | Expected items on the first read. Unknown draws one, zero draws none. Keep cached content in the task and its children during refresh |
 | `empty` | Shown when the task is done without content. Say why it is empty and what comes next |
 | `onCancel`, `onRetry`, `onResume` | Each one makes its button possible. Without the callback there is no button |
 | `disabled`, `selected` | `disabled` stops the button and leaves the content readable |

@@ -1,12 +1,16 @@
 "use client";
 "use client";
 import {
+  usePlaceholders
+} from "./chunks/chunk-AXWDZO6W.js";
+import "./chunks/chunk-S6HU3BIG.js";
+import {
   Button
 } from "./chunks/chunk-RWN5ODHI.js";
 import "./chunks/chunk-I2C2WBIF.js";
 import {
   Skeleton
-} from "./chunks/chunk-YISL6R3R.js";
+} from "./chunks/chunk-6IMCSWER.js";
 import "./chunks/chunk-AON3I57L.js";
 import {
   cn
@@ -506,7 +510,8 @@ function TaskSurface({
   task,
   label,
   children,
-  placeholder,
+  placeholder = LINES,
+  placeholderCount,
   empty,
   disabled = false,
   selected = false,
@@ -523,14 +528,15 @@ function TaskSurface({
   const progress = busy && Number.isFinite(task.progress) ? Math.min(1, Math.max(0, task.progress)) : null;
   const action = busy ? onCancel && "stop" : task.recoverable || task.phase === "cancelled" ? task.cursor !== null && onResume ? "resume" : onRetry && "retry" : void 0;
   const contentRef = React.useRef(null);
+  const pending = usePlaceholders(contentRef, waiting && task.phase === "loading", task.content !== "none", placeholderCount, placeholder, "div");
   const buttonRef = React.useRef(null);
   const hadFocus = React.useRef(false);
   const rememberFocus = React.useCallback(() => {
-    const group = contentRef.current?.parentElement;
+    const group = contentRef.current?.parentElement?.parentElement;
     if (group?.contains(activeElement(group))) hadFocus.current = true;
   }, []);
   React.useLayoutEffect(() => {
-    const group = contentRef.current?.parentElement;
+    const group = contentRef.current?.parentElement?.parentElement;
     if (!group) return;
     const active = activeElement(group);
     const lost = hadFocus.current && (active === null || active === group.ownerDocument.body);
@@ -573,7 +579,10 @@ function TaskSurface({
         className
       ),
       children: [
-        /* @__PURE__ */ jsx("div", { ref: contentRef, "data-slot": "task-content", "aria-busy": busy, className: "min-w-0", children: /* @__PURE__ */ jsx(BeforeRemoval, { run: rememberFocus, children: waiting ? placeholder === void 0 ? LINES : placeholder : isEmpty ? empty : children }, waiting ? "placeholder" : isEmpty ? "empty" : "content") }),
+        /* @__PURE__ */ jsxs("div", { "data-slot": "task-content", "aria-busy": busy, className: "min-w-0", style: pending ? { position: "relative" } : void 0, children: [
+          pending,
+          /* @__PURE__ */ jsx("div", { ref: contentRef, children: /* @__PURE__ */ jsx(BeforeRemoval, { run: rememberFocus, children: waiting ? null : isEmpty ? empty : children }, waiting ? "placeholder" : isEmpty ? "empty" : "content") })
+        ] }),
         /* @__PURE__ */ jsxs("div", { "data-slot": "task-status", className: "flex min-h-8 min-w-0 flex-wrap items-center gap-2", children: [
           /* @__PURE__ */ jsx("span", { role: "status", className: "sr-only", children: status && labels.announcement(status, label) }),
           /* @__PURE__ */ jsx("span", { role: "alert", className: "sr-only", children: problem && labels.announcement(problem, label) }),
@@ -586,7 +595,7 @@ function TaskSurface({
                   "min-w-0 text-caption break-words text-muted-foreground",
                   error && "[--destructive-ink:color-mix(in_oklch,var(--destructive)_82%,black)] dark:[--destructive-ink:var(--destructive)] text-(color:--destructive-ink)"
                 ),
-                children: problem || (isEmpty && empty != null ? "" : status)
+                children: problem || (waiting && task.phase === "loading" || isEmpty && empty != null ? "" : status)
               }
             ),
             progress !== null && /* @__PURE__ */ jsx(

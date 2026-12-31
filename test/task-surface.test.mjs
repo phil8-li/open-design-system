@@ -79,6 +79,25 @@ test("server render: useTask reads the store, and an unknown task is idle", () =
   assert.match(html, /role="alert"[^>]*><\/span>/)
 })
 
+test("task skeletons match the expected items and disappear on refresh", () => {
+  const task = reduceTask(idleTask("rows"), { type: "start" })
+  const draw = (state, placeholderCount) => renderToString(h(TaskSurface, {
+    task: state, label: "Rows", placeholderCount,
+    placeholder: index => h("span", { "data-row": index }),
+  }, "Cached"))
+  for (const count of [0, 1, 2, 5, undefined]) {
+    const html = draw(task, count)
+    assert.equal(html.match(/data-row=/g)?.length ?? 0, count ?? 1)
+    assert.equal(html.match(/Loading/g)?.length, 1)
+    assert.doesNotMatch(html, /Cached/)
+  }
+  const action = reduceTask(idleTask("save"), { type: "start", mode: "submit" })
+  assert.doesNotMatch(draw(action, 5), /data-row=/)
+  const refresh = reduceTask(reduceTask(task, { type: "done" }), { type: "start" })
+  assert.match(draw(refresh, 5), /Cached/)
+  assert.doesNotMatch(draw(refresh, 5), /data-row=/)
+})
+
 test("one button at most, and only with a callback for it", () => {
   const callbacks = { onCancel() {}, onRetry() {}, onResume() {} }
   const play = (...events) => events.reduce(reduceTask, idleTask("a"))

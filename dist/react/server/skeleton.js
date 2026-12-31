@@ -45,7 +45,9 @@ function Skeleton({
       "data-slot": SKELETON_SLOT,
       "data-shape": shape,
       className: className ? cn(baseClass, className) : baseClass,
-      ...props
+      ...props,
+      inert: true,
+      "aria-hidden": "true"
     }
   );
 }

@@ -197,3 +197,13 @@ Open the generated project to switch between Field Dispatch and Botanical Archiv
 Launch arguments (no leading dash) can be combined: `toast`, `toast-error` or `toast-large`; `width-320`, `width-390`, `width-430` or `wide`; `dark`, `rtl`, `ax5`, `reduce-motion` and `reduce-transparency`. Width arguments produce fixed-size renderings, not device measurements. A toast preset shows appearance, not successful gesture execution. `resize` toggles a 390/900 pt preview in place. `title-boundary` adds a detail ruler: Below and Above move the multiline title to either side of the bar, and the readout shows the measured gap in points. UI tests check the system-reported modal subtree and control order, hit testing, a single accessible title and the availability of the return target. Modality in automation does not establish what VoiceOver reads or where its cursor lands.
 
 Use a physical device for VoiceOver announcements, focus return, a hardware keyboard, interactive back, rotation while editing, drag interruption and system accessibility settings. A passing Linux suite cannot verify these, and screenshots alone cannot verify behavior.
+
+## Content loading
+
+Use `MobileCollectionLoad(rows:complete:failed:count:)` for lists and card grids. Pass the visible row count after filtering, including cached rows. For search, `model.results(rows:count:)` supplies the read state. Keep the search field and known page chrome outside the pending region.
+
+- Search returns `.idle` when there are no visible rows, no active read and no completed result, including after clearing or re-enabling search. Show the browse view or a prompt.
+- `.content` keeps visible rows during refresh or failure. `.empty` requires a complete zero result. Show recovery for `.failed`.
+- For `.pending`, draw `0..<load.placeholderCount` in the loaded order. Unknown draws one and a zero hint draws none. Reuse the row layout. Substitute shapes for custom images, icons, badges and dates that ignore SwiftUI redaction.
+- Apply `.mobileSkeleton(visible:)` once to the whole placeholder group. It uses `mobileUIStrings.loading` and disables input. Pass false when keeping an inactive page mounted. Put `.mobileLoadingHandoff(loading: load.placeholderCount > 0)` on the stable results container.
+- Reserve `MobileStateView(.loading)` for action progress. See [loading and launch motion](../docs/MICRO-INTERACTIONS.md#11-loading-states).
