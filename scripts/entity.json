@@ -68,7 +68,7 @@
     "portableSubpaths": 7,
     "catalogRuntimeExports": 6,
     "packageExports": 53,
-    "portableCssFiles": 18,
+    "portableCssFiles": 19,
     "vanillaJsHelpers": 2,
     "figmaJsonFiles": 2,
     "figmaRgbaEntries": 82,
@@ -88,10 +88,10 @@
     "linkedIconsAuthored": 108,
     "linkedIconsLucide": 66,
     "linkedInkIllustrations": 30,
-    "testFiles": 32,
-    "packedFiles": 354,
-    "packedKib": 572,
-    "unpackedKib": 2590
+    "testFiles": 33,
+    "packedFiles": 356,
+    "packedKib": 573,
+    "unpackedKib": 2591
   },
   "siblingLibraries": [
     {
