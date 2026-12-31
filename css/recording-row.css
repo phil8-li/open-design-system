@@ -22,3 +22,161 @@
   --ods-recording-ease-strong-out: var(--ease-strong-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 /* @tokens end */
+
+.ods-recording-card {
+  padding: var(--ods-recording-card-padding);
+  border-radius: var(--radius-3xl);
+  color: var(--foreground);
+  background: var(--card);
+}
+.ods-recording-text {
+  display: grid;
+  margin: calc(var(--ods-recording-text-inset) - var(--ods-recording-card-padding));
+}
+.ods-recording-text > * {
+  grid-area: 1 / 1;
+  border: none;
+  resize: none;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ods-recording-text > div { visibility: hidden; pointer-events: none; }
+.ods-recording-text textarea:read-only { color: transparent; }
+.ods-recording-text textarea:read-only + div { visibility: visible; }
+.ods-recording-text span { color: var(--muted-foreground); }
+.ods-recording-notice {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.ods-recording-row {
+  display: flex;
+  justify-content: flex-end;
+  min-height: var(--ods-recording-row-min);
+  animation: ods-recording-enter var(--ods-recording-enter-ms) var(--ods-recording-ease-strong-out);
+}
+/* A legacy composer has already inset the field and reserved the smaller action line. */
+.ods-composer .ods-recording-row {
+  margin-block: calc((var(--ods-recording-circle) - var(--ods-recording-target)) / 2);
+  margin-inline: calc(var(--ods-recording-card-padding) - var(--ods-recording-text-inset));
+}
+.ods-composer .ods-recording-text { margin: 0; }
+@keyframes ods-recording-enter { from { opacity: 0 } }
+.ods-recording-control, .ods-recording-control > span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  corner-shape: round;
+}
+.ods-recording-control {
+  flex: none;
+  width: var(--ods-recording-target);
+  height: var(--ods-recording-target);
+  border: none;
+  padding: 0;
+  color: var(--foreground);
+  background: none;
+  cursor: pointer;
+}
+.ods-recording-control > span {
+  width: var(--ods-recording-circle);
+  height: var(--ods-recording-circle);
+  background: var(--secondary);
+}
+.ods-recording-control i {
+  width: var(--ods-recording-stop-size);
+  height: var(--ods-recording-stop-size);
+  background: currentColor;
+  border-radius: var(--ods-recording-stop-radius);
+  corner-shape: round;
+}
+.ods-recording-control svg { width: var(--ods-recording-discard-icon); height: auto; }
+.ods-recording-control:enabled:is(:hover,:active) > span { background: var(--secondary-hover); }
+.ods-recording-control[data-kind=send] > span {
+  color: var(--primary-foreground);
+  background: var(--foreground);
+}
+.ods-recording-control[data-kind=send] svg { width: var(--icon-action, 1rem); }
+.ods-recording-control[data-kind=send]:enabled:is(:hover,:active) > span {
+  background: color-mix(in srgb, var(--foreground) 82%, var(--card));
+}
+.ods-recording-control:disabled { opacity: .45; cursor: default; }
+.ods-recording-control:focus-visible, .ods-recording-error button:focus-visible {
+  outline: 2px solid var(--ring);
+}
+.ods-recording-error {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: var(--space-sm);
+  padding-inline: var(--space-sm);
+  overflow-wrap: anywhere;
+}
+.ods-recording-error button {
+  min-width: var(--ods-recording-target);
+  min-height: var(--ods-recording-target);
+  text-decoration: underline;
+  cursor: pointer;
+  max-width: 100%;
+}
+.ods-recording-wave {
+  --diameter: var(--ods-recording-bar-width);
+  --shaft: calc(var(--ods-recording-bar-max) - var(--diameter));
+  flex: 1;
+  align-self: center;
+  margin-inline: calc(var(--ods-recording-wave-inset) - (var(--ods-recording-target) - var(--ods-recording-circle)) / 2);
+  height: var(--ods-recording-bar-max);
+  contain: strict;
+  overflow: clip;
+}
+.ods-recording-wave > div { position: relative; height: 100%; transform: translateX(0); will-change: transform; }
+.ods-recording-wave i {
+  --rise: calc(var(--level) * var(--shaft));
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translateX(calc(mod(var(--slot) - var(--cursor), var(--count)) * var(--step)));
+}
+.ods-recording-wave b, .ods-recording-wave i::before, .ods-recording-wave i::after {
+  content: "";
+  position: absolute;
+  width: var(--diameter);
+  height: var(--diameter);
+  background: currentColor;
+  border-radius: 50%;
+  corner-shape: round;
+  transform: translateY(calc(-50% - var(--rise) / 2));
+}
+.ods-recording-wave i::after { transform: translateY(calc(-50% + var(--rise) / 2)); }
+.ods-recording-wave b {
+  border-radius: 0;
+  height: var(--shaft);
+  transform: translateY(-50%) scaleY(var(--level));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ods-recording-row[data-state=finishing] .ods-recording-wave :is(b,i),
+  .ods-recording-row[data-state=finishing] .ods-recording-wave i::before,
+  .ods-recording-row[data-state=finishing] .ods-recording-wave i::after {
+    transition: transform var(--ods-recording-enter-ms), opacity var(--ods-recording-enter-ms);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ods-recording-row { animation: none; }
+}
+@media (forced-colors: active) {
+  .ods-recording-control > span { border: 1px solid ButtonText; }
+  .ods-recording-wave, .ods-recording-control i, .ods-recording-text textarea:read-only {
+    forced-color-adjust: none;
+  }
+  .ods-recording-wave { color: CanvasText; }
+}
