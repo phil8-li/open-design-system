@@ -1,0 +1,1467 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "five-rows-two-headings-00000",
+      "bits": "00000",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        }
+      ],
+      "expected": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-00001",
+      "bits": "00001",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        }
+      ],
+      "expected": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "single"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-00010",
+      "bits": "00010",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        }
+      ],
+      "expected": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "single",
+        "none"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-00011",
+      "bits": "00011",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        }
+      ],
+      "expected": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "start",
+        "end"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-00100",
+      "bits": "00100",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        }
+      ],
+      "expected": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "single",
+        "none",
+        "none"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-00101",
+      "bits": "00101",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        }
+      ],
+      "expected": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "single",
+        "none",
+        "single"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-00110",
+      "bits": "00110",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        }
+      ],
+      "expected": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "start",
+        "end",
+        "none"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-00111",
+      "bits": "00111",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        }
+      ],
+      "expected": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "start",
+        "middle",
+        "end"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-01000",
+      "bits": "01000",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        }
+      ],
+      "expected": [
+        "none",
+        "none",
+        "single",
+        "none",
+        "none",
+        "none",
+        "none"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-01001",
+      "bits": "01001",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        }
+      ],
+      "expected": [
+        "none",
+        "none",
+        "single",
+        "none",
+        "none",
+        "none",
+        "single"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-01010",
+      "bits": "01010",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        }
+      ],
+      "expected": [
+        "none",
+        "none",
+        "single",
+        "none",
+        "none",
+        "single",
+        "none"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-01011",
+      "bits": "01011",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        }
+      ],
+      "expected": [
+        "none",
+        "none",
+        "single",
+        "none",
+        "none",
+        "start",
+        "end"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-01100",
+      "bits": "01100",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        }
+      ],
+      "expected": [
+        "none",
+        "none",
+        "start",
+        "middle",
+        "end",
+        "none",
+        "none"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-01101",
+      "bits": "01101",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        }
+      ],
+      "expected": [
+        "none",
+        "none",
+        "start",
+        "middle",
+        "end",
+        "none",
+        "single"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-01110",
+      "bits": "01110",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        }
+      ],
+      "expected": [
+        "none",
+        "none",
+        "start",
+        "middle",
+        "middle",
+        "end",
+        "none"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-01111",
+      "bits": "01111",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        }
+      ],
+      "expected": [
+        "none",
+        "none",
+        "start",
+        "middle",
+        "middle",
+        "middle",
+        "end"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-10000",
+      "bits": "10000",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        }
+      ],
+      "expected": [
+        "none",
+        "single",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-10001",
+      "bits": "10001",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        }
+      ],
+      "expected": [
+        "none",
+        "single",
+        "none",
+        "none",
+        "none",
+        "none",
+        "single"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-10010",
+      "bits": "10010",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        }
+      ],
+      "expected": [
+        "none",
+        "single",
+        "none",
+        "none",
+        "none",
+        "single",
+        "none"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-10011",
+      "bits": "10011",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        }
+      ],
+      "expected": [
+        "none",
+        "single",
+        "none",
+        "none",
+        "none",
+        "start",
+        "end"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-10100",
+      "bits": "10100",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        }
+      ],
+      "expected": [
+        "none",
+        "single",
+        "none",
+        "none",
+        "single",
+        "none",
+        "none"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-10101",
+      "bits": "10101",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        }
+      ],
+      "expected": [
+        "none",
+        "single",
+        "none",
+        "none",
+        "single",
+        "none",
+        "single"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-10110",
+      "bits": "10110",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        }
+      ],
+      "expected": [
+        "none",
+        "single",
+        "none",
+        "none",
+        "start",
+        "end",
+        "none"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-10111",
+      "bits": "10111",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        }
+      ],
+      "expected": [
+        "none",
+        "single",
+        "none",
+        "none",
+        "start",
+        "middle",
+        "end"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-11000",
+      "bits": "11000",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        }
+      ],
+      "expected": [
+        "none",
+        "start",
+        "end",
+        "none",
+        "none",
+        "none",
+        "none"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-11001",
+      "bits": "11001",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        }
+      ],
+      "expected": [
+        "none",
+        "start",
+        "end",
+        "none",
+        "none",
+        "none",
+        "single"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-11010",
+      "bits": "11010",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        }
+      ],
+      "expected": [
+        "none",
+        "start",
+        "end",
+        "none",
+        "none",
+        "single",
+        "none"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-11011",
+      "bits": "11011",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        }
+      ],
+      "expected": [
+        "none",
+        "start",
+        "end",
+        "none",
+        "none",
+        "start",
+        "end"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-11100",
+      "bits": "11100",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": false
+        }
+      ],
+      "expected": [
+        "none",
+        "start",
+        "middle",
+        "middle",
+        "end",
+        "none",
+        "none"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-11101",
+      "bits": "11101",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        },
+        {
+          "kind": "row",
+          "unread": true
+        }
+      ],
+      "expected": [
+        "none",
+        "start",
+        "middle",
+        "middle",
+        "end",
+        "none",
+        "single"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-11110",
+      "bits": "11110",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        }
+      ],
+      "expected": [
+        "none",
+        "start",
+        "middle",
+        "middle",
+        "middle",
+        "end",
+        "none"
+      ]
+    },
+    {
+      "name": "five-rows-two-headings-11111",
+      "bits": "11111",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        }
+      ],
+      "expected": [
+        "none",
+        "start",
+        "middle",
+        "middle",
+        "middle",
+        "middle",
+        "end"
+      ]
+    },
+    {
+      "name": "empty",
+      "items": [],
+      "expected": []
+    },
+    {
+      "name": "single-read-row",
+      "items": [
+        {
+          "kind": "row",
+          "unread": false
+        }
+      ],
+      "expected": [
+        "none"
+      ]
+    },
+    {
+      "name": "single-unread-row",
+      "items": [
+        {
+          "kind": "row",
+          "unread": true
+        }
+      ],
+      "expected": [
+        "single"
+      ]
+    },
+    {
+      "name": "headings-only",
+      "items": [
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "heading"
+        }
+      ],
+      "expected": [
+        "none",
+        "none"
+      ]
+    },
+    {
+      "name": "trailing-heading-after-unread",
+      "items": [
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "heading"
+        }
+      ],
+      "expected": [
+        "single",
+        "none"
+      ]
+    },
+    {
+      "name": "two-interior-headings-all-unread",
+      "items": [
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "row",
+          "unread": false
+        }
+      ],
+      "expected": [
+        "start",
+        "middle",
+        "middle",
+        "middle",
+        "middle",
+        "end",
+        "none"
+      ]
+    },
+    {
+      "name": "consecutive-headings-between-unread",
+      "items": [
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": true
+        }
+      ],
+      "expected": [
+        "start",
+        "middle",
+        "middle",
+        "end"
+      ]
+    },
+    {
+      "name": "consecutive-headings-next-to-read",
+      "items": [
+        {
+          "kind": "row",
+          "unread": true
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "heading"
+        },
+        {
+          "kind": "row",
+          "unread": false
+        }
+      ],
+      "expected": [
+        "single",
+        "none",
+        "none",
+        "none"
+      ]
+    }
+  ]
+}
