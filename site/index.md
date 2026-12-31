@@ -92,7 +92,7 @@ Open Design System is installed from an immutable GitHub commit tarball (not pub
 ### Install the pinned tarball
 
 ```sh
-npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/50ded6dddabf8b2ec560e1d753e2d7013aeba6ad
+npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/2c6bc846593bfbe3e9c0b7d707398eb47c99d8eb
 ```
 
 ### React 19 usage

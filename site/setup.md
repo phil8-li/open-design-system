@@ -12,7 +12,7 @@ Runbook for AI coding agents and developers adopting **Open Design System** (`@p
 
 - Website: https://phil8-li.github.io/open-design-system/
 - Repository (MIT): https://github.com/phil8-li/open-design-system
-- Pinned revision: `50ded6dddabf8b2ec560e1d753e2d7013aeba6ad` (v0.2.0)
+- Pinned revision: `2c6bc846593bfbe3e9c0b7d707398eb47c99d8eb` (v0.2.0)
 - Last updated: 2026-12-29
 
 ## 1. Check prerequisites
@@ -50,7 +50,7 @@ git --version
 Run inside the host application directory (or skip to step 6 if you are cloning the repository itself to inspect or contribute):
 
 ```sh
-npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/50ded6dddabf8b2ec560e1d753e2d7013aeba6ad
+npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/2c6bc846593bfbe3e9c0b7d707398eb47c99d8eb
 ```
 
 Commit the updated `package.json` and `package-lock.json` so local development and CI resolve the same commit.
@@ -216,7 +216,7 @@ Every public name: [docs/API.md](https://github.com/phil8-li/open-design-system/
 Stop immediately and show the user the exact failing command and its final lines of error output. Do not guess alternative package names, publish flags, or undocumented imports.
 
 - **Unsupported Node version:** Switch to Node.js 24 or later and rerun `npm ci` or `npm install`.
-- **404 or network error on `codeload.github.com`:** Confirm outbound HTTPS access to GitHub and verify the commit hash is verbatim (`50ded6dddabf8b2ec560e1d753e2d7013aeba6ad`). Note that `@phil8-li/open-icon-library` is also fetched from `codeload.github.com`.
+- **404 or network error on `codeload.github.com`:** Confirm outbound HTTPS access to GitHub and verify the commit hash is verbatim (`2c6bc846593bfbe3e9c0b7d707398eb47c99d8eb`). Note that `@phil8-li/open-icon-library` is also fetched from `codeload.github.com`.
 - **Peer dependency conflict on React:** React primitives require React 19 (`^19.0.0`). On older React versions or other frameworks, use only the portable `css/`, `tokens`, `tokens/`, `figma/`, and `js/` entries.
 - **Scoped stylesheets** for Separator and EmptyState require Tailwind CSS 4.1 or later (`@source inline`). Use `compiled-tailwind.css` on Tailwind 4.0 or without Tailwind.
 - **Missing icons in `/preview/`:** Run `npm run preview:prepare` (or `npm run preview`) so the ignored `preview/assets/` files are generated before opening `preview/index.html`.

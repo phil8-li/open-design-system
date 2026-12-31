@@ -24,7 +24,7 @@ It is for people and coding agents who build dense, keyboard-first web apps.
 You need Node.js 24 or later and React 19. Tailwind is optional.
 
 ```sh
-npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/50ded6dddabf8b2ec560e1d753e2d7013aeba6ad react@19 react-dom@19
+npm install https://codeload.github.com/phil8-li/open-design-system/tar.gz/2c6bc846593bfbe3e9c0b7d707398eb47c99d8eb react@19 react-dom@19
 ```
 
 The address names one commit, so your app and your CI get the same files. Commit your lockfile.
