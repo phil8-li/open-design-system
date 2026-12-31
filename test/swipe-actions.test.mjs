@@ -383,7 +383,16 @@ function InteractiveApp() {
       <SwipeActions data-testid="row-1" group={group} actions={makeActions(1, m => push("r1:" + m))}>
         <div style={{ padding: "14px 16px" }}>Row One</div>
       </SwipeActions>
-      <SwipeActions data-testid="row-2" group={group} actions={makeActions(2, m => push("r2:" + m))}>
+      <SwipeActions
+        data-testid="row-2"
+        group={group}
+        actions={[
+          { id: "mute", label: "Mute", icon: <Icon name="mute" /> },
+          { id: "archive", label: "Archive", icon: <Icon name="archive" />, main: true, fullSwipe: true, destructive: true, undoable: true, undoMessage: "Archived" },
+        ]}
+        onAction={id => push("r2:" + id)}
+        onUndo={id => push("r2:undo:" + id)}
+      >
         <div style={{ padding: "14px 16px" }}>Row Two</div>
       </SwipeActions>
       <SwipeActions data-testid="row-3" group={group} actions={makeActions(3, m => push("r3:" + m))}>
@@ -772,9 +781,32 @@ test("browser: gestures, reveal geometry, cards with inner controls, keyboard/lo
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
     await until(() => !document.querySelector('[data-slot="dropdown-menu-content"]'), "menu closed")
 
+    // Verify non-undoable action ("mute") with row-level onUndo does NOT enter undo, while undoable ("archive") DOES!
+    r2.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 207, pointerType: "touch", isPrimary: true, button: 0, buttons: 1, clientX: 300, clientY: y }))
+    await sleep(140)
+    r2.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 207, pointerType: "touch", isPrimary: true, button: 0, buttons: 1, clientX: 160, clientY: y }))
+    r2.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 207, pointerType: "touch", isPrimary: true, button: 0, buttons: 0, clientX: 160, clientY: y }))
+    await settled()
+    r2.querySelector('[data-swipe-action="mute"]').click()
+    await settled()
+    const r2StateAfterMute = r2.getAttribute("data-state")
+
+    // Now open row 2 again and click undoable "archive" -> enters Undo -> click Undo -> fires row-level onUndo("archive")!
+    r2.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 208, pointerType: "touch", isPrimary: true, button: 0, buttons: 1, clientX: 300, clientY: y }))
+    await sleep(140)
+    r2.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 208, pointerType: "touch", isPrimary: true, button: 0, buttons: 1, clientX: 160, clientY: y }))
+    r2.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 208, pointerType: "touch", isPrimary: true, button: 0, buttons: 0, clientX: 160, clientY: y }))
+    await settled()
+    r2.querySelector('[data-swipe-action="archive"]').click()
+    await until(() => r2.getAttribute("data-state") === "undo", "r2 undo after archive")
+    r2.querySelector(".ods-swipe-undo-btn").click()
+    await until(() => r2.getAttribute("data-state") === "closed", "r2 closed after undo")
+    const r2LogAfterUndo = window.__getLog().filter(s => s.startsWith("r2:"))
+
     const r2Rect = r2.getBoundingClientRect()
     return {
-      afterBackEdge, afterOpposite, afterVertical, openBeforeScroll, closedAfterScroll, closedAfterBlur, menuItemsViaMore,
+      afterBackEdge, afterOpposite, afterVertical, openBeforeScroll, closedAfterScroll, closedAfterBlur,
+      menuItemsViaMore, r2StateAfterMute, r2LogAfterUndo,
       lpX: Math.round(r2Rect.left + r2Rect.width / 2), lpY: Math.round(r2Rect.top + r2Rect.height / 2),
     }
   })()`)
@@ -785,6 +817,8 @@ test("browser: gestures, reveal geometry, cards with inner controls, keyboard/lo
   assert.equal(extra.closedAfterScroll, "closed")
   assert.equal(extra.closedAfterBlur, "closed")
   assert.deepEqual(extra.menuItemsViaMore, ["Mute", "Archive"])
+  assert.equal(extra.r2StateAfterMute, "closed", "non-undoable action must not enter undo even when row-level onUndo is set")
+  assert.deepEqual(extra.r2LogAfterUndo, ["r2:mute", "r2:archive", "r2:undo:archive"])
 
   // 12. Real CDP pointer hold (500ms) exercises useLongPress setPointerCapture and opens DropdownMenu!
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: extra.lpX, y: extra.lpY })

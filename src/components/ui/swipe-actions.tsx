@@ -52,7 +52,7 @@ type Bag = {
 }
 type St = { f: number; o: number; u?: SwipeUndoState | null }
 
-const SKIP = ".ods-swipe-action,.ods-swipe-more"
+const SKIP = ".ods-swipe-action,.ods-swipe-more,.ods-swipe-undo"
 const INNER = "a,button,input,select,textarea,[contenteditable]"
 const stopCtx = (e: { preventDefault(): void }) => e.preventDefault()
 const cap = (el: Element, id: number, on?: boolean) => {
@@ -98,8 +98,8 @@ export function SwipeActions({
 
   const run = (a: SwipeAction) => {
     if (disabled || a.disabled) return
-    close(true, 0, 271); a.onSelect?.(); onAction?.(a.id)
-    if (undo === undefined && (a.onUndo || onUndo)) {
+    b.s = 0; close(true, 0, 271); a.onSelect?.(); onAction?.(a.id)
+    if (undo === undefined && (a.onUndo || (a.undoable && onUndo))) {
       setSt(s => ({
         ...s, u: {
           message: a.undoMessage ?? a.label,

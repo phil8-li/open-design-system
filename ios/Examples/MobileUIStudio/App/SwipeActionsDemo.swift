@@ -174,10 +174,10 @@ struct SwipeActionsDemo: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(
                     DesignTokens.color.backgroundElevated.semantic.color,
-                    in: RoundedRectangle(cornerRadius: CGFloat(DesignTokens.radius.x2xl), style: .continuous)
+                    in: RoundedRectangle(cornerRadius: CGFloat(DesignTokens.radius.roles.cardPt), style: .continuous)
                 )
                 .overlay {
-                    RoundedRectangle(cornerRadius: CGFloat(DesignTokens.radius.x2xl), style: .continuous)
+                    RoundedRectangle(cornerRadius: CGFloat(DesignTokens.radius.roles.cardPt), style: .continuous)
                         .strokeBorder(DesignTokens.color.borderHairline.semantic.color, lineWidth: 1)
                 }
             }

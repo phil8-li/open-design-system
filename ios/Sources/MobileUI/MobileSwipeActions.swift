@@ -35,8 +35,8 @@ public struct MobileSwipeActions<Content: View>: View {
     private let groupOverride: MobileSwipeGroup?
     private let previewState: MobileSwipePreviewState?
     private let toast: MobileToastController?
-    private let onAction: (String) -> Void
-    private let onUndo: ((String) -> Void)?
+    private let onAction: @MainActor (String) -> Void
+    private let onUndo: (@MainActor @Sendable (String) -> Void)?
     private let content: Content
 
     @Environment(\.layoutDirection) private var layoutDirection
@@ -65,8 +65,8 @@ public struct MobileSwipeActions<Content: View>: View {
         group: MobileSwipeGroup? = nil,
         previewState: MobileSwipePreviewState? = nil,
         toast: MobileToastController? = nil,
-        onAction: @escaping (String) -> Void,
-        onUndo: ((String) -> Void)? = nil,
+        onAction: @escaping @MainActor (String) -> Void,
+        onUndo: (@MainActor @Sendable (String) -> Void)? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.id = id
@@ -272,9 +272,9 @@ public struct MobileSwipeActions<Content: View>: View {
     private func surfaceShape(lifted: Bool) -> RoundedRectangle {
         switch surface {
         case .row:
-            RoundedRectangle(cornerRadius: lifted ? CGFloat(DesignTokens.radius.xl) : 0, style: .continuous)
+            RoundedRectangle(cornerRadius: lifted ? CGFloat(DesignTokens.radius.roles.navRowPt) : 0, style: .continuous)
         case .card:
-            RoundedRectangle(cornerRadius: CGFloat(DesignTokens.radius.x2xl), style: .continuous)
+            RoundedRectangle(cornerRadius: CGFloat(DesignTokens.radius.roles.cardPt), style: .continuous)
         }
     }
 
@@ -365,7 +365,7 @@ public struct MobileSwipeActions<Content: View>: View {
         .frame(minHeight: CGFloat(policy.action))
         .background(
             SwipeColors.backgroundSecondary.semantic.color,
-            in: RoundedRectangle(cornerRadius: CGFloat(DesignTokens.radius.xl), style: .continuous)
+            in: RoundedRectangle(cornerRadius: CGFloat(DesignTokens.radius.roles.navRowPt), style: .continuous)
         )
         .accessibilityElement(children: .contain)
     }
@@ -433,6 +433,7 @@ private struct SwipePanRecognizer: UIGestureRecognizerRepresentable {
     let onDragStep: (MobileSwipeStep) -> Void
     let onDragFinish: (MobileSwipeResult) -> Void
 
+    @MainActor
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var policy: MobileSwipePolicy = .ios
         var isRTL = false
