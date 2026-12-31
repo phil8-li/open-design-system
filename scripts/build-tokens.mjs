@@ -30,6 +30,10 @@ const RESERVED_SWIFT_ROOT_NAMES = new Set([
   "RGBA", "AdaptiveColor", "Units", "DynamicTypeStyle", "TypographyRole", "CubicBezier", "SpringSpec", "platform",
 ])
 const SUPPORTED_PLATFORMS = new Set(["ios"])
+const ALLOWED_TOP_GROUPS = new Set([
+  "color", "spacing", "radius", "typography", "icon", "motion",
+  "component", "interaction", "accessibility", "layout", "pattern",
+])
 const ALLOWED_COMPONENT_KEYS = new Set([
   "rowHeight", "headerHeight", "sectionLabelHeight", "contentMax", "contentMaxWide", "pageGutter", "sectionBeat",
 ])
@@ -42,6 +46,75 @@ const ALLOWED_MODAL_REVEAL_KEYS = new Set([
   "enterScale", "exitScale", "duration", "exitDuration", "delay", "opacityDuration",
 ])
 
+const PATTERN_SCHEMAS = {
+  recording: {
+    file: "css/recording-row.css",
+    region: "pattern-recording",
+    prefix: "--ods-recording-",
+    keys: {
+      rowMin: { positive: true },
+      cardPadding: { nonNegative: true },
+      textInset: { nonNegative: true },
+      target: { positive: true },
+      circle: { positive: true },
+      discardIcon: { positive: true },
+      discardStroke: { positive: true },
+      stopSize: { positive: true },
+      stopRadius: { nonNegative: true },
+      barWidth: { positive: true },
+      barStep: { positive: true },
+      barMax: { positive: true },
+      waveInset: { nonNegative: true },
+      silenceOpacity: { min: 0, max: 1 },
+      enterMs: { positive: true },
+      levelHz: { positive: true },
+    },
+  },
+  activity: {
+    file: "css/activity-list.css",
+    region: "pattern-activity",
+    prefix: "--ods-activity-",
+    keys: {
+      inset: { nonNegative: true },
+      padBlock: { nonNegative: true },
+      identity: { positive: true },
+      face: { positive: true },
+      faceShift: { nonNegative: true },
+      faceRim: { nonNegative: true },
+      glyph: { positive: true },
+      hairline: { positive: true },
+      textGap: { nonNegative: true },
+      previewGap: { nonNegative: true },
+      previewWidth: { positive: true },
+      previewHeight: { positive: true },
+      statusGap: { nonNegative: true },
+      status: { positive: true },
+      dot: { positive: true },
+      headingBefore: { nonNegative: true },
+      headingAfter: { nonNegative: true },
+    },
+  },
+  swipe: {
+    file: "css/swipe-actions.css",
+    region: "pattern-swipe",
+    prefix: "--ods-swipe-",
+    keys: {
+      action: { positive: true },
+      gap: { nonNegative: true },
+      start: { positive: true },
+      backEdge: { nonNegative: true },
+      axisRatio: { positive: true },
+      openPast: { positive: true },
+      flickVelocity: { positive: true },
+      armPast: { positive: true },
+      overResistance: { min: 0, max: 1 },
+      revealScale: { min: 0, max: 1 },
+    },
+  },
+}
+const ALLOWED_PATTERN_GROUPS = new Set(Object.keys(PATTERN_SCHEMAS))
+const PATTERN_UNITLESS_RE = /(?:Hz|Ratio|Scale|Opacity|Resistance|Velocity)$/
+
 const EXTENSION_NS = "io.github.phil8-li.open-design-system"
 
 const REQUIRED_TYPE_RUNGS = [
@@ -53,6 +126,9 @@ const REQUIRED_TYPE_RUNGS = [
 const TEMPLATE_FILES = [
   "css/tokens.css",
   "css/tailwind-theme.css",
+  "css/recording-row.css",
+  "css/activity-list.css",
+  "css/swipe-actions.css",
   "src/app/tailwind.css",
   "src/lib/motion-tokens.ts",
   "src/lib/icon-tokens.ts",
@@ -523,6 +599,19 @@ function validateSource(rawOrObject) {
   // Validate depth, top-level keys, and identifier/Swift collisions iteratively.
   validateTreeDepthAndNames(source)
 
+  // Reject unknown top-level token groups so no group can be silently ignored by downstream emitters.
+  for (const key of Object.keys(source)) {
+    if (key.startsWith("$")) continue
+    if (!ALLOWED_TOP_GROUPS.has(key)) {
+      throw new TokenError(
+        "ODS_TOKEN_NAME",
+        key,
+        `Unknown top-level token group "${key}"`,
+        `Use only the supported top-level groups: ${[...ALLOWED_TOP_GROUPS].join(", ")}`,
+      )
+    }
+  }
+
   // Validate $primitive
   if (!isPlainObject(source.$primitive) || Object.keys(source.$primitive).length === 0) {
     throw new TokenError(
@@ -561,7 +650,7 @@ function validateSource(rawOrObject) {
   // Validate required groups exist
   for (const group of [
     "color", "spacing", "radius", "typography", "icon", "motion",
-    "component", "interaction", "accessibility", "layout",
+    "component", "interaction", "accessibility", "layout", "pattern",
   ]) {
     if (!isPlainObject(source[group])) {
       throw new TokenError(
@@ -850,6 +939,25 @@ function validateSource(rawOrObject) {
     assertFiniteNumber(v, `layout.sizeClass.${k}`, { nonNegative: true })
   }
 
+  // Validate pattern
+  assertAllowedKeys(source.pattern, ALLOWED_PATTERN_GROUPS, "pattern")
+  for (const [groupName, schema] of Object.entries(PATTERN_SCHEMAS)) {
+    const groupObj = source.pattern[groupName]
+    if (!isPlainObject(groupObj)) {
+      throw new TokenError(
+        "ODS_TOKEN_VALUE",
+        `pattern.${groupName}`,
+        `Missing required pattern group "pattern.${groupName}"`,
+        `Define the "${groupName}" object under pattern`,
+      )
+    }
+    assertAllowedKeys(groupObj, new Set(Object.keys(schema.keys)), `pattern.${groupName}`)
+    assertUniqueKebab(groupObj, `pattern.${groupName}`)
+    for (const [key, bounds] of Object.entries(schema.keys)) {
+      assertFiniteNumber(groupObj[key], `pattern.${groupName}.${key}`, bounds)
+    }
+  }
+
   // Validate $platform
   if (source.$platform !== undefined) {
     if (!isPlainObject(source.$platform)) {
@@ -940,6 +1048,16 @@ function validateSource(rawOrObject) {
           )
         } else {
           validatePlatformPath({ [groupKey]: groupVal }, source, `$platform.${plat}`)
+          if (groupKey === "pattern" && isPlainObject(groupVal)) {
+            for (const [subGroup, subVal] of Object.entries(groupVal)) {
+              const schema = PATTERN_SCHEMAS[subGroup]
+              if (schema && isPlainObject(subVal)) {
+                for (const [key, val] of Object.entries(subVal)) {
+                  assertFiniteNumber(val, `$platform.${plat}.pattern.${subGroup}.${key}`, schema.keys[key])
+                }
+              }
+            }
+          }
         }
       }
     }
@@ -1200,6 +1318,72 @@ function buildDurationLines(source) {
   ]
 }
 
+function formatPatternCssValue(key, value) {
+  if (key.endsWith("Ms")) return `${value}ms`
+  if (PATTERN_UNITLESS_RE.test(key)) return String(value)
+  return `${value}px`
+}
+
+function buildPatternCssLines(source, groupName) {
+  const schema = PATTERN_SCHEMAS[groupName]
+  const values = source.pattern[groupName]
+  const rootLines = Object.entries(values).map(
+    ([k, v]) => `  ${schema.prefix}${kebab(k)}: ${formatPatternCssValue(k, v)};`,
+  )
+  const darkLines = []
+  const pill = `${source.radius.pill}${source.radius.unit}`
+  const strongOut = `cubic-bezier(${source.motion.easing.strongOut.join(", ")})`
+
+  if (groupName === "recording") {
+    rootLines.push(`  --ods-recording-radius-pill: var(--radius-pill, ${pill});`)
+    rootLines.push(`  --ods-recording-ease-strong-out: var(--ease-strong-out, ${strongOut});`)
+  } else if (groupName === "activity") {
+    const c = source.color
+    rootLines.push(`  --ods-activity-canvas: var(--canvas, var(--sem-background-canvas, ${c["background-canvas"].light.trim()}));`)
+    rootLines.push(`  --ods-activity-hairline-color: var(--hairline, var(--sem-border-hairline, ${c["border-hairline"].light.trim()}));`)
+    rootLines.push(`  --ods-activity-unseen: var(--unseen, var(--sem-background-unseen, ${c["background-unseen"].light.trim()}));`)
+    rootLines.push(`  --ods-activity-unseen-hover: var(--unseen-hover, var(--sem-background-unseen-hover, ${c["background-unseen-hover"].light.trim()}));`)
+    rootLines.push(`  --ods-activity-unseen-plate: var(--unseen-plate, var(--sem-background-unseen-plate, ${c["background-unseen-plate"].light.trim()}));`)
+    rootLines.push(`  --ods-activity-radius-pill: var(--radius-pill, ${pill});`)
+    darkLines.push(`  --ods-activity-canvas: var(--canvas, var(--sem-background-canvas, ${c["background-canvas"].dark.trim()}));`)
+    darkLines.push(`  --ods-activity-hairline-color: var(--hairline, var(--sem-border-hairline, ${c["border-hairline"].dark.trim()}));`)
+    darkLines.push(`  --ods-activity-unseen: var(--unseen, var(--sem-background-unseen, ${c["background-unseen"].dark.trim()}));`)
+    darkLines.push(`  --ods-activity-unseen-hover: var(--unseen-hover, var(--sem-background-unseen-hover, ${c["background-unseen-hover"].dark.trim()}));`)
+    darkLines.push(`  --ods-activity-unseen-plate: var(--unseen-plate, var(--sem-background-unseen-plate, ${c["background-unseen-plate"].dark.trim()}));`)
+  } else if (groupName === "swipe") {
+    const c = source.color
+    rootLines.push(`  --ods-swipe-canvas: var(--canvas, var(--sem-background-canvas, ${c["background-canvas"].light.trim()}));`)
+    rootLines.push(`  --ods-swipe-radius-pill: var(--radius-pill, ${pill});`)
+    rootLines.push(`  --ods-swipe-ease-strong-out: var(--ease-strong-out, ${strongOut});`)
+    darkLines.push(`  --ods-swipe-canvas: var(--canvas, var(--sem-background-canvas, ${c["background-canvas"].dark.trim()}));`)
+  }
+
+  const lines = [":root {", ...rootLines, "}"]
+  if (darkLines.length > 0) {
+    lines.push("", ".dark {", ...darkLines, "}")
+  }
+  return lines
+}
+
+function buildPatternTokensTs(source) {
+  return [
+    "// GENERATED from tokens/tokens.json by npm run build:tokens. Do not edit by hand.",
+    "// Shared geometry and gesture numbers for recording row, activity list and swipe actions.",
+    `export const recordingTokens = ${JSON.stringify(source.pattern.recording, null, 2)} as const`,
+    "",
+    `export const activityTokens = ${JSON.stringify(source.pattern.activity, null, 2)} as const`,
+    "",
+    `export const swipeTokens = ${JSON.stringify(source.pattern.swipe, null, 2)} as const`,
+    "",
+    "export const patternTokens = {",
+    "  recording: recordingTokens,",
+    "  activity: activityTokens,",
+    "  swipe: swipeTokens,",
+    "} as const",
+    "",
+  ].join("\n")
+}
+
 /** In Tailwind one switch moves the whole ladder, so a rung that an app sets itself keeps its value on phones. */
 function buildTailwindRadiusLines(source) {
   const { ladder } = source.radius.compact
@@ -1323,6 +1507,8 @@ function buildTokensTs(source) {
     `export const accessibility = ${JSON.stringify(source.accessibility, null, 2)} as const`,
     "",
     `export const layout = ${JSON.stringify(source.layout, null, 2)} as const`,
+    "",
+    `export const pattern = ${JSON.stringify(source.pattern, null, 2)} as const`,
     "",
   ].join("\n")
 }
@@ -1863,6 +2049,26 @@ function buildDtcgFiles(source, valueToRung, primitiveDtcg, colorDtcg) {
     }
   }
 
+  const patternDtcgToken = (key, value, ext) => {
+    const base = key.endsWith("Ms")
+      ? { $type: "duration", $value: { value, unit: "ms" } }
+      : PATTERN_UNITLESS_RE.test(key)
+        ? { $type: "number", $value: value }
+        : { $type: "dimension", $value: dim(value) }
+    return ext ? { ...base, $extensions: { [EXTENSION_NS]: ext } } : base
+  }
+
+  const patternGroup = {}
+  for (const [groupName, schema] of Object.entries(PATTERN_SCHEMAS)) {
+    patternGroup[groupName] = {}
+    for (const [k, v] of Object.entries(source.pattern[groupName])) {
+      patternGroup[groupName][k] = patternDtcgToken(k, v, {
+        stylesheet: schema.file,
+        property: `${schema.prefix}${kebab(k)}`,
+      })
+    }
+  }
+
   const foundation = {
     $description: "Open Design System foundation tokens in W3C DTCG 2025.10 format.",
     primitive: primitiveGroup,
@@ -1882,6 +2088,7 @@ function buildDtcgFiles(source, valueToRung, primitiveDtcg, colorDtcg) {
     layout: {
       sizeClass: sizeClassGroup,
     },
+    pattern: patternGroup,
   }
 
   // 2. light.tokens.json & 3. dark.tokens.json
@@ -2010,6 +2217,16 @@ function buildDtcgFiles(source, valueToRung, primitiveDtcg, colorDtcg) {
       if (mr.exitDuration !== undefined) iosDoc.motion.modalReveal.exitDuration = { $type: "duration", $value: ms(mr.exitDuration) }
       if (mr.delay !== undefined) iosDoc.motion.modalReveal.delay = { $type: "duration", $value: ms(mr.delay) }
       if (mr.opacityDuration !== undefined) iosDoc.motion.modalReveal.opacityDuration = { $type: "duration", $value: ms(mr.opacityDuration) }
+    }
+  }
+  if (isPlainObject(iosSource.pattern)) {
+    iosDoc.pattern = {}
+    for (const [groupName, groupVal] of Object.entries(iosSource.pattern)) {
+      if (!isPlainObject(groupVal)) continue
+      iosDoc.pattern[groupName] = {}
+      for (const [k, v] of Object.entries(groupVal)) {
+        iosDoc.pattern[groupName][k] = patternDtcgToken(k, v)
+      }
     }
   }
   if (iosSource.dynamicType || iosSource.listType || iosSource.spring) {
@@ -2202,8 +2419,22 @@ export function compileTokens(rawOrObject, { files } = {}) {
   out.set("tokens/index.js", indexJs)
   out.set("tokens/index.d.ts", indexDts)
 
-  // 8. src/lib/radius-tokens.ts
+  // 8. src/lib/radius-tokens.ts & src/lib/pattern-tokens.ts
   out.set("src/lib/radius-tokens.ts", buildRadiusTokensTs(source))
+  out.set("src/lib/pattern-tokens.ts", buildPatternTokensTs(source))
+
+  // Pattern standalone CSS token blocks (kept out of css/tokens.css to preserve its 242 aliases).
+  for (const [groupName, schema] of Object.entries(PATTERN_SCHEMAS)) {
+    out.set(
+      schema.file,
+      replaceRegions(
+        schema.file,
+        getFileContent(files, schema.file),
+        { [schema.region]: buildPatternCssLines(source, groupName) },
+        "css",
+      ),
+    )
+  }
 
   // 9. src/lib/motion-tokens.ts
   const mr = source.motion.modalReveal

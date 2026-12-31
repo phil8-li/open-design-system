@@ -1,0 +1,23 @@
+/* Swipe actions styles. Token values are generated from tokens/tokens.json. */
+
+/* @tokens pattern-swipe */
+:root {
+  --ods-swipe-action: 44px;
+  --ods-swipe-gap: 16px;
+  --ods-swipe-start: 12px;
+  --ods-swipe-back-edge: 20px;
+  --ods-swipe-axis-ratio: 1.25;
+  --ods-swipe-open-past: 60px;
+  --ods-swipe-flick-velocity: 200;
+  --ods-swipe-arm-past: 80px;
+  --ods-swipe-over-resistance: 0.15;
+  --ods-swipe-reveal-scale: 0.8;
+  --ods-swipe-canvas: var(--canvas, var(--sem-background-canvas, #ffffff));
+  --ods-swipe-radius-pill: var(--radius-pill, 999px);
+  --ods-swipe-ease-strong-out: var(--ease-strong-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.dark {
+  --ods-swipe-canvas: var(--canvas, var(--sem-background-canvas, #141414));
+}
+/* @tokens end */

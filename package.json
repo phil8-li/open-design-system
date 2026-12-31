@@ -179,6 +179,18 @@
       "types": "./dist/types/components/ui/large-list.d.ts",
       "default": "./dist/react/large-list.js"
     },
+    "./react/recording-row": {
+      "types": "./dist/types/components/ui/recording-row.d.ts",
+      "default": "./dist/react/recording-row.js"
+    },
+    "./react/activity-list": {
+      "types": "./dist/types/components/ui/activity-list.d.ts",
+      "default": "./dist/react/activity-list.js"
+    },
+    "./react/swipe-actions": {
+      "types": "./dist/types/components/ui/swipe-actions.d.ts",
+      "default": "./dist/react/swipe-actions.js"
+    },
     "./task-store": {
       "types": "./dist/types/components/ui/task-store.d.ts",
       "default": "./dist/task-store.js"

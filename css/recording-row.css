@@ -1,0 +1,24 @@
+/* Recording row styles. Token values are generated from tokens/tokens.json. */
+
+/* @tokens pattern-recording */
+:root {
+  --ods-recording-row-min: 44px;
+  --ods-recording-card-padding: 6px;
+  --ods-recording-text-inset: 14px;
+  --ods-recording-target: 44px;
+  --ods-recording-circle: 36px;
+  --ods-recording-discard-icon: 24px;
+  --ods-recording-discard-stroke: 1.5px;
+  --ods-recording-stop-size: 12px;
+  --ods-recording-stop-radius: 3px;
+  --ods-recording-bar-width: 3px;
+  --ods-recording-bar-step: 6px;
+  --ods-recording-bar-max: 17px;
+  --ods-recording-wave-inset: 16px;
+  --ods-recording-silence-opacity: 0.65;
+  --ods-recording-enter-ms: 150ms;
+  --ods-recording-level-hz: 20;
+  --ods-recording-radius-pill: var(--radius-pill, 999px);
+  --ods-recording-ease-strong-out: var(--ease-strong-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+/* @tokens end */

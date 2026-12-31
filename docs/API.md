@@ -171,6 +171,9 @@ These names are not in `react`. The guide with three complete examples is [Tasks
 | --- | --- | --- |
 | `list-window` (no React) | `createListWindow`, `reduceSelection`, `resolveActive`, `emptySelection`, `ListWindowError` | `ListWindow`, `ListRow`, `ListAnchor`, `ListSelection`, `ListSelectionEvent` |
 | `react/large-list` | `LargeList`, `useLargeList`, `emptySelection`, `reduceSelection` | `LargeListProps`, `LargeListOptions`, `LargeListRow`, `LargeListHandle`, `LargeListStatus`, `LargeListLabels`, `LargeListSelectionMode`, `ListAnchor`, `ListSelection`, `ListSelectionEvent` |
+| `react/recording-row` | `recordingTokens` (standalone pattern entry; not in `react`) | `RecordingTokens` |
+| `react/activity-list` | `activityTokens` (standalone pattern entry; not in `react`) | `ActivityTokens` |
+| `react/swipe-actions` | `swipeTokens` (standalone pattern entry; not in `react`) | `SwipeTokens` |
 
 `LargeList` (and its headless hook `useLargeList`) builds on `list-window` with variable-height measurement, scroll-anchor restoration (`getAnchor` and `defaultAnchor`), keyboard navigation, active-row neighbor resolution, pinned rows, host-owned `status` states (`ready`, `loading`, `empty`, `inaccessible`), and a single `role="status"` live region. It is not in `react`, so apps that do not import it pay 0 B of `list-window`.
 
@@ -244,7 +247,7 @@ A `Button` has no pending state. Give it `disabled` and a new text, such as "Sav
 
 ## Tokens
 
-`tokens`: `color`, `spacing`, `radius`, `compactRadius`, `compactRadiusQuery`, `concentricRadius(outer, inset)`, `glyphPlateRadius(size, ladder = radius)`, `fontFamily`, `typeScale`, `iconSize`, `ICON_STROKE`, `ICON_STROKE_QUIET`, `motionSpring`, `motionEase`, `motionDuration`, `motionTween`, `modalRevealVariants`, `component`, `interaction`, `accessibility`, `layout`.
+`tokens`: `color`, `spacing`, `radius`, `compactRadius`, `compactRadiusQuery`, `concentricRadius(outer, inset)`, `glyphPlateRadius(size, ladder = radius)`, `fontFamily`, `typeScale`, `iconSize`, `ICON_STROKE`, `ICON_STROKE_QUIET`, `motionSpring`, `motionEase`, `motionDuration`, `motionTween`, `modalRevealVariants`, `component`, `interaction`, `accessibility`, `layout`, `pattern`.
 
 Lengths are CSS px as numbers, durations are seconds, and colors are CSS strings. The files behind it, and the other formats: [Tokens](TOKENS.md).
 
@@ -312,6 +315,7 @@ They need no framework. Import them with the file name.
 | `css/tailwind-theme.css` | Token names as Tailwind utilities |
 | `css/fonts.css` | Inter and Geist Mono |
 | `css/task-line.css` | Checkbox rows with an optional [ChoiceCard](#choicecard) |
+| `css/recording-row.css`, `css/activity-list.css`, `css/swipe-actions.css` | Standalone pattern stylesheets with generated pattern tokens |
 | `css/chat.css`, `css/chat-bubbles.css`, `css/chat-cards.css`, `css/chat-composer.css` | Chat screens, or standalone message bubbles, inline cards, and composer parts. See [Chat styles](CHAT-DESIGN.md) |
 | `css/liquid-glass.css`, `css/mobile-first.css`, `css/mobile-tokens.css`, `css/mobile-controls.css`, `css/mobile-primitives.css`, `css/mobile-patterns.css` | Mobile. See [Mobile](mobile.md) |
 

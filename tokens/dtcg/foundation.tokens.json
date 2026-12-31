@@ -3193,5 +3193,554 @@
         }
       }
     }
+  },
+  "pattern": {
+    "recording": {
+      "rowMin": {
+        "$type": "dimension",
+        "$value": {
+          "value": 44,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/recording-row.css",
+            "property": "--ods-recording-row-min"
+          }
+        }
+      },
+      "cardPadding": {
+        "$type": "dimension",
+        "$value": {
+          "value": 6,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/recording-row.css",
+            "property": "--ods-recording-card-padding"
+          }
+        }
+      },
+      "textInset": {
+        "$type": "dimension",
+        "$value": {
+          "value": 14,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/recording-row.css",
+            "property": "--ods-recording-text-inset"
+          }
+        }
+      },
+      "target": {
+        "$type": "dimension",
+        "$value": {
+          "value": 44,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/recording-row.css",
+            "property": "--ods-recording-target"
+          }
+        }
+      },
+      "circle": {
+        "$type": "dimension",
+        "$value": {
+          "value": 36,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/recording-row.css",
+            "property": "--ods-recording-circle"
+          }
+        }
+      },
+      "discardIcon": {
+        "$type": "dimension",
+        "$value": {
+          "value": 24,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/recording-row.css",
+            "property": "--ods-recording-discard-icon"
+          }
+        }
+      },
+      "discardStroke": {
+        "$type": "dimension",
+        "$value": {
+          "value": 1.5,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/recording-row.css",
+            "property": "--ods-recording-discard-stroke"
+          }
+        }
+      },
+      "stopSize": {
+        "$type": "dimension",
+        "$value": {
+          "value": 12,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/recording-row.css",
+            "property": "--ods-recording-stop-size"
+          }
+        }
+      },
+      "stopRadius": {
+        "$type": "dimension",
+        "$value": {
+          "value": 3,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/recording-row.css",
+            "property": "--ods-recording-stop-radius"
+          }
+        }
+      },
+      "barWidth": {
+        "$type": "dimension",
+        "$value": {
+          "value": 3,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/recording-row.css",
+            "property": "--ods-recording-bar-width"
+          }
+        }
+      },
+      "barStep": {
+        "$type": "dimension",
+        "$value": {
+          "value": 6,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/recording-row.css",
+            "property": "--ods-recording-bar-step"
+          }
+        }
+      },
+      "barMax": {
+        "$type": "dimension",
+        "$value": {
+          "value": 17,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/recording-row.css",
+            "property": "--ods-recording-bar-max"
+          }
+        }
+      },
+      "waveInset": {
+        "$type": "dimension",
+        "$value": {
+          "value": 16,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/recording-row.css",
+            "property": "--ods-recording-wave-inset"
+          }
+        }
+      },
+      "silenceOpacity": {
+        "$type": "number",
+        "$value": 0.65,
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/recording-row.css",
+            "property": "--ods-recording-silence-opacity"
+          }
+        }
+      },
+      "enterMs": {
+        "$type": "duration",
+        "$value": {
+          "value": 150,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/recording-row.css",
+            "property": "--ods-recording-enter-ms"
+          }
+        }
+      },
+      "levelHz": {
+        "$type": "number",
+        "$value": 20,
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/recording-row.css",
+            "property": "--ods-recording-level-hz"
+          }
+        }
+      }
+    },
+    "activity": {
+      "inset": {
+        "$type": "dimension",
+        "$value": {
+          "value": 16,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/activity-list.css",
+            "property": "--ods-activity-inset"
+          }
+        }
+      },
+      "padBlock": {
+        "$type": "dimension",
+        "$value": {
+          "value": 8,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/activity-list.css",
+            "property": "--ods-activity-pad-block"
+          }
+        }
+      },
+      "identity": {
+        "$type": "dimension",
+        "$value": {
+          "value": 44,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/activity-list.css",
+            "property": "--ods-activity-identity"
+          }
+        }
+      },
+      "face": {
+        "$type": "dimension",
+        "$value": {
+          "value": 32,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/activity-list.css",
+            "property": "--ods-activity-face"
+          }
+        }
+      },
+      "faceShift": {
+        "$type": "dimension",
+        "$value": {
+          "value": 6,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/activity-list.css",
+            "property": "--ods-activity-face-shift"
+          }
+        }
+      },
+      "faceRim": {
+        "$type": "dimension",
+        "$value": {
+          "value": 2,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/activity-list.css",
+            "property": "--ods-activity-face-rim"
+          }
+        }
+      },
+      "glyph": {
+        "$type": "dimension",
+        "$value": {
+          "value": 20,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/activity-list.css",
+            "property": "--ods-activity-glyph"
+          }
+        }
+      },
+      "hairline": {
+        "$type": "dimension",
+        "$value": {
+          "value": 0.5,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/activity-list.css",
+            "property": "--ods-activity-hairline"
+          }
+        }
+      },
+      "textGap": {
+        "$type": "dimension",
+        "$value": {
+          "value": 12,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/activity-list.css",
+            "property": "--ods-activity-text-gap"
+          }
+        }
+      },
+      "previewGap": {
+        "$type": "dimension",
+        "$value": {
+          "value": 8,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/activity-list.css",
+            "property": "--ods-activity-preview-gap"
+          }
+        }
+      },
+      "previewWidth": {
+        "$type": "dimension",
+        "$value": {
+          "value": 36,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/activity-list.css",
+            "property": "--ods-activity-preview-width"
+          }
+        }
+      },
+      "previewHeight": {
+        "$type": "dimension",
+        "$value": {
+          "value": 48,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/activity-list.css",
+            "property": "--ods-activity-preview-height"
+          }
+        }
+      },
+      "statusGap": {
+        "$type": "dimension",
+        "$value": {
+          "value": 10,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/activity-list.css",
+            "property": "--ods-activity-status-gap"
+          }
+        }
+      },
+      "status": {
+        "$type": "dimension",
+        "$value": {
+          "value": 18,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/activity-list.css",
+            "property": "--ods-activity-status"
+          }
+        }
+      },
+      "dot": {
+        "$type": "dimension",
+        "$value": {
+          "value": 8,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/activity-list.css",
+            "property": "--ods-activity-dot"
+          }
+        }
+      },
+      "headingBefore": {
+        "$type": "dimension",
+        "$value": {
+          "value": 22,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/activity-list.css",
+            "property": "--ods-activity-heading-before"
+          }
+        }
+      },
+      "headingAfter": {
+        "$type": "dimension",
+        "$value": {
+          "value": 8,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/activity-list.css",
+            "property": "--ods-activity-heading-after"
+          }
+        }
+      }
+    },
+    "swipe": {
+      "action": {
+        "$type": "dimension",
+        "$value": {
+          "value": 44,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/swipe-actions.css",
+            "property": "--ods-swipe-action"
+          }
+        }
+      },
+      "gap": {
+        "$type": "dimension",
+        "$value": {
+          "value": 16,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/swipe-actions.css",
+            "property": "--ods-swipe-gap"
+          }
+        }
+      },
+      "start": {
+        "$type": "dimension",
+        "$value": {
+          "value": 12,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/swipe-actions.css",
+            "property": "--ods-swipe-start"
+          }
+        }
+      },
+      "backEdge": {
+        "$type": "dimension",
+        "$value": {
+          "value": 20,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/swipe-actions.css",
+            "property": "--ods-swipe-back-edge"
+          }
+        }
+      },
+      "axisRatio": {
+        "$type": "number",
+        "$value": 1.25,
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/swipe-actions.css",
+            "property": "--ods-swipe-axis-ratio"
+          }
+        }
+      },
+      "openPast": {
+        "$type": "dimension",
+        "$value": {
+          "value": 60,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/swipe-actions.css",
+            "property": "--ods-swipe-open-past"
+          }
+        }
+      },
+      "flickVelocity": {
+        "$type": "number",
+        "$value": 200,
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/swipe-actions.css",
+            "property": "--ods-swipe-flick-velocity"
+          }
+        }
+      },
+      "armPast": {
+        "$type": "dimension",
+        "$value": {
+          "value": 80,
+          "unit": "px"
+        },
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/swipe-actions.css",
+            "property": "--ods-swipe-arm-past"
+          }
+        }
+      },
+      "overResistance": {
+        "$type": "number",
+        "$value": 0.15,
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/swipe-actions.css",
+            "property": "--ods-swipe-over-resistance"
+          }
+        }
+      },
+      "revealScale": {
+        "$type": "number",
+        "$value": 0.8,
+        "$extensions": {
+          "io.github.phil8-li.open-design-system": {
+            "stylesheet": "css/swipe-actions.css",
+            "property": "--ods-swipe-reveal-scale"
+          }
+        }
+      }
+    }
   }
 }

@@ -1,0 +1,37 @@
+/* Activity list styles. Token values are generated from tokens/tokens.json. */
+
+/* @tokens pattern-activity */
+:root {
+  --ods-activity-inset: 16px;
+  --ods-activity-pad-block: 8px;
+  --ods-activity-identity: 44px;
+  --ods-activity-face: 32px;
+  --ods-activity-face-shift: 6px;
+  --ods-activity-face-rim: 2px;
+  --ods-activity-glyph: 20px;
+  --ods-activity-hairline: 0.5px;
+  --ods-activity-text-gap: 12px;
+  --ods-activity-preview-gap: 8px;
+  --ods-activity-preview-width: 36px;
+  --ods-activity-preview-height: 48px;
+  --ods-activity-status-gap: 10px;
+  --ods-activity-status: 18px;
+  --ods-activity-dot: 8px;
+  --ods-activity-heading-before: 22px;
+  --ods-activity-heading-after: 8px;
+  --ods-activity-canvas: var(--canvas, var(--sem-background-canvas, #ffffff));
+  --ods-activity-hairline-color: var(--hairline, var(--sem-border-hairline, oklch(0 0 0 / 7%)));
+  --ods-activity-unseen: var(--unseen, var(--sem-background-unseen, #ebf1ff));
+  --ods-activity-unseen-hover: var(--unseen-hover, var(--sem-background-unseen-hover, #e1e7f5));
+  --ods-activity-unseen-plate: var(--unseen-plate, var(--sem-background-unseen-plate, #ffffff));
+  --ods-activity-radius-pill: var(--radius-pill, 999px);
+}
+
+.dark {
+  --ods-activity-canvas: var(--canvas, var(--sem-background-canvas, #141414));
+  --ods-activity-hairline-color: var(--hairline, var(--sem-border-hairline, oklch(1 0 0 / 8%)));
+  --ods-activity-unseen: var(--unseen, var(--sem-background-unseen, #24272e));
+  --ods-activity-unseen-hover: var(--unseen-hover, var(--sem-background-unseen-hover, #4d5057));
+  --ods-activity-unseen-plate: var(--unseen-plate, var(--sem-background-unseen-plate, #2e3138));
+}
+/* @tokens end */
