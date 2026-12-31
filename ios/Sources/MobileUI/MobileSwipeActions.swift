@@ -328,7 +328,7 @@ public struct MobileSwipeActions<Content: View>: View {
                 .accessibilityIdentifier("mobile.swipe.action.\(action.id)")
             }
         }
-        .frame(width: CGFloat(offset), maxHeight: .infinity, alignment: .trailing)
+        .frame(minWidth: CGFloat(offset), maxWidth: CGFloat(offset), maxHeight: .infinity, alignment: .trailing)
         .accessibilityHidden(!isOpen || isDragging)
     }
 
