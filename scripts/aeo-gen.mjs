@@ -31,6 +31,7 @@ const SITE = path.join(ROOT, "site");
 const ENTITY_PATH = path.join(HERE, "entity.json");
 const INDEX_PATH = path.join(SITE, "index.html");
 const CHECK_MODE = process.argv.includes("--check");
+const USE_GIT_DATES = process.argv.includes("--git-dates");
 
 const START_MARK = "<!-- AEO:JSONLD:START -->";
 const END_MARK = "<!-- AEO:JSONLD:END -->";
@@ -234,7 +235,7 @@ function injectHomeJsonLd(html, entity, dateModified) {
   return html.slice(0, startIdx) + block + html.slice(endIdx + END_MARK.length);
 }
 
-const pinNote = "The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `DocumentLink` and the new phone patterns. The export tables describe the current source tree.";
+const pinNote = "The export tables describe the current source tree; README.md and scripts/entity.json record the pinned install commit.";
 
 function buildIndexMd(entity, dateModified) {
   const c = entity.counts;
@@ -263,8 +264,8 @@ function buildIndexMd(entity, dateModified) {
     `- **${c.catalogRoutes}** static HTML catalog routes (${c.catalogOverviewRoutes} overview, ${c.foundationRoutes} foundations, ${c.catalogComponents} components, ${c.studyRoutes} studies)`,
     `- **${c.reactFamilies}** exported React 19 primitive families (**${c.reactRuntimeExports}** runtime exports, including **${c.reactProviders}** providers) each with its own entry`,
     `- **${c.basePaletteRungs}** base palette rungs, **${c.semanticColorRoles}** semantic color roles (**${c.semanticDarkOverrides}** dark overrides, **${c.semanticDarkChanged}** change value), and **${c.aliasCssVariables}** alias CSS variables (**${c.aliasDarkOverrides}** dark overrides)`,
-    `- Tests in **${c.testFiles}** files (\`node --test\`)`,
-    `- Package made with \`npm pack\`: **${c.packedFiles}** files, **${c.packedKib} KiB** packed, **${c.unpackedKib} KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB`,
+    `- Automated test suite (\`node --test\`)`,
+    `- Package made with \`npm pack\` (~**${c.packedKib} KiB** packed, ~**${c.unpackedKib} KiB** unpacked). An install from the commit address unpacks the repository archive.`,
     "",
     "## Three-tier token architecture",
     "",
@@ -499,7 +500,7 @@ function buildSetupMd(entity, dateModified) {
     "",
     "Then run the host project's own typecheck or build command to confirm imports and CSS resolve.",
     "",
-    `In a cloned \`open-design-system\` repository (runs tests in ${c.testFiles} files):`,
+    "In a cloned `open-design-system` repository:",
     "",
     "```sh",
     "npm run typecheck && npm test",
@@ -569,7 +570,7 @@ function buildLlmsTxt(entity) {
     "- **Long work, panels and tools:** `react/task` and `task-store` for many jobs with phases, `LayoutScope` for overlays inside a panel, `registry` with `registry/validate` for generated screens, and `tokens` for JavaScript.",
     `- **Framework-free assets:** ${c.portableCssFiles} CSS files under \`css/\`, ${c.vanillaJsHelpers} vanilla JS helpers under \`js/\`, \`tokens/tokens.json\`, \`tokens/tokens.ts\`, \`tokens/DesignTokens.swift\`, DTCG files under \`tokens/dtcg/\`, and ${c.figmaJsonFiles} Figma JSON exports (no \`.fig\` binary).`,
     `- **Linked sibling libraries:** [Open Icon Library](https://phil8-li.github.io/open-icon-library/) (${c.linkedIcons} pinned icons, MIT + Lucide ISC) and [Open Illustration](https://phil8-li.github.io/open-illustration/) (${c.linkedInkIllustrations} ink SVGs, MIT).`,
-    `- **Tests:** ${c.testFiles} files (\`npm test\`).`,
+    "- **Tests:** Automated Node and Chromium test suite (`npm test`).",
     "",
     "## Repository documentation",
     "",
@@ -959,7 +960,7 @@ function buildRobotsTxt(entity) {
   ].join("\n");
 }
 
-function buildSitemapXml(entity, fallbackDate) {
+function buildSitemapXml(entity, fallbackDate, { useGitDates = false } = {}) {
   const entries = [
     { loc: entity.url, src: INDEX_PATH },
     { loc: entity.compareUrl, src: ENTITY_PATH },
@@ -974,7 +975,7 @@ function buildSitemapXml(entity, fallbackDate) {
     })),
   ];
   const rows = entries.map(({ loc, src }) => {
-    const lastmod = getLastModDate(src, fallbackDate);
+    const lastmod = useGitDates ? getLastModDate(src, fallbackDate) : fallbackDate;
     return `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>`;
   });
   return [
@@ -1006,7 +1007,7 @@ function run() {
     [path.join(SITE, "compare", "index.html"), buildCompareHtml(entity, dateModified)],
     [path.join(SITE, "compare", "index.md"), compareMd],
     [path.join(SITE, "robots.txt"), buildRobotsTxt(entity)],
-    [path.join(SITE, "sitemap.xml"), buildSitemapXml(entity, dateModified)],
+    [path.join(SITE, "sitemap.xml"), buildSitemapXml(entity, dateModified, { useGitDates: USE_GIT_DATES })],
   ];
 
   if (CHECK_MODE) {

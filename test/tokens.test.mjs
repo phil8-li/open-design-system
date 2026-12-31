@@ -133,6 +133,9 @@ function resolveCssVar(map, val) {
 const TEMPLATE_FILES = [
   "css/tokens.css",
   "css/tailwind-theme.css",
+  "css/recording-row.css",
+  "css/activity-list.css",
+  "css/swipe-actions.css",
   "src/app/tailwind.css",
   "src/lib/motion-tokens.ts",
   "src/lib/icon-tokens.ts",
@@ -203,7 +206,7 @@ function contrastRatio(a, b) {
 test("buildTokens({ check: true }) is clean on the repository and catches any hand edit in every generated file", async t => {
   const clean = await buildTokens({ root: ROOT, check: true })
   assert.deepEqual(clean.changed, [])
-  assert.equal(clean.files.length, 19)
+  assert.equal(clean.files.length, 23)
 
   // CLI --check exits 0 when clean.
   execFileSync(process.execPath, [join(ROOT, "scripts/build-tokens.mjs"), "--check"], { stdio: "pipe" })

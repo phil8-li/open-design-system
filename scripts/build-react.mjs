@@ -44,6 +44,19 @@ const INTERACTIVE_ENTRIES = {
   "react/task": "src/components/ui/task-surface.tsx",
   "react/large-list": "src/components/ui/large-list.tsx",
 }
+export const PATTERN_ENTRIES = {
+  "react/recording-row": "src/components/ui/recording-row.tsx",
+  "react/activity-list": "src/components/ui/activity-list.tsx",
+  "react/swipe-actions": "src/components/ui/swipe-actions.tsx",
+}
+const PATTERN_EXTERNALS = [
+  "./button.js",
+  "./dropdown-menu.js",
+  "./tooltip.js",
+  "./layout-scope.js",
+  "./large-list.js",
+  "./skeleton.js",
+]
 const INTERNAL_SPLIT_ENTRIES = {
   "react/liquid-glass": "src/components/mobile/liquid-glass.tsx",
   "react/chunks/_mobile-viewport": "src/components/mobile/viewport.ts",
@@ -356,7 +369,7 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
     const serverChunkDirectory = join(root, "dist/react/server/chunks")
 
     const plainEntries = Object.entries(PLAIN_ENTRIES)
-    const [plainBuilds, reactBuild, serverBuild, scopedSources] = await Promise.all([
+    const [plainBuilds, reactBuild, patternBuild, serverBuild, scopedSources] = await Promise.all([
       Promise.all(plainEntries.map(([outfile, entryPoint]) =>
         build({
           entryPoints: [entryPoint],
@@ -385,6 +398,23 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
         format: "esm",
         platform: "browser",
         packages: "external",
+        jsx: "automatic",
+        target: "es2022",
+        banner: { js: '"use client";' },
+        absWorkingDir: root,
+        metafile: true,
+        write: false,
+      }),
+      // Isolated second pass: keeps existing reactBuild chunks and byte sizes unchanged.
+      build({
+        entryPoints: PATTERN_ENTRIES,
+        outdir: "dist",
+        bundle: true,
+        splitting: false,
+        format: "esm",
+        platform: "browser",
+        packages: "external",
+        external: PATTERN_EXTERNALS,
         jsx: "automatic",
         target: "es2022",
         banner: { js: '"use client";' },
@@ -536,12 +566,37 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
       }
     }
 
+    // Fail-closed validation of isolated pattern outputs: no CSS imports, duplicated contexts, or unexpected paths.
+    const reactDir = join(root, "dist/react")
+    const patternEntries = []
+    for (const file of patternBuild.outputFiles) {
+      const resolvedFile = resolve(file.path)
+      const rel = relative(root, resolvedFile)
+      if (!resolvedFile.endsWith(".js") || dirname(resolvedFile) !== reactDir) {
+        throw new Error(`Refusing unexpected pattern build output "${rel}" (pattern components must not import CSS)`)
+      }
+      if (/\bcreateContext\s*\(/.test(file.text)) {
+        const inputs = Object.keys(patternBuild.metafile?.outputs?.[rel]?.inputs ?? {})
+        const entrySources = new Set(Object.values(PATTERN_ENTRIES))
+        const sourceHint = inputs.find(i => !entrySources.has(i) && !i.endsWith("/pattern-tokens.ts"))
+        const fromText = sourceHint ? ` (via "${sourceHint}")` : ""
+        throw new Error(
+          `Pattern output "${rel}" bundles React createContext()${fromText}, which splits provider state across entries. Fix: import shared contexts from an external entry such as "./layout-scope.js".`,
+        )
+      }
+      patternEntries.push(file)
+    }
+    if (patternEntries.length !== Object.keys(PATTERN_ENTRIES).length) {
+      throw new Error(`Pattern build produced ${patternEntries.length} entries, expected ${Object.keys(PATTERN_ENTRIES).length}`)
+    }
+
     await Promise.all([
       ...chunks.map(file => atomicWriteFile(file.path, file.contents)),
       ...serverChunks.map(file => atomicWriteFile(file.path, file.contents)),
     ])
     await Promise.all([
       ...entries.map(file => atomicWriteFile(file.path, file.contents)),
+      ...patternEntries.map(file => atomicWriteFile(file.path, file.contents)),
       ...serverEntries.map(file => atomicWriteFile(file.path, file.contents)),
       ...plainBuilds.map(res => atomicWriteFile(res.outputFiles[0].path, res.outputFiles[0].contents)),
       atomicWriteFile(join(root, "dist/react.css"), reactCssMin),
@@ -571,6 +626,7 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
     const allRuntimeRelPaths = [
       ...chunks.map(file => relative(root, file.path)),
       ...entries.map(file => relative(root, file.path)),
+      ...patternEntries.map(file => relative(root, file.path)),
       ...serverChunks.map(file => relative(root, file.path)),
       ...serverEntries.map(file => relative(root, file.path)),
       ...plainEntries.map(([outfile]) => outfile),

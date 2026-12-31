@@ -227,6 +227,8 @@ export function TrailList() {
 
 The swipe starts at 12 px. Reveal more than 60 px or flick faster than 200 px/s toward the leading edge to open Archive. To archive, release at least 80 px beyond the 144 px action width. Speed alone never archives. See [gesture limits](LIMITS.md#limits). On iOS, use [MobileActionRow](../ios/README.md#phone-lists) with an Archive command and an Undo toast.
 
+For new chat composers, notification feeds, and multi-action row/card swipes (76 / 136 / 196 px computed widths), use the opt-in entries [`react/recording-row`](API.md#recording-row-reactrecording-row), [`react/activity-list`](API.md#activity-list-reactactivity-list), and [`react/swipe-actions`](API.md#swipe-actions-reactswipe-actions) with their standalone stylesheets. Existing `MobileListItem` archive swipe and `MobileVoiceRecorder` stay unchanged.
+
 ### `MobileTextField`
 
 | State / behavior | Implementation contract |

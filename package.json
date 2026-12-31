@@ -179,6 +179,18 @@
       "types": "./dist/types/components/ui/large-list.d.ts",
       "default": "./dist/react/large-list.js"
     },
+    "./react/recording-row": {
+      "types": "./dist/types/components/ui/recording-row.d.ts",
+      "default": "./dist/react/recording-row.js"
+    },
+    "./react/activity-list": {
+      "types": "./dist/types/components/ui/activity-list.d.ts",
+      "default": "./dist/react/activity-list.js"
+    },
+    "./react/swipe-actions": {
+      "types": "./dist/types/components/ui/swipe-actions.d.ts",
+      "default": "./dist/react/swipe-actions.js"
+    },
     "./task-store": {
       "types": "./dist/types/components/ui/task-store.d.ts",
       "default": "./dist/task-store.js"
@@ -254,6 +266,7 @@
     "test:stress": "ODS_STRESS=1 node --test test/task-store.test.mjs test/mobile-voice-hardening.test.mjs",
     "test:soak": "ODS_SOAK_SECONDS=${ODS_SOAK_SECONDS:-60} node --test --test-name-pattern=\"soak\" test/task-store.test.mjs",
     "test:compatibility": "node scripts/check-consumer.mjs",
+    "test:readme-install": "ODS_LIVE_README_INSTALL=1 node --test test/readme-install.test.mjs",
     "preview:prepare": "node scripts/prepare-preview.mjs",
     "preview": "npm run preview:prepare && python3 -m http.server 8093 --bind 127.0.0.1",
     "build:css": "node scripts/build-css.mjs",

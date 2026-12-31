@@ -42,10 +42,24 @@ The package has no renderer, because your app decides what an action does. This 
 import { createElement, type ElementType, type ReactNode } from "react"
 import * as desktop from "@phil8-li/open-design-system/react"
 import * as mobile from "@phil8-li/open-design-system/react/mobile"
+import { ActivityHeading, ActivityRow, ActivityRowPlaceholder } from "@phil8-li/open-design-system/react/activity-list"
+import { RecordingRow, RecordingStopButton, RecordingText } from "@phil8-li/open-design-system/react/recording-row"
+import { SwipeActions } from "@phil8-li/open-design-system/react/swipe-actions"
 import { TaskSurface } from "@phil8-li/open-design-system/react/task"
 import type { RegistryNode } from "@phil8-li/open-design-system/registry/validate"
 
-const components = { ...desktop, ...mobile, TaskSurface } as unknown as Record<string, ElementType>
+const components = {
+  ...desktop,
+  ...mobile,
+  ActivityHeading,
+  ActivityRow,
+  ActivityRowPlaceholder,
+  RecordingRow,
+  RecordingStopButton,
+  RecordingText,
+  SwipeActions,
+  TaskSurface,
+} as unknown as Record<string, ElementType>
 export type Actions = Map<string, (...details: unknown[]) => void>
 
 // Actions and nodes can also be inside a prop, for example in the items of a tab strip.

@@ -166,7 +166,7 @@
     "label": "Cell",
     "folder": "Containers",
     "category": "Table & List",
-    "summary": "A row with a label and optional details on either side.",
+    "summary": "A row with a label and optional details on either side. For notifications and conversations with fixed identity, unread bands and swipe actions, use react/activity-list and react/swipe-actions.",
     "states": [
       "type-list-cell",
       "type-people-cell",

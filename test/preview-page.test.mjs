@@ -9,7 +9,7 @@ import { extname, join, resolve, sep } from "node:path"
 import test from "node:test"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import esbuild from "esbuild"
-import { browserTest, closeAll, launch, settled } from "../test-support/chromium.mjs"
+import { browserTest, closeAll, launch, settled, slow } from "../test-support/chromium.mjs"
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)))
 const PREVIEW_HTML_PATH = join(ROOT, "preview/index.html")
@@ -340,7 +340,7 @@ test("preview/index.html runtime behavior in headless Chromium (kit.min.css, fal
 
       // Wait for inline illustration SVG to populate
       const illus = await page.evalJs(`(async () => {
-        const deadline = performance.now() + 20000
+        const deadline = performance.now() + ${20000 * slow}
         while (!document.querySelector("#illus-160 svg") && performance.now() < deadline) {
           await new Promise((r) => setTimeout(r, 20))
         }
@@ -387,8 +387,13 @@ test("preview/index.html runtime behavior in headless Chromium (kit.min.css, fal
         const darkBtn = document.querySelector('[data-appearance="dark"]')
         const lightBtn = document.querySelector('[data-appearance="light"]')
         const target = document.documentElement.classList.contains("dark") ? lightBtn : darkBtn
+        const wantDark = target === darkBtn
         target.click()
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+        const deadline = performance.now() + ${5000 * slow}
+        while (document.documentElement.classList.contains("dark") !== wantDark && performance.now() < deadline) {
+          await new Promise(requestAnimationFrame)
+        }
+        await (${settled.toString()})()
         return [...document.querySelectorAll(".swatch [data-value]")].map((el) => el.textContent.trim())
       })()`)
       const afterToggle = await page.metrics()
@@ -497,8 +502,11 @@ test("preview/index.html runtime behavior in headless Chromium (kit.min.css, fal
         const maxScroll = scroller.scrollHeight - scroller.clientHeight
         for (const frac of [0, 0.08, 0.18, 0.3, 0.45, 0.6, 0.78, 0.9, 1]) {
           scroller.scrollTop = Math.round(maxScroll * frac)
-          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
           const exp = oracle()
+          const deadline = performance.now() + ${3000 * slow}
+          while ((active().count !== 1 || active().id !== exp) && performance.now() < deadline) {
+            await new Promise(requestAnimationFrame)
+          }
           const got = active()
           if (got.count !== 1 || got.id !== exp) mismatches.push({ phase: "full", frac, exp, got })
         }
@@ -507,12 +515,15 @@ test("preview/index.html runtime behavior in headless Chromium (kit.min.css, fal
         const input = document.getElementById("icon-filter")
         input.value = "arrow"
         input.dispatchEvent(new Event("input", { bubbles: true }))
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+        await (${settled.toString()})()
         const maxScrollFiltered = scroller.scrollHeight - scroller.clientHeight
         for (const frac of [0.25, 0.5, 0.75, 1]) {
           scroller.scrollTop = Math.round(maxScrollFiltered * frac)
-          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
           const exp = oracle()
+          const deadline = performance.now() + ${3000 * slow}
+          while ((active().count !== 1 || active().id !== exp) && performance.now() < deadline) {
+            await new Promise(requestAnimationFrame)
+          }
           const got = active()
           if (got.count !== 1 || got.id !== exp) mismatches.push({ phase: "filtered", frac, exp, got })
         }
@@ -532,7 +543,7 @@ test("preview/index.html runtime behavior in headless Chromium (kit.min.css, fal
     withPage(cdp, async (page) => {
       await page.navigate(`${fallbackServer.origin}/preview/index.html`)
       const state = await page.evalJs(`(async () => {
-        const deadline = performance.now() + 20000
+        const deadline = performance.now() + ${20000 * slow}
         while (performance.now() < deadline) {
           const vals = [...document.querySelectorAll(".swatch [data-value]")].map((el) => el.textContent.trim())
           if (vals.length === 33 && vals.every((v) => /^(?:rgba?|oklch|color)\\(/.test(v) && v !== "rgba(0, 0, 0, 0)")) {
@@ -562,7 +573,7 @@ test("preview/index.html runtime behavior in headless Chromium (kit.min.css, fal
       const fileUrl = pathToFileURL(join(tmpRoot, "preview/index.html")).href
       await page.navigate(fileUrl)
       const fileState = await page.evalJs(`(async () => {
-        const deadline = performance.now() + 20000
+        const deadline = performance.now() + ${20000 * slow}
         while (performance.now() < deadline) {
           const img = document.querySelector("#illus-160 img")
           const vals = [...document.querySelectorAll(".swatch [data-value]")].map((el) => el.textContent.trim())

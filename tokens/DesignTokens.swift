@@ -1103,6 +1103,57 @@ public enum DesignTokens {
             public static let `extraLarge`: Double = 1600
         }
     }
+    public enum `pattern` {
+        public enum `recording` {
+            public static let `rowMin`: Double = 44
+            public static let `cardPadding`: Double = 6
+            public static let `textInset`: Double = 14
+            public static let `target`: Double = 44
+            public static let `circle`: Double = 36
+            public static let `discardIcon`: Double = 24
+            public static let `discardStroke`: Double = 1.5
+            public static let `stopSize`: Double = 12
+            public static let `stopRadius`: Double = 3
+            public static let `barWidth`: Double = 3
+            public static let `barStep`: Double = 6
+            public static let `barMax`: Double = 17
+            public static let `waveInset`: Double = 16
+            public static let `silenceOpacity`: Double = 0.65
+            public static let `enterMs`: Double = 150
+            public static let `levelHz`: Double = 20
+        }
+        public enum `activity` {
+            public static let `inset`: Double = 16
+            public static let `padBlock`: Double = 8
+            public static let `identity`: Double = 44
+            public static let `face`: Double = 32
+            public static let `faceShift`: Double = 6
+            public static let `faceRim`: Double = 2
+            public static let `glyph`: Double = 20
+            public static let `hairline`: Double = 0.5
+            public static let `textGap`: Double = 12
+            public static let `previewGap`: Double = 8
+            public static let `previewWidth`: Double = 33
+            public static let `previewHeight`: Double = 44
+            public static let `statusGap`: Double = 10
+            public static let `status`: Double = 18
+            public static let `dot`: Double = 8
+            public static let `headingBefore`: Double = 22
+            public static let `headingAfter`: Double = 8
+        }
+        public enum `swipe` {
+            public static let `action`: Double = 44
+            public static let `gap`: Double = 16
+            public static let `start`: Double = 12
+            public static let `backEdge`: Double = 20
+            public static let `axisRatio`: Double = 1.25
+            public static let `openPast`: Double = 60
+            public static let `flickVelocity`: Double = 200
+            public static let `armPast`: Double = 80
+            public static let `overResistance`: Double = 0.15
+            public static let `revealScale`: Double = 0.8
+        }
+    }
     public enum `platform` {
         public enum `accessibility` {
             public static let `minTarget`: Double = 44
@@ -1124,6 +1175,15 @@ public enum DesignTokens {
             public static let `standard` = DesignTokens.motion.spring.lively.spec
             public static let `fullScreen` = DesignTokens.motion.spring.fullScreen.spec
             public static let `fade` = DesignTokens.motion.spring.crossfade.spec
+        }
+        public enum `pattern` {
+            public enum `swipe` {
+                public static let `axisRatio`: Double = 1.5
+            }
+            public enum `activity` {
+                public static let `previewWidth`: Double = 30
+                public static let `previewHeight`: Double = 40
+            }
         }
     }
 }

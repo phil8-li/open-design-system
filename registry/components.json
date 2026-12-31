@@ -3,6 +3,474 @@
   "package": "@phil8-li/open-design-system",
   "components": [
     {
+      "name": "ActivityHeading",
+      "partOf": "ActivityRow",
+      "module": "src/components/ui/activity-list.tsx",
+      "import": "@phil8-li/open-design-system/react/activity-list",
+      "styles": [
+        "@phil8-li/open-design-system/react/desktop.css",
+        "@phil8-li/open-design-system/css/activity-list.css"
+      ],
+      "purpose": "Date section heading aligned with the row start inset (22 above, 8 below) that joins the wide-screen unread tint band only when strictly between two unread rows.",
+      "parts": [],
+      "props": [
+        {
+          "name": "as",
+          "type": "enum",
+          "values": [
+            "div",
+            "h2",
+            "h3",
+            "h4",
+            "p"
+          ],
+          "default": "h3",
+          "required": false,
+          "description": "Heading tag rendered inside the container. Defaults to `\"h3\"`."
+        },
+        {
+          "name": "band",
+          "type": "enum",
+          "values": [
+            "end",
+            "middle",
+            "none",
+            "single",
+            "start"
+          ],
+          "default": "none",
+          "required": false,
+          "description": "Band position computed by `activityBands(items)`. Only `\"middle\"` tints on wide screens."
+        },
+        {
+          "name": "children",
+          "type": "node",
+          "required": true,
+          "description": "Date heading text such as \"Today\" or \"Earlier\"."
+        },
+        {
+          "name": "onClick",
+          "type": "action",
+          "required": false,
+          "description": "Click action handler"
+        }
+      ],
+      "nativeProps": [
+        "aria-describedby",
+        "aria-label",
+        "className",
+        "data-testid",
+        "dir",
+        "id",
+        "lang"
+      ],
+      "capabilities": [
+        "Aligned text start and fixed 18x18 status place across all row kinds",
+        "Continuous wide-screen unread tint bands computed by activityBands(items) for windowed lists",
+        "Fixed 44x44 identity slot for one person, two overlapping faces, or a system event glyph",
+        "Sibling inner controls without nested buttons",
+        "Spoken accessible name reading who, what, when, and unread once each",
+        "Status priority: running spinner, else unread dot, else short time"
+      ],
+      "actions": [
+        {
+          "name": "activate",
+          "prop": "onClick",
+          "keys": [
+            "Enter",
+            "Space"
+          ]
+        }
+      ],
+      "accessibility": {
+        "role": "heading",
+        "name": "from-children",
+        "required": [],
+        "targetMin": 44,
+        "wcag": [
+          "1.3.1",
+          "1.4.10",
+          "1.4.11",
+          "1.4.3",
+          "1.4.4",
+          "2.1.1",
+          "2.4.7",
+          "2.5.8",
+          "4.1.2"
+        ],
+        "automated": [],
+        "manual": []
+      },
+      "composition": {
+        "parents": [],
+        "children": [
+          "any",
+          "text"
+        ],
+        "notInside": [
+          "Button"
+        ]
+      },
+      "layout": {
+        "minInlineSize": null,
+        "responds": "none"
+      },
+      "states": [
+        "default"
+      ],
+      "transitions": []
+    },
+    {
+      "name": "ActivityRow",
+      "module": "src/components/ui/activity-list.tsx",
+      "import": "@phil8-li/open-design-system/react/activity-list",
+      "styles": [
+        "@phil8-li/open-design-system/react/desktop.css",
+        "@phil8-li/open-design-system/css/activity-list.css"
+      ],
+      "purpose": "Fixed-geometry row for notifications and conversations with a 44x44 identity slot, title and detail text, optional preview, fixed 18x18 status place, and continuous wide-screen unread bands.",
+      "parts": [
+        "ActivityHeading",
+        "ActivityRowPlaceholder"
+      ],
+      "props": [
+        {
+          "name": "actions",
+          "type": "node",
+          "required": false,
+          "description": "Optional inner controls rendered as siblings of the row open button (never nested buttons)."
+        },
+        {
+          "name": "band",
+          "type": "enum",
+          "values": [
+            "end",
+            "middle",
+            "none",
+            "single",
+            "start"
+          ],
+          "required": false,
+          "description": "Continuous unread band shape computed by `activityBands(items)`. Defaults to `\"single\"` when unread, else `\"none\"`."
+        },
+        {
+          "name": "detail",
+          "type": "node",
+          "required": false,
+          "description": "Secondary quieter text (14/400 in muted ink)."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Disables row activation."
+        },
+        {
+          "name": "href",
+          "type": "string",
+          "required": false,
+          "description": "Optional link target when the row opens a URL."
+        },
+        {
+          "name": "identity",
+          "type": "object",
+          "required": true,
+          "description": "Leading 44x44 identity slot: single person, two overlapping faces, or system event glyph."
+        },
+        {
+          "name": "labels",
+          "type": "object",
+          "fields": [
+            {
+              "name": "running",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "unread",
+              "type": "string",
+              "required": false
+            }
+          ],
+          "required": false,
+          "description": "Localized spoken status labels."
+        },
+        {
+          "name": "onOpen",
+          "type": "action",
+          "required": false,
+          "description": "Opens the row when clicked or activated by keyboard."
+        },
+        {
+          "name": "preview",
+          "type": "node",
+          "required": false,
+          "description": "Optional trailing thumbnail preview (33x44 on web, 30x40 on iOS)."
+        },
+        {
+          "name": "running",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Shows a spinner in the fixed 18x18 status place, taking priority over unread dot and time."
+        },
+        {
+          "name": "time",
+          "type": "string",
+          "required": false,
+          "description": "Short visual time (up to 3 characters, e.g. \"2m\", \"4h\") shown when neither running nor unread."
+        },
+        {
+          "name": "timeLabel",
+          "type": "string",
+          "required": false,
+          "description": "Full spoken time for screen readers (e.g. \"2 minutes ago\"). Defaults to `time`."
+        },
+        {
+          "name": "title",
+          "type": "node",
+          "required": true,
+          "description": "Primary text (14/600, max 2 lines). Wrap a name in `<strong>` to emphasise it inside a sentence."
+        },
+        {
+          "name": "unread",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Marks the row as unread (shows 8px dot and wide-screen quiet tint band)."
+        }
+      ],
+      "nativeProps": [
+        "aria-describedby",
+        "aria-label",
+        "className",
+        "data-testid",
+        "dir",
+        "id",
+        "lang"
+      ],
+      "capabilities": [
+        "Aligned text start and fixed 18x18 status place across all row kinds",
+        "Continuous wide-screen unread tint bands computed by activityBands(items) for windowed lists",
+        "Fixed 44x44 identity slot for one person, two overlapping faces, or a system event glyph",
+        "Sibling inner controls without nested buttons",
+        "Spoken accessible name reading who, what, when, and unread once each",
+        "Status priority: running spinner, else unread dot, else short time"
+      ],
+      "actions": [
+        {
+          "name": "open",
+          "prop": "onOpen",
+          "keys": [
+            "Enter",
+            "Space"
+          ]
+        }
+      ],
+      "accessibility": {
+        "role": [
+          "button",
+          "link",
+          "none"
+        ],
+        "name": "optional",
+        "required": [
+          "identity",
+          "title"
+        ],
+        "targetMin": 44,
+        "wcag": [
+          "1.3.1",
+          "1.4.10",
+          "1.4.11",
+          "1.4.3",
+          "1.4.4",
+          "2.1.1",
+          "2.4.7",
+          "2.5.8",
+          "4.1.2"
+        ],
+        "automated": [
+          "All 12 row kinds align text start and 18x18 status place within 0.5 px",
+          "Zero changed pixels outside the 18x18 status box and unread tint across running, unread, and read",
+          "All 32 patterns of 5 rows with 2 headings verified via shared fixture",
+          "Accessible name reads who, what, when, and unread once each",
+          "10,000-row LargeList integration preserves windowing and band shapes"
+        ],
+        "manual": [
+          "Verify spoken order and unread announcement with VoiceOver, NVDA, and TalkBack"
+        ]
+      },
+      "composition": {
+        "parents": [],
+        "children": [],
+        "notInside": [
+          "Button",
+          "DropdownMenuItem"
+        ]
+      },
+      "layout": {
+        "minInlineSize": 240,
+        "responds": "container"
+      },
+      "states": [
+        "read",
+        "unread",
+        "running",
+        "disabled"
+      ],
+      "transitions": [
+        {
+          "from": "running",
+          "to": "unread",
+          "trigger": "prop:running"
+        },
+        {
+          "from": "running",
+          "to": "read",
+          "trigger": "prop:running"
+        },
+        {
+          "from": "unread",
+          "to": "read",
+          "trigger": "prop:unread"
+        },
+        {
+          "from": "read",
+          "to": "unread",
+          "trigger": "prop:unread"
+        },
+        {
+          "from": "read",
+          "to": "running",
+          "trigger": "prop:running"
+        },
+        {
+          "from": "unread",
+          "to": "running",
+          "trigger": "prop:running"
+        }
+      ],
+      "example": "<ActivityRow identity={{ kind: \"person\", name: \"Maya Lin\" }} title=\"Maya Lin\" detail=\"Updated the trail map\" time=\"2m\" unread onOpen={() => {}} />"
+    },
+    {
+      "name": "ActivityRowPlaceholder",
+      "partOf": "ActivityRow",
+      "module": "src/components/ui/activity-list.tsx",
+      "import": "@phil8-li/open-design-system/react/activity-list",
+      "styles": [
+        "@phil8-li/open-design-system/react/desktop.css",
+        "@phil8-li/open-design-system/css/activity-list.css"
+      ],
+      "purpose": "Loading placeholder with the exact 44x44 identity, text, optional preview, and 18x18 status geometry of ActivityRow so zero layout jump occurs when data arrives.",
+      "parts": [],
+      "props": [
+        {
+          "name": "detail",
+          "type": "boolean",
+          "default": true,
+          "required": false,
+          "description": "Whether to draw the detail placeholder line. Defaults to `true`."
+        },
+        {
+          "name": "detailWidth",
+          "type": "string",
+          "default": "74%",
+          "required": false,
+          "description": "Width of the detail bar (e.g. `\"78%\"`). Defaults to `\"74%\"`."
+        },
+        {
+          "name": "onClick",
+          "type": "action",
+          "required": false,
+          "description": "Click action handler"
+        },
+        {
+          "name": "preview",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Whether to draw the 33x44 trailing preview placeholder. Defaults to `false`."
+        },
+        {
+          "name": "shimmer",
+          "type": "boolean",
+          "default": true,
+          "required": false,
+          "description": "Enables the shimmer sweep (automatically disabled under reduced motion). Defaults to `true`."
+        },
+        {
+          "name": "titleWidth",
+          "type": "string",
+          "default": "52%",
+          "required": false,
+          "description": "Width of the title bar (e.g. `\"54%\"`). Defaults to `\"52%\"`."
+        }
+      ],
+      "nativeProps": [
+        "aria-describedby",
+        "aria-label",
+        "className",
+        "data-testid",
+        "dir",
+        "id",
+        "lang"
+      ],
+      "capabilities": [
+        "Aligned text start and fixed 18x18 status place across all row kinds",
+        "Continuous wide-screen unread tint bands computed by activityBands(items) for windowed lists",
+        "Fixed 44x44 identity slot for one person, two overlapping faces, or a system event glyph",
+        "Sibling inner controls without nested buttons",
+        "Spoken accessible name reading who, what, when, and unread once each",
+        "Status priority: running spinner, else unread dot, else short time"
+      ],
+      "actions": [
+        {
+          "name": "activate",
+          "prop": "onClick",
+          "keys": [
+            "Enter",
+            "Space"
+          ]
+        }
+      ],
+      "accessibility": {
+        "role": "none",
+        "name": "none",
+        "required": [],
+        "targetMin": 44,
+        "wcag": [
+          "1.3.1",
+          "1.4.10",
+          "1.4.11",
+          "1.4.3",
+          "1.4.4",
+          "2.1.1",
+          "2.4.7",
+          "2.5.8",
+          "4.1.2"
+        ],
+        "automated": [],
+        "manual": []
+      },
+      "composition": {
+        "parents": [],
+        "children": [],
+        "notInside": [
+          "Button"
+        ]
+      },
+      "layout": {
+        "minInlineSize": null,
+        "responds": "none"
+      },
+      "states": [
+        "default"
+      ],
+      "transitions": []
+    },
+    {
       "name": "AppMotionProvider",
       "module": "src/components/motion-preferences.tsx",
       "import": "@phil8-li/open-design-system/react",
@@ -7311,6 +7779,482 @@
       "example": "<ProposalBlock label=\"Suggested edit\" state=\"ready\" parts={[{ kind: 'text', text: 'Bring a map' }]} primary={{ label: 'Apply', onSelect: () => {} }} onUndo={() => {}} />"
     },
     {
+      "name": "RecordingRow",
+      "module": "src/components/ui/recording-row.tsx",
+      "import": "@phil8-li/open-design-system/react/recording-row",
+      "styles": [
+        "@phil8-li/open-design-system/react/desktop.css",
+        "@phil8-li/open-design-system/css/recording-row.css"
+      ],
+      "purpose": "Record a chat draft or voice note in place, or stop a streaming response. The host owns permission, audio, recognition, text and sending.",
+      "parts": [
+        "RecordingStopButton",
+        "RecordingText"
+      ],
+      "props": [
+        {
+          "name": "error",
+          "type": "string",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "fieldRef",
+          "type": "object",
+          "shape": "element",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "labels",
+          "type": "object",
+          "fields": [
+            {
+              "name": "discard",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "discarded",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "dismiss",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "error",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "retry",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "send",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "started",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "stop",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "stopped",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "stopStreaming",
+              "type": "string",
+              "required": false
+            }
+          ],
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "mode",
+          "type": "enum",
+          "values": [
+            "chat",
+            "voice-note"
+          ],
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "onDiscard",
+          "type": "action",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "onDismiss",
+          "type": "action",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "onFinish",
+          "type": "action",
+          "required": true,
+          "description": "Return the complete field value, including the words that arrive after Stop."
+        },
+        {
+          "name": "onRetry",
+          "type": "action",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "onSend",
+          "type": "action",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "onStop",
+          "type": "action",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "onStopStreaming",
+          "type": "action",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "sendIcon",
+          "type": "node",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "state",
+          "type": "enum",
+          "values": [
+            "error",
+            "finishing",
+            "idle",
+            "recording",
+            "starting",
+            "streaming"
+          ],
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "subscribe",
+          "type": "object",
+          "shape": "function",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "nativeProps": [],
+      "capabilities": [
+        "discard-and-restore-selection",
+        "level-subscription",
+        "stop-streaming",
+        "wait-for-final-words"
+      ],
+      "actions": [
+        {
+          "name": "stop",
+          "prop": "onStop",
+          "keys": [
+            "Enter",
+            "Space"
+          ]
+        },
+        {
+          "name": "send",
+          "prop": "onSend",
+          "keys": [
+            "Enter",
+            "Space"
+          ]
+        },
+        {
+          "name": "discard",
+          "prop": "onDiscard",
+          "keys": [
+            "Escape",
+            "Enter",
+            "Space"
+          ]
+        },
+        {
+          "name": "retry",
+          "prop": "onRetry",
+          "keys": [
+            "Enter",
+            "Space"
+          ]
+        },
+        {
+          "name": "dismiss",
+          "prop": "onDismiss",
+          "keys": [
+            "Enter",
+            "Space"
+          ]
+        },
+        {
+          "name": "stop-response",
+          "prop": "onStopStreaming",
+          "keys": [
+            "Enter",
+            "Space"
+          ]
+        }
+      ],
+      "accessibility": {
+        "role": "none",
+        "name": "none",
+        "required": [],
+        "targetMin": 44,
+        "wcag": [
+          "1.4.10",
+          "1.4.4",
+          "2.1.1",
+          "2.4.7",
+          "4.1.2",
+          "4.1.3"
+        ],
+        "automated": [
+          "Check button names, Escape, draft selection, motion preferences and one live region."
+        ],
+        "manual": [
+          "Keep idle mounted. Check announcements with a screen reader and localize labels and errors."
+        ]
+      },
+      "composition": {
+        "parents": [],
+        "children": [],
+        "notInside": [
+          "Button"
+        ]
+      },
+      "layout": {
+        "minInlineSize": 200,
+        "responds": "container"
+      },
+      "states": [
+        "idle",
+        "starting",
+        "recording",
+        "finishing",
+        "error",
+        "streaming"
+      ],
+      "transitions": [
+        {
+          "from": "idle",
+          "to": "starting",
+          "trigger": "prop:state"
+        },
+        {
+          "from": "starting",
+          "to": "recording",
+          "trigger": "prop:state"
+        },
+        {
+          "from": "recording",
+          "to": "finishing",
+          "trigger": "action:stop"
+        },
+        {
+          "from": "recording",
+          "to": "finishing",
+          "trigger": "action:send"
+        },
+        {
+          "from": "recording",
+          "to": "idle",
+          "trigger": "action:discard"
+        },
+        {
+          "from": "recording",
+          "to": "error",
+          "trigger": "prop:state"
+        },
+        {
+          "from": "error",
+          "to": "starting",
+          "trigger": "action:retry"
+        },
+        {
+          "from": "error",
+          "to": "idle",
+          "trigger": "action:dismiss"
+        },
+        {
+          "from": "streaming",
+          "to": "idle",
+          "trigger": "action:stop-response"
+        }
+      ],
+      "example": "<RecordingRow mode=\"voice-note\" state=\"recording\" subscribe={hear => { hear(0); return () => {} }} onFinish={async () => 'Note'} onStop={() => {}} onDiscard={() => {}} onRetry={() => {}} onDismiss={() => {}} />"
+    },
+    {
+      "name": "RecordingStopButton",
+      "partOf": "RecordingRow",
+      "module": "src/components/ui/recording-row.tsx",
+      "import": "@phil8-li/open-design-system/react/recording-row",
+      "styles": [
+        "@phil8-li/open-design-system/react/desktop.css",
+        "@phil8-li/open-design-system/css/recording-row.css"
+      ],
+      "purpose": "Standalone stop control for a streaming response.",
+      "parts": [],
+      "props": [
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "onClick",
+          "type": "action",
+          "required": true,
+          "description": ""
+        }
+      ],
+      "nativeProps": [],
+      "capabilities": [
+        "discard-and-restore-selection",
+        "level-subscription",
+        "stop-streaming",
+        "wait-for-final-words"
+      ],
+      "actions": [
+        {
+          "name": "activate",
+          "prop": "onClick",
+          "keys": [
+            "Enter",
+            "Space"
+          ]
+        }
+      ],
+      "accessibility": {
+        "role": "button",
+        "name": "optional",
+        "required": [],
+        "targetMin": 44,
+        "wcag": [
+          "1.4.10",
+          "1.4.4",
+          "2.1.1",
+          "2.4.7",
+          "4.1.2",
+          "4.1.3"
+        ],
+        "automated": [],
+        "manual": []
+      },
+      "composition": {
+        "parents": [],
+        "children": [],
+        "notInside": []
+      },
+      "layout": {
+        "minInlineSize": null,
+        "responds": "none"
+      },
+      "states": [
+        "default"
+      ],
+      "transitions": []
+    },
+    {
+      "name": "RecordingText",
+      "partOf": "RecordingRow",
+      "module": "src/components/ui/recording-row.tsx",
+      "import": "@phil8-li/open-design-system/react/recording-row",
+      "styles": [
+        "@phil8-li/open-design-system/react/desktop.css",
+        "@phil8-li/open-design-system/css/recording-row.css"
+      ],
+      "purpose": "An editable textarea with a read-only mirror for unfinished words.",
+      "parts": [],
+      "props": [
+        {
+          "name": "onClick",
+          "type": "action",
+          "required": false,
+          "description": "Click action handler"
+        },
+        {
+          "name": "partial",
+          "type": "string",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": true,
+          "description": ""
+        }
+      ],
+      "nativeProps": [
+        "aria-describedby",
+        "aria-label",
+        "aria-labelledby",
+        "data-testid",
+        "dir",
+        "id",
+        "lang",
+        "placeholder"
+      ],
+      "capabilities": [
+        "discard-and-restore-selection",
+        "level-subscription",
+        "stop-streaming",
+        "wait-for-final-words"
+      ],
+      "actions": [
+        {
+          "name": "activate",
+          "prop": "onClick",
+          "keys": [
+            "Enter",
+            "Space"
+          ]
+        }
+      ],
+      "accessibility": {
+        "role": "textbox",
+        "name": "required",
+        "required": [],
+        "targetMin": 44,
+        "wcag": [
+          "1.4.10",
+          "1.4.4",
+          "2.1.1",
+          "2.4.7",
+          "4.1.2",
+          "4.1.3"
+        ],
+        "automated": [],
+        "manual": []
+      },
+      "composition": {
+        "parents": [],
+        "children": [],
+        "notInside": []
+      },
+      "layout": {
+        "minInlineSize": null,
+        "responds": "none"
+      },
+      "states": [
+        "default"
+      ],
+      "transitions": []
+    },
+    {
       "name": "Separator",
       "module": "src/components/ui/separator.tsx",
       "import": "@phil8-li/open-design-system/react/separator",
@@ -10623,6 +11567,344 @@
         }
       ],
       "example": "<Skeleton shape=\"content\" shimmer className=\"h-4 w-32\" />"
+    },
+    {
+      "name": "SwipeActions",
+      "module": "src/components/ui/swipe-actions.tsx",
+      "import": "@phil8-li/open-design-system/react/swipe-actions",
+      "styles": [
+        "@phil8-li/open-design-system/css/swipe-actions.css",
+        "@phil8-li/open-design-system/react/desktop.css"
+      ],
+      "purpose": "Unified swipe-to-reveal and full-swipe actions for list rows and cards. Computes tray geometry from pattern tokens, coordinates one open item per group, supports Undo, and exposes every action through a lazily mounted long-press and keyboard menu.",
+      "parts": [],
+      "props": [
+        {
+          "name": "actions",
+          "type": "object",
+          "shape": "array",
+          "fields": [
+            {
+              "name": "destructive",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "fullSwipe",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "icon",
+              "type": "node",
+              "nullable": true,
+              "required": false
+            },
+            {
+              "name": "id",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "main",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "onSelect",
+              "type": "action",
+              "required": false
+            },
+            {
+              "name": "onUndo",
+              "type": "action",
+              "required": false
+            },
+            {
+              "name": "undoable",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "undoMessage",
+              "type": "string",
+              "required": false
+            }
+          ],
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "children",
+          "type": "node",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "fullSwipe",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "group",
+          "type": "object",
+          "shape": "function",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "labels",
+          "type": "object",
+          "fields": [
+            {
+              "name": "actions",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "dismiss",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "more",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "undo",
+              "type": "string",
+              "required": false
+            }
+          ],
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "onAction",
+          "type": "action",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "onUndo",
+          "type": "action",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "surface",
+          "type": "enum",
+          "values": [
+            "card",
+            "row"
+          ],
+          "default": "row",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "undo",
+          "type": "object",
+          "fields": [
+            {
+              "name": "actionId",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "message",
+              "type": "node",
+              "nullable": true,
+              "required": false
+            },
+            {
+              "name": "onDismiss",
+              "type": "action",
+              "required": false
+            },
+            {
+              "name": "onUndo",
+              "type": "action",
+              "required": true
+            }
+          ],
+          "required": false,
+          "description": ""
+        }
+      ],
+      "nativeProps": [
+        "aria-describedby",
+        "aria-label",
+        "className",
+        "data-testid",
+        "dir",
+        "id",
+        "lang"
+      ],
+      "capabilities": [
+        "Computes open widths (76, 136, 196) and reveal steps from pattern.swipe tokens",
+        "Coordinates one open item at a time per group or document and closes on scroll, outside tap, or blur",
+        "Exposes every action via long press, focus-visible More button, Shift+F10/ContextMenu menu, and inline Undo",
+        "Locks direction once at 12 px, preserves the 20 px Back edge strip, and yields to vertical scrolling",
+        "Supports cards with inner buttons and links that keep working on tap while starting a swipe still moves the card",
+        "Supports optional full swipe on one main action with arm/disarm, narrow-surface guard, and safe cancel"
+      ],
+      "actions": [
+        {
+          "name": "run-action",
+          "prop": "onAction",
+          "keys": [
+            "Enter",
+            "Space"
+          ]
+        },
+        {
+          "name": "open-menu",
+          "prop": "onAction",
+          "keys": [
+            "Shift+F10",
+            "ContextMenu"
+          ]
+        },
+        {
+          "name": "undo-action",
+          "prop": "onUndo",
+          "keys": [
+            "Enter",
+            "Space",
+            "Escape"
+          ]
+        }
+      ],
+      "accessibility": {
+        "role": [
+          "none"
+        ],
+        "name": "optional",
+        "required": [],
+        "targetMin": 44,
+        "wcag": [
+          "1.4.10",
+          "1.4.11",
+          "1.4.3",
+          "1.4.4",
+          "2.1.1",
+          "2.4.3",
+          "2.4.7",
+          "2.5.1",
+          "2.5.8",
+          "4.1.2",
+          "4.1.3"
+        ],
+        "automated": [
+          "Shared gesture fixture matches TypeScript and Swift across 1.25 and 1.5 axis ratios",
+          "5,000 randomized gestures never double-execute, never execute after cancel, and never leave two items open",
+          "10,000-row LargeList paired scroll stays within 5% of baseline",
+          "Rendered matrix covers 0, 25, 50, 75, 100% and armed for 1, 2, 3 actions in light/dark and LTR/RTL plus card"
+        ],
+        "manual": [
+          "Verify VoiceOver, NVDA, and TalkBack announcements for More menu and inline Undo status",
+          "Verify light impact haptic on arm and disarm on physical iPhone hardware"
+        ]
+      },
+      "composition": {
+        "parents": [],
+        "children": [
+          "any"
+        ],
+        "notInside": [
+          "Button",
+          "DropdownMenuContent"
+        ]
+      },
+      "layout": {
+        "minInlineSize": 200,
+        "responds": "container"
+      },
+      "states": [
+        "closed",
+        "dragging",
+        "open",
+        "armed",
+        "undo"
+      ],
+      "transitions": [
+        {
+          "from": "closed",
+          "to": "dragging",
+          "trigger": "gesture:swipe"
+        },
+        {
+          "from": "dragging",
+          "to": "open",
+          "trigger": "gesture:release"
+        },
+        {
+          "from": "dragging",
+          "to": "closed",
+          "trigger": "gesture:release"
+        },
+        {
+          "from": "dragging",
+          "to": "armed",
+          "trigger": "gesture:arm"
+        },
+        {
+          "from": "armed",
+          "to": "dragging",
+          "trigger": "gesture:disarm"
+        },
+        {
+          "from": "armed",
+          "to": "closed",
+          "trigger": "gesture:cancel"
+        },
+        {
+          "from": "armed",
+          "to": "undo",
+          "trigger": "gesture:release"
+        },
+        {
+          "from": "open",
+          "to": "closed",
+          "trigger": "event:outside-or-scroll"
+        },
+        {
+          "from": "open",
+          "to": "undo",
+          "trigger": "action:run-action"
+        },
+        {
+          "from": "undo",
+          "to": "closed",
+          "trigger": "action:undo-action"
+        }
+      ],
+      "example": "<SwipeActions\n  actions={[{ id: \"archive\", label: \"Archive\", icon: null, main: true, fullSwipe: true, undoable: true }]}\n  onAction={() => {}}\n  onUndo={() => {}}\n>Row item</SwipeActions>"
     },
     {
       "name": "TabStrip",

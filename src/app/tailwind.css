@@ -39,6 +39,26 @@
 @source not "../components/ui/large-list.tsx";
 @source not "../../dist/react/large-list.js";
 @source not "../../dist/types/components/ui/large-list.d.ts";
+@source not "../components/ui/recording-row.tsx";
+@source not "../components/ui/activity-list.tsx";
+@source not "../components/ui/swipe-actions.tsx";
+@source not "../lib/pattern-tokens.ts";
+@source not "../lib/waveform.ts";
+@source not "../lib/activity-bands.ts";
+@source not "../lib/swipe-actions.ts";
+@source not "../../dist/react/recording-row.js";
+@source not "../../dist/react/activity-list.js";
+@source not "../../dist/react/swipe-actions.js";
+@source not "../../dist/types/components/ui/recording-row.d.ts";
+@source not "../../dist/types/components/ui/activity-list.d.ts";
+@source not "../../dist/types/components/ui/swipe-actions.d.ts";
+@source not "../../dist/types/lib/pattern-tokens.d.ts";
+@source not "../../dist/types/lib/waveform.d.ts";
+@source not "../../dist/types/lib/activity-bands.d.ts";
+@source not "../../dist/types/lib/swipe-actions.d.ts";
+@source not "../../css/recording-row.css";
+@source not "../../css/activity-list.css";
+@source not "../../css/swipe-actions.css";
 
 @custom-variant dark (&:is(.dark *));
 

@@ -549,7 +549,8 @@ test("D7-D12: modal DropdownMenu scopes inert to dialog/sheet/LayoutScope and le
     assert.deepEqual(await checkScope(), { insideInert: true, panel2Inert: false, panel2Hidden: false })
     // Click item that calls event.preventDefault() -> stays open and re-locks only inside scope
     await page.evaluate(() => document.querySelector("[role=menuitem]").click())
-    await wait(60)
+    await page.until(() => Boolean(document.getElementById("menu-content") && document.getElementById("inside-sibling").closest("[inert]")))
+    await page.evaluate(settled)
     assert.deepEqual(await checkScope(), { insideInert: true, panel2Inert: false, panel2Hidden: false })
     await page.evaluate(() => window.setMenuOpen(false))
     await page.until(() => !document.getElementById("menu-content"))

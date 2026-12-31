@@ -43,6 +43,16 @@ public struct MobileUIStrings: Sendable {
     public var chooseDocument = "Choose a linked document"
     public var moreDocuments: @Sendable (Int) -> String = { $0 == 1 ? "1 more document" : "\($0) more documents" }
     public var unread = "Unread"
+    public var recordingDiscard = "Discard recording"
+    public var recordingStop = "Stop recording"
+    public var recordingSend = "Send message"
+    public var recordingStopStreaming = "Stop response"
+    public var recordingRetry = "Try again"
+    public var recordingDismiss = "Dismiss"
+    public var recordingStarted = "Recording started."
+    public var recordingStopped = "Recording stopped."
+    public var recordingDiscarded = "Recording discarded."
+    public var recordingError = "Recording was interrupted."
 
     public init() {}
 }

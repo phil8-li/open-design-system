@@ -140,7 +140,7 @@ node --input-type=module -e 'import t from "@phil8-li/open-design-system/tokens/
 
 Then run the host project's own typecheck or build command to confirm imports and CSS resolve.
 
-In a cloned `open-design-system` repository (runs tests in 33 files):
+In a cloned `open-design-system` repository:
 
 ```sh
 npm run typecheck && npm test
@@ -148,7 +148,7 @@ npm run typecheck && npm test
 
 ## Package exports reference
 
-The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `DocumentLink` and the new phone patterns. The export tables describe the current source tree.
+The export tables describe the current source tree; README.md and scripts/entity.json record the pinned install commit.
 
 | Export specifier | Target | Purpose |
 | --- | --- | --- |
@@ -192,6 +192,9 @@ The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `Docume
 | `./react/proposal-block` | `./dist/react/proposal-block.js` | ProposalBlock |
 | `./react/task` | `./dist/react/task.js` | TaskSurface, useTask, and the task store |
 | `./react/large-list` | `./dist/react/large-list.js` | LargeList and useLargeList for windowed long lists |
+| `./react/recording-row` | `./dist/react/recording-row.js` | Standalone entry for recording row pattern tokens and controls |
+| `./react/activity-list` | `./dist/react/activity-list.js` | Standalone entry for activity list pattern tokens and rows |
+| `./react/swipe-actions` | `./dist/react/swipe-actions.js` | Standalone entry for swipe actions pattern tokens and container |
 | `./task-store` | `./dist/task-store.js` | Task states and store without React |
 | `./list-window` | `./dist/list-window.js` | Rows, anchor and selection of a long list, without React |
 | `./react/button.css` | `./dist/react/button.css` | Stylesheet for a page with only Button |

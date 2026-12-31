@@ -209,6 +209,11 @@ function describeObject(checker, types, depth) {
   const fields = types.length === 1 && shape !== "element"
     ? describeFields(checker, shape === "array" ? checker.getTypeArguments(types[0])[0] : types[0], depth + 1)
     : []
+  // An object with a required function or element field (such as a runtime controller) cannot be built in JSON.
+  if (!shape) {
+    const runtime = fields.find(f => f.required && (f.shape === "function" || f.shape === "element"))
+    if (runtime) return { type: "object", shape: runtime.shape }
+  }
   return { type: "object", ...(shape ? { shape } : {}), ...(fields.length > 0 ? { fields } : {}) }
 }
 

@@ -745,6 +745,11 @@ function fields(object, indent, path, ctx) {
       lines.push(indent + "public enum `" + name + "` {", ...childLines, indent + "}")
     } else {
       const type = typeof value === "number" ? "Double" : Array.isArray(value) ? "[Double]" : "String"
+      if (pathKey.startsWith("pattern.") || pathKey.startsWith("platform.pattern.")) {
+        if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+          throw new Error("Invalid pattern token value at " + `${pathKey}.${key}`)
+        }
+      }
       lines.push(indent + "public static let `" + name + "`: " + type + " = " + literal(value))
       if (pathKey === "motion.easing" && Array.isArray(value) && value.length === 4 && value.every(Number.isFinite)) {
         const curveName = claimName(used, `${name}Curve`, `motion.easing.${key}Curve`)

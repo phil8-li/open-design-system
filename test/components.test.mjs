@@ -473,7 +473,8 @@ test("the page stays inert when a menu stays open after an item ran", browserTes
       try {
         await page.click("#trigger"); await page.until(() => document.querySelector("#behind[inert]"))
         for (let i = 0; i < 2; i++) {
-          await page.click("[role=menuitemcheckbox]"); await wait(50)
+          await page.click("[role=menuitemcheckbox]")
+          await page.until(() => window.log.length > 0 && document.querySelector("[role=menu]")?.dataset.state === "open")
           assert.deepEqual(await page.log(), ["ran"], `${how}, choice ${i + 1}`)
           assert.equal(await page.evaluate(() => document.querySelector("[role=menu]").dataset.state), "open")
           await page.until(() => document.querySelector("#behind[inert]"))
@@ -838,7 +839,7 @@ for (const strip of ["core", "browser"]) {
             field.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Enter" }))
           })
           assert.deepEqual(await renames(page), [])
-          await wait(40)
+          await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
           await page.key("Enter")
           assert.deepEqual(await renames(page), ["rename 计划"])
           assert.equal(await page.focused(), "计划")
@@ -957,19 +958,25 @@ test("a refresh keeps the rows, their place and the focus", browserTest, async t
 test("a short result clips only outgoing rows and clears cancelled fades", browserTest, async t => {
   const page = await open(t, "list", { rows: 0 }, { media: { "prefers-reduced-motion": "no-preference" } })
   assert.deepEqual(await page.evaluate(async () => {
+    const waitLists = async count => {
+      const deadline = performance.now() + 2000
+      while (document.querySelectorAll("ul").length !== count && performance.now() < deadline) {
+        await new Promise(requestAnimationFrame)
+      }
+      return document.querySelectorAll("ul").length
+    }
     window.set({ loading: true, placeholderCount: 5 })
     window.set({ rows: 1 })
     const exit = document.querySelector("ul[inert]")
     const clip = getComputedStyle(exit).overflow
     exit.getAnimations()[0].cancel()
-    await new Promise(resolve => setTimeout(resolve, 250))
-    const afterCancel = document.querySelectorAll("ul").length
+    const afterCancel = await waitLists(1)
     window.set({ loading: true })
     window.set({ rows: 1 })
     document.querySelector("ul[inert]").getAnimations()[0].pause()
     document.dispatchEvent(new Event("visibilitychange"))
-    await new Promise(resolve => setTimeout(resolve, 50))
-    return [clip, afterCancel, document.querySelectorAll("ul").length]
+    const afterHide = await waitLists(1)
+    return [clip, afterCancel, afterHide]
   }), ["clip", 1, 1])
 })
 
@@ -1017,7 +1024,10 @@ test("the sidebar follows the width of its provider", browserTest, async t => {
   await Promise.all([
     (async () => {
       const mobile = () => page.evaluate(() => document.querySelector("[data-id=one]").dataset.mobile)
-      const set = width => page.evaluate(async w => { document.getElementById("box").style.width = `${w}px`; await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))) }, width)
+      const set = async width => {
+        await page.evaluate(w => { document.getElementById("box").style.width = `${w}px` }, width)
+        await page.until(expected => document.querySelector("[data-id=one]").dataset.mobile === expected, String(width < 600))
+      }
       assert.equal(await mobile(), "false")
       for (let width = 300; width <= 900; width += 50) { await set(width); assert.equal(await mobile(), String(width < 600), `${width} px`) }
 
@@ -1042,7 +1052,7 @@ test("the sidebar follows the width of its provider", browserTest, async t => {
       assert.ok(crossings > 50)
       assert.equal(flips, crossings)
       // A hidden panel keeps its last form.
-      await set(500); await page.evaluate(async () => { document.getElementById("box").style.display = "none"; await new Promise(done => setTimeout(done, 50)) })
+      await set(500); await page.evaluate(() => { document.getElementById("box").style.display = "none" }); await page.evaluate(settled)
       assert.equal(await mobile(), "true")
     })(),
     (async () => {

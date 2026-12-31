@@ -171,6 +171,9 @@ These names are not in `react`. The guide with three complete examples is [Tasks
 | --- | --- | --- |
 | `list-window` (no React) | `createListWindow`, `reduceSelection`, `resolveActive`, `emptySelection`, `ListWindowError` | `ListWindow`, `ListRow`, `ListAnchor`, `ListSelection`, `ListSelectionEvent` |
 | `react/large-list` | `LargeList`, `useLargeList`, `emptySelection`, `reduceSelection` | `LargeListProps`, `LargeListOptions`, `LargeListRow`, `LargeListHandle`, `LargeListStatus`, `LargeListLabels`, `LargeListSelectionMode`, `ListAnchor`, `ListSelection`, `ListSelectionEvent` |
+| `react/recording-row` | `RecordingRow`, `RecordingText`, `RecordingStopButton`, `RecordingSession`, `waveformBar`, `waveformGeometry` (standalone pattern entry; not in `react`) | `RecordingRowProps`, `RecordingTextProps`, `RecordingStopButtonProps`, `RecordingState`, `RecordingMode`, `RecordingSubscribe` |
+| `react/activity-list` | `ActivityRow`, `ActivityHeading`, `ActivityRowPlaceholder`, `activityBands`, `activityInitials`, `activityStatusAnnouncement`, `resolveActivityStatus` (standalone pattern entry; not in `react`) | `ActivityRowProps`, `ActivityHeadingProps`, `ActivityRowPlaceholderProps`, `ActivityIdentity`, `ActivityAvatar`, `ActivityRowLabels`, `ActivityBandItem`, `ActivityBandPosition`, `ActivityStatusKind` |
+| `react/swipe-actions` | `SwipeActions`, `createSwipeGroup` (standalone pattern entry; not in `react`) | `SwipeActionsProps`, `SwipeAction`, `SwipeSurface`, `SwipeUndoState`, `SwipeLabels`, `SwipeGroup`, `SwipeOutcome`, `SwipePhase`, `SwipePolicy`, `SwipeReveal` |
 
 `LargeList` (and its headless hook `useLargeList`) builds on `list-window` with variable-height measurement, scroll-anchor restoration (`getAnchor` and `defaultAnchor`), keyboard navigation, active-row neighbor resolution, pinned rows, host-owned `status` states (`ready`, `loading`, `empty`, `inaccessible`), and a single `role="status"` live region. It is not in `react`, so apps that do not import it pay 0 B of `list-window`.
 
@@ -214,6 +217,186 @@ export function Notes({ notes }: { notes: readonly { id: string; title: string }
 
 Three complete examples are in the repository, not in the package: `examples/large-list` (100,000 reading notes with `react/large-list`), plus `examples/long-catalog` and `examples/playback-queue` (using `list-window` alone with the hook in `examples/shared`).
 
+## Recording row, activity list and swipe actions
+
+Three opt-in pattern entries sit outside `react` and `react/mobile`, each paired with its own standalone CSS file (`css/recording-row.css`, `css/activity-list.css`, `css/swipe-actions.css`). Complete examples live in `examples/chat-composer` and `examples/notifications`. Earlier controls (`css/chat-composer.css` `.ods-voice-bar`, `MobileVoiceRecorder`, `MobileListItem` archive swipe, `MobileActionRow`, `MobileBottomInputBar`) remain unchanged for backwards compatibility.
+
+### Recording row (`react/recording-row`)
+
+Load `react/desktop.css` and `css/recording-row.css` (or, with chat styles, `css/palette.css`, `css/tokens.css`, `react/desktop.css`, `css/chat-composer.css`, then `css/recording-row.css`). `.ods-recording-card` draws its own `--card` fill, `--radius-3xl` corners, padding, and 1 px inset `--border` outline standalone without `css/chat-composer.css`.
+
+- `RecordingRow` replaces the composer action row during voice capture (`mode="chat"` default, or `mode="voice-note"` to omit Send). Keep `RecordingText` mounted in the same `.ods-recording-card` container across `idle`, `starting`, `recording`, `finishing`, `error`, and `streaming`.
+- Pass a stable `subscribe` callback pushing 0–1 audio levels at 20 Hz (never pass levels through a React prop). When the user presses Stop or Send, `RecordingRow` calls `onFinish(signal)` once to stop capture and await the complete final text, then hands that resolved `finalText` to `onStop(finalText)` (Stop never sends) or `onSend(finalText)` (Send fires once). Discard or Escape cancels any in-flight finish and calls `onDiscard(draft)` with the pre-recording draft and restores cursor selection via `fieldRef`.
+- `RecordingStopButton` renders the same round Stop control standalone for a streaming answer. Override `sendIcon` on `RecordingRow` to replace the default `ArrowUp` glyph.
+- Framework-free helpers exported from the same entry: `waveformBar(level)`, `waveformGeometry(availableWidth)`, and `RecordingSession`.
+
+| Prop | Required | Use |
+| --- | --- | --- |
+| `state` | yes | `"idle" \| "starting" \| "recording" \| "finishing" \| "error" \| "streaming"` |
+| `mode` | no | `"chat"` (default, shows Discard + waveform + Stop + Send) or `"voice-note"` (omits Send) |
+| `subscribe` | no | `(onLevel: (level: number) => void) => () => void` pushing 0–1 audio levels at 20 Hz |
+| `fieldRef` | no | `RefObject<HTMLTextAreaElement \| null>` to the mounted `RecordingText` so Discard restores draft and selection |
+| `onFinish` | yes | `(signal: AbortSignal) => Promise<string>` stops capture and resolves to the full final field text |
+| `onStop` | yes | `(finalText: string) => void` receives the text resolved by `onFinish` when Stop was pressed (never sends) |
+| `onSend` | no | `(finalText: string) => void` receives the text resolved by `onFinish` when Send was pressed in `mode="chat"` |
+| `onDiscard` | yes | `(draft: string) => void` restores the pre-recording draft when Discard or Escape is pressed |
+| `onRetry` | yes | `() => void` starts a fresh recording attempt from the `error` state |
+| `onDismiss` | yes | `() => void` exits the `error` state back to `idle` |
+| `onStopStreaming` | no | `() => void` handles the round Stop button in `state="streaming"` |
+| `error`, `sendIcon`, `labels` | no | Error message text, custom Send glyph, and localized button/status labels |
+
+```tsx
+import { useCallback, useRef, useState } from "react"
+import {
+  RecordingRow,
+  RecordingText,
+  type RecordingState,
+  type RecordingSubscribe,
+} from "@phil8-li/open-design-system/react/recording-row"
+
+export function VoiceNoteComposer() {
+  const field = useRef<HTMLTextAreaElement>(null)
+  const [state, setState] = useState<RecordingState>("idle")
+  const [draft, setDraft] = useState("")
+  const [pending, setPending] = useState("")
+  const subscribe = useCallback<RecordingSubscribe>(onLevel => {
+    const id = setInterval(() => onLevel(0.4), 50)
+    return () => clearInterval(id)
+  }, [])
+  return (
+    <div className="ods-recording-card">
+      <RecordingText aria-label="Voice note" ref={field} value={draft} partial={pending}
+        onChange={event => setDraft(event.target.value)} readOnly={state !== "idle"} />
+      {state === "idle" && <button type="button" onClick={() => setState("recording")}>Record</button>}
+      <RecordingRow
+        mode="voice-note"
+        state={state}
+        fieldRef={field}
+        subscribe={subscribe}
+        onFinish={async () => `${draft} ${pending}`.trim()}
+        onStop={finalText => { setDraft(finalText); setPending(""); setState("idle") }}
+        onDiscard={saved => { setDraft(saved); setPending(""); setState("idle") }}
+        onRetry={() => setState("recording")}
+        onDismiss={() => setState("idle")}
+      />
+    </div>
+  )
+}
+```
+
+### Activity list (`react/activity-list`)
+
+Load `react/desktop.css` and `css/activity-list.css`.
+
+- `ActivityRow` keeps a fixed 44 × 44 identity slot (`person`, overlapping `pair`, or `system`), a single vertical text edge (`16` inset + `44` identity + `12` gap), an optional trailing `preview` (`33 × 44` on web to match the 44 px identity height and keep single-line rows at a uniform 60 px cadence; `30 × 40` on iOS), and a fixed 18 × 18 trailing status place (`running` spinner, else `unread` 8 px dot, else short `time` up to 3 characters with full `timeLabel` spoken).
+- Pass `onOpen` to render a keyboard-activatable `<button>` row or `href` to render an `<a>` row; omitting both renders a static non-interactive `<div>` (plain `onClick` on `ActivityRow` does not turn the row into a button). Pass sibling `actions` for inline row buttons (never nest a button inside a button).
+- `ActivityHeading` aligns date headings (`22` above, `8` below, `16` start inset) and joins wide-screen (`>= 600 px`) unread bands when strictly between two unread rows (`band="middle"`).
+- `ActivityRowPlaceholder` matches `ActivityRow` geometry for zero-jump loading states.
+- `activityBands(items)` computes `"none" | "single" | "start" | "middle" | "end"` across `ActivityBandItem` entries (`{ kind: "heading" } | { kind: "row"; unread: boolean }`) so windowed lists (`LargeList`) keep exact band corners. Helpers: `resolveActivityStatus`, `activityInitials`, `activityStatusAnnouncement`.
+
+| Prop | Component | Required | Use |
+| --- | --- | --- | --- |
+| `identity` | `ActivityRow` | yes | `{ kind: "person"; name?: string; src?: string; initials?: string }`, `{ kind: "pair"; first: ActivityAvatar; second: ActivityAvatar }`, or `{ kind: "system"; icon: ReactNode }` |
+| `title` | `ActivityRow` | yes | Primary line (14/600, max 2 lines) |
+| `detail`, `preview` | `ActivityRow` | no | Quieter second line and optional `33 × 44` trailing preview |
+| `time`, `timeLabel` | `ActivityRow` | no | Short visual time (`<= 3` chars, e.g. `"2m"`) and full spoken time (`"2 minutes ago"`) |
+| `unread`, `running` | `ActivityRow` | no | Status priority `running` > `unread` > `time` in the fixed `18 × 18` slot |
+| `band` | `ActivityRow`, `ActivityHeading` | no | `"none" \| "single" \| "start" \| "middle" \| "end"` from `activityBands(items)` |
+| `onOpen`, `href`, `disabled` | `ActivityRow` | no | `onOpen` renders `<button>`, `href` renders `<a>`, neither renders a static `<div>` |
+| `actions`, `labels` | `ActivityRow` | no | Sibling inline controls and localized `unread` / `running` announcements |
+| `children`, `as` | `ActivityHeading` | `children` yes | Date heading text and tag (`"h2" \| "h3" \| "h4" \| "p" \| "div"`, default `"h3"`) |
+
+```tsx
+import {
+  ActivityHeading,
+  ActivityRow,
+  activityBands,
+  type ActivityBandItem,
+} from "@phil8-li/open-design-system/react/activity-list"
+
+export function InboxFeed({ onSelect }: { onSelect: (id: string) => void }) {
+  const items: readonly ActivityBandItem[] = [
+    { kind: "heading" },
+    { kind: "row", unread: true },
+    { kind: "row", unread: false },
+  ]
+  const bands = activityBands(items)
+  return (
+    <section aria-label="Activity">
+      <ActivityHeading band={bands[0]}>Today</ActivityHeading>
+      <ActivityRow
+        identity={{ kind: "person", name: "Maya Lin" }}
+        title="Maya Lin"
+        detail="Shared the Q3 plan"
+        time="2m"
+        timeLabel="2 minutes ago"
+        unread
+        band={bands[1]}
+        onOpen={() => onSelect("row-1")}
+      />
+      <ActivityRow
+        identity={{ kind: "pair", first: { name: "Alex Rivera" }, second: { name: "Sam Patel" } }}
+        title="Alex Rivera and Sam Patel"
+        detail="Commented on onboarding notes"
+        time="1h"
+        timeLabel="1 hour ago"
+        band={bands[2]}
+        onOpen={() => onSelect("row-2")}
+      />
+    </section>
+  )
+}
+```
+
+### Swipe actions (`react/swipe-actions`)
+
+Load `react/desktop.css` and `css/swipe-actions.css`.
+
+- `SwipeActions` wraps a list row (`surface="row"`) or a card (`surface="card"`) with 1–3 round 44 px actions (computed open widths 76 / 136 / 196 px), progressive reveal, optional full-swipe arming on one `main` action, a lazily mounted `DropdownMenu` via 500 ms long press, focus-visible More button, or `Shift+F10`, and inline Undo (`undoable` / `onUndo` or controlled `undo`).
+- Horizontal drag swipe activates on touch pointers; desktop mouse and keyboard users trigger the same actions through the focus-visible More button, `Shift+F10`, or long press.
+- Keep `<SwipeActions>` mounted after an `undoable` action fires (for example, mark the item archived instead of unmounting it immediately) so the built-in inline Undo bar stays visible; alternatively, pass a controlled `undo` object (`SwipeUndoState`) owned by the parent.
+- One open row per document by default, or pass an explicit `createSwipeGroup()` instance. Cards preserve inner button and link clicks while swipes starting on them still move the card.
+
+| Prop / Field | On | Required | Use |
+| --- | --- | --- | --- |
+| `actions` | `SwipeActions` | yes | `readonly SwipeAction[]` (1–3 actions) |
+| `children` | `SwipeActions` | yes | Row or card content to wrap |
+| `surface` | `SwipeActions` | no | `"row"` (default) or `"card"` |
+| `fullSwipe`, `disabled`, `group` | `SwipeActions` | no | Toggle full-swipe arming, disable actions, or pass `createSwipeGroup()` |
+| `onAction`, `onUndo`, `undo`, `labels` | `SwipeActions` | no | Action/undo callbacks (`(id: string) => void`), controlled `SwipeUndoState \| null`, and localized labels |
+| `id`, `label`, `icon` | `SwipeAction` | yes (`icon` required) | Stable action id, accessible label, and `ReactNode` icon drawn inside the 44 px circle |
+| `main`, `fullSwipe`, `destructive`, `disabled` | `SwipeAction` | no | Places the `main` action nearest the trailing edge and enables optional full-swipe arming |
+| `undoable`, `undoMessage`, `onSelect`, `onUndo` | `SwipeAction` | no | Shows inline Undo bar after the action runs (keep `<SwipeActions>` mounted while Undo is active) |
+
+```tsx
+import { useState } from "react"
+import { SwipeActions, type SwipeAction } from "@phil8-li/open-design-system/react/swipe-actions"
+
+export function ArchivableRow() {
+  const [archived, setArchived] = useState(false)
+  const actions: readonly SwipeAction[] = [
+    {
+      id: "archive",
+      label: "Archive",
+      icon: <span aria-hidden="true">A</span>,
+      main: true,
+      fullSwipe: true,
+      undoable: true,
+      undoMessage: "Archived",
+    },
+  ]
+  return (
+    <SwipeActions
+      actions={actions}
+      onAction={id => { if (id === "archive") setArchived(true) }}
+      onUndo={id => { if (id === "archive") setArchived(false) }}
+    >
+      <div>{archived ? "Archived note" : "Quarterly review"}</div>
+    </SwipeActions>
+  )
+}
+```
+
 ## Which component shows which state
 
 For [content loading](MICRO-INTERACTIONS.md#11-loading-states), `MobileList` and `TaskSurface` accept `placeholderCount` and `placeholder` (one item or a function of its index). `MobileList.complete` gates the empty message. `Skeleton` draws one inert shape inside the item.
@@ -244,7 +427,7 @@ A `Button` has no pending state. Give it `disabled` and a new text, such as "Sav
 
 ## Tokens
 
-`tokens`: `color`, `spacing`, `radius`, `compactRadius`, `compactRadiusQuery`, `concentricRadius(outer, inset)`, `glyphPlateRadius(size, ladder = radius)`, `fontFamily`, `typeScale`, `iconSize`, `ICON_STROKE`, `ICON_STROKE_QUIET`, `motionSpring`, `motionEase`, `motionDuration`, `motionTween`, `modalRevealVariants`, `component`, `interaction`, `accessibility`, `layout`.
+`tokens`: `color`, `spacing`, `radius`, `compactRadius`, `compactRadiusQuery`, `concentricRadius(outer, inset)`, `glyphPlateRadius(size, ladder = radius)`, `fontFamily`, `typeScale`, `iconSize`, `ICON_STROKE`, `ICON_STROKE_QUIET`, `motionSpring`, `motionEase`, `motionDuration`, `motionTween`, `modalRevealVariants`, `component`, `interaction`, `accessibility`, `layout`, `pattern`.
 
 Lengths are CSS px as numbers, durations are seconds, and colors are CSS strings. The files behind it, and the other formats: [Tokens](TOKENS.md).
 
@@ -312,6 +495,7 @@ They need no framework. Import them with the file name.
 | `css/tailwind-theme.css` | Token names as Tailwind utilities |
 | `css/fonts.css` | Inter and Geist Mono |
 | `css/task-line.css` | Checkbox rows with an optional [ChoiceCard](#choicecard) |
+| `css/recording-row.css`, `css/activity-list.css`, `css/swipe-actions.css` | Standalone pattern stylesheets with generated pattern tokens |
 | `css/chat.css`, `css/chat-bubbles.css`, `css/chat-cards.css`, `css/chat-composer.css` | Chat screens, or standalone message bubbles, inline cards, and composer parts. See [Chat styles](CHAT-DESIGN.md) |
 | `css/liquid-glass.css`, `css/mobile-first.css`, `css/mobile-tokens.css`, `css/mobile-controls.css`, `css/mobile-primitives.css`, `css/mobile-patterns.css` | Mobile. See [Mobile](mobile.md) |
 
@@ -328,6 +512,8 @@ Use `MobileProposalBlock` and `MobileDocumentLink` for [suggestions and related 
 Use `MobileSheet` for a titled native form. `MobileBottomInputBar` accepts optional `onAttach` and `onDictate` callbacks. Add search and a footer with `AdaptiveNavigationShell.sidebarContent(header:footer:)`. See [Phone controls](../ios/README.md#phone-controls).
 
 For phone lists, use `MobileActionRow`, `MobileCardStatus`, `MobileDock` with `fixedAction`, and `mobileTextStyle`. The generated roles live under `DesignTokens.platform.listType` and `DesignTokens.platform.spring`. See [Phone lists](../ios/README.md#phone-lists).
+
+For the shared recording, activity and swipe patterns on iOS, use `MobileRecordingRow`, `MobileRecordingText`, `MobileRecordingStopButton`, `MobileActivityRow`, `MobileActivityHeading`, `MobileActivityRowPlaceholder`, `MobileSwipeActions`, and the `MobileUICore` helpers `mobileActivityBands` and `MobileSwipeGesture` (alongside `MobileWaveform`, `MobileRecordingSession`, `MobileActivityStatus`, `MobileSwipePolicy`, and `MobileSwipeGroup`). Values come from `DesignTokens.pattern` and `DesignTokens.platform.pattern`. Existing `MobileActionRow` and `MobileBottomInputBar` remain unchanged. See [Recording, activity and swipe](../ios/README.md#recording-activity-and-swipe).
 
 In Swift Package Manager, choose `MobileUI` for `AdaptiveNavigationShell`, `MobileNavigationContainer`, `mobileBottomCommandBar`, `mobileContextActions` and `mobileToast`. It re-exports `DesignTokens`. The [iOS guide](../ios/README.md) shows state ownership, callbacks and the standalone example. For token values alone choose the `DesignTokens` product. Do not also compile the generated file in the same target.
 

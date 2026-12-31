@@ -515,8 +515,8 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   const pointer = (target, type, x = 100, y = 100) => flushSync(() => target.dispatchEvent(new PointerEvent(type, {
     bubbles: true, isPrimary: true, pointerId: 1, clientX: x, clientY: y,
   })))
-  // Only before a check that nothing happened. For all others: until.
-  const tick = () => new Promise(resolve => setTimeout(resolve, 25))
+  // Only before a check that nothing happened: wait two rendered frames and a macrotask.
+  const settle = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 0))))
   const listeners = []
   const count = () => listeners.reduce((sum, set) => sum + set.size, 0)
   for (const target of [window, visualViewport]) {
@@ -786,13 +786,13 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   pointer(hold(), "pointerdown")
   check(state() === "arming", "voice arming")
   pointer(hold(), "pointerup")
-  await tick()
+  await settle()
   check(!starts && state() === "idle", "short press did not record")
   for (const type of ["orientationchange", "blur", "lostpointercapture", "pointercancel", "pointerup"]) {
     pointer(hold(), "pointerdown")
     await reach("recording", `voice start for ${type}`)
     pointer(hold(), "pointermove", 0)
-    await tick()
+    await settle()
     check(state() === "recording", "wrong RTL direction")
     pointer(hold(), "pointermove", 200)
     await reach("canceling", "RTL cancel preview")
@@ -844,7 +844,7 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   await reach("review", "sync confirm: review")
   flushSync(() => [...document.querySelectorAll("button")].find(b => b.textContent === "Confirm").click())
   await reach("idle", "sync confirm", () => syncConfirmed === "Saved")
-  await tick()
+  await settle()
   check(syncConfirmed === "Saved" && syncCancels === 0 && state() === "idle", "sync confirm closing sheet stays idle")
   // Closing a sheet while an async onConfirm is still pending must abort it and ignore late rejection.
   let pendingConfirmSignal, rejectConfirm, asyncCancels = 0
@@ -863,7 +863,7 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   asyncSheet(false)
   await reach("canceled", "closing sheet during unresolved confirm aborts", () => pendingConfirmSignal.aborted)
   rejectConfirm(new Error("transcription-failed"))
-  await tick()
+  await settle()
   check(pendingConfirmSignal.aborted && asyncCancels === 1 && state() === "canceled", "closing sheet during unresolved confirm aborts and ignores late rejection")
   render(h(MobileVoiceRecorder, { onStart() { throw new DOMException("Denied", "NotAllowedError") } }))
   key(hold(), "Enter")
@@ -876,11 +876,11 @@ async function browserChecks(h, createRoot, flushSync, mobile) {
   key(hold(), "Enter")
   await reach("submitting", "cancel pending stop", () => resolveStop && document.activeElement.textContent === "Cancel")
   window.dispatchEvent(new Event("blur"))
-  await tick()
+  await settle()
   check(state() === "submitting", "blur does not abort pending long-audio transcription")
   flushSync(() => [...document.querySelectorAll("button")].find(b => b.textContent === "Cancel").click())
   resolveStop({ transcript: "Stale" })
-  await tick()
+  await settle()
   check(state() === "canceled", "explicit cancel aborts pending stop and ignores stale results")
   render(voice)
   for (const [x, y] of [[10, 100], [100, 10]]) {

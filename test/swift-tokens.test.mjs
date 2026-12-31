@@ -611,16 +611,49 @@ test("native phone registry entries point to public views, examples, tests and d
   const { module, components, helpers } = JSON.parse(readRepo("ios/registry.json"))
   assert.equal(module, "MobileUI")
   assert.deepEqual(components.map(entry => entry.name).sort(), [
-    "MobileActionRow", "MobileCardStatus", "MobileDocumentLink", "MobileFilterMenu", "MobileProposalBlock", "MobileSheet",
+    "MobileActionRow",
+    "MobileActivityHeading",
+    "MobileActivityRow",
+    "MobileActivityRowPlaceholder",
+    "MobileCardStatus",
+    "MobileDocumentLink",
+    "MobileFilterMenu",
+    "MobileProposalBlock",
+    "MobileRecordingRow",
+    "MobileRecordingStopButton",
+    "MobileRecordingText",
+    "MobileSheet",
+    "MobileSwipeActions",
   ])
-  assert.deepEqual(helpers.map(entry => entry.name).sort(), ["mobileDateGroups", "mobileZoomHeader"])
+  assert.deepEqual(helpers.map(entry => entry.name).sort(), [
+    "MobileSwipeGesture",
+    "mobileActivityBands",
+    "mobileDateGroups",
+    "mobileZoomHeader",
+  ])
+  const exampleTests = {
+    "RecordingRowDemo.swift": "RecordingRowHostingTests",
+    "ActivityListDemo.swift": "ActivityRowHostingTests",
+    "SwipeActionsDemo.swift": "SwipeActionsHostingTests",
+    "SuggestionReview.swift": "ProposalAndLinkTests",
+  }
+  const coreTests = {
+    "DateGroups.swift": "DateGroupTests",
+    "ActivityList.swift": "ActivityListTests",
+    "SwipeActions.swift": "SwipeActionsTests",
+  }
   for (const entry of [...components, ...helpers]) {
     const { name, source, example, module: owner = module } = entry
-    const declaration = helpers.includes(entry) ? "func" : "struct"
+    const declaration = helpers.includes(entry) && /^[a-z]/.test(name) ? "func" : "struct"
     assert.ok(readRepo(`ios/Sources/${owner}/${source}`).includes(`public ${declaration} ${name}`))
-    assert.ok(readRepo(`ios/Examples/MobileUIStudio/App/${example}`).includes(`${name}(`))
-    const tests = owner === "MobileUICore" ? "DateGroupTests"
-      : example === "SuggestionReview.swift" ? "ProposalAndLinkTests" : "NavigationHostingTests"
+    if (name === "MobileSwipeGesture") {
+      assert.ok(readRepo("ios/Sources/MobileUI/MobileSwipeActions.swift").includes(name))
+    } else {
+      assert.ok(readRepo(`ios/Examples/MobileUIStudio/App/${example}`).includes(`${name}(`))
+    }
+    const tests = owner === "MobileUICore"
+      ? (coreTests[source] ?? "DateGroupTests")
+      : (exampleTests[example] ?? "NavigationHostingTests")
     for (const file of [`ios/Tests/${owner}Tests/${tests}.swift`, "ios/README.md", "docs/API.md", "CHANGELOG.md"]) {
       assert.ok(readRepo(file).includes(name), `${file} is missing ${name}`)
     }

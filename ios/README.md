@@ -81,6 +81,16 @@ Place `MobileCardStatus` beside the row button. Pass the selected command and ch
 
 Use `DesignTokens.platform.spring.swipe.animation` for a snap. Phone-specific roles are `swipe`, `stretch` and `sheet`. The Swift aliases `press`, `standard`, `fullScreen` and `fade` reuse `snappy`, `lively`, `fullScreen` and `crossfade` under `DesignTokens.motion.spring`, for example `DesignTokens.platform.spring.press.animation`. Pass a nil animation when Reduce Motion is enabled.
 
+## Recording, activity and swipe
+
+Three cross-platform patterns share their geometry and gesture rules with the web entries through `DesignTokens.pattern` and `DesignTokens.platform.pattern`. Existing `MobileActionRow`, `RowSwipe` and both `MobileBottomInputBar` initializers stay unchanged.
+
+- **Recording (`MobileRecordingRow`, `MobileRecordingText`, `MobileRecordingStopButton`)**: Replace the composer action row while capturing voice (`MobileRecordingMode.chat` or `.voiceNote`). Pass a stable `AsyncStream<Double>` at 20 Hz, `MobileRecordingState`, and `MobileRecordingSession.Draft` (text plus UTF-16 selection). `MobileRecordingText` draws provisional words muted while exposing only confirmed text as its accessibility value. `MobileRecordingStopButton(action:)` stops a streamed answer standalone. Override `sendIcon:` to replace the default `arrow.up` symbol, and localize labels via `mobileUIStrings`. Core helpers: `MobileWaveform`, `MobileRecordingSession`.
+- **Activity (`MobileActivityRow`, `MobileActivityHeading`, `MobileActivityRowPlaceholder`, `mobileActivityBands`)**: Fixed 44 pt identity (`person`, overlapping `pair`, or `system` glyph), aligned text start, optional `30 × 40` preview, fixed 18 pt status place (`MobileActivityStatus`: running, unread dot, or short time), and sibling `actions`. `mobileActivityBands` computes continuous unread band corners for rows and headings on wide screens.
+- **Swipe (`MobileSwipeActions`, `MobileSwipeGesture`)**: Unified 1–3 action swipe gestures (44 pt circles, 16 pt gaps: computed open widths 76 / 136 / 196 pt) for both list rows (`.row`) and cards (`.card`), single-open `MobileSwipeGroup`, optional full-swipe arming (`openWidth + 80` pt) with one light haptic on arm/disarm, context menu, accessibility actions, and Undo toast integration. Core rules: `MobileSwipePolicy`, `MobileSwipeGesture`, `MobileSwipeGroup`.
+
+Launch arguments for the Studio showcases: `recording-demo` (`recording-starting|recording|silence|finishing|error|streaming`), `activity-showcase` / `activity-loading` / `activity-empty` / `activity-error`, and `swipe-demo` (`swipe-matrix` or `swipe-card`, `swipe-1|2|3`, `swipe-0|25|50|75|100|armed`).
+
 ## Dated cards and zoom
 
 Open **Controls → Dated cards** in Studio. Choose **Saved only**, open a card and go back. The filter stays selected.

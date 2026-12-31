@@ -93,22 +93,22 @@ test("the TypeScript samples pass a strict check, and the JavaScript samples pri
 test("the counts of the site are the counts of the repository", async () => {
   const { counts, packageExportsList, reactPrimitives } = JSON.parse(read("scripts/entity.json"))
   assert.equal(counts.testCases, undefined)
+  assert.equal(counts.testFiles, undefined)
+  assert.equal(counts.packedFiles, undefined)
   const names = publicNames()
   const values = async entry => Object.keys(await import(`${pkg.name}/${entry}`)).length
   const tokensCss = read("css/tokens.css").replaceAll(/\/\*[\s\S]*?\*\//g, "")
   const variables = selector => new Set([...tokensCss.matchAll(new RegExp(`${selector}\\s*\\{([^}]*)\\}`, "g"))].flatMap(match => match[1].match(/--[\w-]+(?=\s*:)/g))).size
-  const pack = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }))[0]
   assert.deepEqual({
     aliasCssVariables: variables(":root"), aliasDarkOverrides: variables("\\.dark"),
     reactFamilies: reactPrimitives.length, reactRuntimeExports: await values("react"), catalogRuntimeExports: await values("catalog"),
     packageExports: Object.keys(pkg.exports).length, portableCssFiles: readdirSync(join(ROOT, "css")).length,
-    testFiles: readdirSync(join(ROOT, "test")).filter(file => file.endsWith(".test.mjs")).length, packedFiles: pack.entryCount,
-  }, Object.fromEntries(["aliasCssVariables", "aliasDarkOverrides", "reactFamilies", "reactRuntimeExports", "catalogRuntimeExports", "packageExports", "portableCssFiles", "testFiles", "packedFiles"].map(name => [name, counts[name]])))
+  }, Object.fromEntries(["aliasCssVariables", "aliasDarkOverrides", "reactFamilies", "reactRuntimeExports", "catalogRuntimeExports", "packageExports", "portableCssFiles"].map(name => [name, counts[name]])))
   assert.deepEqual(packageExportsList.map(entry => entry.specifier).sort(), Object.keys(pkg.exports).sort())
   assert.ok(names.size > 25)
 
   const landing = read("site/index.html").replaceAll(/<\/?strong>/g, "")
-  for (const text of [`${counts.testFiles} files`, `${counts.reactRuntimeExports} exports`, `${counts.aliasCssVariables} alias`]) assert.ok(landing.includes(text), `site/index.html does not say "${text}"`)
+  for (const text of [`${counts.reactRuntimeExports} exports`, `${counts.aliasCssVariables} alias`]) assert.ok(landing.includes(text), `site/index.html does not say "${text}"`)
 })
 
 test("performance tables identify the recorded runs", () => {

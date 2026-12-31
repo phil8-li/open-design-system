@@ -81,7 +81,7 @@ const SPECIMEN_MODULES = {
   },
 }
 
-test("installScrollAutohide sets data-scrolling once across rapid scroll events, clears after idleMs, and cleans up", async () => {
+test("installScrollAutohide sets data-scrolling once across rapid scroll events, clears after idleMs, and cleans up", async t => {
   class FakeElement {
     constructor() {
       this.attrs = new Map()
@@ -107,6 +107,7 @@ test("installScrollAutohide sets data-scrolling once across rapid scroll events,
 
   globalThis.Element = FakeElement
   globalThis.document = fakeDoc
+  t.mock.timers.enable({ apis: ["setTimeout"] })
   try {
     const cleanup = installScrollAutohide(fakeDoc, 30)
     const entry = listeners.get("scroll")
@@ -121,13 +122,13 @@ test("installScrollAutohide sets data-scrolling once across rapid scroll events,
     assert.equal(target.hasAttribute("data-scrolling"), true)
 
     // Scroll again before idleMs elapses: attribute stays set without re-setting.
-    await new Promise(r => setTimeout(r, 15))
+    t.mock.timers.tick(15)
     entry.fn({ target })
     assert.equal(target.setCalls, 1)
     assert.equal(target.hasAttribute("data-scrolling"), true)
 
     // After idleMs elapses with no scrolling, attribute is removed.
-    await new Promise(r => setTimeout(r, 50))
+    t.mock.timers.tick(30)
     assert.equal(target.hasAttribute("data-scrolling"), false)
     assert.equal(target.removeCalls, 1)
 
@@ -135,7 +136,7 @@ test("installScrollAutohide sets data-scrolling once across rapid scroll events,
     entry.fn({ target: fakeDoc })
     assert.equal(scrollingEl.setCalls, 1)
     assert.equal(scrollingEl.hasAttribute("data-scrolling"), true)
-    await new Promise(r => setTimeout(r, 50))
+    t.mock.timers.tick(30)
     assert.equal(scrollingEl.hasAttribute("data-scrolling"), false)
 
     // Cleanup removes the scroll listener.
@@ -678,10 +679,11 @@ test("catalog/site.mjs uses src/catalog/search.ts, avoids innerHTML, and handles
     assert.equal(r0.hidden, false)
     assert.equal(r1.hidden, true)
 
+    const flushMicrotasks = async () => { for (let i = 0; i < 8; i++) await Promise.resolve() }
     mutations.length = 0
     sideInput.value = "ui"
     sideInput.dispatchEvent({ type: "input" })
-    await new Promise(r => setTimeout(r, 20))
+    await flushMicrotasks()
     const rcCalls = mutations.filter(([kind, target]) => kind === "replaceChildren" && target === sideResults)
     const fragCalls = mutations.filter(([kind, target]) => kind === "appendFragment" && target === sideResults)
     assert.equal(rcCalls.length, 1, "sidebar search must perform one replaceChildren call")
@@ -692,7 +694,7 @@ test("catalog/site.mjs uses src/catalog/search.ts, avoids innerHTML, and handles
     // Unchanged sidebar search result set skips replaceChildren.
     sideInput.value = "UI "
     sideInput.dispatchEvent({ type: "input" })
-    await new Promise(r => setTimeout(r, 20))
+    await flushMicrotasks()
     const rcAfterSame = mutations.filter(([kind, target]) => kind === "replaceChildren" && target === sideResults)
     assert.equal(rcAfterSame.length, 1, "identical result set must skip replaceChildren")
   }
@@ -759,7 +761,7 @@ test("catalog/hydrate.mjs defers hydration until intent and replays pointerdown,
       __loadSpec: spec => { specLoads.push(spec); return new Promise(r => { resolveSpec = () => r({ hydrate: () => { hydrateCalls++ } }) }) },
     })
     vm.runInContext(src, ctx)
-    return { mount, trigger, win, doc, stats: () => ({ vendorLoads, specLoads, hydrateCalls }), finish: async () => { resolveSpec(); await new Promise(r => setTimeout(r, 10)) } }
+    return { mount, trigger, win, doc, stats: () => ({ vendorLoads, specLoads, hydrateCalls }), finish: async () => { resolveSpec(); for (let i = 0; i < 8; i++) await Promise.resolve() } }
   }
 
   // 1. DropdownMenu: zero eager loads; right-click ignored; primary pointerdown replays after hydrate.

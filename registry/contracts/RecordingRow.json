@@ -1,0 +1,51 @@
+{
+  "module": "src/components/ui/recording-row.tsx",
+  "import": "@phil8-li/open-design-system/react/recording-row",
+  "styles": ["@phil8-li/open-design-system/react/desktop.css", "@phil8-li/open-design-system/css/recording-row.css"],
+  "purpose": "Record a chat draft or voice note in place, or stop a streaming response. The host owns permission, audio, recognition, text and sending.",
+  "parts": ["RecordingText", "RecordingStopButton"],
+  "partSpecs": {
+    "RecordingText": {
+      "purpose": "An editable textarea with a read-only mirror for unfinished words.",
+      "nativeProps": ["aria-label", "aria-labelledby", "aria-describedby", "dir", "lang", "placeholder", "id", "data-testid"],
+      "accessibility": { "role": "textbox", "name": "required" },
+      "composition": { "parents": [], "children": [] }
+    },
+    "RecordingStopButton": {
+      "purpose": "Standalone stop control for a streaming response.",
+      "accessibility": { "role": "button", "name": "optional" },
+      "composition": { "parents": [], "children": [] }
+    }
+  },
+  "capabilities": ["level-subscription", "discard-and-restore-selection", "wait-for-final-words", "stop-streaming"],
+  "nativeProps": [],
+  "actions": [
+    { "name": "stop", "prop": "onStop", "keys": ["Enter", "Space"] },
+    { "name": "send", "prop": "onSend", "keys": ["Enter", "Space"] },
+    { "name": "discard", "prop": "onDiscard", "keys": ["Escape", "Enter", "Space"] },
+    { "name": "retry", "prop": "onRetry", "keys": ["Enter", "Space"] },
+    { "name": "dismiss", "prop": "onDismiss", "keys": ["Enter", "Space"] },
+    { "name": "stop-response", "prop": "onStopStreaming", "keys": ["Enter", "Space"] }
+  ],
+  "accessibility": {
+    "role": "none", "name": "none", "required": [], "targetMin": 44,
+    "wcag": ["1.4.4", "1.4.10", "2.1.1", "2.4.7", "4.1.2", "4.1.3"],
+    "automated": ["Check button names, Escape, draft selection, motion preferences and one live region."],
+    "manual": ["Keep idle mounted. Check announcements with a screen reader and localize labels and errors."]
+  },
+  "composition": { "parents": [], "children": [], "notInside": ["Button"] },
+  "layout": { "minInlineSize": 200, "responds": "container" },
+  "states": ["idle", "starting", "recording", "finishing", "error", "streaming"],
+  "transitions": [
+    { "from": "idle", "to": "starting", "trigger": "prop:state" },
+    { "from": "starting", "to": "recording", "trigger": "prop:state" },
+    { "from": "recording", "to": "finishing", "trigger": "action:stop" },
+    { "from": "recording", "to": "finishing", "trigger": "action:send" },
+    { "from": "recording", "to": "idle", "trigger": "action:discard" },
+    { "from": "recording", "to": "error", "trigger": "prop:state" },
+    { "from": "error", "to": "starting", "trigger": "action:retry" },
+    { "from": "error", "to": "idle", "trigger": "action:dismiss" },
+    { "from": "streaming", "to": "idle", "trigger": "action:stop-response" }
+  ],
+  "example": "<RecordingRow mode=\"voice-note\" state=\"recording\" subscribe={hear => { hear(0); return () => {} }} onFinish={async () => 'Note'} onStop={() => {}} onDiscard={() => {}} onRetry={() => {}} onDismiss={() => {}} />"
+}

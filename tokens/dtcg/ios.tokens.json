@@ -9,6 +9,30 @@
       }
     }
   },
+  "pattern": {
+    "swipe": {
+      "axisRatio": {
+        "$type": "number",
+        "$value": 1.5
+      }
+    },
+    "activity": {
+      "previewWidth": {
+        "$type": "dimension",
+        "$value": {
+          "value": 30,
+          "unit": "px"
+        }
+      },
+      "previewHeight": {
+        "$type": "dimension",
+        "$value": {
+          "value": 40,
+          "unit": "px"
+        }
+      }
+    }
+  },
   "$extensions": {
     "io.github.phil8-li.open-design-system": {
       "dynamicType": {
