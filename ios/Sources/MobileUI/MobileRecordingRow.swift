@@ -222,6 +222,7 @@ public struct MobileRecordingRow: View {
     private let mode: MobileRecordingMode
     private let levels: AsyncStream<Double>
     private let onFinish: @MainActor () async throws -> String
+    private let sendIcon: Image
     private let onSend: (@MainActor (String) -> Void)?
     private let onStop: @MainActor (String) -> Void
     private let onDiscard: @MainActor () -> Void
@@ -238,6 +239,7 @@ public struct MobileRecordingRow: View {
 
     public init(state: Binding<MobileRecordingState>, draft: Binding<MobileRecordingSession.Draft>,
                 mode: MobileRecordingMode = .chat, levels: AsyncStream<Double>,
+                sendIcon: Image = Image(systemName: "arrow.up"),
                 onFinish: @escaping @MainActor () async throws -> String,
                 onStop: @escaping @MainActor (String) -> Void = { _ in },
                 onSend: (@MainActor (String) -> Void)? = nil,
@@ -247,6 +249,7 @@ public struct MobileRecordingRow: View {
         _draft = draft
         self.mode = mode
         self.levels = levels
+        self.sendIcon = sendIcon
         self.onFinish = onFinish
         self.onStop = onStop
         self.onSend = onSend
@@ -281,7 +284,7 @@ public struct MobileRecordingRow: View {
                 }
                 if mode == .chat {
                     Button { finish(sending: true) } label: {
-                        Image(systemName: "arrow.up").font(.system(size: DesignTokens.icon.size.action.px, weight: .semibold))
+                        sendIcon.font(.system(size: DesignTokens.icon.size.action.px, weight: .semibold))
                     }
                     .buttonStyle(RecordingStyle(strong: true))
                     .disabled(state != .recording || onSend == nil)

@@ -12,7 +12,8 @@ final class RecordingRowHostingTests: XCTestCase {
             for state in [MobileRecordingState.starting, .recording, .finishing, .error("Recording was interrupted."), .streaming] {
                 let row = MobileRecordingRow(
                     state: .constant(state), draft: .constant(.init(text: "Draft")), mode: mode,
-                    levels: AsyncStream { $0.finish() }, onFinish: { "Final" },
+                    levels: AsyncStream { $0.finish() }, sendIcon: Image(systemName: "paperplane"),
+                    onFinish: { "Final" },
                     onSend: { _ in }, onDiscard: {}, onRetry: {}, onStopStreaming: {}
                 )
                 for direction in [LayoutDirection.leftToRight, .rightToLeft] {

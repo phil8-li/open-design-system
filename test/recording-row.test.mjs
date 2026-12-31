@@ -73,11 +73,11 @@ const original = {state:'idle', mode:'chat', value:'A 🌱 note', partial:'', di
 let model = original
 host.set = patch => {
   model = {...model, ...patch}
-  const {mode, state, value, partial, dir} = model
+  const {mode, state, value, partial, dir, sendIcon} = model
   flushSync(() => root.render(<div dir={dir} className="ods-recording-card">
-    <RecordingText ref={field} value={value} aria-label="Draft" partial={partial} readOnly={state!=='idle'} onChange={()=>{}}/>
+    <RecordingText ref={field} placeholder="Write here" value={value} aria-label="Draft" partial={partial} readOnly={state!=='idle'} onChange={()=>{}}/>
     {state !== 'gone' && <React.Profiler id="row" onRender={()=>host.commits++}>
-      <RecordingRow state={state} mode={mode} {...props}/>
+      <RecordingRow state={state} mode={mode} sendIcon={sendIcon} {...props}/>
     </React.Profiler>}
   </div>))
 }
@@ -219,6 +219,21 @@ test("both layouts measure to the circles, match the shared samples and stay rea
   })()`)
   assert.deepEqual(result.before, result.after)
   assert.equal(result.overflow, 0); assert.ok(result.still && result.dots); assert.equal(result.animated, 0)
+})
+
+test("a host placeholder never overlays dictated words and the send glyph is replaceable", browserTest, async t => {
+  const page = await setup(t)
+  const result = await page.evaluate(`(() => {
+    document.body.appendChild(document.createElement('style')).textContent = 'textarea::placeholder { color: red }'
+    const placeholder = () => getComputedStyle(q('textarea'), '::placeholder').color
+    const original = placeholder()
+    host.set({state:'recording',value:'',partial:'first words'})
+    const stroke = q('[data-kind=send] svg').getAttribute('stroke-width')
+    host.set({sendIcon:'Custom'})
+    return [original, placeholder(), getComputedStyle(q('.ods-recording-text span')).visibility, stroke,
+      q('[data-kind=send]').textContent,q('[data-kind=send]').ariaLabel]
+  })()`)
+  assert.deepEqual(result, ["rgb(255, 0, 0)", "rgba(0, 0, 0, 0)", "visible", "2", "Custom", "Send message"])
 })
 
 test("keyboard, one polite region, retry, final words and exact discard", browserTest, async t => {

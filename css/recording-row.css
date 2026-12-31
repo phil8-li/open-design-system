@@ -47,7 +47,8 @@
   overflow-wrap: anywhere;
 }
 .ods-recording-text > div { visibility: hidden; pointer-events: none; }
-.ods-recording-text textarea:read-only { color: transparent; }
+.ods-recording-text textarea:read-only,
+.ods-recording-text textarea:read-only::placeholder { color: transparent; }
 .ods-recording-text textarea:read-only + div { visibility: visible; }
 .ods-recording-text span { color: var(--muted-foreground); }
 .ods-recording-notice {

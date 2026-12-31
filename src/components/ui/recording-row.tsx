@@ -1,6 +1,8 @@
 "use client"
 
 import * as React from "react"
+import { ArrowUp } from "@phil8-li/open-icon-library/react"
+import { ICON_STROKE } from "@phil8-li/open-design-system/tokens"
 import { useImeGuard } from "../../lib/ime.js"
 import { recordingTokens as t } from "../../lib/pattern-tokens.js"
 import {
@@ -19,6 +21,7 @@ const labels = {
 export interface RecordingRowProps {
   state: RecordingState
   mode?: RecordingMode
+  sendIcon?: React.ReactNode
   fieldRef?: React.RefObject<HTMLTextAreaElement | null>
   subscribe?: RecordingSubscribe
   error?: string
@@ -52,16 +55,16 @@ export interface RecordingStopButtonProps {
   onClick: () => void
 }
 
-function Control({ label, onClick, disabled, kind }: RecordingStopButtonProps & {
+function Control({ label, onClick, disabled, kind, sendIcon }: RecordingStopButtonProps & {
   kind: "discard" | "send" | "stop"
+  sendIcon?: React.ReactNode
 }) {
-  const close = kind === "discard"
   return <button type="button" className="ods-recording-control" data-kind={kind} title={label}
     aria-label={label} disabled={disabled} onClick={onClick}>
     <span aria-hidden="true">
-      {kind === "stop" ? <i /> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        strokeWidth={close ? t.discardStroke : 2.2} strokeLinecap="round" strokeLinejoin="round">
-        <path d={close ? "M6 6l12 12M18 6 6 18" : "m5 12 7-7 7 7M12 19V5"} />
+      {kind === "stop" ? <i /> : kind === "send" ? sendIcon ?? <ArrowUp strokeWidth={ICON_STROKE} /> :
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={t.discardStroke} strokeLinecap="round">
+        <path d="M6 6l12 12M18 6 6 18" />
       </svg>}
     </span>
   </button>
@@ -239,7 +242,7 @@ export function RecordingRow(props: RecordingRowProps) {
           <Wave recording={phase === "recording"} subscribe={props.subscribe} />
           <RecordingStopButton label={words.stop} disabled={phase !== "recording"} onClick={() => finish(onStop)} />
         </>}
-        {mode === "chat" && <Control kind="send" label={words.send} disabled={!onSend || phase !== "recording"}
+        {mode === "chat" && <Control kind="send" sendIcon={props.sendIcon} label={words.send} disabled={!onSend || phase !== "recording"}
           onClick={() => onSend && finish(onSend)} />}
       </>}
     </div>}
