@@ -418,11 +418,8 @@ The asymmetry is the point: dismissal hands control back promptly.
 
 **Optical center**
 - Empty states, lockups and success screens center their whole group at **45%** of the host height, not 50%.
-- Implementation:
-  - Host: `container-type: size`.
-  - Inner column: `min-height: 100cqh`, `padding-block: 32px calc(10cqh + 32px)`, `padding-inline: 16px`.
-  - Group: `margin-block: auto`.
-- Short hosts scroll instead of clipping.
+- Use `css/optical-center.css` for this. [Empty and recovery states](OPTICAL-CENTER.md) covers content, playback and placeholders.
+- Implementation: equal auto margins on the group above a tail of 10% of the host. The tail shrinks first, then short hosts scroll instead of clipping.
 
 **Touch (`pointer: coarse`)**
 - Targets grow to **44px**.

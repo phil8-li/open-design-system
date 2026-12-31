@@ -1,0 +1,25 @@
+/* Give the host the space between persistent header and footer. */
+.optical-center {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  block-size: 100%;
+  overflow: auto;
+}
+
+.optical-center > :only-child {
+  flex: none;
+  margin-block: auto;
+  padding: var(--optical-inset, 1rem);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* Shrink this tail to zero before scrolling the group. */
+.optical-center::after {
+  content: "";
+  flex: 0 1 10%;
+  min-block-size: 0;
+}
