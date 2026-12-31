@@ -1,8 +1,11 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
+import { cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import test from "node:test"
 import { fileURLToPath } from "node:url"
+import { buildReact } from "../scripts/build-react.mjs"
 import { compileTokens, TokenError } from "../scripts/build-tokens.mjs"
 import { generate as generateSwift } from "../scripts/build-swift.mjs"
 import { realRoot } from "../scripts/entry.mjs"
@@ -364,4 +367,33 @@ test("pattern tokens stay out of css/tokens.css, keep A15 fallbacks, and isolate
       assert.equal(sym in barrel, false, `${sym} must not leak into barrel`)
     }
   }
+})
+
+test("second esbuild pass rejects pattern entries that bundle a React createContext()", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "ods-pattern-context-"))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  await Promise.all([
+    cp(join(ROOT, "src"), join(dir, "src"), { recursive: true }),
+    cp(join(ROOT, "scripts"), join(dir, "scripts"), { recursive: true }),
+    cp(join(ROOT, "package.json"), join(dir, "package.json")),
+    cp(join(ROOT, "tsconfig.json"), join(dir, "tsconfig.json")),
+    cp(join(ROOT, "tsconfig.types.json"), join(dir, "tsconfig.types.json")),
+    cp(join(ROOT, "css-modules.d.ts"), join(dir, "css-modules.d.ts")),
+    symlink(join(ROOT, "node_modules"), join(dir, "node_modules")),
+  ])
+
+  // Importing portal-container directly instead of ./layout-scope.js duplicates createContext().
+  const target = join(dir, "src/components/ui/swipe-actions.tsx")
+  const prev = await readFile(target, "utf8")
+  await writeFile(target, `${prev}\nexport { usePortalContainer } from "../../lib/portal-container.js"\n`, "utf8")
+
+  await assert.rejects(
+    () => buildReact({ root: dir, withTypes: false, force: true }),
+    err => {
+      assert.match(err.message, /dist\/react\/swipe-actions\.js/)
+      assert.match(err.message, /createContext\(\)/)
+      assert.match(err.message, /\.\/layout-scope\.js/)
+      return true
+    },
+  )
 })

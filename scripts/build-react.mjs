@@ -566,7 +566,7 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
       }
     }
 
-    // Fail-closed validation of isolated pattern outputs: no CSS imports or unexpected paths.
+    // Fail-closed validation of isolated pattern outputs: no CSS imports, duplicated contexts, or unexpected paths.
     const reactDir = join(root, "dist/react")
     const patternEntries = []
     for (const file of patternBuild.outputFiles) {
@@ -574,6 +574,14 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
       const rel = relative(root, resolvedFile)
       if (!resolvedFile.endsWith(".js") || dirname(resolvedFile) !== reactDir) {
         throw new Error(`Refusing unexpected pattern build output "${rel}" (pattern components must not import CSS)`)
+      }
+      if (/\bcreateContext\s*\(/.test(file.text)) {
+        const inputs = Object.keys(patternBuild.metafile?.outputs?.[rel]?.inputs ?? {})
+        const sourceHint = inputs.find(i => !i.endsWith(".tsx") && !i.endsWith("/pattern-tokens.ts"))
+        const fromText = sourceHint ? ` (via "${sourceHint}")` : ""
+        throw new Error(
+          `Pattern output "${rel}" bundles React createContext()${fromText}, which splits provider state across entries. Fix: import shared contexts from an external entry such as "./layout-scope.js".`,
+        )
       }
       patternEntries.push(file)
     }
