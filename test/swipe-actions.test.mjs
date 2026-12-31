@@ -821,15 +821,19 @@ test("browser: gestures, reveal geometry, cards with inner controls, keyboard/lo
   assert.deepEqual(extra.r2LogAfterUndo, ["r2:mute", "r2:archive", "r2:undo:archive"])
 
   // 12. Real CDP pointer hold (500ms) exercises useLongPress setPointerCapture and opens DropdownMenu!
+  // Wait for the menu state WHILE holding the pointer down (never release after a fixed sleep, which races on slow CI).
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: extra.lpX, y: extra.lpY })
   await send("Input.dispatchMouseEvent", { type: "mousePressed", x: extra.lpX, y: extra.lpY, button: "left", clickCount: 1 })
-  await new Promise(r => setTimeout(r, 560))
-  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: extra.lpX, y: extra.lpY, button: "left", clickCount: 1 })
-  const menuItemsViaLongPress = await evalJson(`(async () => {
-    const until = ${until.toString()}
-    await until(() => document.querySelector('[data-slot="dropdown-menu-content"]'), "menu via long press")
-    return [...document.querySelectorAll('[data-slot="dropdown-menu-item"]')].map(el => el.textContent.trim())
-  })()`)
+  let menuItemsViaLongPress
+  try {
+    menuItemsViaLongPress = await evalJson(`(async () => {
+      const until = ${until.toString()}
+      await until(() => document.querySelector('[data-slot="dropdown-menu-content"]'), "menu via long press")
+      return [...document.querySelectorAll('[data-slot="dropdown-menu-item"]')].map(el => el.textContent.trim())
+    })()`)
+  } finally {
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: extra.lpX, y: extra.lpY, button: "left", clickCount: 1 })
+  }
   assert.deepEqual(menuItemsViaLongPress, ["Mute", "Archive"])
   } finally {
     await send.close()
@@ -923,7 +927,16 @@ test("browser: 10,000-row LargeList paired scroll with SwipeActions stays within
     `scroll+layout work median plain=${plainWorkMed.toFixed(2)}ms swipe=${swipeWorkMed.toFixed(2)}ms (+${workDeltaMs.toFixed(2)}ms/frame, sum ${plainWorkSum.toFixed(1)}ms vs ${swipeWorkSum.toFixed(1)}ms)`,
   )
   assert.ok(swipeRuns.every(r => r.extraMounted === 0), "no trays, More buttons, or menus may mount while scrolling 10,000 resting rows")
-  assert.ok(rafDeltaPct <= 5, `SwipeActions slowed 10,000-row scroll rAF p95 by ${rafDeltaPct.toFixed(2)}% (> 5% budget)`)
+  if (plainRafP95 <= 20) {
+    assert.ok(rafDeltaPct <= 5, `SwipeActions slowed 10,000-row scroll rAF p95 by ${rafDeltaPct.toFixed(2)}% (> 5% budget)`)
+  } else {
+    // Sub-60Hz virtual displays (e.g. Intel macOS CI at 10Hz) quantize rAF in 16.7ms ticks;
+    // match test/large-list.test.mjs (allow 1 quantized tick) while enforcing scroll work <= 5ms.
+    assert.ok(
+      swipeRafP95 <= plainRafP95 + 17,
+      `sub-60Hz display: SwipeActions rAF p95 ${swipeRafP95.toFixed(2)}ms exceeded plain ${plainRafP95.toFixed(2)}ms + 17ms`,
+    )
+  }
   assert.ok(swipeWorkMed <= 5, `SwipeActions scroll-handler + layout median ${swipeWorkMed.toFixed(2)}ms exceeds 5ms frame work ceiling`)
   } finally {
     await send.close()
