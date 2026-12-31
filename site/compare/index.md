@@ -56,13 +56,13 @@
 | Native phone controls | iOS 18 or later | Not required | `MobileUI` | The local Swift package includes MobileActionRow, MobileCardStatus, MobileDock, MobileBottomInputBar, MobileSheet, MobileProposalBlock and MobileDocumentLink. |
 | Plain HTML and CSS | Any browser or static server | Not required | `css/index.css plus js/scroll-autohide.js and js/warm-hover.js` | Framework-free tokens, base reset, and interaction recipes |
 | Tokens and Figma data | Any TypeScript, JS, Swift, or token pipeline | Not required | `@phil8-li/open-design-system/tokens, tokens/tokens.json, tokens/dtcg/, figma/tokens.figma.json` | JavaScript entry with exact types; 378 DTCG 2025.10 tokens; 82 sRGB entries in figma/token-rgba.json |
-| Generated screens | JavaScript or TypeScript | Not required | `@phil8-li/open-design-system/registry + registry/validate` | 30 component contracts as JSON, and validateTree to check a tree before it is drawn |
+| Generated screens | JavaScript or TypeScript | Not required | `@phil8-li/open-design-system/registry + registry/validate` | 34 component contracts as JSON, and validateTree to check a tree before it is drawn |
 | Catalog metadata helper | JavaScript or TypeScript | Not required | `@phil8-li/open-design-system/catalog` | 6 runtime exports including catalogHome and searchCatalog |
 | Coding agents | Any editor or CLI agent reading Markdown | Depends on host app | `setup.md and docs/AGENT-INSTRUCTIONS.md` | Paste-in rules for token aliases, spacing, radii, and copy |
 
 ## Exported React 19 primitive families
 
-The pinned install predates `EmptyState`, `ChoiceCard`, `ProposalBlock`, `DocumentLink` and the new phone patterns. The export tables describe the current source tree.
+The export tables describe the current source tree; README.md and scripts/entity.json record the pinned install commit.
 
 | Family | Subpath | Catalog specimen | Exports and notes |
 | --- | --- | --- | --- |
@@ -108,7 +108,7 @@ No. Open Design System exports 15 React 19 primitive families (81 runtime export
 
 ### Can I use Open Design System without React or Tailwind CSS?
 
-Yes. The stylesheets under css/ (18 files, starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind load one stylesheet, react/desktop.css.
+Yes. The stylesheets under css/ (22 files, starting with css/index.css) and two helpers under js/ (scroll-autohide.js and warm-hover.js) work in plain HTML with no React or Tailwind build. React consumers without Tailwind load one stylesheet, react/desktop.css.
 
 ### How do I install Open Design System and is it on npmjs.org?
 

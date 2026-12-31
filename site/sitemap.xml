@@ -2,31 +2,31 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://phil8-li.github.io/open-design-system/</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/compare/</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/index.md</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/compare/index.md</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/setup.md</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/llms.txt</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/llms-full.txt</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/</loc>
@@ -46,7 +46,7 @@
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/foundations/tokens-color/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/foundations/tokens-theme/</loc>
@@ -54,15 +54,15 @@
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/foundations/tokens-spacing/</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/foundations/tokens-radius/</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/foundations/tokens-typography/</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/foundations/tokens-icons/</loc>
@@ -74,7 +74,7 @@
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/foundations/tokens-motion/</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/foundations/layout-responsive/</loc>
@@ -82,11 +82,11 @@
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/components/chat/approval-card/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/catalog/phone/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/components/ui/button/</loc>
@@ -98,31 +98,31 @@
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/components/ui/textarea/</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/components/ui/document-link/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/components/ui/proposal-block/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/components/ui/cell/</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/components/ui/empty-state/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/components/ui/separator/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/components/ui/skeleton/</loc>
-    <lastmod>2026-12-30</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/components/ui/tab-strip/</loc>
@@ -130,11 +130,11 @@
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/components/ui/sheet/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/components/ui/collapsible/</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://phil8-li.github.io/open-design-system/ds/components/ui/dropdown-menu/</loc>

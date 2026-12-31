@@ -71,7 +71,7 @@ After gzip, checked by `test/perf-budgets.test.mjs` and `test/styles.test.mjs`.
 | All desktop JavaScript | 116,600 B |
 | Two mobile controls with their CSS | 6,240 B |
 | `react/button.css`, `primitives.css`, `desktop.css` | 5,200 B, 7,200 B, 15,050 B |
-| `dist/tailwind.css`, not compressed | 122,600 B. About 100 B are left |
+| `dist/tailwind.css`, not compressed | 122,600 B. 668 B are left |
 | New runtime dependencies | 0 |
 
 A missed goal stays written as missed in [docs/PERFORMANCE.md](docs/PERFORMANCE.md). Do not raise a limit to make a test pass.
@@ -98,6 +98,6 @@ Follow [docs/MAINTENANCE.md](docs/MAINTENANCE.md#release). Do not push, tag or p
 - **A key press in a text field.** Use `useImeGuard`. A plain check for Enter saves half-written Chinese, Japanese or Korean.
 - **A width rule for the window** is wrong in a panel. Use container queries, or measure as `SidebarProvider` does.
 - **`TaskSurface` is not in `react`.** Import it from `react/task`.
-- **Numbers in many places.** `scripts/entity.json` and the landing page repeat counts, and `site/landing/og.jpg` shows some of them as a picture. `test/docs.test.mjs` finds the wrong text, but not the wrong picture.
-- **The sitemap** takes its dates from git, so it is old again after each commit that touches a listed file. Run `aeo-gen.mjs` once after the commit.
+- **Numbers in many places.** `scripts/entity.json` and the landing page track public API and token counts (not volatile internal counts like test or packed file totals), and `site/landing/og.jpg` shows some of them as a picture. `test/docs.test.mjs` checks the public counts in text, but not the picture.
+- **The sitemap** uses `entity.updatedDate` in committed `site/sitemap.xml` so unrelated PRs never drift by commit date. Pass `--git-dates` to `scripts/aeo-gen.mjs` if you need per-file git dates during publishing.
 - **A slow machine.** Compare paired runs or CPU time. Do not tune a constant for one slow run.

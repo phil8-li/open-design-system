@@ -71,7 +71,7 @@ Load one tier sheet first, then only the pattern sheets you use:
 @import "@phil8-li/open-design-system/css/swipe-actions.css";
 ```
 
-When pairing `RecordingRow` with the older chat composer styles, load `css/palette.css`, `css/tokens.css`, `react/desktop.css`, `css/chat-composer.css`, and then `css/recording-row.css` (do not combine `css/index.css` with a tier sheet).
+When pairing `RecordingRow` with the older chat composer styles, load `css/palette.css`, `css/tokens.css`, `react/desktop.css`, `css/chat-composer.css`, and then `css/recording-row.css` (do not combine `css/index.css` with a tier sheet). Standalone `.ods-recording-card` already supplies card padding, `--radius-3xl` corners, `--card` fill, and a 1 px inset `--border` outline without loading `css/chat-composer.css`.
 
 ## Pages with mobile parts
 
