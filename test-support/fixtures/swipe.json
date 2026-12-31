@@ -1,0 +1,440 @@
+{
+  "version": 1,
+  "description": "Shared swipe-actions geometry, reveal choreography, and gesture samples verified identically in TypeScript and Swift.",
+  "axisRatios": [1.25, 1.5],
+  "geometry": [
+    { "actionCount": 0, "openWidth": 0, "openThreshold": 0, "armThreshold": 80 },
+    { "actionCount": 1, "openWidth": 76, "openThreshold": 38, "armThreshold": 156 },
+    { "actionCount": 2, "openWidth": 136, "openThreshold": 60, "armThreshold": 216 },
+    { "actionCount": 3, "openWidth": 196, "openThreshold": 60, "armThreshold": 276 }
+  ],
+  "reveals": [
+    {
+      "name": "closed-offset-0",
+      "offset": 0,
+      "indexFromEndEdge": 0,
+      "armed": false,
+      "isMain": true,
+      "reducedMotion": false,
+      "expected": { "progress": 0, "opacity": 0, "scale": 0.8, "width": 44, "pressable": false }
+    },
+    {
+      "name": "single-action-half-reveal",
+      "offset": 38,
+      "indexFromEndEdge": 0,
+      "armed": false,
+      "isMain": true,
+      "reducedMotion": false,
+      "expected": { "progress": 0.5, "opacity": 0.5, "scale": 0.9, "width": 44, "pressable": false }
+    },
+    {
+      "name": "single-action-complete-at-60",
+      "offset": 60,
+      "indexFromEndEdge": 0,
+      "armed": false,
+      "isMain": true,
+      "reducedMotion": false,
+      "expected": { "progress": 1, "opacity": 1, "scale": 1, "width": 44, "pressable": true }
+    },
+    {
+      "name": "second-action-starts-at-76",
+      "offset": 76,
+      "indexFromEndEdge": 1,
+      "armed": false,
+      "isMain": false,
+      "reducedMotion": false,
+      "expected": { "progress": 0, "opacity": 0, "scale": 0.8, "width": 44, "pressable": false }
+    },
+    {
+      "name": "second-action-half-at-98",
+      "offset": 98,
+      "indexFromEndEdge": 1,
+      "armed": false,
+      "isMain": false,
+      "reducedMotion": false,
+      "expected": { "progress": 0.5, "opacity": 0.5, "scale": 0.9, "width": 44, "pressable": false }
+    },
+    {
+      "name": "second-action-complete-at-120",
+      "offset": 120,
+      "indexFromEndEdge": 1,
+      "armed": false,
+      "isMain": false,
+      "reducedMotion": false,
+      "expected": { "progress": 1, "opacity": 1, "scale": 1, "width": 44, "pressable": true }
+    },
+    {
+      "name": "third-action-complete-at-180",
+      "offset": 180,
+      "indexFromEndEdge": 2,
+      "armed": false,
+      "isMain": false,
+      "reducedMotion": false,
+      "expected": { "progress": 1, "opacity": 1, "scale": 1, "width": 44, "pressable": true }
+    },
+    {
+      "name": "reduced-motion-no-scale",
+      "offset": 38,
+      "indexFromEndEdge": 0,
+      "armed": false,
+      "isMain": true,
+      "reducedMotion": true,
+      "expected": { "progress": 0.5, "opacity": 0.5, "scale": 1, "width": 44, "pressable": false }
+    },
+    {
+      "name": "armed-main-stretches-to-offset-minus-32",
+      "offset": 216,
+      "indexFromEndEdge": 0,
+      "armed": true,
+      "isMain": true,
+      "reducedMotion": false,
+      "expected": { "progress": 1, "opacity": 1, "scale": 1, "width": 184, "pressable": false }
+    },
+    {
+      "name": "armed-ordinary-fades-out",
+      "offset": 216,
+      "indexFromEndEdge": 1,
+      "armed": true,
+      "isMain": false,
+      "reducedMotion": false,
+      "expected": { "progress": 0, "opacity": 0, "scale": 0.8, "width": 44, "pressable": false }
+    }
+  ],
+  "samples": [
+    {
+      "name": "ltr-one-action-open-past-38",
+      "init": { "startX": 300, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": false, "initiallyOpen": false, "actionCount": 1, "hasFullSwipeAction": false },
+      "moves": [
+        { "x": 280, "y": 100, "timeMs": 200 },
+        { "x": 261, "y": 100, "timeMs": 500 }
+      ],
+      "finish": { "type": "end", "x": 261, "y": 100, "timeMs": 650 },
+      "expected": {
+        "1.25": { "finalPhase": "dragging", "lastOffset": 39, "outcome": "open", "restOffset": 76, "executed": false, "haptics": [] },
+        "1.5":  { "finalPhase": "dragging", "lastOffset": 39, "outcome": "open", "restOffset": 76, "executed": false, "haptics": [] }
+      }
+    },
+    {
+      "name": "ltr-one-action-exact-38-stays-closed",
+      "init": { "startX": 300, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": false, "initiallyOpen": false, "actionCount": 1, "hasFullSwipeAction": false },
+      "moves": [
+        { "x": 280, "y": 100, "timeMs": 200 },
+        { "x": 262, "y": 100, "timeMs": 500 }
+      ],
+      "finish": { "type": "end", "x": 262, "y": 100, "timeMs": 650 },
+      "expected": {
+        "1.25": { "finalPhase": "dragging", "lastOffset": 38, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] },
+        "1.5":  { "finalPhase": "dragging", "lastOffset": 38, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] }
+      }
+    },
+    {
+      "name": "ltr-two-actions-exact-60-stays-closed",
+      "init": { "startX": 300, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": false, "initiallyOpen": false, "actionCount": 2, "hasFullSwipeAction": false },
+      "moves": [
+        { "x": 270, "y": 100, "timeMs": 200 },
+        { "x": 240, "y": 100, "timeMs": 500 }
+      ],
+      "finish": { "type": "end", "x": 240, "y": 100, "timeMs": 650 },
+      "expected": {
+        "1.25": { "finalPhase": "dragging", "lastOffset": 60, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] },
+        "1.5":  { "finalPhase": "dragging", "lastOffset": 60, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] }
+      }
+    },
+    {
+      "name": "ltr-two-actions-61-opens-to-136",
+      "init": { "startX": 300, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": false, "initiallyOpen": false, "actionCount": 2, "hasFullSwipeAction": false },
+      "moves": [
+        { "x": 270, "y": 100, "timeMs": 200 },
+        { "x": 239, "y": 100, "timeMs": 500 }
+      ],
+      "finish": { "type": "end", "x": 239, "y": 100, "timeMs": 650 },
+      "expected": {
+        "1.25": { "finalPhase": "dragging", "lastOffset": 61, "outcome": "open", "restOffset": 136, "executed": false, "haptics": [] },
+        "1.5":  { "finalPhase": "dragging", "lastOffset": 61, "outcome": "open", "restOffset": 136, "executed": false, "haptics": [] }
+      }
+    },
+    {
+      "name": "ltr-three-actions-61-opens-to-196",
+      "init": { "startX": 340, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": false, "initiallyOpen": false, "actionCount": 3, "hasFullSwipeAction": false },
+      "moves": [
+        { "x": 310, "y": 100, "timeMs": 200 },
+        { "x": 279, "y": 100, "timeMs": 500 }
+      ],
+      "finish": { "type": "end", "x": 279, "y": 100, "timeMs": 650 },
+      "expected": {
+        "1.25": { "finalPhase": "dragging", "lastOffset": 61, "outcome": "open", "restOffset": 196, "executed": false, "haptics": [] },
+        "1.5":  { "finalPhase": "dragging", "lastOffset": 61, "outcome": "open", "restOffset": 196, "executed": false, "haptics": [] }
+      }
+    },
+    {
+      "name": "ltr-closed-opposite-direction-does-nothing",
+      "init": { "startX": 120, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": false, "initiallyOpen": false, "actionCount": 2, "hasFullSwipeAction": true },
+      "moves": [
+        { "x": 140, "y": 100, "timeMs": 50 },
+        { "x": 40, "y": 100, "timeMs": 120 }
+      ],
+      "finish": { "type": "end", "x": 40, "y": 100, "timeMs": 150 },
+      "expected": {
+        "1.25": { "finalPhase": "rejected", "lastOffset": 0, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] },
+        "1.5":  { "finalPhase": "rejected", "lastOffset": 0, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] }
+      }
+    },
+    {
+      "name": "rtl-closed-swipe-right-opens",
+      "init": { "startX": 80, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": true, "initiallyOpen": false, "actionCount": 2, "hasFullSwipeAction": false },
+      "moves": [
+        { "x": 110, "y": 100, "timeMs": 200 },
+        { "x": 160, "y": 100, "timeMs": 500 }
+      ],
+      "finish": { "type": "end", "x": 160, "y": 100, "timeMs": 650 },
+      "expected": {
+        "1.25": { "finalPhase": "dragging", "lastOffset": 80, "outcome": "open", "restOffset": 136, "executed": false, "haptics": [] },
+        "1.5":  { "finalPhase": "dragging", "lastOffset": 80, "outcome": "open", "restOffset": 136, "executed": false, "haptics": [] }
+      }
+    },
+    {
+      "name": "rtl-closed-opposite-direction-left-does-nothing",
+      "init": { "startX": 250, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": true, "initiallyOpen": false, "actionCount": 2, "hasFullSwipeAction": true },
+      "moves": [
+        { "x": 230, "y": 100, "timeMs": 50 },
+        { "x": 350, "y": 100, "timeMs": 120 }
+      ],
+      "finish": { "type": "end", "x": 350, "y": 100, "timeMs": 150 },
+      "expected": {
+        "1.25": { "finalPhase": "rejected", "lastOffset": 0, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] },
+        "1.5":  { "finalPhase": "rejected", "lastOffset": 0, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] }
+      }
+    },
+    {
+      "name": "ltr-open-opposite-closes-and-stops-at-zero",
+      "init": { "startX": 150, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": false, "initiallyOpen": true, "actionCount": 2, "hasFullSwipeAction": false },
+      "moves": [
+        { "x": 210, "y": 100, "timeMs": 200 },
+        { "x": 340, "y": 100, "timeMs": 500 }
+      ],
+      "finish": { "type": "end", "x": 340, "y": 100, "timeMs": 650 },
+      "expected": {
+        "1.25": { "finalPhase": "dragging", "lastOffset": 0, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] },
+        "1.5":  { "finalPhase": "dragging", "lastOffset": 0, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] }
+      }
+    },
+    {
+      "name": "rtl-open-opposite-closes-and-stops-at-zero",
+      "init": { "startX": 250, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": true, "initiallyOpen": true, "actionCount": 1, "hasFullSwipeAction": false },
+      "moves": [
+        { "x": 210, "y": 100, "timeMs": 200 },
+        { "x": 100, "y": 100, "timeMs": 500 }
+      ],
+      "finish": { "type": "end", "x": 100, "y": 100, "timeMs": 650 },
+      "expected": {
+        "1.25": { "finalPhase": "dragging", "lastOffset": 0, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] },
+        "1.5":  { "finalPhase": "dragging", "lastOffset": 0, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] }
+      }
+    },
+    {
+      "name": "ltr-back-edge-strip-19-rejected",
+      "init": { "startX": 19, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": false, "initiallyOpen": false, "actionCount": 1, "hasFullSwipeAction": false },
+      "moves": [
+        { "x": 0, "y": 100, "timeMs": 50 }
+      ],
+      "finish": { "type": "end", "x": 0, "y": 100, "timeMs": 100 },
+      "expected": {
+        "1.25": { "finalPhase": "rejected", "lastOffset": 0, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] },
+        "1.5":  { "finalPhase": "rejected", "lastOffset": 0, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] }
+      }
+    },
+    {
+      "name": "ltr-back-edge-boundary-20-allowed",
+      "init": { "startX": 20, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": false, "initiallyOpen": false, "actionCount": 1, "hasFullSwipeAction": false },
+      "moves": [
+        { "x": 0, "y": 100, "timeMs": 40 }
+      ],
+      "finish": { "type": "end", "x": 0, "y": 100, "timeMs": 60 },
+      "expected": {
+        "1.25": { "finalPhase": "dragging", "lastOffset": 20, "outcome": "open", "restOffset": 76, "executed": false, "haptics": [] },
+        "1.5":  { "finalPhase": "dragging", "lastOffset": 20, "outcome": "open", "restOffset": 76, "executed": false, "haptics": [] }
+      }
+    },
+    {
+      "name": "rtl-back-edge-strip-371-rejected",
+      "init": { "startX": 371, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": true, "initiallyOpen": false, "actionCount": 1, "hasFullSwipeAction": false },
+      "moves": [
+        { "x": 390, "y": 100, "timeMs": 40 }
+      ],
+      "finish": { "type": "end", "x": 390, "y": 100, "timeMs": 60 },
+      "expected": {
+        "1.25": { "finalPhase": "rejected", "lastOffset": 0, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] },
+        "1.5":  { "finalPhase": "rejected", "lastOffset": 0, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] }
+      }
+    },
+    {
+      "name": "movement-under-12-stays-pending",
+      "init": { "startX": 200, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": false, "initiallyOpen": false, "actionCount": 1, "hasFullSwipeAction": false },
+      "moves": [
+        { "x": 189, "y": 100, "timeMs": 30 }
+      ],
+      "finish": { "type": "end", "x": 189, "y": 100, "timeMs": 50 },
+      "expected": {
+        "1.25": { "finalPhase": "pending", "lastOffset": 0, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] },
+        "1.5":  { "finalPhase": "pending", "lastOffset": 0, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] }
+      }
+    },
+    {
+      "name": "vertical-scroll-wins-for-rest-of-touch",
+      "init": { "startX": 300, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": false, "initiallyOpen": false, "actionCount": 2, "hasFullSwipeAction": true },
+      "moves": [
+        { "x": 294, "y": 112, "timeMs": 30 },
+        { "x": 80, "y": 115, "timeMs": 100 }
+      ],
+      "finish": { "type": "end", "x": 80, "y": 115, "timeMs": 120 },
+      "expected": {
+        "1.25": { "finalPhase": "vertical", "lastOffset": 0, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] },
+        "1.5":  { "finalPhase": "vertical", "lastOffset": 0, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] }
+      }
+    },
+    {
+      "name": "axis-ratio-split-1.333-web-horizontal-ios-vertical",
+      "init": { "startX": 300, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": false, "initiallyOpen": false, "actionCount": 1, "hasFullSwipeAction": false },
+      "moves": [
+        { "x": 288, "y": 109, "timeMs": 200 },
+        { "x": 250, "y": 112, "timeMs": 500 }
+      ],
+      "finish": { "type": "end", "x": 250, "y": 112, "timeMs": 650 },
+      "expected": {
+        "1.25": { "finalPhase": "dragging", "lastOffset": 50, "outcome": "open", "restOffset": 76, "executed": false, "haptics": [] },
+        "1.5":  { "finalPhase": "vertical", "lastOffset": 0, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] }
+      }
+    },
+    {
+      "name": "flick-faster-than-200-opens-before-threshold",
+      "init": { "startX": 300, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": false, "initiallyOpen": false, "actionCount": 2, "hasFullSwipeAction": false },
+      "moves": [
+        { "x": 285, "y": 100, "timeMs": 20 },
+        { "x": 270, "y": 100, "timeMs": 50 }
+      ],
+      "finish": { "type": "end", "x": 265, "y": 100, "timeMs": 60 },
+      "expected": {
+        "1.25": { "finalPhase": "dragging", "lastOffset": 30, "outcome": "open", "restOffset": 136, "executed": false, "haptics": [] },
+        "1.5":  { "finalPhase": "dragging", "lastOffset": 30, "outcome": "open", "restOffset": 136, "executed": false, "haptics": [] }
+      }
+    },
+    {
+      "name": "flick-exact-200-uses-position-threshold",
+      "init": { "startX": 300, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": false, "initiallyOpen": false, "actionCount": 2, "hasFullSwipeAction": false },
+      "moves": [
+        { "x": 280, "y": 100, "timeMs": 100 }
+      ],
+      "finish": { "type": "end", "x": 280, "y": 100, "timeMs": 100 },
+      "expected": {
+        "1.25": { "finalPhase": "dragging", "lastOffset": 20, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] },
+        "1.5":  { "finalPhase": "dragging", "lastOffset": 20, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] }
+      }
+    },
+    {
+      "name": "flick-closing-from-open-closes-even-above-threshold",
+      "init": { "startX": 200, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": false, "initiallyOpen": true, "actionCount": 2, "hasFullSwipeAction": false },
+      "moves": [
+        { "x": 220, "y": 100, "timeMs": 30 },
+        { "x": 240, "y": 100, "timeMs": 60 }
+      ],
+      "finish": { "type": "end", "x": 245, "y": 100, "timeMs": 70 },
+      "expected": {
+        "1.25": { "finalPhase": "dragging", "lastOffset": 96, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] },
+        "1.5":  { "finalPhase": "dragging", "lastOffset": 96, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": [] }
+      }
+    },
+    {
+      "name": "full-swipe-arms-and-executes-once-one-action",
+      "init": { "startX": 350, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": false, "initiallyOpen": false, "actionCount": 1, "hasFullSwipeAction": true },
+      "moves": [
+        { "x": 274, "y": 100, "timeMs": 100 },
+        { "x": 195, "y": 100, "timeMs": 200 },
+        { "x": 194, "y": 100, "timeMs": 250 }
+      ],
+      "finish": { "type": "end", "x": 194, "y": 100, "timeMs": 300 },
+      "expected": {
+        "1.25": { "finalPhase": "dragging", "lastOffset": 156, "outcome": "execute", "restOffset": 0, "executed": true, "haptics": ["arm"] },
+        "1.5":  { "finalPhase": "dragging", "lastOffset": 156, "outcome": "execute", "restOffset": 0, "executed": true, "haptics": ["arm"] }
+      }
+    },
+    {
+      "name": "full-swipe-arm-then-disarm-does-not-execute",
+      "init": { "startX": 350, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": false, "initiallyOpen": false, "actionCount": 2, "hasFullSwipeAction": true },
+      "moves": [
+        { "x": 134, "y": 100, "timeMs": 200 },
+        { "x": 135, "y": 100, "timeMs": 400 },
+        { "x": 180, "y": 100, "timeMs": 600 }
+      ],
+      "finish": { "type": "end", "x": 180, "y": 100, "timeMs": 750 },
+      "expected": {
+        "1.25": { "finalPhase": "dragging", "lastOffset": 170, "outcome": "open", "restOffset": 136, "executed": false, "haptics": ["arm", "disarm"] },
+        "1.5":  { "finalPhase": "dragging", "lastOffset": 170, "outcome": "open", "restOffset": 136, "executed": false, "haptics": ["arm", "disarm"] }
+      }
+    },
+    {
+      "name": "full-swipe-armed-then-cancel-never-executes",
+      "init": { "startX": 360, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": false, "initiallyOpen": false, "actionCount": 3, "hasFullSwipeAction": true },
+      "moves": [
+        { "x": 84, "y": 100, "timeMs": 200 }
+      ],
+      "finish": { "type": "cancel" },
+      "expected": {
+        "1.25": { "finalPhase": "dragging", "lastOffset": 276, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": ["arm"] },
+        "1.5":  { "finalPhase": "dragging", "lastOffset": 276, "outcome": "closed", "restOffset": 0, "executed": false, "haptics": ["arm"] }
+      }
+    },
+    {
+      "name": "narrow-card-disables-full-swipe-applies-resistance",
+      "init": { "startX": 200, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 200, "rtl": false, "initiallyOpen": false, "actionCount": 2, "hasFullSwipeAction": true },
+      "moves": [
+        { "x": 20, "y": 100, "timeMs": 300 }
+      ],
+      "finish": { "type": "end", "x": 20, "y": 100, "timeMs": 450 },
+      "expected": {
+        "1.25": { "finalPhase": "dragging", "lastOffset": 142.6, "outcome": "open", "restOffset": 136, "executed": false, "haptics": [] },
+        "1.5":  { "finalPhase": "dragging", "lastOffset": 142.6, "outcome": "open", "restOffset": 136, "executed": false, "haptics": [] }
+      }
+    },
+    {
+      "name": "no-full-swipe-15-percent-over-resistance",
+      "init": { "startX": 350, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": false, "initiallyOpen": false, "actionCount": 1, "hasFullSwipeAction": false },
+      "moves": [
+        { "x": 174, "y": 100, "timeMs": 300 }
+      ],
+      "finish": { "type": "end", "x": 174, "y": 100, "timeMs": 450 },
+      "expected": {
+        "1.25": { "finalPhase": "dragging", "lastOffset": 91, "outcome": "open", "restOffset": 76, "executed": false, "haptics": [] },
+        "1.5":  { "finalPhase": "dragging", "lastOffset": 91, "outcome": "open", "restOffset": 76, "executed": false, "haptics": [] }
+      }
+    },
+    {
+      "name": "rtl-full-swipe-arms-and-executes",
+      "init": { "startX": 40, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": true, "initiallyOpen": false, "actionCount": 2, "hasFullSwipeAction": true },
+      "moves": [
+        { "x": 256, "y": 100, "timeMs": 200 }
+      ],
+      "finish": { "type": "end", "x": 256, "y": 100, "timeMs": 250 },
+      "expected": {
+        "1.25": { "finalPhase": "dragging", "lastOffset": 216, "outcome": "execute", "restOffset": 0, "executed": true, "haptics": ["arm"] },
+        "1.5":  { "finalPhase": "dragging", "lastOffset": 216, "outcome": "execute", "restOffset": 0, "executed": true, "haptics": ["arm"] }
+      }
+    },
+    {
+      "name": "multiple-arm-disarm-haptics-only-on-boundary-crossings",
+      "init": { "startX": 350, "startY": 100, "timeMs": 0, "viewportWidth": 390, "surfaceWidth": 390, "rtl": false, "initiallyOpen": false, "actionCount": 1, "hasFullSwipeAction": true },
+      "moves": [
+        { "x": 200, "y": 100, "timeMs": 100 },
+        { "x": 190, "y": 100, "timeMs": 150 },
+        { "x": 170, "y": 100, "timeMs": 200 },
+        { "x": 210, "y": 100, "timeMs": 250 },
+        { "x": 220, "y": 100, "timeMs": 300 },
+        { "x": 180, "y": 100, "timeMs": 350 }
+      ],
+      "finish": { "type": "end", "x": 180, "y": 100, "timeMs": 400 },
+      "expected": {
+        "1.25": { "finalPhase": "dragging", "lastOffset": 170, "outcome": "execute", "restOffset": 0, "executed": true, "haptics": ["arm", "disarm", "arm"] },
+        "1.5":  { "finalPhase": "dragging", "lastOffset": 170, "outcome": "execute", "restOffset": 0, "executed": true, "haptics": ["arm", "disarm", "arm"] }
+      }
+    }
+  ]
+}

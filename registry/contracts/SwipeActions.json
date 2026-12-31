@@ -1,0 +1,119 @@
+{
+  "module": "src/components/ui/swipe-actions.tsx",
+  "import": "@phil8-li/open-design-system/react/swipe-actions",
+  "styles": [
+    "@phil8-li/open-design-system/css/swipe-actions.css",
+    "@phil8-li/open-design-system/react/desktop.css"
+  ],
+  "purpose": "Unified swipe-to-reveal and full-swipe actions for list rows and cards. Computes tray geometry from pattern tokens, coordinates one open item per group, supports Undo, and exposes every action through a lazily mounted long-press and keyboard menu.",
+  "parts": [],
+  "capabilities": [
+    "Computes open widths (76, 136, 196) and reveal steps from pattern.swipe tokens",
+    "Locks direction once at 12 px, preserves the 20 px Back edge strip, and yields to vertical scrolling",
+    "Supports optional full swipe on one main action with arm/disarm, narrow-surface guard, and safe cancel",
+    "Coordinates one open item at a time per group or document and closes on scroll, outside tap, or blur",
+    "Exposes every action via long press, focus-visible More button, Shift+F10/ContextMenu menu, and inline Undo",
+    "Supports cards with inner buttons and links that keep working on tap while starting a swipe still moves the card"
+  ],
+  "nativeProps": [
+    "id",
+    "className",
+    "dir",
+    "lang",
+    "aria-label",
+    "aria-describedby",
+    "data-testid"
+  ],
+  "actions": [
+    {
+      "name": "run-action",
+      "prop": "onAction",
+      "keys": [
+        "Enter",
+        "Space"
+      ]
+    },
+    {
+      "name": "open-menu",
+      "prop": "onAction",
+      "keys": [
+        "Shift+F10",
+        "ContextMenu"
+      ]
+    },
+    {
+      "name": "undo-action",
+      "prop": "onUndo",
+      "keys": [
+        "Enter",
+        "Space",
+        "Escape"
+      ]
+    }
+  ],
+  "accessibility": {
+    "role": [
+      "none"
+    ],
+    "name": "optional",
+    "required": [],
+    "targetMin": 44,
+    "wcag": [
+      "1.4.3",
+      "1.4.4",
+      "1.4.10",
+      "1.4.11",
+      "2.1.1",
+      "2.4.3",
+      "2.4.7",
+      "2.5.1",
+      "2.5.8",
+      "4.1.2",
+      "4.1.3"
+    ],
+    "automated": [
+      "Shared gesture fixture matches TypeScript and Swift across 1.25 and 1.5 axis ratios",
+      "5,000 randomized gestures never double-execute, never execute after cancel, and never leave two items open",
+      "10,000-row LargeList paired scroll stays within 5% of baseline",
+      "Rendered matrix covers 0, 25, 50, 75, 100% and armed for 1, 2, 3 actions in light/dark and LTR/RTL plus card"
+    ],
+    "manual": [
+      "Verify VoiceOver, NVDA, and TalkBack announcements for More menu and inline Undo status",
+      "Verify light impact haptic on arm and disarm on physical iPhone hardware"
+    ]
+  },
+  "composition": {
+    "parents": [],
+    "children": [
+      "any"
+    ],
+    "notInside": [
+      "Button",
+      "DropdownMenuContent"
+    ]
+  },
+  "layout": {
+    "minInlineSize": 200,
+    "responds": "container"
+  },
+  "states": [
+    "closed",
+    "dragging",
+    "open",
+    "armed",
+    "undo"
+  ],
+  "transitions": [
+    { "from": "closed", "to": "dragging", "trigger": "gesture:swipe" },
+    { "from": "dragging", "to": "open", "trigger": "gesture:release" },
+    { "from": "dragging", "to": "closed", "trigger": "gesture:release" },
+    { "from": "dragging", "to": "armed", "trigger": "gesture:arm" },
+    { "from": "armed", "to": "dragging", "trigger": "gesture:disarm" },
+    { "from": "armed", "to": "closed", "trigger": "gesture:cancel" },
+    { "from": "armed", "to": "undo", "trigger": "gesture:release" },
+    { "from": "open", "to": "closed", "trigger": "event:outside-or-scroll" },
+    { "from": "open", "to": "undo", "trigger": "action:run-action" },
+    { "from": "undo", "to": "closed", "trigger": "action:undo-action" }
+  ],
+  "example": "<SwipeActions\n  actions={[{ id: \"archive\", label: \"Archive\", icon: null, main: true, fullSwipe: true, undoable: true }]}\n  onAction={() => {}}\n  onUndo={() => {}}\n>Row item</SwipeActions>"
+}
