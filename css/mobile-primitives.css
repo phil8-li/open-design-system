@@ -116,6 +116,7 @@
 }
 .ods-mobile-list li > :first-child {
   flex: 1;
+  box-sizing: border-box;
   min-height: 52px;
   text-align: start;
   padding: 6px 12px;
