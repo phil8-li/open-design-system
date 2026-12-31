@@ -49,8 +49,14 @@ private struct StudioWindow: View {
                 if arguments.contains("recording-demo") {
                     RecordingRowDemo(arguments: arguments)
                 } else if isActivityDemo {
-                    NavigationStack { ActivityListDemo() }
-                        .environment(\.mobileActivityShowsBands, arguments.contains("wide") ? true : nil)
+                    Group {
+                        if arguments.contains("wide") {
+                            ActivityListDemo()
+                        } else {
+                            NavigationStack { ActivityListDemo() }
+                        }
+                    }
+                    .environment(\.mobileActivityShowsBands, arguments.contains("wide") ? true : nil)
                 } else if arguments.contains("swipe-demo") {
                     SwipeActionsDemo()
                 } else {

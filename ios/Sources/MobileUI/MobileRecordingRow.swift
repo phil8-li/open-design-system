@@ -33,6 +33,7 @@ public struct MobileRecordingText: View {
 
     public var body: some View {
         DraftEditor(draft: $draft, partial: partial, readOnly: readOnly || !partial.isEmpty)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Metrics.textInset - Metrics.cardPadding)
             .accessibilityLabel(Text(label))
             .accessibilityValue(Text(draft.text))
@@ -70,6 +71,7 @@ private struct DraftEditor: UIViewRepresentable {
     func makeUIView(context: Context) -> UITextView {
         let field = UITextView()
         field.backgroundColor = .clear
+        field.textAlignment = .natural
         field.textContainerInset = .zero
         field.textContainer.lineFragmentPadding = 0
         field.isScrollEnabled = false
@@ -101,7 +103,8 @@ private struct DraftEditor: UIViewRepresentable {
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
         guard let width = proposal.width else { return nil }
-        return uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+        let fitted = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+        return CGSize(width: width, height: fitted.height)
     }
 }
 

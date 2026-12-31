@@ -164,12 +164,14 @@ public struct MobileSwipeActions<Content: View>: View {
         let offset = effectiveOffset
         let armed = effectiveArmed
         let lifted = effectiveLifted
-        let visualShift = CGFloat((isRTL ? 1.0 : -1.0) * offset)
+        // SwiftUI's .offset(x:) mirrors automatically in .rightToLeft layoutDirection,
+        // so -offset always slides the row towards the leading (start) edge in both LTR and RTL.
+        let visualShift = CGFloat(-offset)
 
         return ZStack(alignment: .trailing) {
             if offset > 0 {
                 trayView(offset: offset, armed: armed)
-                    .frame(width: CGFloat(offset))
+                    .frame(width: CGFloat(offset), alignment: .trailing)
                     .clipped()
             }
 
@@ -326,7 +328,7 @@ public struct MobileSwipeActions<Content: View>: View {
                 .accessibilityIdentifier("mobile.swipe.action.\(action.id)")
             }
         }
-        .frame(maxHeight: .infinity)
+        .frame(width: CGFloat(offset), maxHeight: .infinity, alignment: .trailing)
         .accessibilityHidden(!isOpen || isDragging)
     }
 

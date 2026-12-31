@@ -187,7 +187,6 @@ struct SwipeActionsDemo: View {
                 }
             }
             .padding(.horizontal, 16)
-            .accessibilityIdentifier("swipe.card.item")
         }
     }
 
