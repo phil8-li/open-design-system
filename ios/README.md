@@ -202,6 +202,7 @@ Use a physical device for VoiceOver announcements, focus return, a hardware keyb
 
 Use `MobileCollectionLoad(rows:complete:failed:count:)` for lists and card grids. Pass the visible row count after filtering, including cached rows. For search, `model.results(rows:count:)` supplies the read state. Keep the search field and known page chrome outside the pending region.
 
+- Search returns `.idle` when there are no visible rows, no active read and no completed result, including after clearing or re-enabling search. Show the browse view or a prompt.
 - `.content` keeps visible rows during refresh or failure. `.empty` requires a complete zero result. Show recovery for `.failed`.
 - For `.pending`, draw `0..<load.placeholderCount` in the loaded order. Unknown draws one and a zero hint draws none. Reuse the row layout. Substitute shapes for custom images, icons, badges and dates that ignore SwiftUI redaction.
 - Apply `.mobileSkeleton(visible:)` once to the whole placeholder group. It uses `mobileUIStrings.loading` and disables input. Pass false when keeping an inactive page mounted. Put `.mobileLoadingHandoff(loading: load.placeholderCount > 0)` on the stable results container.

@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useHandoff } from "../loading.js"
+import { placeholderLength, useHandoff } from "../loading.js"
 import { flushSync } from "react-dom"
 import {
   createListWindow,
@@ -787,7 +787,7 @@ export function LargeList<T>(props: LargeListProps<T>) {
     renderRow,
     status = "ready",
     statusContent,
-    placeholderCount = 1,
+    placeholderCount,
     labels: customLabels,
     listRef,
     className,
@@ -804,8 +804,9 @@ export function LargeList<T>(props: LargeListProps<T>) {
   const loading = status === "loading"
   const ready = status === "ready" || (loading && items.length > 0)
   const content = React.useRef<HTMLDivElement>(null)
-  const placeholders = loading && !ready && placeholderCount > 0
-    ? statusContent ?? Array.from({ length: Math.min(MAX_ROWS, placeholderCount) }, (_, i) => (
+  const length = Math.min(MAX_ROWS, placeholderLength(placeholderCount))
+  const placeholders = loading && !ready && length > 0
+    ? statusContent ?? Array.from({ length }, (_, i) => (
       <div key={i} style={{ height: estimate, display: "flex", alignItems: "center" }}>
         <div data-slot="skeleton" className="bg-muted rounded-md" style={{ width: "60%", height: "1em" }} />
       </div>

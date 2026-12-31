@@ -3,12 +3,17 @@ import { motionTokens } from "../lib/motion-tokens.js"
 
 export type Placeholder = React.ReactNode | ((index: number) => React.ReactNode)
 
+export function placeholderLength(count = 1) {
+  return Number.isSafeInteger(count) ? Math.max(0, count) : 1
+}
+
 /** Late arrivals join the document clock instead of starting a new sweep. */
 export function usePlaceholders(
   target: React.RefObject<HTMLElement | null>, waiting: boolean, ready: boolean,
   count: number | undefined, item: Placeholder, Tag: "ul" | "div",
 ) {
-  const length = !waiting || item == null ? 0 : count != null && Number.isSafeInteger(count) ? Math.max(0, count) : 1
+  const requested = placeholderLength(count)
+  const length = !waiting || item == null ? 0 : requested > 10000 ? 1 : requested
   const layer = React.useRef<HTMLElement | null>(null)
   const rows = length ? Array.from({ length }, (_, i) =>
     <React.Fragment key={i}>{typeof item === "function" ? item(i) : item}</React.Fragment>
@@ -60,12 +65,20 @@ export function useHandoff(
     if (rows || !ready || !layer.current?.animate || !target.current) return setExit(null)
     const out = layer.current.animate({ opacity: [1, 0] }, { duration, fill: "forwards" })
     const incoming = target.current.animate({ opacity: [0, 1] }, duration)
-    out.onfinish = () => setExit(null)
-    return () => { out.cancel(); incoming.cancel() }
+    const doc = layer.current.ownerDocument
+    const finish = () => setExit(null)
+    out.onfinish = out.oncancel = finish
+    doc.addEventListener("visibilitychange", finish)
+    return () => {
+      doc.removeEventListener("visibilitychange", finish)
+      out.onfinish = out.oncancel = null
+      out.cancel()
+      incoming.cancel()
+    }
   }, [exit, !!rows, ready, target, duration, layer])
 
   return rows || exit ? (
-    <Tag ref={(node: HTMLElement | null) => { layer.current = node }} inert aria-hidden="true" style={rows ? undefined : { position: "absolute", inset: 0 }}>
+    <Tag ref={(node: HTMLElement | null) => { layer.current = node }} inert aria-hidden="true" style={rows ? undefined : { position: "absolute", inset: 0, overflow: "clip" }}>
       {rows ?? exit}
     </Tag>
   ) : null

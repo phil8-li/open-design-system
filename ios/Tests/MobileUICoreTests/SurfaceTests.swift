@@ -37,14 +37,30 @@ final class SurfaceTests: XCTestCase {
         XCTAssertEqual(MobileCollectionLoad(rows: 2, count: 5).placeholderCount, 0)
     }
 
+    @MainActor func testIdleSearchHasNoPlaceholders() async {
+        let model = MobileAsyncSearchModel<ResultItem> { _ in [] }
+        XCTAssertEqual(model.results(rows: 0), .idle)
+        XCTAssertEqual(model.results(rows: 1), .content)
+        model.setQuery("one")
+        XCTAssertEqual(model.results(rows: 0, count: 2), .pending(2))
+        model.setQuery("")
+        XCTAssertEqual(model.results(rows: 0, count: 2), .idle)
+        model.setQuery("two")
+        model.setEnabled(false)
+        model.setEnabled(true)
+        XCTAssertEqual(model.results(rows: 0), .idle)
+        XCTAssertEqual(model.results(rows: 0).placeholderCount, 0)
+    }
+
     @MainActor func testRefreshKeepsRowsUntilACompleteRead() async {
         let service = SearchService()
         let model = MobileAsyncSearchModel(sleep: { _ in }, search: service.search)
-        XCTAssertEqual(model.results(rows: 0), .pending(nil))
+        XCTAssertEqual(model.results(rows: 0), .idle)
         model.setQuery("one")
         await service.waitFor("one")
         await service.finish("one")
         for _ in 0..<1000 where model.items.isEmpty { await Task.yield() }
+        XCTAssertEqual(model.results(rows: 0), .empty)
         model.retry()
         XCTAssertEqual(model.results(rows: model.items.count), .content)
         XCTAssertEqual(model.items.first?.id, "one")

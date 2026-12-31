@@ -133,7 +133,7 @@ F.matrix = function Matrix() {
 F.list = function List() {
   const [state, set] = React.useState({})
   window.set = next => flushSync(() => set(next))
-  const rows = P.rows ?? 3
+  const rows = state.rows ?? P.rows ?? 3
   return <M.MobileList label="Notes" {...state} onRetry={() => { log.push("retry"); set({ loading: true }) }}>
     {Array.from({ length: rows }, (_, i) => <M.MobileListItem key={i} title={"Note " + i} onClick={() => {}} />)}</M.MobileList>
 }
@@ -954,6 +954,30 @@ test("a refresh keeps the rows, their place and the focus", browserTest, async t
   assert.deepEqual(page.errors, [])
 })
 
+test("a short result clips only outgoing rows and clears cancelled fades", browserTest, async t => {
+  const page = await open(t, "list", { rows: 0 }, { media: { "prefers-reduced-motion": "no-preference" } })
+  assert.deepEqual(await page.evaluate(async () => {
+    window.set({ loading: true, placeholderCount: 5 })
+    window.set({ rows: 1 })
+    const exit = document.querySelector("ul[inert]")
+    const clip = getComputedStyle(exit).overflow
+    exit.getAnimations()[0].cancel()
+    await new Promise(resolve => setTimeout(resolve, 250))
+    const afterCancel = document.querySelectorAll("ul").length
+    window.set({ loading: true })
+    window.set({ rows: 1 })
+    document.querySelector("ul[inert]").getAnimations()[0].pause()
+    document.dispatchEvent(new Event("visibilitychange"))
+    await new Promise(resolve => setTimeout(resolve, 50))
+    return [clip, afterCancel, document.querySelectorAll("ul").length]
+  }), ["clip", 1, 1])
+})
+
+test("mobile placeholders have a fill with plain CSS", () => {
+  const html = renderToStaticMarkup(h(MobileList, { loading: true }))
+  assert.match(html, /class="[^"]*\bskeleton(?: |")/)
+})
+
 test("list skeleton count follows the read and only a complete zero is empty", () => {
   const draw = props => renderToStaticMarkup(h(MobileList, { emptyMessage: "None", ...props }))
   for (const count of [0, 1, 2, 5, undefined]) {
@@ -963,6 +987,9 @@ test("list skeleton count follows the read and only a complete zero is empty", (
     assert.match(html, /class="ods-sr-only" role="status">Loading…/)
     assert.doesNotMatch(html, /None/)
     if (count !== 0) assert.match(html, /inert="".*aria-hidden="true"/)
+  }
+  for (const count of [NaN, Infinity, 1.5, 10_001]) {
+    assert.equal(draw({ loading: true, placeholderCount: count }).match(/<li[ >]/g)?.length, 1)
   }
   const row = i => h(MobileListItem, { title: h("span", { "data-index": i }) })
   const html = draw({ loading: true, placeholderCount: 2, placeholder: row })

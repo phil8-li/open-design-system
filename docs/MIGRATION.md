@@ -2,11 +2,11 @@
 
 ## Content loading
 
-`MobileList` now shows a skeleton on the first read. Its `loadingMessage` remains available to screen readers. Pass `complete={false}` for partial or unknown results. Existing settled lists still treat an empty message as confirmation of a complete read. `TaskSurface` announces initial loading without repeating it visually. Move any actions out of `Skeleton` or custom placeholders, which are now inert.
+`MobileList` now shows a skeleton on the first read. During loading and handoff, target `ul:not([inert])` for the real list. Its `loadingMessage` remains available to screen readers. Pass `complete={false}` for partial or unknown results. Existing settled lists still treat an empty message as confirmation of a complete read. `TaskSurface` announces initial loading without repeating it visually. Submissions without content no longer render the loading placeholder. The content inside `[data-slot="task-content"]` now has a wrapper, so update direct-child selectors. Move any actions out of `Skeleton` or custom placeholders, which are now inert.
 
-`LargeList` keeps supplied items while loading. Clear items when the list identity changes. Pass an inert layout in `statusContent` for complex rows.
+`LargeList` keeps supplied items while loading. Clear items when the list identity changes. During initial loading, `statusContent` is inert and hidden from assistive technology. Put actions outside it and use `labels.loading` for the announcement. With cached items, loading keeps the ready view and sets `aria-busy` instead of rendering the status panel.
 
-On iOS, `MobileSearchBar` leaves loading feedback to the results. Use `results(rows:count:)` and [the collection modifiers](../ios/README.md#content-loading). A repeated query keeps its rows until replacement.
+On iOS, `MobileSearchBar` leaves loading feedback to the results. Use `results(rows:count:)` and [the collection modifiers](../ios/README.md#content-loading). A repeated query keeps its rows until replacement. Handle `.idle` in exhaustive switches for an unstarted, cleared or re-enabled search. `MobileEmptyState` now replaces its title, message and action during loading, failure, cancellation or disabled access. Keep recovery actions outside it.
 
 ## Rounder desktop corners
 

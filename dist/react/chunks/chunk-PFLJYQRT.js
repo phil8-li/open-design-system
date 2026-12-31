@@ -4,7 +4,7 @@ import {
 } from "./chunk-53FOPQWU.js";
 import {
   usePlaceholders
-} from "./chunk-P46JDQTL.js";
+} from "./chunk-AXWDZO6W.js";
 import {
   readDeviceReducedMotion
 } from "./chunk-VFLZVBBY.js";
@@ -104,7 +104,7 @@ function MobileList({
     empty && !!loading,
     !empty,
     placeholderCount,
-    placeholder ?? /* @__PURE__ */ jsx(MobileListItem, { title: /* @__PURE__ */ jsx(Skeleton, { as: "span", shimmer: true, style: { display: "block", height: "1em", width: "60%" } }) }),
+    placeholder ?? /* @__PURE__ */ jsx(MobileListItem, { title: /* @__PURE__ */ jsx(Skeleton, { as: "span", shimmer: true, className: "skeleton", style: { display: "block", height: "1em", width: "60%" } }) }),
     "ul"
   );
   return /* @__PURE__ */ jsxs("div", { className: "ods-mobile-list", "data-inset": inset, "data-dividers": dividers, style: pending ? { position: "relative" } : void 0, children: [

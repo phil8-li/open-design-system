@@ -1,8 +1,9 @@
 "use client";
 "use client";
 import {
+  placeholderLength,
   useHandoff
-} from "./chunks/chunk-P46JDQTL.js";
+} from "./chunks/chunk-AXWDZO6W.js";
 import {
   useImeGuard
 } from "./chunks/chunk-42VIIGBL.js";
@@ -860,7 +861,7 @@ function LargeList(props) {
     renderRow,
     status = "ready",
     statusContent,
-    placeholderCount = 1,
+    placeholderCount,
     labels: customLabels,
     listRef,
     className,
@@ -876,7 +877,8 @@ function LargeList(props) {
   const loading = status === "loading";
   const ready = status === "ready" || loading && items.length > 0;
   const content = React.useRef(null);
-  const placeholders = loading && !ready && placeholderCount > 0 ? statusContent ?? Array.from({ length: Math.min(MAX_ROWS, placeholderCount) }, (_, i) => /* @__PURE__ */ jsx("div", { style: { height: estimate, display: "flex", alignItems: "center" }, children: /* @__PURE__ */ jsx("div", { "data-slot": "skeleton", className: "bg-muted rounded-md", style: { width: "60%", height: "1em" } }) }, i)) : null;
+  const length = Math.min(MAX_ROWS, placeholderLength(placeholderCount));
+  const placeholders = loading && !ready && length > 0 ? statusContent ?? Array.from({ length }, (_, i) => /* @__PURE__ */ jsx("div", { style: { height: estimate, display: "flex", alignItems: "center" }, children: /* @__PURE__ */ jsx("div", { "data-slot": "skeleton", className: "bg-muted rounded-md", style: { width: "60%", height: "1em" } }) }, i)) : null;
   const layer = React.useRef(null);
   const pending = useHandoff(content, ready && items.length > 0, placeholders, "div", layer, 150);
   const panelRef = React.useRef(null);

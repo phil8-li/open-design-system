@@ -10,7 +10,7 @@ public enum MobileSurfaceState: Hashable, Sendable {
 
 /// Resolve visible rows before inspecting the read. A size hint alone cannot prove emptiness.
 public enum MobileCollectionLoad: Equatable, Sendable {
-    case pending(Int?), content, empty, failed
+    case idle, pending(Int?), content, empty, failed
 
     public init(rows: Int, complete: Bool = false, failed: Bool = false, count: Int? = nil) {
         if rows > 0 { self = .content }
@@ -62,7 +62,8 @@ public final class MobileAsyncSearchModel<Item: Identifiable & Sendable> where I
     public func results(rows: Int, count: Int? = nil) -> MobileCollectionLoad {
         switch state {
         case .normal, .recovered:
-            return MobileCollectionLoad(rows: rows, complete: hasResult, count: count)
+            if rows == 0 && !hasResult { return .idle }
+            return MobileCollectionLoad(rows: rows, complete: true)
         case .loading:
             return MobileCollectionLoad(rows: rows, count: count)
         default:

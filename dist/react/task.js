@@ -2,7 +2,7 @@
 "use client";
 import {
   usePlaceholders
-} from "./chunks/chunk-P46JDQTL.js";
+} from "./chunks/chunk-AXWDZO6W.js";
 import "./chunks/chunk-S6HU3BIG.js";
 import {
   Button

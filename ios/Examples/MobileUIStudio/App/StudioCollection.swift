@@ -49,9 +49,7 @@ struct StudioCollection: View {
                     } else {
                         MobileSearchBar(model: search, prompt: "Search by title or location")
                         let rows = records
-                        let load = search.query.isEmpty
-                            ? MobileCollectionLoad(rows: rows.count, complete: true)
-                            : search.results(rows: rows.count)
+                        let load = search.results(rows: rows.count)
                         VStack(alignment: .leading, spacing: DesignTokens.spacing.scale.lg) {
                             switch load {
                             case .content:
@@ -66,6 +64,8 @@ struct StudioCollection: View {
                                     }
                                 }
                                 .mobileSkeleton()
+                            case .idle:
+                                if search.query.isEmpty { emptyResults } // The local collection is complete.
                             case .empty: emptyResults
                             case .failed: EmptyView() // The search bar owns recovery.
                             }

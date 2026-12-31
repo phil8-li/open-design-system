@@ -51,7 +51,7 @@ export function MobileList({
       onFocus={() => { retryFocused.current = true }} onBlur={() => { retryFocused.current = false }}>{retryLabel}</button>}</>
   ) : null
   const pending = usePlaceholders(list, empty && !!loading, !empty, placeholderCount,
-    placeholder ?? <MobileListItem title={<Skeleton as="span" shimmer style={{ display: "block", height: "1em", width: "60%" }} />} />, "ul")
+    placeholder ?? <MobileListItem title={<Skeleton as="span" shimmer className="skeleton" style={{ display: "block", height: "1em", width: "60%" }} />} />, "ul")
   return (
     <div className="ods-mobile-list" data-inset={inset} data-dividers={dividers} style={pending ? { position: "relative" } : undefined}>
       {loading ? <p className="ods-sr-only" role="status">{loadingMessage}</p>

@@ -481,6 +481,9 @@ test("large list keeps cached rows and counts first-read placeholders", async ()
     assert.equal(html.match(/data-slot="skeleton"/g)?.length ?? 0, count ?? 1)
     assert.equal(html.match(/Loading/g)?.length, 1)
   }
+  for (const count of [NaN, Infinity, 2.5]) {
+    assert.equal(draw(count).match(/data-slot="skeleton"/g)?.length, 1)
+  }
   const refresh = draw(5, ["cached"])
   assert.doesNotMatch(refresh, /skeleton|data-status="loading"/)
   assert.match(refresh, /aria-busy="true"/)

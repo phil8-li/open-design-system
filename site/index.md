@@ -23,7 +23,7 @@ Open Design System ships portable three-tier CSS tokens, 15 React 19 primitive f
 - **15** exported React 19 primitive families (**81** runtime exports, including **3** providers) each with its own entry
 - **112** base palette rungs, **81** semantic color roles (**74** dark overrides, **68** change value), and **242** alias CSS variables (**14** dark overrides)
 - Tests in **33** files (`node --test`)
-- Package made with `npm pack`: **356** files, **573 KiB** packed, **2591 KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB
+- Package made with `npm pack`: **359** files, **578 KiB** packed, **2608 KiB** unpacked. An install from the commit address unpacks the whole repository, about 590 files and 10 MB
 
 ## Three-tier token architecture
 
