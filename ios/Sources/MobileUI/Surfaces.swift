@@ -1,11 +1,82 @@
 #if canImport(UIKit)
 import DesignTokens
 import MobileUICore
+import QuartzCore
 import SwiftUI
 
 private typealias Palette = DesignTokens.color
 private typealias TypeScale = DesignTokens.typography.scale
 private typealias Space = DesignTokens.spacing.scale
+
+public extension View {
+    /// Apply once around all placeholder rows. Keep known chrome outside.
+    func mobileSkeleton(visible: Bool = true) -> some View {
+        modifier(MobileSkeleton(visible: visible))
+    }
+
+    func mobileLoadingHandoff(loading: Bool) -> some View {
+        modifier(MobileLoadingHandoff(loading: loading))
+    }
+}
+
+private struct MobileLoadingHandoff: ViewModifier {
+    let loading: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
+    func body(content: Content) -> some View {
+        content.animation(reduced ? nil : .easeInOut(duration: DesignTokens.motion.spring.crossfade.spec.visualDuration),
+                          value: loading)
+    }
+}
+
+private struct MobileSkeleton: ViewModifier {
+    let visible: Bool
+    @Environment(\.mobileUIStrings) private var strings
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.scenePhase) private var phase
+    @State private var appeared = false
+
+    func body(content: Content) -> some View {
+        content.redacted(reason: .placeholder)
+            .disabled(true)
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(strings.loading))
+            .mask {
+                if appeared && visible && !reduced && phase == .active {
+                    SkeletonSweep()
+                } else {
+                    Rectangle()
+                }
+            }
+            .onAppear { appeared = true }
+            .onDisappear { appeared = false }
+            .transition(.opacity)
+    }
+}
+
+private struct SkeletonSweep: View {
+    private static let period = 2.6
+    @State private var moving = false
+    @State private var phase = CACurrentMediaTime().truncatingRemainder(dividingBy: period) / period
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            let dim = Color.white.opacity(0.8)
+            // Repeat the same band every two widths so a late mount joins the current sweep.
+            LinearGradient(colors: [dim, .white, dim, dim, dim, .white, dim, dim, dim, .white, dim],
+                           startPoint: .leading, endPoint: .trailing)
+                .frame(width: 5 * width)
+                .offset(x: width * (2 * phase - (moving ? 2 : 4)))
+                .onAppear {
+                    withAnimation(.linear(duration: Self.period).repeatForever(autoreverses: false)) {
+                        moving = true
+                    }
+                }
+        }.clipped()
+    }
+}
 
 public struct MobileStateView: View {
     private let state: MobileSurfaceState
@@ -165,7 +236,7 @@ public struct MobileSearchBar<Item: Identifiable & Sendable>: View where Item.ID
             .background(Palette.backgroundSecondary.semantic.color,
                         in: RoundedRectangle(cornerRadius: DesignTokens.radius.roles.menuPt))
             .disabled(isDisabled)
-            MobileStateView(state, onRetry: { model.retry() })
+            if state != .loading { MobileStateView(state, onRetry: { model.retry() }) }
         }
     }
 
@@ -330,6 +401,17 @@ public struct MobileEmptyState: View {
     }
 
     public var body: some View {
+        switch state {
+        case .loading:
+            Text(title).font(TypeScale.h3.role.font()).mobileSkeleton()
+        case .error, .cancelled, .disabled:
+            MobileStateView(state)
+        case .normal, .recovered:
+            emptyContent
+        }
+    }
+
+    private var emptyContent: some View {
         VStack(spacing: Space.sm) {
             Image(systemName: systemImage).font(TypeScale.h2.role.font()).accessibilityHidden(true)
             Text(title).font(TypeScale.h3.role.font()).accessibilityAddTraits(.isHeader)

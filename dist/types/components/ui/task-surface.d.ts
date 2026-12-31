@@ -1,4 +1,5 @@
 import * as React from "react";
+import { type Placeholder } from "../loading.js";
 import type { TaskState, TaskStore } from "./task-store.js";
 export * from "./task-store.js";
 /** Reads one task. The component renders again only when this task changes. */
@@ -36,7 +37,9 @@ export type TaskSurfaceProps = Omit<React.ComponentProps<"div">, "children" | "r
     /** The content. The app owns it and keeps it through every phase. */
     children?: React.ReactNode;
     /** Replaces the default lines while the first content loads. */
-    placeholder?: React.ReactNode;
+    placeholder?: Placeholder;
+    /** Number of items expected on the first read. Unknown draws one. */
+    placeholderCount?: number;
     /** Shown when the task is done and has no content. */
     empty?: React.ReactNode;
     /** Stops the button. The content stays readable. */
@@ -53,4 +56,4 @@ export type TaskSurfaceProps = Omit<React.ComponentProps<"div">, "children" | "r
     labels?: Partial<TaskLabels>;
 };
 /** Shows one task: its content, its status and the one action that makes sense now. */
-export declare function TaskSurface({ task, label, children, placeholder, empty, disabled, selected, onCancel, onRetry, onResume, labels: customLabels, className, ...props }: TaskSurfaceProps): React.JSX.Element;
+export declare function TaskSurface({ task, label, children, placeholder, placeholderCount, empty, disabled, selected, onCancel, onRetry, onResume, labels: customLabels, className, ...props }: TaskSurfaceProps): React.JSX.Element;

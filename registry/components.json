@@ -3881,6 +3881,12 @@
           "description": "Offscreen ids in priority order, up to the remaining mounted row budget."
         },
         {
+          "name": "placeholderCount",
+          "type": "number",
+          "required": false,
+          "description": "Number of pending rows in the visible window, independent of the dataset size."
+        },
+        {
           "name": "renderRow",
           "type": "object",
           "shape": "function",
@@ -3939,7 +3945,7 @@
           "name": "statusContent",
           "type": "node",
           "required": false,
-          "description": "Replaces the default sentence when `status` is not `\"ready\"`."
+          "description": "Replaces the whole loading layout or the empty or inaccessible message."
         }
       ],
       "nativeProps": [
@@ -4716,7 +4722,7 @@
         "@phil8-li/open-design-system/css/mobile-first.css",
         "@phil8-li/open-design-system/css/mobile-patterns.css"
       ],
-      "purpose": "Touch-friendly grouped list with inset framing, optional dividers and chevrons, loading, empty, and retryable error states.",
+      "purpose": "Grouped list with counted placeholders on first read. Keeps visible rows during refresh and failure. Only complete reads may show empty.",
       "parts": [
         "MobileListItem"
       ],
@@ -4726,6 +4732,13 @@
           "type": "node",
           "required": false,
           "description": ""
+        },
+        {
+          "name": "complete",
+          "type": "boolean",
+          "default": true,
+          "required": false,
+          "description": "Set false for an unknown or partial result to suppress the empty message."
         },
         {
           "name": "dividers",
@@ -4776,6 +4789,18 @@
           "type": "action",
           "required": false,
           "description": ""
+        },
+        {
+          "name": "placeholder",
+          "type": "node",
+          "required": false,
+          "description": "One placeholder list item or a function of its zero-based index."
+        },
+        {
+          "name": "placeholderCount",
+          "type": "number",
+          "required": false,
+          "description": "Expected rows on the first read. Zero draws none, unknown draws one."
         },
         {
           "name": "retryLabel",
@@ -10506,7 +10531,7 @@
       "styles": [
         "@phil8-li/open-design-system/react/primitives.css"
       ],
-      "purpose": "Non-interactive loading placeholder block with semantic surface shapes and optional reduced-motion-safe shimmer.",
+      "purpose": "One inert placeholder shape. Announce loading once on the surrounding region. Optional shimmer respects reduced motion.",
       "parts": [],
       "props": [
         {
@@ -11134,6 +11159,12 @@
           "type": "node",
           "required": false,
           "description": "Replaces the default lines while the first content loads."
+        },
+        {
+          "name": "placeholderCount",
+          "type": "number",
+          "required": false,
+          "description": "Number of items expected on the first read. Unknown draws one."
         },
         {
           "name": "selected",

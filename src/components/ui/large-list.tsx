@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useHandoff } from "../loading.js"
 import { flushSync } from "react-dom"
 import {
   createListWindow,
@@ -108,7 +109,9 @@ export type LargeListProps<T> = LargeListOptions<T>
   renderRow: (item: T, row: LargeListRow) => React.ReactNode
   /** Host-owned loading/empty/access state. */
   status?: LargeListStatus
-  /** Replaces the default sentence when `status` is not `"ready"`. */
+  /** Number of pending rows in the visible window, independent of the dataset size. */
+  placeholderCount?: number
+  /** Replaces the whole loading layout or the empty or inaccessible message. */
   statusContent?: React.ReactNode
   /** Overrides for the default English announcements and status text. */
   labels?: Partial<LargeListLabels>
@@ -784,6 +787,7 @@ export function LargeList<T>(props: LargeListProps<T>) {
     renderRow,
     status = "ready",
     statusContent,
+    placeholderCount = 1,
     labels: customLabels,
     listRef,
     className,
@@ -797,7 +801,18 @@ export function LargeList<T>(props: LargeListProps<T>) {
 
   const labels = React.useMemo(() => mergeLabels(customLabels), [customLabels])
   const isListbox = selectionMode !== "none"
-  const ready = status === "ready"
+  const loading = status === "loading"
+  const ready = status === "ready" || (loading && items.length > 0)
+  const content = React.useRef<HTMLDivElement>(null)
+  const placeholders = loading && !ready && placeholderCount > 0
+    ? statusContent ?? Array.from({ length: Math.min(MAX_ROWS, placeholderCount) }, (_, i) => (
+      <div key={i} style={{ height: estimate, display: "flex", alignItems: "center" }}>
+        <div data-slot="skeleton" className="bg-muted rounded-md" style={{ width: "60%", height: "1em" }} />
+      </div>
+    )) : null
+  // Keep the optional virtualizer independent of the full motion token table.
+  const layer = React.useRef<HTMLElement | null>(null)
+  const pending = useHandoff(content, ready && items.length > 0, placeholders, "div", layer, 150)
   const panelRef = React.useRef<HTMLDivElement | null>(null)
   const shellInsideRef = React.useRef(false)
   const [panelFocusVisible, setPanelFocusVisible] = React.useState(false)
@@ -821,10 +836,10 @@ export function LargeList<T>(props: LargeListProps<T>) {
     scrollToId: api.handle.scrollToId,
     getAnchor: api.handle.getAnchor,
     focus: () => {
-      if (status !== "ready") panelRef.current?.focus({ preventScroll: true })
+      if (!ready) panelRef.current?.focus({ preventScroll: true })
       else api.handle.focus()
     },
-  }), [api.handle, status])
+  }), [api.handle, ready])
 
   const prevReadyRef = React.useRef(ready)
   useIsomorphicLayoutEffect(() => {
@@ -836,7 +851,7 @@ export function LargeList<T>(props: LargeListProps<T>) {
   }, [ready, api.handle])
 
   const selectedCount = isListbox ? api.selection.selected.size : 0
-  const announcement = ready
+  const announcement = status === "ready"
     ? (selectedCount > 0 ? `${labels.count(items.length)}, ${labels.selected(selectedCount)}` : labels.count(items.length))
     : labels[status]
 
@@ -856,7 +871,7 @@ export function LargeList<T>(props: LargeListProps<T>) {
           data-slot="large-list"
           data-status={status}
           tabIndex={-1}
-          aria-busy={status === "loading" || undefined}
+          aria-busy={loading || undefined}
           className={joinClasses("outline-none", className)}
           style={{
             display: "flex",
@@ -872,6 +887,7 @@ export function LargeList<T>(props: LargeListProps<T>) {
             overflowWrap: "anywhere",
             outline: panelFocusVisible ? "2px solid var(--ring)" : undefined,
             outlineOffset: panelFocusVisible ? "-2px" : undefined,
+            ...(loading && { display: "block", padding: 0, overflow: "hidden" }),
             ...style,
           }}
           onFocus={event => {
@@ -891,7 +907,7 @@ export function LargeList<T>(props: LargeListProps<T>) {
           onKeyDown={userOnKeyDown}
           onPointerDown={userOnPointerDown}
         >
-          {statusContent ?? <p style={{ margin: 0 }}>{labels[status]}</p>}
+          {loading ? pending : statusContent ?? <p style={{ margin: 0 }}>{labels[status]}</p>}
         </div>
         {liveRegion}
       </>
@@ -904,6 +920,7 @@ export function LargeList<T>(props: LargeListProps<T>) {
         key="view"
         {...rest}
         {...api.viewProps}
+        aria-busy={loading || rest["aria-busy"]}
         aria-label={isListbox ? label : rest["aria-label"]}
         className={joinClasses(api.viewProps.className, className)}
         style={{ ...api.viewProps.style, ...style }}
@@ -929,7 +946,8 @@ export function LargeList<T>(props: LargeListProps<T>) {
           userOnPointerDown?.(event)
         }}
       >
-        <div {...api.listProps} aria-label={isListbox ? undefined : label}>
+        {pending}
+        <div ref={content} {...api.listProps} aria-label={isListbox ? undefined : label}>
           {api.rows.map(row => {
             const { key, ...rowProps } = api.getRowProps(row)
             return (

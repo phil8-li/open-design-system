@@ -98,7 +98,7 @@ With two providers on a page, the one that mounted last (or the inner one when n
 - Menu items wrap. Pass `nowrap` on an item (or `className="whitespace-nowrap"`) to keep one line.
 - A submenu opens beside its menu when its minimum width (9rem by default, or `minWidth`) fits there. With less room on both sides it overlaps its menu, up to the width of the window.
 - A tooltip is never wider than the space beside its trigger.
-- `MobileList` keeps its rows while `loading` or `error` is set. The message comes after the list. Pass no children to show only the message.
+- `MobileList` keeps its rows while `loading` or `error` is set. Errors follow the rows. Without rows, loading shows [matching placeholders](MICRO-INTERACTIONS.md#11-loading-states).
 
 ## Text that you can translate
 

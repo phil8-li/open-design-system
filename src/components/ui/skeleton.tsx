@@ -56,6 +56,8 @@ function Skeleton({
       data-shape={shape}
       className={className ? cn(baseClass, className) : baseClass}
       {...props}
+      inert
+      aria-hidden="true"
     />
   )
 }

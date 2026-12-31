@@ -470,6 +470,22 @@ test("public entry exports exactly the 4 runtime names and renders cleanly in No
   }
 })
 
+test("large list keeps cached rows and counts first-read placeholders", async () => {
+  const { LargeList } = await import(ENTRY)
+  const draw = (placeholderCount, items = []) => renderToStaticMarkup(h(LargeList, {
+    items, getId: x => x, estimate: 48, label: "Notes", renderRow: x => x,
+    status: "loading", placeholderCount,
+  }))
+  for (const count of [0, 1, 2, 5, undefined]) {
+    const html = draw(count)
+    assert.equal(html.match(/data-slot="skeleton"/g)?.length ?? 0, count ?? 1)
+    assert.equal(html.match(/Loading/g)?.length, 1)
+  }
+  const refresh = draw(5, ["cached"])
+  assert.doesNotMatch(refresh, /skeleton|data-status="loading"/)
+  assert.match(refresh, /aria-busy="true"/)
+})
+
 test("A13: duplicate, empty, and non-string ids throw ODS_LIST_ID", async () => {
   const { LargeList } = await import(ENTRY)
   const checkThrows = items => assert.throws(

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { type Placeholder } from "../loading.js";
 export type MobileListProps = {
     label?: string;
     children?: React.ReactNode;
@@ -6,12 +7,18 @@ export type MobileListProps = {
     dividers?: boolean;
     loading?: boolean;
     loadingMessage?: string;
+    /** Expected rows on the first read. Zero draws none, unknown draws one. */
+    placeholderCount?: number;
+    /** One placeholder list item or a function of its zero-based index. */
+    placeholder?: Placeholder;
+    /** Set false for an unknown or partial result to suppress the empty message. */
+    complete?: boolean;
     emptyMessage?: string;
     error?: string;
     onRetry?: () => void;
     retryLabel?: string;
 };
-export declare function MobileList({ label, children, inset, dividers, loading, loadingMessage, emptyMessage, error, onRetry, retryLabel, }: MobileListProps): React.JSX.Element;
+export declare function MobileList({ placeholderCount, placeholder, complete, label, children, inset, dividers, loading, loadingMessage, emptyMessage, error, onRetry, retryLabel, }: MobileListProps): React.JSX.Element;
 export type MobileListItemProps = {
     title: React.ReactNode;
     subtitle?: React.ReactNode;

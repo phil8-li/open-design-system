@@ -954,9 +954,27 @@ test("a refresh keeps the rows, their place and the focus", browserTest, async t
   assert.deepEqual(page.errors, [])
 })
 
-test("a list without rows prints what it printed before", () => {
+test("list skeleton count follows the read and only a complete zero is empty", () => {
+  const draw = props => renderToStaticMarkup(h(MobileList, { emptyMessage: "None", ...props }))
+  for (const count of [0, 1, 2, 5, undefined]) {
+    const html = draw({ loading: true, placeholderCount: count })
+    assert.equal(html.match(/<li[ >]/g)?.length ?? 0, count ?? 1)
+    assert.equal(html.match(/role="status"/g)?.length, 1)
+    assert.match(html, /class="ods-sr-only" role="status">Loading…/)
+    assert.doesNotMatch(html, /None/)
+    if (count !== 0) assert.match(html, /inert="".*aria-hidden="true"/)
+  }
+  const row = i => h(MobileListItem, { title: h("span", { "data-index": i }) })
+  const html = draw({ loading: true, placeholderCount: 2, placeholder: row })
+  assert.match(html, /data-index="0".*data-index="1"/)
+  assert.doesNotMatch(draw({ loading: true, children: row(0) }), /skeleton|inert/)
+  assert.doesNotMatch(draw({ complete: false }), /None/)
+  assert.doesNotMatch(draw({ error: "Offline" }), /None/)
+  assert.match(draw({ complete: true }), /None/)
+})
+
+test("a list without rows preserves empty and error messages", () => {
   const list = (props, rows) => renderToStaticMarkup(h(MobileList, props, rows))
-  assert.equal(list({ loading: true, label: "Notes" }), '<div class="ods-mobile-list" data-inset="true"><p role="status">Loading…</p><ul aria-label="Notes" aria-busy="true"></ul></div>')
   assert.equal(list({ emptyMessage: "None" }), '<div class="ods-mobile-list" data-inset="true"><p role="status">None</p><ul></ul></div>')
   assert.equal(list({ error: "Offline", onRetry() {} }), '<div class="ods-mobile-list" data-inset="true"><p role="alert">Offline</p><button type="button">Retry</button><ul></ul></div>')
   assert.match(list({ error: "Offline" }, h(MobileListItem, { title: "Draft" })), /Draft.*<\/ul>.*role="alert">Offline/)

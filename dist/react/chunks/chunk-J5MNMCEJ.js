@@ -3,6 +3,9 @@ import {
   useLongPress
 } from "./chunk-53FOPQWU.js";
 import {
+  usePlaceholders
+} from "./chunk-P46JDQTL.js";
+import {
   readDeviceReducedMotion
 } from "./chunk-VFLZVBBY.js";
 import {
@@ -17,6 +20,9 @@ import {
 import {
   motionTokens
 } from "./chunk-S6HU3BIG.js";
+import {
+  Skeleton
+} from "./chunk-6IMCSWER.js";
 
 // src/components/mobile/list.tsx
 import * as React from "react";
@@ -50,6 +56,9 @@ function releaseSwipe(open, dx, width, velocity, cancelled) {
 // src/components/mobile/list.tsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 function MobileList({
+  placeholderCount,
+  placeholder,
+  complete = true,
   label,
   children,
   inset = true,
@@ -90,10 +99,18 @@ function MobileList({
       }
     )
   ] }) : null;
-  return /* @__PURE__ */ jsxs("div", { className: "ods-mobile-list", "data-inset": inset, "data-dividers": dividers, children: [
-    !empty ? null : loading ? /* @__PURE__ */ jsx("p", { role: "status", children: loadingMessage }) : failure ?? (emptyMessage ? /* @__PURE__ */ jsx("p", { role: "status", children: emptyMessage }) : null),
+  const pending = usePlaceholders(
+    list,
+    empty && !!loading,
+    !empty,
+    placeholderCount,
+    placeholder ?? /* @__PURE__ */ jsx(MobileListItem, { title: /* @__PURE__ */ jsx(Skeleton, { as: "span", shimmer: true, style: { display: "block", height: "1em", width: "60%" } }) }),
+    "ul"
+  );
+  return /* @__PURE__ */ jsxs("div", { className: "ods-mobile-list", "data-inset": inset, "data-dividers": dividers, style: pending ? { position: "relative" } : void 0, children: [
+    loading ? /* @__PURE__ */ jsx("p", { className: "ods-sr-only", role: "status", children: loadingMessage }) : empty && (failure ?? (complete && emptyMessage ? /* @__PURE__ */ jsx("p", { role: "status", children: emptyMessage }) : null)),
+    pending,
     /* @__PURE__ */ jsx("ul", { ref: list, "aria-label": label, "aria-busy": loading, children }),
-    !empty && /* @__PURE__ */ jsx("div", { className: "ods-sr-only", "aria-live": "polite", "aria-atomic": "true", children: loading && /* @__PURE__ */ jsx("p", { role: "status", children: loadingMessage }) }),
     !empty && failure
   ] });
 }
