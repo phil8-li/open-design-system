@@ -5,6 +5,8 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import test from "node:test"
 import { fileURLToPath } from "node:url"
+import { gzipSync } from "node:zlib"
+import { build as esbuild } from "esbuild"
 import { buildReact } from "../scripts/build-react.mjs"
 import { compileTokens, TokenError } from "../scripts/build-tokens.mjs"
 import { generate as generateSwift } from "../scripts/build-swift.mjs"
@@ -359,13 +361,75 @@ test("pattern tokens stay out of css/tokens.css, keep A15 fallbacks, and isolate
     import("@phil8-li/open-design-system/react/activity-list"),
     import("@phil8-li/open-design-system/react/swipe-actions"),
   ])
-  assert.equal(recEntry.recordingTokens.barMax, 17)
-  assert.equal(actEntry.activityTokens.identity, 44)
-  assert.equal(swipeEntry.swipeTokens.action, 44)
+  assert.equal(typeof recEntry.RecordingRow, "function")
+  assert.equal(typeof recEntry.RecordingText, "function")
+  assert.equal(typeof recEntry.RecordingStopButton, "function")
+  assert.equal(recEntry.waveformBar(1).height, 17)
+  assert.equal(typeof actEntry.ActivityRow, "function")
+  assert.equal(typeof actEntry.ActivityHeading, "function")
+  assert.equal(typeof actEntry.ActivityRowPlaceholder, "function")
+  assert.equal(typeof actEntry.activityBands, "function")
+  assert.equal(typeof swipeEntry.SwipeActions, "function")
+  assert.equal(typeof swipeEntry.createSwipeGroup, "function")
   for (const barrel of [reactBarrel, mobileBarrel]) {
-    for (const sym of ["recordingTokens", "activityTokens", "swipeTokens"]) {
+    for (const sym of [
+      "RecordingRow",
+      "RecordingText",
+      "RecordingStopButton",
+      "ActivityRow",
+      "ActivityHeading",
+      "ActivityRowPlaceholder",
+      "SwipeActions",
+      "createSwipeGroup",
+    ]) {
       assert.equal(sym in barrel, false, `${sym} must not leak into barrel`)
     }
+  }
+})
+
+test("pattern entries and stylesheets stay within their gzip9 size budgets", async () => {
+  const gz = buf => gzipSync(buf, { level: 9 }).length
+  const minBundle = async (entry, extraExternal = []) => {
+    const out = await esbuild({
+      entryPoints: [join(ROOT, entry)],
+      bundle: true,
+      write: false,
+      format: "esm",
+      platform: "browser",
+      minify: true,
+      logLevel: "silent",
+      define: { "process.env.NODE_ENV": '"production"' },
+      external: [
+        "react",
+        "react-dom",
+        "react/jsx-runtime",
+        "@phil8-li/open-icon-library/react",
+        "@phil8-li/open-design-system/tokens",
+        "./button.js",
+        "./dropdown-menu.js",
+        "./tooltip.js",
+        "./layout-scope.js",
+        "./large-list.js",
+        "./skeleton.js",
+        ...extraExternal,
+      ],
+    })
+    return Buffer.from(out.outputFiles[0].contents)
+  }
+
+  const [recJs, actJs, swipeOwnJs] = await Promise.all([
+    minBundle("dist/react/recording-row.js"),
+    minBundle("dist/react/activity-list.js"),
+    // Own code excludes the reused existing long-press helper (audit decision A16).
+    minBundle("src/components/ui/swipe-actions.tsx", ["../mobile/long-press.js"]),
+  ])
+  assert.ok(gz(recJs) <= 4_000, `react/recording-row ${gz(recJs)} B gz9 > 4000`)
+  assert.ok(gz(actJs) <= 4_000, `react/activity-list ${gz(actJs)} B gz9 > 4000`)
+  assert.ok(gz(swipeOwnJs) <= 4_000, `react/swipe-actions own ${gz(swipeOwnJs)} B gz9 > 4000`)
+
+  for (const rel of ["css/recording-row.css", "css/activity-list.css", "css/swipe-actions.css"]) {
+    const bytes = gz(Buffer.from(readRepo(rel), "utf8"))
+    assert.ok(bytes <= 2_000, `${rel} ${bytes} B gz9 > 2000`)
   }
 })
 

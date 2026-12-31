@@ -56,6 +56,23 @@ for (const [, name] of mine.matchAll(/var\(\s*(--[\w-]+)/g)) if (!defined.has(na
 
 For [task lines](ADOPTION-GUIDE.md#task-lines), add `css/task-line.css` after the desktop sheet. The card alone needs only the desktop sheet.
 
+## Standalone pattern stylesheets
+
+The opt-in recording, activity and swipe entries ship standalone stylesheets (`css/recording-row.css`, `css/activity-list.css`, `css/swipe-actions.css`) rather than entering `TIERS.desktop`, so pages that do not import them pay 0 B. Each sheet embeds its own generated `pattern.*` tokens and local fallbacks for variables absent from `react/desktop.css`.
+
+Load one tier sheet first, then only the pattern sheets you use:
+
+```css
+@import "@phil8-li/open-design-system/css/palette.css";
+@import "@phil8-li/open-design-system/css/tokens.css";
+@import "@phil8-li/open-design-system/react/desktop.css";
+@import "@phil8-li/open-design-system/css/recording-row.css";
+@import "@phil8-li/open-design-system/css/activity-list.css";
+@import "@phil8-li/open-design-system/css/swipe-actions.css";
+```
+
+When pairing `RecordingRow` with the older chat composer styles, load `css/palette.css`, `css/tokens.css`, `react/desktop.css`, `css/chat-composer.css`, and then `css/recording-row.css` (do not combine `css/index.css` with a tier sheet).
+
 ## Pages with mobile parts
 
 For the [phone patterns](mobile.md#phone-patterns), add `css/mobile-patterns.css` after the base mobile styles.

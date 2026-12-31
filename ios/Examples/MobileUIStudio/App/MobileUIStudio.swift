@@ -30,6 +30,13 @@ private struct StudioWindow: View {
         return nil
     }
 
+    private var isActivityDemo: Bool {
+        arguments.contains("activity-showcase")
+            || arguments.contains("activity-loading")
+            || arguments.contains("activity-empty")
+            || arguments.contains("activity-error")
+    }
+
     var body: some View {
         GeometryReader { proxy in
             // Fixed layouts are previews, not device emulation. Fit the whole
@@ -38,10 +45,21 @@ private struct StudioWindow: View {
             let scale = min(1, max(1, proxy.size.width) / max(1, width))
             let previewLimit: CGFloat = arguments.contains("wide") ? 1024 : 900
             let height = fixedWidth == nil ? proxy.size.height : min(previewLimit, proxy.size.height / scale)
-            navigation
-                .frame(width: width, height: height)
-                .scaleEffect(scale)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Group {
+                if arguments.contains("recording-demo") {
+                    RecordingRowDemo(arguments: arguments)
+                } else if isActivityDemo {
+                    NavigationStack { ActivityListDemo() }
+                        .environment(\.mobileActivityShowsBands, arguments.contains("wide") ? true : nil)
+                } else if arguments.contains("swipe-demo") {
+                    SwipeActionsDemo()
+                } else {
+                    navigation
+                }
+            }
+            .frame(width: width, height: height)
+            .scaleEffect(scale)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(DesignTokens.color.backgroundSecondary.semantic.color)
         .overlay(alignment: .top) {
@@ -51,7 +69,7 @@ private struct StudioWindow: View {
                     .accessibilityIdentifier("studio.resize")
             }
         }
-        .preferredColorScheme(arguments.contains("dark") ? .dark : nil)
+        .preferredColorScheme(arguments.contains("dark") ? .dark : arguments.contains("light") ? .light : nil)
         .environment(\.layoutDirection, arguments.contains("rtl") ? .rightToLeft : direction)
         .environment(\.dynamicTypeSize, arguments.contains("ax5") ? .accessibility5 : typeSize)
         .environment(\.mobileReduceMotionOverride, arguments.contains("reduce-motion") ? true : nil)

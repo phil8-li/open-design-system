@@ -86,10 +86,11 @@ final class ActivityRowHostingTests: XCTestCase {
                 title: "Jordan Brooks",
                 detail: "Added a photo",
                 time: "3h",
-                onOpen: {}
-            ) {
-                Color.secondary
-            }
+                onOpen: {},
+                preview: {
+                    Color.secondary
+                }
+            )
         }
         .environment(\.layoutDirection, .rightToLeft)
         .environment(\.mobileReduceMotionOverride, true)

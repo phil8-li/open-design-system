@@ -231,7 +231,7 @@ public struct ActivityListDemo: View {
 
     @ViewBuilder
     private func rowView(id: String, row: DemoRow, band: MobileActivityBand) -> some View {
-        let toggleRead: () -> Void = {
+        let toggleRead: @MainActor () -> Void = {
             lastOpened = id
             if unreadIDs.contains(id) { unreadIDs.remove(id) }
         }

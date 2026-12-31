@@ -27,8 +27,8 @@ export declare const activityTokens: {
     readonly hairline: 0.5;
     readonly textGap: 12;
     readonly previewGap: 8;
-    readonly previewWidth: 36;
-    readonly previewHeight: 48;
+    readonly previewWidth: 33;
+    readonly previewHeight: 44;
     readonly statusGap: 10;
     readonly status: 18;
     readonly dot: 8;
@@ -77,8 +77,8 @@ export declare const patternTokens: {
         readonly hairline: 0.5;
         readonly textGap: 12;
         readonly previewGap: 8;
-        readonly previewWidth: 36;
-        readonly previewHeight: 48;
+        readonly previewWidth: 33;
+        readonly previewHeight: 44;
         readonly statusGap: 10;
         readonly status: 18;
         readonly dot: 8;

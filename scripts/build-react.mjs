@@ -577,7 +577,8 @@ export async function buildReact({ root = ROOT, withTypes = false, force = false
       }
       if (/\bcreateContext\s*\(/.test(file.text)) {
         const inputs = Object.keys(patternBuild.metafile?.outputs?.[rel]?.inputs ?? {})
-        const sourceHint = inputs.find(i => !i.endsWith(".tsx") && !i.endsWith("/pattern-tokens.ts"))
+        const entrySources = new Set(Object.values(PATTERN_ENTRIES))
+        const sourceHint = inputs.find(i => !entrySources.has(i) && !i.endsWith("/pattern-tokens.ts"))
         const fromText = sourceHint ? ` (via "${sourceHint}")` : ""
         throw new Error(
           `Pattern output "${rel}" bundles React createContext()${fromText}, which splits provider state across entries. Fix: import shared contexts from an external entry such as "./layout-scope.js".`,

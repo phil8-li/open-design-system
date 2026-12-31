@@ -171,9 +171,9 @@ These names are not in `react`. The guide with three complete examples is [Tasks
 | --- | --- | --- |
 | `list-window` (no React) | `createListWindow`, `reduceSelection`, `resolveActive`, `emptySelection`, `ListWindowError` | `ListWindow`, `ListRow`, `ListAnchor`, `ListSelection`, `ListSelectionEvent` |
 | `react/large-list` | `LargeList`, `useLargeList`, `emptySelection`, `reduceSelection` | `LargeListProps`, `LargeListOptions`, `LargeListRow`, `LargeListHandle`, `LargeListStatus`, `LargeListLabels`, `LargeListSelectionMode`, `ListAnchor`, `ListSelection`, `ListSelectionEvent` |
-| `react/recording-row` | `recordingTokens` (standalone pattern entry; not in `react`) | `RecordingTokens` |
-| `react/activity-list` | `activityTokens` (standalone pattern entry; not in `react`) | `ActivityTokens` |
-| `react/swipe-actions` | `swipeTokens` (standalone pattern entry; not in `react`) | `SwipeTokens` |
+| `react/recording-row` | `RecordingRow`, `RecordingText`, `RecordingStopButton`, `RecordingSession`, `waveformBar`, `waveformGeometry` (standalone pattern entry; not in `react`) | `RecordingRowProps`, `RecordingTextProps`, `RecordingStopButtonProps`, `RecordingState`, `RecordingMode`, `RecordingSubscribe` |
+| `react/activity-list` | `ActivityRow`, `ActivityHeading`, `ActivityRowPlaceholder`, `activityBands`, `activityInitials`, `activityStatusAnnouncement`, `resolveActivityStatus` (standalone pattern entry; not in `react`) | `ActivityRowProps`, `ActivityHeadingProps`, `ActivityRowPlaceholderProps`, `ActivityIdentity`, `ActivityAvatar`, `ActivityRowLabels`, `ActivityBandItem`, `ActivityBandPosition`, `ActivityStatusKind` |
+| `react/swipe-actions` | `SwipeActions`, `createSwipeGroup` (standalone pattern entry; not in `react`) | `SwipeActionsProps`, `SwipeAction`, `SwipeSurface`, `SwipeUndoState`, `SwipeLabels`, `SwipeGroup`, `SwipeOutcome`, `SwipePhase`, `SwipePolicy`, `SwipeReveal` |
 
 `LargeList` (and its headless hook `useLargeList`) builds on `list-window` with variable-height measurement, scroll-anchor restoration (`getAnchor` and `defaultAnchor`), keyboard navigation, active-row neighbor resolution, pinned rows, host-owned `status` states (`ready`, `loading`, `empty`, `inaccessible`), and a single `role="status"` live region. It is not in `react`, so apps that do not import it pay 0 B of `list-window`.
 
@@ -216,6 +216,59 @@ export function Notes({ notes }: { notes: readonly { id: string; title: string }
 `reduceSelection(state, event, ids)` returns the next selection. A filter is not an event and never changes it. `resolveActive(active, before, ids)` names the neighbor that has the keyboard while the active row is away.
 
 Three complete examples are in the repository, not in the package: `examples/large-list` (100,000 reading notes with `react/large-list`), plus `examples/long-catalog` and `examples/playback-queue` (using `list-window` alone with the hook in `examples/shared`).
+
+## Recording row, activity list and swipe actions
+
+Three opt-in pattern entries sit outside `react` and `react/mobile`, each paired with its own standalone CSS file (`css/recording-row.css`, `css/activity-list.css`, `css/swipe-actions.css`). Complete examples live in `examples/chat-composer` and `examples/notifications`. Earlier controls (`css/chat-composer.css` `.ods-voice-bar`, `MobileVoiceRecorder`, `MobileListItem` archive swipe, `MobileActionRow`, `MobileBottomInputBar`) remain unchanged for backwards compatibility.
+
+### Recording row (`react/recording-row`)
+
+Load `react/desktop.css` and `css/recording-row.css` (or, with chat styles, `css/palette.css`, `css/tokens.css`, `react/desktop.css`, `css/chat-composer.css`, then `css/recording-row.css`).
+
+- `RecordingRow` replaces the composer action row during voice capture (`mode="chat"` default, or `mode="voice-note"` to omit Send). Keep `RecordingText` mounted in the same `.ods-recording-card` container across `idle`, `starting`, `recording`, `finishing`, `error`, and `streaming`.
+- Pass a stable `subscribe` callback pushing 0–1 audio levels at 20 Hz (never pass levels through a React prop). `onFinish(signal)` stops capture and resolves to the complete final field text; Stop never sends, Send fires once, and Discard or Escape restores the pre-recording draft and cursor selection.
+- `RecordingStopButton` renders the same round Stop control standalone for a streaming answer. Override `sendIcon` on `RecordingRow` to replace the default `ArrowUp` glyph.
+- Framework-free helpers exported from the same entry: `waveformBar(level)`, `waveformGeometry(availableWidth)`, and `RecordingSession`.
+
+```tsx
+import { useRef, type ReactNode } from "react"
+import { RecordingRow, RecordingText, type RecordingRowProps } from "@phil8-li/open-design-system/react/recording-row"
+
+type ComposerProps = Omit<RecordingRowProps, "fieldRef"> & {
+  draft: string
+  pendingWords: string
+  setDraft: (value: string) => void
+  idleActions: ReactNode
+}
+
+export function Composer({ draft, pendingWords, setDraft, idleActions, ...recording }: ComposerProps) {
+  const field = useRef<HTMLTextAreaElement>(null)
+  const idle = recording.state === "idle"
+  return <div className="ods-recording-card">
+    <RecordingText aria-label="Message" ref={field} value={draft} partial={pendingWords}
+      onChange={event => setDraft(event.target.value)} readOnly={!idle} />
+    {idle && idleActions}
+    <RecordingRow {...recording} fieldRef={field} />
+  </div>
+}
+```
+
+### Activity list (`react/activity-list`)
+
+Load `react/desktop.css` and `css/activity-list.css`.
+
+- `ActivityRow` keeps a fixed 44 × 44 identity slot (`person`, overlapping `pair`, or `system`), a single vertical text edge (`16` inset + `44` identity + `12` gap), an optional trailing `preview` (`33 × 44` on web to match the 44 px identity height and keep single-line rows at a uniform 60 px cadence; `30 × 40` on iOS), and a fixed 18 × 18 trailing status place (`running` spinner, else `unread` 8 px dot, else short `time` up to 3 characters with full `timeLabel` spoken).
+- Pass sibling `actions` for inline row buttons (never nest a button inside a button).
+- `ActivityHeading` aligns date headings (`22` above, `8` below, `16` start inset) and joins wide-screen (`>= 600 px`) unread bands when strictly between two unread rows (`band="middle"`).
+- `ActivityRowPlaceholder` matches `ActivityRow` geometry for zero-jump loading states.
+- `activityBands(items)` computes `"none" | "single" | "start" | "middle" | "end"` across rows and headings so windowed lists (`LargeList`) keep exact band corners. Helpers: `resolveActivityStatus`, `activityInitials`, `activityStatusAnnouncement`.
+
+### Swipe actions (`react/swipe-actions`)
+
+Load `react/desktop.css` and `css/swipe-actions.css`.
+
+- `SwipeActions` wraps a list row (`surface="row"`) or a card (`surface="card"`) with 1–3 round 44 px actions (computed open widths 76 / 136 / 196 px), progressive reveal, optional full-swipe arming on one `main` action, a lazily mounted `DropdownMenu` via long press (500 ms), focus-visible More button, or `Shift+F10`, and inline Undo (`undoable` / `onUndo` or controlled `undo`).
+- One open row per document by default, or pass an explicit `createSwipeGroup()` instance. Cards preserve inner button and link clicks while swipes starting on them still move the card.
 
 ## Which component shows which state
 
@@ -332,6 +385,8 @@ Use `MobileProposalBlock` and `MobileDocumentLink` for [suggestions and related 
 Use `MobileSheet` for a titled native form. `MobileBottomInputBar` accepts optional `onAttach` and `onDictate` callbacks. Add search and a footer with `AdaptiveNavigationShell.sidebarContent(header:footer:)`. See [Phone controls](../ios/README.md#phone-controls).
 
 For phone lists, use `MobileActionRow`, `MobileCardStatus`, `MobileDock` with `fixedAction`, and `mobileTextStyle`. The generated roles live under `DesignTokens.platform.listType` and `DesignTokens.platform.spring`. See [Phone lists](../ios/README.md#phone-lists).
+
+For the shared recording, activity and swipe patterns on iOS, use `MobileRecordingRow`, `MobileRecordingText`, `MobileRecordingStopButton`, `MobileActivityRow`, `MobileActivityHeading`, `MobileActivityRowPlaceholder`, `MobileSwipeActions`, and the `MobileUICore` helpers `mobileActivityBands` and `MobileSwipeGesture` (alongside `MobileWaveform`, `MobileRecordingSession`, `MobileActivityStatus`, `MobileSwipePolicy`, and `MobileSwipeGroup`). Values come from `DesignTokens.pattern` and `DesignTokens.platform.pattern`. Existing `MobileActionRow` and `MobileBottomInputBar` remain unchanged. See [Recording, activity and swipe](../ios/README.md#recording-activity-and-swipe).
 
 In Swift Package Manager, choose `MobileUI` for `AdaptiveNavigationShell`, `MobileNavigationContainer`, `mobileBottomCommandBar`, `mobileContextActions` and `mobileToast`. It re-exports `DesignTokens`. The [iOS guide](../ios/README.md) shows state ownership, callbacks and the standalone example. For token values alone choose the `DesignTokens` product. Do not also compile the generated file in the same target.
 

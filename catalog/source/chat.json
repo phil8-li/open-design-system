@@ -55,7 +55,7 @@
     "label": "Voice Dictation Bar",
     "folder": "Composer",
     "category": "Chat",
-    "summary": "Shows the sound level and time while you dictate, with discard and finish controls.",
+    "summary": "Legacy dictation bar spec. For live level-driven recording in a composer, use the opt-in react/recording-row entry (RecordingRow, RecordingText, RecordingStopButton) with css/recording-row.css.",
     "states": [
       "starting",
       "listening",

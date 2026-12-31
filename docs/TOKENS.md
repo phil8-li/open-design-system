@@ -14,7 +14,7 @@ npm run build:tokens -- --check  # fail with exit code 1 when any generated outp
 | --- | --- |
 | `$primitive` | 112 mode-independent base palette rungs (unique values, emitted as `--base-*`) |
 | `$fixedRoles` | 7 semantic roles that stay mode-invariant and are omitted from `.dark` |
-| `$platform.ios` | Apple platform overrides (`accessibility.minTarget: 44`, `dynamicType` role map) |
+| `$platform.ios` | Apple platform overrides (`accessibility.minTarget: 44`, `dynamicType` role map, `listType`, `spring`, and `pattern` overrides for iOS `swipe.axisRatio: 1.5` and `activity` `30 × 40` previews) |
 | `color` | 81 semantic roles, each with resolved `light`, `dark`, and `cssVar` values |
 | `spacing` | 4 px grid and 11 spacing steps (`3xs` to `5xl`) |
 | `radius` | 13 corner-radius ladder rungs (`xs` to `9xl`), the phone values of the same rungs and their media query in `compact`, `pill`, and semantic role mappings |
@@ -25,6 +25,7 @@ npm run build:tokens -- --check  # fail with exit code 1 when any generated outp
 | `interaction` | Pointer and hover defaults (`touchTarget: 44`, `hoverS: 0.15`) |
 | `accessibility` | Target size (`minTarget: 24`), contrast floors (`textContrast: 4.5`, `nonTextContrast: 3`), and `textScaleMax: 2` |
 | `layout.sizeClass` | Adaptive container width classes (`compact: 0`, `medium: 600`, `expanded: 840`, `large: 1200`, `extraLarge: 1600`) |
+| `pattern` | Shared geometry and gesture numbers for `recording` (16 keys), `activity` (17 keys, with web preview adopted at `33 × 44` to align with the 44 px identity slot and keep single-line rows at 60 px), and `swipe` (10 keys; open widths 76 / 136 / 196 and button gaps are derived, never stored) |
 
 ### Rung lookup
 
@@ -39,11 +40,13 @@ On the committed source, all 81 light and 81 dark values match a `$primitive` ru
 | `css/palette.css` | Whole file | Tier 1 `--base-*` (112), Tier 2 light `--sem-*` (81), dark `--sem-*` (74) |
 | `css/tokens.css` | Marked regions | `radius`, `radius-compact`, `space`, `component`, `font`, `type`, `icon`, `ease`, `duration` |
 | `css/tailwind-theme.css` | Marked regions | `type` (`--text-*`), `layout` (`--container-*` in `rem`) |
+| `css/recording-row.css`, `css/activity-list.css`, `css/swipe-actions.css` | Marked regions | `pattern-recording`, `pattern-activity`, `pattern-swipe` (`--ods-recording-*`, `--ods-activity-*`, `--ods-swipe-*` plus local theme fallbacks; kept out of `css/tokens.css` so its 242 aliases stay unchanged) |
 | `src/app/tailwind.css` | Marked regions | `base`, `sem`, `sem-dark`, `radius`, `radius-compact`, `text`, `font-mono`, `font-sans`, `type`, `ease`, `duration`, `space`, `icon`, `component`, `layout` |
 | `tokens/tokens.ts` | Whole file | All token groups with `as const` literal types, including all 81 `color` roles |
 | `tokens/index.js` | Whole file | ESM JavaScript entry compiled from `tokens/tokens.ts` (works in Node 22, 24, 26) |
 | `tokens/index.d.ts` | Whole file | Strict NodeNext TypeScript declarations with literal types |
 | `src/lib/radius-tokens.ts` | Whole file | `radiusTokens` and `spacingTokens` ladders (`src/lib/overlay-gap.ts` reads `spacingTokens`) |
+| `src/lib/pattern-tokens.ts` | Whole file | `recordingTokens`, `activityTokens`, `swipeTokens`, and `patternTokens` (`as const`) |
 | `src/lib/motion-tokens.ts` | Marked regions | `motion-springs`, `motion-easing`, `motion-duration`, `modal-reveal` |
 | `src/lib/icon-tokens.ts` | Marked regions | `icon-sizes`, `icon-stroke` (Tailwind `size-*` classes remain literal text for static scanning) |
 | `src/lib/typography.ts` | Marked regions | `type-rungs` (`SF_PRO_STACK`, `SEMIBOLD_WEIGHT`, and `RUNGS` spread into `typeTokens`) |
@@ -83,9 +86,9 @@ Under strict `NodeNext` TypeScript, every property resolves to its exact literal
 
 `tokens/dtcg/` contains five generated files:
 
-- `foundation.tokens.json`: primitive colors, spacing and radius dimensions (`px`), typography composites (letter spacing in `px`, line height as a unitless ratio), icon dimensions, cubic-bezier curves, durations (`ms`), springs as numbers, and component/interaction/accessibility/layout tokens.
+- `foundation.tokens.json`: primitive colors, spacing and radius dimensions (`px`), typography composites (letter spacing in `px`, line height as a unitless ratio), icon dimensions, cubic-bezier curves, durations (`ms`), springs as numbers, and component/interaction/accessibility/layout/pattern tokens.
 - `light.tokens.json` and `dark.tokens.json`: 81 semantic color roles each, aliasing `{primitive.<rung>}`.
-- `ios.tokens.json`: platform overrides (`accessibility.minTarget: 44px` and Dynamic Type mapping).
+- `ios.tokens.json`: platform overrides (`accessibility.minTarget: 44px`, `pattern.swipe.axisRatio: 1.5`, `pattern.activity` `30 × 40`, and Dynamic Type / list / spring metadata).
 - `design.resolver.json`: DTCG 2025.10 Resolver defining `sets.foundation` and `modifiers` for `theme` (`light`, `dark`) and `platform` (`web`, `ios`).
 
 Every color value carries `colorSpace` (`"srgb"` or `"oklch"`), `components`, `alpha`, and a 6-digit sRGB fallback `hex`. Package-specific metadata (`cssVar`, `cssPrefix` on `typography.scale.*`, `channelTint`, spring tuples, `dynamicType`) lives under `$extensions["io.github.phil8-li.open-design-system"]`.

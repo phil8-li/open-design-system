@@ -3533,7 +3533,7 @@
       "previewWidth": {
         "$type": "dimension",
         "$value": {
-          "value": 36,
+          "value": 33,
           "unit": "px"
         },
         "$extensions": {
@@ -3546,7 +3546,7 @@
       "previewHeight": {
         "$type": "dimension",
         "$value": {
-          "value": 48,
+          "value": 44,
           "unit": "px"
         },
         "$extensions": {

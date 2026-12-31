@@ -47,7 +47,7 @@ export type ActivityRowProps = Omit<React.ComponentProps<"div">, "title"> & {
   title: React.ReactNode
   /** Secondary quieter text (14/400 in muted ink). */
   detail?: React.ReactNode
-  /** Optional trailing thumbnail preview (36x48 on web). */
+  /** Optional trailing thumbnail preview (33x44 on web, 30x40 on iOS). */
   preview?: React.ReactNode
   /** Short visual time (up to 3 characters, e.g. "2m", "4h") shown when neither running nor unread. */
   time?: string
@@ -83,7 +83,7 @@ export type ActivityHeadingProps = Omit<React.ComponentProps<"div">, "children">
 export type ActivityRowPlaceholderProps = React.ComponentProps<"div"> & {
   /** Whether to draw the detail placeholder line. Defaults to `true`. */
   detail?: boolean
-  /** Whether to draw the 36x48 trailing preview placeholder. Defaults to `false`. */
+  /** Whether to draw the 33x44 trailing preview placeholder. Defaults to `false`. */
   preview?: boolean
   /** Width of the title bar (e.g. `"54%"`). Defaults to `"52%"`. */
   titleWidth?: string

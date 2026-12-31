@@ -1133,8 +1133,8 @@ public enum DesignTokens {
             public static let `hairline`: Double = 0.5
             public static let `textGap`: Double = 12
             public static let `previewGap`: Double = 8
-            public static let `previewWidth`: Double = 36
-            public static let `previewHeight`: Double = 48
+            public static let `previewWidth`: Double = 33
+            public static let `previewHeight`: Double = 44
             public static let `statusGap`: Double = 10
             public static let `status`: Double = 18
             public static let `dot`: Double = 8

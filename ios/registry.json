@@ -36,6 +36,48 @@
       "source": "MobileDocumentLink.swift",
       "purpose": "Open a related document or choose from several documents.",
       "example": "SuggestionReview.swift"
+    },
+    {
+      "name": "MobileRecordingRow",
+      "source": "MobileRecordingRow.swift",
+      "purpose": "Record a chat draft or voice note in place, or stop a response.",
+      "example": "RecordingRowDemo.swift"
+    },
+    {
+      "name": "MobileRecordingText",
+      "source": "MobileRecordingRow.swift",
+      "purpose": "Show confirmed and unfinished words in one editor.",
+      "example": "RecordingRowDemo.swift"
+    },
+    {
+      "name": "MobileRecordingStopButton",
+      "source": "MobileRecordingRow.swift",
+      "purpose": "Stop a streamed response with the same control as a recording.",
+      "example": "RecordingRowDemo.swift"
+    },
+    {
+      "name": "MobileActivityRow",
+      "source": "MobileActivityRow.swift",
+      "purpose": "Display a notification or conversation row with fixed 44 pt identity, 18 pt status place, sibling actions, and wide-screen unread bands.",
+      "example": "ActivityListDemo.swift"
+    },
+    {
+      "name": "MobileActivityHeading",
+      "source": "MobileActivityRow.swift",
+      "purpose": "Display a date heading aligned with activity rows that joins wide-screen unread bands when between two unread rows.",
+      "example": "ActivityListDemo.swift"
+    },
+    {
+      "name": "MobileActivityRowPlaceholder",
+      "source": "MobileActivityRow.swift",
+      "purpose": "Render a loading placeholder matching MobileActivityRow geometry with zero layout jump.",
+      "example": "ActivityListDemo.swift"
+    },
+    {
+      "name": "MobileSwipeActions",
+      "source": "MobileSwipeActions.swift",
+      "purpose": "Reveal one to three swipe actions on list rows or cards with full-swipe arming, context menu, accessibility actions, and Undo.",
+      "example": "SwipeActionsDemo.swift"
     }
   ],
   "helpers": [
@@ -52,6 +94,20 @@
       "source": "NavigationContainer.swift",
       "purpose": "Keep an inline navigation bar background attached to a zooming page.",
       "example": "DatedCards.swift"
+    },
+    {
+      "name": "mobileActivityBands",
+      "module": "MobileUICore",
+      "source": "ActivityList.swift",
+      "purpose": "Compute continuous unread band positions (none, single, start, middle, end) for rows and headings.",
+      "example": "ActivityListDemo.swift"
+    },
+    {
+      "name": "MobileSwipeGesture",
+      "module": "MobileUICore",
+      "source": "SwipeActions.swift",
+      "purpose": "Token-driven swipe gesture state machine, reveal geometry, and single-open MobileSwipeGroup shared with the web rules.",
+      "example": "SwipeActionsDemo.swift"
     }
   ]
 }

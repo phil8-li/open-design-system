@@ -48,7 +48,7 @@ public struct MobileActivityRow<Preview: View, Actions: View>: View {
     private let unread: Bool
     private let running: Bool
     private let band: MobileActivityBand?
-    private let onOpen: (() -> Void)?
+    private let onOpen: (@MainActor () -> Void)?
     private let preview: Preview
     private let hasPreview: Bool
     private let actions: Actions
@@ -70,7 +70,7 @@ public struct MobileActivityRow<Preview: View, Actions: View>: View {
         unread: Bool = false,
         running: Bool = false,
         band: MobileActivityBand? = nil,
-        onOpen: (() -> Void)? = nil,
+        onOpen: (@MainActor () -> Void)? = nil,
         @ViewBuilder preview: () -> Preview,
         @ViewBuilder actions: () -> Actions
     ) {
@@ -101,7 +101,7 @@ public struct MobileActivityRow<Preview: View, Actions: View>: View {
         unread: Bool = false,
         running: Bool = false,
         band: MobileActivityBand? = nil,
-        onOpen: (() -> Void)? = nil,
+        onOpen: (@MainActor () -> Void)? = nil,
         @ViewBuilder preview: () -> Preview,
         @ViewBuilder actions: () -> Actions
     ) {
@@ -274,7 +274,7 @@ public extension MobileActivityRow where Preview == EmptyView, Actions == EmptyV
         unread: Bool = false,
         running: Bool = false,
         band: MobileActivityBand? = nil,
-        onOpen: (() -> Void)? = nil
+        onOpen: (@MainActor () -> Void)? = nil
     ) {
         self.init(
             identity: identity, title: title, detail: detail, time: time, timeLabel: timeLabel,
@@ -292,7 +292,7 @@ public extension MobileActivityRow where Preview == EmptyView, Actions == EmptyV
         unread: Bool = false,
         running: Bool = false,
         band: MobileActivityBand? = nil,
-        onOpen: (() -> Void)? = nil
+        onOpen: (@MainActor () -> Void)? = nil
     ) {
         self.init(
             identity: identity, attributedTitle: attributedTitle, detail: detail, time: time,
@@ -312,7 +312,7 @@ public extension MobileActivityRow where Actions == EmptyView {
         unread: Bool = false,
         running: Bool = false,
         band: MobileActivityBand? = nil,
-        onOpen: (() -> Void)? = nil,
+        onOpen: (@MainActor () -> Void)? = nil,
         @ViewBuilder preview: () -> Preview
     ) {
         self.init(
@@ -333,7 +333,7 @@ public extension MobileActivityRow where Preview == EmptyView {
         unread: Bool = false,
         running: Bool = false,
         band: MobileActivityBand? = nil,
-        onOpen: (() -> Void)? = nil,
+        onOpen: (@MainActor () -> Void)? = nil,
         @ViewBuilder actions: () -> Actions
     ) {
         self.init(
@@ -438,7 +438,7 @@ private struct ActivityRowButtonStyle<RowContent: View>: ButtonStyle {
     let reduced: Bool
     let identity: MobileActivityIdentity
     let plateColor: Color
-    let contentBuilder: (Color) -> RowContent
+    let contentBuilder: @MainActor (Color) -> RowContent
 
     func makeBody(configuration: Configuration) -> some View {
         let surface = configuration.isPressed ? pressed : resting
