@@ -42,10 +42,17 @@ export const slow = Math.max(1, Number(process.env.ODS_TEST_SLOW) || 1)
  */
 const MOUSE = "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4"
 
-export function checkMedian(t, runs, limit, factor = slow) {
+/**
+ * Set ODS_TIMING=report on a shared machine whose speed changes from run to run. The speeds are then printed and not judged.
+ * Every other assertion of the test still applies.
+ */
+export const reportTiming = process.env.ODS_TIMING === "report"
+
+export function checkMedian(t, runs, limit, factor = slow, report = reportTiming) {
   assert.equal(runs.length, 3)
   const value = runs.toSorted((a, b) => a - b)[1]
   if (factor > 1) t.diagnostic(`Timing assertion skipped because ODS_TEST_SLOW=${factor}`)
+  else if (report) t.diagnostic(`Timing reported and not judged because ODS_TIMING=report: median ${value} ms, budget ${limit} ms (runs: ${runs.join(", ")})`)
   else assert.ok(value <= limit, `median ${value} ms exceeds ${limit} ms (runs: ${runs.join(", ")})`)
   return value
 }

@@ -303,8 +303,10 @@ test("timing budgets use all three runs and explain slow-mode skips", async () =
   const { checkMedian } = await import("../test-support/chromium.mjs")
   const messages = []
   const context = { diagnostic: message => messages.push(message) }
-  assert.throws(() => checkMedian(context, [10, 21, 22], 20, 1), assert.AssertionError)
-  assert.equal(checkMedian(context, [21, 15, 14], 15, 1), 15)
+  assert.throws(() => checkMedian(context, [10, 21, 22], 20, 1, false), assert.AssertionError)
+  assert.equal(checkMedian(context, [21, 15, 14], 15, 1, false), 15)
   checkMedian(context, [21, 22, 23], 20, 2)
   assert.match(messages.at(-1), /skipped.*ODS_TEST_SLOW=2/)
+  assert.equal(checkMedian(context, [21, 22, 23], 20, 1, true), 22)
+  assert.match(messages.at(-1), /median 22 ms, budget 20 ms/)
 })
