@@ -559,7 +559,7 @@ test("browser: gestures, reveal geometry, cards with inner controls, keyboard/lo
     const r1Rect = r1.getBoundingClientRect()
     const y1 = r1Rect.top + r1Rect.height / 2
     const held = await swipe(r1, [{ x: 300, y: y1 }, { x: 262, y: y1, delay: 40 }], "hold")
-    await new Promise(r => requestAnimationFrame(r))
+    await until(() => r1.getAttribute("data-state") === "dragging", "half reveal")
     const halfBtn = r1.querySelector('[data-swipe-action="archive"]')
     const halfOpacity = parseFloat(getComputedStyle(halfBtn).opacity)
     const halfPressable = halfBtn.getAttribute("data-pressable")
@@ -567,7 +567,7 @@ test("browser: gestures, reveal geometry, cards with inner controls, keyboard/lo
     const halfIconBeforeArm = halfBtn.querySelector("svg")?.getAttribute("data-icon")
     // Continue to 160px (arms at 156!)
     r1.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, cancelable: true, pointerId: held.pid, pointerType: "touch", isPrimary: true, button: 0, buttons: 1, clientX: 140, clientY: y1 }))
-    await new Promise(r => requestAnimationFrame(r))
+    await until(() => r1.getAttribute("data-state") === "armed", "armed swipe")
     const armedState = r1.getAttribute("data-state")
     const armedWidth = parseFloat(halfBtn.style.width)
     const armedIcon = halfBtn.querySelector("svg")?.getAttribute("data-icon")
@@ -613,7 +613,10 @@ test("browser: gestures, reveal geometry, cards with inner controls, keyboard/lo
     const cardLink = document.querySelector('[data-testid="card-link"]')
     cardBtn.click()
     cardLink.click()
-    await new Promise(r => requestAnimationFrame(r))
+    await until(() => {
+      const { cardClicks, linkClicks } = window.__getCardCounts()
+      return cardClicks && linkClicks
+    }, "card and link clicks")
     const countsAfterClicks = window.__getCardCounts()
 
     const btnRect = cardBtn.getBoundingClientRect()
@@ -706,6 +709,7 @@ test("browser: gestures, reveal geometry, cards with inner controls, keyboard/lo
   // 10. Reduced motion check: emulate prefers-reduced-motion: reduce, verify row still follows finger and scale === 1!
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] })
   const rmCheck = await evalJson(`(async () => {
+    const until = ${until.toString()}
     window.__setRtl(false)
     await new Promise(r => setTimeout(r, 30))
     const r2 = document.querySelector('[data-testid="row-2"]')
@@ -713,7 +717,7 @@ test("browser: gestures, reveal geometry, cards with inner controls, keyboard/lo
     const y = rect.top + rect.height / 2
     r2.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 99, pointerType: "touch", isPrimary: true, button: 0, buttons: 1, clientX: 300, clientY: y }))
     r2.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 99, pointerType: "touch", isPrimary: true, button: 0, buttons: 1, clientX: 262, clientY: y }))
-    await new Promise(r => requestAnimationFrame(r))
+    await until(() => r2.getAttribute("data-state") === "dragging", "reduced motion drag")
     const scaleVar = r2.querySelector('[data-swipe-action="archive"]').style.transform
     const xVar = r2.style.getPropertyValue("--ods-swipe-x")
     const transition = getComputedStyle(r2.querySelector(".ods-swipe-s")).transitionProperty
