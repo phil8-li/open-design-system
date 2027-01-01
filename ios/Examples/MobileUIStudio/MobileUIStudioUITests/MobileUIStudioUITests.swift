@@ -19,7 +19,35 @@ final class MobileUIStudioUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = arguments
         app.launch()
+        // Accessibility can report the first card while the launch screen still covers it.
+        let deadline = ContinuousClock.now + .seconds(30)
+        var previous: [UInt8]?
+        while ContinuousClock.now < deadline {
+            let pixels = autoreleasepool { launchPixels() }
+            if let pixels, pixels == previous, pixels.min() != pixels.max() { return app }
+            previous = pixels
+            usleep(100_000)
+        }
+        XCTFail("The app was not drawn within 30 seconds")
         return app
+    }
+
+    @MainActor
+    private func launchPixels() -> [UInt8]? {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return nil }
+        // Exclude system bars but keep headings and controls, even on empty pages.
+        let bounds = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+        let area = bounds.insetBy(dx: bounds.width / 20, dy: bounds.height / 10)
+        guard let content = image.cropping(to: area) else { return nil }
+        let size = 256
+        var pixels = [UInt8](repeating: 0, count: size * size)
+        pixels.withUnsafeMutableBytes { buffer in
+            let context = CGContext(data: buffer.baseAddress, width: size, height: size, bitsPerComponent: 8,
+                                    bytesPerRow: size, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)
+            context?.draw(content, in: CGRect(x: 0, y: 0, width: size, height: size))
+        }
+        // Ignore the loading placeholders' subtle shimmer near white or black.
+        return pixels.map { min(207, max(48, $0)) }
     }
 
     @MainActor
