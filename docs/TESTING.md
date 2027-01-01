@@ -20,6 +20,8 @@ Read a place, a size, a color or a picture only when nothing moves. `settled` fr
 ODS_TEST_SLOW=6 npm run test:integration
 ```
 
+Frame speeds count only on a computer whose speed stays the same. With `ODS_TIMING=report` the tests print the median and the budget and do not judge them. The workflow sets it on the shared Intel Mac. Ubuntu judges the same budgets. All other checks stay on.
+
 ## Commands
 
 The time is one run on an Apple M5 Pro with Node.js 24 while other work ran. On a very busy day the same commands took up to five times as long.

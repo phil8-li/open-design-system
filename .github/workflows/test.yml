@@ -43,8 +43,11 @@ jobs:
           "$browser" --version
           echo "CHROME_BIN=$browser" >> "$GITHUB_ENV"
       # Keep other browser suites off the CPU during frame and tab timings.
-      # The same tests and performance limits apply on both platforms.
+      # Ubuntu judges the speed budgets. The speed of the shared Intel Mac changes too much from run to run,
+      # so it prints the same measurements and judges everything else.
       - run: npm test -- --test-concurrency=1
+        env:
+          ODS_TIMING: ${{ runner.os == 'macOS' && 'report' || 'judge' }}
       - run: npm pack --dry-run
   consumer:
     strategy:
